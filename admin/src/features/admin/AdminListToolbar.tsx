@@ -1,7 +1,6 @@
 import { CaretDownIcon, MagnifyingGlassIcon } from '@/shared/ui/icons';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/shared/ui/primitives/button';
 import { DateRangePicker, type DateRange } from '@/shared/ui/primitives/date-picker';
@@ -73,7 +72,6 @@ export function AdminListToolbar({ search, filters, advanced, advancedActive, su
   /** present when any filter differs from its default */
   onClear?: () => void;
 }) {
-  const { t } = useTranslation('admin');
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const panelId = useId();
   const open = advancedOpen || advancedActive === true;
@@ -96,7 +94,7 @@ export function AdminListToolbar({ search, filters, advanced, advancedActive, su
         {filters}
         {advanced && (
           <Button type="button" variant="secondary" className="h-10" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setAdvancedOpen((v) => !v)}>
-            {t('ui.moreFilters')}
+            Mais filtros
             <CaretDownIcon size={16} aria-hidden className={cn('transition-transform', open && 'rotate-180')} />
           </Button>
         )}
@@ -107,7 +105,7 @@ export function AdminListToolbar({ search, filters, advanced, advancedActive, su
           {summary
             ? <p aria-live="polite">{summary}</p>
             : loading && <span className="flex h-[1lh] items-center"><Skeleton shape="text" className="h-2.5 w-20" /></span>}
-          {onClear && <Button type="button" variant="ghost" size="xs" onClick={onClear}>{t('ui.clearFilters')}</Button>}
+          {onClear && <Button type="button" variant="ghost" size="xs" onClick={onClear}>Limpar filtros</Button>}
         </div>
       )}
     </div>

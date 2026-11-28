@@ -36,22 +36,5 @@ export function clampDay(key: DayKey, min?: DayKey, max?: DayKey): DayKey {
   return key;
 }
 
-// Where Intl.Locale has no week data (Firefox), the regions whose weeks start on Sunday; the rest start on Monday.
-const SUNDAY_FIRST = new Set(['US', 'CA', 'BR', 'MX', 'JP', 'KR', 'TW', 'HK', 'IL', 'IN', 'PH', 'ZA', 'PE', 'CO', 'VE', 'GT', 'PR']);
-
-/** First day of the week for a language (0 = Sunday … 6 = Saturday). */
-export function firstDayOfWeek(language: string): number {
-  try {
-    const locale = new Intl.Locale(language) as Intl.Locale & {
-      getWeekInfo?: () => { firstDay: number };
-      weekInfo?: { firstDay: number };
-    };
-    const info = locale.getWeekInfo?.() ?? locale.weekInfo;
-    // Intl numbers the days 1 (Monday) to 7 (Sunday)
-    if (info) return info.firstDay % 7;
-    const region = locale.maximize().region;
-    return region && SUNDAY_FIRST.has(region) ? 0 : 1;
-  } catch {
-    return 0;
-  }
-}
+/** Weeks start on Sunday in Brazil (0 = Sunday … 6 = Saturday). */
+export const FIRST_DAY_OF_WEEK = 0;

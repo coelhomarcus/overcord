@@ -1,40 +1,36 @@
 import { ClockCounterClockwiseIcon, DashboardIcon, FileArchiveIcon, FlagIcon, HardDrivesIcon, ScrollIcon, SquaresFourIcon, UsersIcon, WebhooksLogoIcon, type IconComponent } from '@/shared/ui/icons';
-import type ptBR from './locales/pt-BR.json';
-
-type NavKey = `nav.${keyof typeof ptBR.nav}`;
-
 export interface AdminSection {
   id: 'overview' | 'call-metrics' | 'users' | 'servers' | 'webhooks' | 'reports' | 'audit' | 'system' | 'backup';
-  labelKey: NavKey;
+  label: string;
   icon: IconComponent;
 }
 
 interface AdminGroup {
-  labelKey?: NavKey;
+  label?: string;
   sections: AdminSection[];
 }
 
-const OVERVIEW: AdminSection = { id: 'overview', labelKey: 'nav.overview', icon: DashboardIcon };
+const OVERVIEW: AdminSection = { id: 'overview', label: 'Visão geral', icon: DashboardIcon };
 export const ADMIN_GROUPS: AdminGroup[] = [
-  { sections: [OVERVIEW, { id: 'call-metrics', labelKey: 'nav.callMetrics', icon: ClockCounterClockwiseIcon }] },
+  { sections: [OVERVIEW, { id: 'call-metrics', label: 'Chamadas e transmissões', icon: ClockCounterClockwiseIcon }] },
   {
-    labelKey: 'nav.management',
+    label: 'Gestão',
     sections: [
-      { id: 'users', labelKey: 'nav.users', icon: UsersIcon },
-      { id: 'servers', labelKey: 'nav.servers', icon: SquaresFourIcon },
-      { id: 'webhooks', labelKey: 'nav.webhooks', icon: WebhooksLogoIcon },
+      { id: 'users', label: 'Usuários', icon: UsersIcon },
+      { id: 'servers', label: 'Servidores', icon: SquaresFourIcon },
+      { id: 'webhooks', label: 'Webhooks', icon: WebhooksLogoIcon },
     ],
   },
   {
-    labelKey: 'nav.moderation',
-    sections: [{ id: 'reports', labelKey: 'nav.reports', icon: FlagIcon }],
+    label: 'Moderação',
+    sections: [{ id: 'reports', label: 'Denúncias', icon: FlagIcon }],
   },
   {
-    labelKey: 'nav.operations',
+    label: 'Operação',
     sections: [
-      { id: 'audit', labelKey: 'nav.audit', icon: ScrollIcon },
-      { id: 'system', labelKey: 'nav.system', icon: HardDrivesIcon },
-      { id: 'backup', labelKey: 'nav.backup', icon: FileArchiveIcon },
+      { id: 'audit', label: 'Auditoria', icon: ScrollIcon },
+      { id: 'system', label: 'Sistema', icon: HardDrivesIcon },
+      { id: 'backup', label: 'Backup', icon: FileArchiveIcon },
     ],
   },
 ];

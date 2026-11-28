@@ -1,6 +1,5 @@
 import { ClockCounterClockwiseIcon } from '@/shared/ui/icons';
 import { useCallback } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 
 import { Avatar } from '@/shared/Avatar';
@@ -21,7 +20,7 @@ import type { QuerySchema } from './useAdminQuery';
 import { AppLink } from '@/shared/ui/app-link';
 import { AdminStackedSkeleton, AdminTableSkeleton } from './AdminSkeletons';
 import { AdminPageTitle } from './AdminSection';
-import { useLanguage } from '@/i18n/useLanguage';
+import { plural } from '@/shared/lib/plural';
 
 type StatusFilter = 'all' | 'active' | 'suspended';
 type RoleFilter = 'all' | 'admin' | 'user';
@@ -34,16 +33,15 @@ const QUERY: QuerySchema<'q' | 'status' | 'role' | 'from' | 'to'> = {
   to: { default: '' },
 };
 
-function lastSeenLabel(user: AdminUserRow, onlineLabel: string, language: string): string {
-  return user.online ? onlineLabel : formatWhenShort(user.lastSeenAt, language);
+function lastSeenLabel(user: AdminUserRow, onlineLabel: string): string {
+  return user.online ? onlineLabel : formatWhenShort(user.lastSeenAt);
 }
 
 function RowActions({ user }: { user: AdminUserRow }) {
-  const { t } = useTranslation('admin');
   return (
     <div className="flex items-center justify-end gap-0.5">
-      <CopyIdButton id={user.id} label={t('ui.copyId', { name: user.displayName })} />
-      <AppLink to={`/admin/audit?targetId=${encodeURIComponent(user.id)}`} aria-label={t('ui.viewHistory', { name: user.displayName })} className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}>
+      <CopyIdButton id={user.id} label={`Copiar ID de ${user.displayName}`} />
+      <AppLink to={`/admin/audit?targetId=${encodeURIComponent(user.id)}`} aria-label={`Ver histórico de ${user.displayName}`} className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}>
         <ClockCounterClockwiseIcon size={16} aria-hidden />
       </AppLink>
     </div>
@@ -64,8 +62,6 @@ function UserIdentity({ user, from }: { user: AdminUserRow; from: { from: string
 }
 
 export function UsersPage() {
-  const language = useLanguage();
-  const { t } = useTranslation('admin');
   const { filters, update, clear, active, identity } = useAdminQuery(QUERY);
   const { pathname, search } = useLocation();
   const tableFits = useAdminTableFits();
@@ -84,31 +80,31 @@ export function UsersPage() {
 
   return (
     <div className="flex flex-col gap-5 @[760px]:gap-6">
-      <AdminPageTitle title={t('nav.users')} description={t('pages.users')} />
+      <AdminPageTitle title="Usuários" description="Busque e gerencie as contas da instância." />
       <AdminListToolbar
-        search={{ value: query, onChange: setQuery, placeholder: t('ui.searchUsers'), label: t('ui.searchUsers') }}
+        search={{ value: query, onChange: setQuery, placeholder: 'Buscar usuários', label: 'Buscar usuários' }}
         filters={(
           <>
-            <AdminSelectField<StatusFilter> label={t('ui.status')} value={status} onChange={(next) => update({ status: next })}
-              options={[{ value: 'all', label: t('ui.allStatus') }, { value: 'active', label: t('ui.active') }, { value: 'suspended', label: t('ui.suspended') }]} />
-            <AdminSelectField<RoleFilter> label={t('ui.role')} value={role} onChange={(next) => update({ role: next })}
-              options={[{ value: 'all', label: t('ui.anyRole') }, { value: 'admin', label: t('ui.administrators') }, { value: 'user', label: t('ui.regularUsers') }]} />
+            <AdminSelectField<StatusFilter> label="Situação" value={status} onChange={(next) => update({ status: next })}
+              options={[{ value: 'all', label: 'Todas' }, { value: 'active', label: 'Ativas' }, { value: 'suspended', label: 'Suspensas' }]} />
+            <AdminSelectField<RoleFilter> label="Papel" value={role} onChange={(next) => update({ role: next })}
+              options={[{ value: 'all', label: 'Qualquer papel' }, { value: 'admin', label: 'Administradores' }, { value: 'user', label: 'Usuários comuns' }]} />
           </>
         )}
         advanced={(
-          <AdminDateRangeField label={t('ui.createdPeriod')} from={filters.from} to={filters.to} onChange={({ from, to }) => update({ from, to })} />
+          <AdminDateRangeField label="Data de criação" from={filters.from} to={filters.to} onChange={({ from, to }) => update({ from, to })} />
         )}
         advancedActive={filters.from !== '' || filters.to !== ''}
         loading={list.status === 'loading'}
-        summary={list.status === 'ready' && list.items.length > 0 ? `${list.items.length} ${t('ui.account', { count: list.items.length })}${list.hasMore ? t('ui.moreResults') : ''}` : undefined}
+        summary={list.status === 'ready' && list.items.length > 0 ? `${list.items.length} ${plural(list.items.length, 'conta carregada', 'contas carregadas')}${list.hasMore ? ' (há mais resultados)' : ''}` : undefined}
         onClear={active ? clear : undefined}
       />
-      <ListChrome list={list} empty={{ title: t('emptyList.users.title'), description: t('emptyList.users.text') }} onClearFilters={active ? clear : undefined} skeleton={tableFits ? <AdminTableSkeleton columns={6} identity /> : <AdminStackedSkeleton />}>
+      <ListChrome list={list} empty={{ title: 'Nenhuma conta ainda', description: 'As contas aparecem aqui assim que alguém se cadastrar.' }} onClearFilters={active ? clear : undefined} skeleton={tableFits ? <AdminTableSkeleton columns={6} identity /> : <AdminStackedSkeleton />}>
         {tableFits ? (
-          <AdminTable caption={t('ui.accounts')}>
+          <AdminTable caption="Contas">
             <thead>
               <tr>
-                <AdminTh className="min-w-44">{t('nav.users')}</AdminTh><AdminTh>{t('ui.status')}</AdminTh><AdminTh>{t('ui.role')}</AdminTh><AdminTh>{t('ui.createdAt')}</AdminTh><AdminTh>{t('ui.lastSeen')}</AdminTh><AdminTh className="w-px text-right">{t('ui.actions')}</AdminTh>
+                <AdminTh className="min-w-44">Usuários</AdminTh><AdminTh>Situação</AdminTh><AdminTh>Papel</AdminTh><AdminTh>Criada em</AdminTh><AdminTh>Última vez</AdminTh><AdminTh className="w-px text-right">Ações</AdminTh>
               </tr>
             </thead>
             <tbody>
@@ -117,11 +113,11 @@ export function UsersPage() {
                   <AdminTd className="w-[34%] max-w-0"><UserIdentity user={u} from={origin} /></AdminTd>
                   <AdminTd><Badge value={u.status} /></AdminTd>
                   <AdminTd><Badge value={u.role} /></AdminTd>
-                  <AdminTd className="whitespace-nowrap">{formatDateShort(u.createdAt, language)}</AdminTd>
+                  <AdminTd className="whitespace-nowrap">{formatDateShort(u.createdAt)}</AdminTd>
                   <AdminTd className="whitespace-nowrap">
                     {u.online
-                      ? <span className="inline-flex items-center gap-1.5 font-medium text-green"><span aria-hidden className="size-2 rounded-full bg-green" />{t('ui.online')}</span>
-                      : lastSeenLabel(u, t('ui.online'), language)}
+                      ? <span className="inline-flex items-center gap-1.5 font-medium text-green"><span aria-hidden className="size-2 rounded-full bg-green" />Online</span>
+                      : lastSeenLabel(u, 'Online')}
                   </AdminTd>
                   <AdminTd><RowActions user={u} /></AdminTd>
                 </AdminTr>
@@ -139,8 +135,8 @@ export function UsersPage() {
                 <div className="flex flex-wrap items-center gap-2 text-caption text-text-muted">
                   <Badge value={u.status} />
                   <Badge value={u.role} />
-                  <span>{t('ui.created')} {formatWhen(u.createdAt, language)}</span>
-                  <span>{u.online ? t('ui.online') : t('ui.lastSeenLower', { value: formatWhenShort(u.lastSeenAt, language) })}</span>
+                  <span>criada em {formatWhen(u.createdAt)}</span>
+                  <span>{u.online ? 'Online' : `última vez ${formatWhenShort(u.lastSeenAt)}`}</span>
                 </div>
               </li>
             ))}

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation } from 'react-router';
 import { Avatar } from '@/shared/Avatar';
 import { ErrorBanner } from '@/shared/ErrorBanner';
@@ -21,7 +20,6 @@ export function AdminLayout({ viewer, onSignOut, signingOut, signOutFailed }: {
   signingOut: boolean;
   signOutFailed: boolean;
 }) {
-  const { t } = useTranslation('admin');
   const areaRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -32,7 +30,7 @@ export function AdminLayout({ viewer, onSignOut, signingOut, signOutFailed }: {
   const wide = useAdminLayout(areaRef) === 'wide';
   const section = sectionForPath(pathname);
   const detail = /^\/admin\/[^/]+\/[^/]+\/?$/.test(pathname);
-  const label = section ? t(section.labelKey) : t('layout.title');
+  const label = section ? section.label : 'Administração';
 
   useEffect(() => invalidateAdminLists, []);
 
@@ -53,9 +51,9 @@ export function AdminLayout({ viewer, onSignOut, signingOut, signOutFailed }: {
       </span>
       <span className="hidden min-w-0 flex-1 flex-col min-[360px]:flex">
         <span className="truncate text-label font-semibold text-text-primary" title={`@${viewer.username}`}>@{viewer.username}</span>
-        {wide && <span className="truncate text-caption text-text-muted">{t('status.admin')}</span>}
+        {wide && <span className="truncate text-caption text-text-muted">Admin</span>}
       </span>
-      <Button type="button" variant="ghost" size="icon" className="text-text-muted" aria-label={t('site.signOut')} title={t('site.signOut')} disabled={signingOut} onClick={onSignOut}>
+      <Button type="button" variant="ghost" size="icon" className="text-text-muted" aria-label="Sair" title="Sair" disabled={signingOut} onClick={onSignOut}>
         <SignOutIcon aria-hidden className="size-4" />
       </Button>
     </div>
@@ -76,7 +74,7 @@ export function AdminLayout({ viewer, onSignOut, signingOut, signOutFailed }: {
           </div>
           {!wide && account}
         </header>
-        {signOutFailed && <ErrorBanner className="m-4">{t('site.signOutFailed')}</ErrorBanner>}
+        {signOutFailed && <ErrorBanner className="m-4">Não foi possível encerrar a sessão. Tente novamente.</ErrorBanner>}
         <main ref={scrollerRef} aria-label={label} className="@container min-h-0 min-w-0 flex-1 overflow-y-auto select-text [scrollbar-gutter:stable]">
           <div className={cn(
             'mx-auto w-full min-w-0 px-4 pt-7 pb-12 @[640px]:px-7 @[1024px]:px-9 @[1024px]:pt-11',

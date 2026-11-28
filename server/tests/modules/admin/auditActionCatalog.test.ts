@@ -2,13 +2,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+import { pathToFileURL } from 'node:url';
 
-// Every action the server writes to the administration audit log needs a name in the admin site's catalog
-// (`actions` in its locales), or the audit page shows the bare code. This reads the `action:` of each recordAudit
-// and recordAuditFailure call, and the `*_AUDIT_ACTION` constants some modules pass instead.
+// Every action the server writes to the administration audit log needs a name in the admin site
+// (admin/src/features/admin/auditActionNames.ts), or the audit page shows the bare code. This reads the `action:` of
+// each recordAudit and recordAuditFailure call, and the `*_AUDIT_ACTION` constants some modules pass instead.
 
 const SRC = path.resolve(import.meta.dirname, '../../../src');
-const LOCALES = path.resolve(import.meta.dirname, '../../../../admin/src/features/admin/locales');
+// imported by a computed URL, so the server's compiler does not follow it into the admin package
+const ACTION_NAMES = pathToFileURL(path.resolve(import.meta.dirname, '../../../../admin/src/features/admin/auditActionNames.ts')).href;
 
 function sourceFiles(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -31,13 +33,11 @@ function recordedActions(): Set<string> {
 }
 
 describe('audit action catalog', () => {
-  it('names every action the server records, in every language of the admin site', () => {
+  it('names every action the server records in the admin site', async () => {
     const recorded = recordedActions();
     assert.ok(recorded.size > 30, 'the scan found the recorded actions');
-    for (const file of fs.readdirSync(LOCALES).filter((name) => name.endsWith('.json'))) {
-      const names = (JSON.parse(fs.readFileSync(path.join(LOCALES, file), 'utf8')) as { actions: Record<string, string> }).actions;
-      const missing = [...recorded].filter((action) => !names[action]).sort();
-      assert.deepEqual(missing, [], `${file} has no name for these actions`);
-    }
+    const { AUDIT_ACTION_NAMES: names } = (await import(ACTION_NAMES)) as { AUDIT_ACTION_NAMES: Record<string, string> };
+    const missing = [...recorded].filter((action) => !names[action]).sort();
+    assert.deepEqual(missing, [], 'the admin site has no name for these actions');
   });
 });

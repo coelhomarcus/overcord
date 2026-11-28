@@ -1,6 +1,4 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
-import { useLanguage } from '@/i18n/useLanguage';
 import { categoryLabel } from '@/features/reports/reportCategories';
 import { AppLink } from '@/shared/ui/app-link';
 import { Button, buttonVariants } from '@/shared/ui/primitives/button';
@@ -15,9 +13,11 @@ import { AdminPageTitle, AdminSection } from './AdminSection';
 import { AuditList } from './adminUi';
 import { AuditListSkeleton } from './AdminSkeletons';
 import { fetchAdminReports, fetchAudit, type AdminInsights, type AdminReportRow, type Page, type SystemInfo } from './adminApi';
-import { chartDay, formatWhenShort } from './adminFormat';
+import { STATUS_LABEL, chartDay, formatWhenShort } from './adminFormat';
 import { useAdminDetail } from './useAdminDetail';
 import { useAdminCallMetrics, useAdminInsights, useAdminSystem } from './adminResources';
+import { plural } from '@/shared/lib/plural';
+import { LOCALE } from '@/shared/lib/locale';
 
 const readAudit = () => fetchAudit({}, null);
 const readReports = () => fetchAdminReports({ status: 'open' }, null);
@@ -90,10 +90,8 @@ function Headline({ system, insights, callMetrics }: {
   insights?: AdminInsights;
   callMetrics: ReturnType<typeof useAdminCallMetrics>;
 }) {
-  const { t } = useTranslation('admin');
-  const language = useLanguage();
-  const number = new Intl.NumberFormat(language);
-  const percent = new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 1 });
+  const number = new Intl.NumberFormat(LOCALE);
+  const percent = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 1 });
   const current = callMetrics.data?.info.current;
   const accounts = system?.accounts;
   const online = current?.onlineAccounts ?? system?.connections.onlineAccounts;
@@ -102,73 +100,69 @@ function Headline({ system, insights, callMetrics }: {
 
   return (
     <div className="grid grid-cols-2 gap-3 @[1100px]:grid-cols-4 @[760px]:gap-4">
-      <StatCard icon={UsersIcon} color="var(--color-chart-1)" label={t('overview.totalAccounts')} to="/admin/users"
+      <StatCard icon={UsersIcon} color="var(--color-chart-1)" label="Total de contas" to="/admin/users"
         value={accounts && number.format(accounts.total)}
         detail={newAccounts !== undefined
-          ? t('overview.lastMonth', { formatted: number.format(newAccounts) })
-          : accounts && t('overview.newAccounts', { count: accounts.newLastHour, formatted: number.format(accounts.newLastHour) })}
+          ? `+${number.format(newAccounts)} nos últimos 30 dias`
+          : accounts && plural(accounts.newLastHour, `${number.format(accounts.newLastHour)} nova na última hora`, `${number.format(accounts.newLastHour)} novas na última hora`)}
         trend={insights?.days.map((day) => day.accounts)} />
-      <StatCard icon={PulseIcon} color="var(--color-chart-3)" label={t('overview.onlineNow')} to="/admin/system"
+      <StatCard icon={PulseIcon} color="var(--color-chart-3)" label="Online agora" to="/admin/system"
         value={online === undefined ? undefined : number.format(online)}
-        detail={accounts && online !== undefined && accounts.total > 0 && t('overview.onlineShare', { percent: percent.format(online / accounts.total) })}
+        detail={accounts && online !== undefined && accounts.total > 0 && `${percent.format(online / accounts.total)} das contas`}
         meter={accounts && online !== undefined && accounts.total > 0 ? online / accounts.total : undefined} />
-      <StatCard icon={CallIcon} color="var(--color-violet)" label={t('metrics.activeCalls')} to="/admin/call-metrics"
+      <StatCard icon={CallIcon} color="var(--color-violet)" label="Chamadas ativas" to="/admin/call-metrics"
         value={current && number.format(current.calls)}
         detail={current && [
-          t('overview.inCall', { count: current.accountsInCall, formatted: number.format(current.accountsInCall) }),
-          current.screens && t('overview.screens', { count: current.screens.count, formatted: number.format(current.screens.count) }),
+          plural(current.accountsInCall, `${number.format(current.accountsInCall)} conta em chamada`, `${number.format(current.accountsInCall)} contas em chamada`),
+          current.screens && plural(current.screens.count, `${number.format(current.screens.count)} tela`, `${number.format(current.screens.count)} telas`),
         ].filter(Boolean).join(' · ')} />
-      <StatCard icon={SquaresFourIcon} color="var(--color-chart-2)" label={t('nav.servers')} to="/admin/servers"
+      <StatCard icon={SquaresFourIcon} color="var(--color-chart-2)" label="Servidores" to="/admin/servers"
         value={insights && number.format(insights.servers.total)}
-        detail={newServers !== undefined && t('overview.lastMonth', { formatted: number.format(newServers) })}
+        detail={newServers !== undefined && `+${number.format(newServers)} nos últimos 30 dias`}
         trend={insights?.days.map((day) => day.servers)} />
     </div>
   );
 }
 
 function SignupsChart({ insights, status }: { insights?: AdminInsights; status: ReturnType<typeof useAdminInsights>['status'] }) {
-  const { t } = useTranslation('admin');
-  const language = useLanguage();
-  const number = new Intl.NumberFormat(language);
+  const number = new Intl.NumberFormat(LOCALE);
   const total = insights?.days.reduce((sum, day) => sum + day.accounts, 0);
   return (
-    <AdminSection title={t('overview.signupsTitle')}
-      description={insights && t('overview.signupsDescription', { timeZone: insights.timeZone })}
+    <AdminSection title="Novas contas por dia"
+      description={insights && `Últimos 30 dias, no fuso ${insights.timeZone}.`}
       actions={total !== undefined && (
         <div className="text-right">
-          <p className="text-caption text-text-muted">{t('overview.inThirtyDays')}</p>
+          <p className="text-caption text-text-muted">Em 30 dias</p>
           <p className="text-title font-semibold text-text-strong tabular-nums">{number.format(total)}</p>
         </div>
       )}>
       {insights
-        ? <TimeSeriesChart kind="bar" label={t('overview.signupsTitle')} emptyText={t('metrics.noData')}
-            points={insights.days.map((day) => ({ key: day.day, value: day.accounts, ...chartDay(day.day, language) }))}
-            formatValue={(value) => t('overview.signupsValue', { count: value, formatted: number.format(value) })} />
-        : status === 'loading' ? <ChartSkeleton /> : <Unavailable>{t('overview.insightsUnavailable')}</Unavailable>}
+        ? <TimeSeriesChart kind="bar" label="Novas contas por dia" emptyText="Sem dados"
+            points={insights.days.map((day) => ({ key: day.day, value: day.accounts, ...chartDay(day.day) }))}
+            formatValue={(value) => plural(value, `${number.format(value)} conta nova`, `${number.format(value)} contas novas`)} />
+        : status === 'loading' ? <ChartSkeleton /> : <Unavailable>Os gráficos de crescimento não estão disponíveis neste servidor.</Unavailable>}
     </AdminSection>
   );
 }
 
 function CapacityPanel({ info }: { info?: SystemInfo }) {
-  const { t } = useTranslation('admin');
-  const language = useLanguage();
-  const number = new Intl.NumberFormat(language);
-  const percent = (value: number, max: number) => new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 0 }).format(value / max);
+  const number = new Intl.NumberFormat(LOCALE);
+  const percent = (value: number, max: number) => new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 }).format(value / max);
   const { connections, storage } = info ?? {};
   return (
-    <AdminSection title={t('overview.capacity')} actions={<PanelLink to="/admin/system">{t('overview.viewSystem')}</PanelLink>}>
+    <AdminSection title="Capacidade" actions={<PanelLink to="/admin/system">Ver sistema</PanelLink>}>
       {connections && storage ? (
         <div className="grid flex-1 grid-cols-2 place-items-center gap-4 py-2">
           {connections.max > 0
-            ? <RadialGauge label={t('common.liveConnections')} value={connections.live} max={connections.max}
-                valueText={t('overview.gaugeValue', { percent: percent(connections.live, connections.max) })}
-                caption={t('overview.gaugeOf', { value: number.format(connections.live), max: number.format(connections.max) })} />
-            : <UnboundedFigure label={t('common.liveConnections')} value={number.format(connections.live)} note={t('overview.noLimit')} />}
+            ? <RadialGauge label="Conexões ao vivo" value={connections.live} max={connections.max}
+                valueText={`${percent(connections.live, connections.max)} em uso`}
+                caption={`${number.format(connections.live)} de ${number.format(connections.max)}`} />
+            : <UnboundedFigure label="Conexões ao vivo" value={number.format(connections.live)} note="Sem limite configurado" />}
           {storage.maxBytes > 0
-            ? <RadialGauge label={t('common.storage')} value={storage.usedBytes} max={storage.maxBytes}
-                valueText={t('overview.gaugeValue', { percent: percent(storage.usedBytes, storage.maxBytes) })}
-                caption={t('overview.gaugeOf', { value: formatFileSize(storage.usedBytes, language), max: formatFileSize(storage.maxBytes, language) })} />
-            : <UnboundedFigure label={t('common.storage')} value={formatFileSize(storage.usedBytes, language)} note={t('overview.noLimit')} />}
+            ? <RadialGauge label="Armazenamento" value={storage.usedBytes} max={storage.maxBytes}
+                valueText={`${percent(storage.usedBytes, storage.maxBytes)} em uso`}
+                caption={`${formatFileSize(storage.usedBytes, LOCALE)} de ${formatFileSize(storage.maxBytes, LOCALE)}`} />
+            : <UnboundedFigure label="Armazenamento" value={formatFileSize(storage.usedBytes, LOCALE)} note="Sem limite configurado" />}
         </div>
       ) : <div className="grid grid-cols-2 place-items-center gap-4 py-4"><Skeleton shape="circle" className="size-24" /><Skeleton shape="circle" className="size-24" /></div>}
     </AdminSection>
@@ -176,36 +170,33 @@ function CapacityPanel({ info }: { info?: SystemInfo }) {
 }
 
 function ReportsPanel({ insights, reports }: { insights?: AdminInsights; reports: ReturnType<typeof useAdminDetail<Page<AdminReportRow>>> }) {
-  const { t } = useTranslation('admin');
-  const language = useLanguage();
   const openReportsId = useId();
   return (
-    <AdminSection title={t('overview.reportsTitle')} actions={<PanelLink to="/admin/reports">{t('overview.viewQueue')}</PanelLink>}>
+    <AdminSection title="Denúncias" actions={<PanelLink to="/admin/reports">Ver fila</PanelLink>}>
       {insights && (
-        <DonutChart label={t('overview.reportsTitle')} totalLabel={t('overview.reportsTotal')} emptyText={t('overview.noReports')}
+        <DonutChart label="Denúncias" totalLabel="no total" emptyText="nenhuma ainda"
           segments={(['open', 'reviewing', 'resolved', 'dismissed'] as const).map((status) => ({
-            key: status, label: t(`status.${status}`), value: insights.reports[status], color: REPORT_COLORS[status],
+            key: status, label: STATUS_LABEL[status]!, value: insights.reports[status], color: REPORT_COLORS[status],
           }))} />
       )}
       {/* the queue itself, a region of its own under the chart */}
       <section aria-labelledby={openReportsId} className={cn(insights && 'border-t border-border-divider pt-4')}>
-        <h3 id={openReportsId} className="mb-1 text-caption font-semibold tracking-[0.04em] text-text-muted uppercase">{t('overview.openReports')}</h3>
+        <h3 id={openReportsId} className="mb-1 text-caption font-semibold tracking-[0.04em] text-text-muted uppercase">Denúncias abertas</h3>
         {reports.status === 'ready' && reports.data
-          ? <ReportPreview reports={reports.data.items} language={language} />
+          ? <ReportPreview reports={reports.data.items} />
           : reports.status === 'loading'
-            ? <SkeletonGroup label={t('chrome.loading')}><AuditListSkeleton rows={2} /></SkeletonGroup>
-            : <p className="text-label text-text-muted">{t('chrome.loadFailed')}</p>}
+            ? <SkeletonGroup label="Carregando…"><AuditListSkeleton rows={2} /></SkeletonGroup>
+            : <p className="text-label text-text-muted">Não foi possível carregar.</p>}
       </section>
     </AdminSection>
   );
 }
 
-function ReportPreview({ reports, language }: { reports: AdminReportRow[]; language: string }) {
-  const { t } = useTranslation('admin');
+function ReportPreview({ reports }: { reports: AdminReportRow[] }) {
   if (!reports.length) {
     return (
       <p className="flex items-center gap-2 py-2 text-label text-text-muted">
-        <CheckCircleIcon size={16} aria-hidden className="text-green" />{t('overview.noOpenReports')}
+        <CheckCircleIcon size={16} aria-hidden className="text-green" />Nenhuma denúncia aberta.
       </p>
     );
   }
@@ -217,7 +208,7 @@ function ReportPreview({ reports, language }: { reports: AdminReportRow[]; langu
             <span aria-hidden className="size-2 flex-none rounded-full bg-state-warning" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-label font-semibold text-text-primary group-hover:text-accent-text">{report.targetLabel || report.targetId}</span>
-              <span className="block text-caption text-text-muted">{categoryLabel(report.category)} · <time dateTime={report.createdAt}>{formatWhenShort(report.createdAt, language)}</time></span>
+              <span className="block text-caption text-text-muted">{categoryLabel(report.category)} · <time dateTime={report.createdAt}>{formatWhenShort(report.createdAt)}</time></span>
             </span>
             <CaretRightIcon size={16} aria-hidden className="shrink-0 text-text-muted" />
           </AppLink>
@@ -242,28 +233,24 @@ function HealthRow({ ok, neutral, label, value }: { ok?: boolean; neutral?: bool
 }
 
 function ServiceSummary({ info, insights }: { info: SystemInfo; insights?: AdminInsights }) {
-  const { t } = useTranslation('admin');
-  const language = useLanguage();
-  const number = new Intl.NumberFormat(language);
+  const number = new Intl.NumberFormat(LOCALE);
   const { accounts } = info;
   const signupsPaused = accounts.newPerHourCap > 0 && accounts.newLastHour >= accounts.newPerHourCap;
   return (
     <dl className="flex flex-col divide-y divide-border-divider">
-      <HealthRow ok={info.livekit.configured} label={t('system.calls')} value={t(info.livekit.configured ? 'common.configured' : 'common.notConfigured')} />
-      <HealthRow ok={info.outbox.failed === 0} label={t('system.outbox')}
-        value={t('system.outboxValue', { pending: number.format(info.outbox.pending), failed: number.format(info.outbox.failed) })} />
-      <HealthRow ok={!signupsPaused} label={t('system.newLastHour')}
-        value={accounts.newPerHourCap > 0 ? t('overview.gaugeOf', { value: number.format(accounts.newLastHour), max: number.format(accounts.newPerHourCap) }) : number.format(accounts.newLastHour)} />
-      <HealthRow neutral label={t('overview.suspendedAccounts')} value={number.format(accounts.suspended)} />
-      {insights && <HealthRow neutral label={t('overview.suspendedServers')} value={number.format(insights.servers.suspended)} />}
-      <HealthRow ok={accounts.activeAdmins > 0} label={t('system.activeAdmins')} value={number.format(accounts.activeAdmins)} />
+      <HealthRow ok={info.livekit.configured} label="Chamadas (LiveKit)" value={info.livekit.configured ? 'Configurado' : 'Não configurado'} />
+      <HealthRow ok={info.outbox.failed === 0} label="Fila de eventos (outbox)"
+        value={`${number.format(info.outbox.pending)} pendente(s), ${number.format(info.outbox.failed)} com falha`} />
+      <HealthRow ok={!signupsPaused} label="Novas na última hora"
+        value={accounts.newPerHourCap > 0 ? `${number.format(accounts.newLastHour)} de ${number.format(accounts.newPerHourCap)}` : number.format(accounts.newLastHour)} />
+      <HealthRow neutral label="Contas suspensas" value={number.format(accounts.suspended)} />
+      {insights && <HealthRow neutral label="Servidores suspensos" value={number.format(insights.servers.suspended)} />}
+      <HealthRow ok={accounts.activeAdmins > 0} label="Administradores ativos" value={number.format(accounts.activeAdmins)} />
     </dl>
   );
 }
 
 export function DashboardPage() {
-  const { t } = useTranslation('admin');
-  const language = useLanguage();
   const system = useAdminSystem();
   const callMetrics = useAdminCallMetrics();
   const insights = useAdminInsights();
@@ -289,8 +276,8 @@ export function DashboardPage() {
   return (
     <>
       <AdminPageTitle
-        title={t('nav.overview')}
-        description={t('overview.subtitle')}
+        title="Visão geral"
+        description="Saúde, crescimento e atividade da instância em tempo real."
         actions={(
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             {system.data && (
@@ -299,23 +286,23 @@ export function DashboardPage() {
                   <span className="absolute inset-0 rounded-full bg-green opacity-60 motion-safe:animate-ping" />
                   <span className="relative size-2 rounded-full bg-green" />
                 </span>
-                {t('common.lastRead', { time: new Date(system.data.at).toLocaleTimeString(language) })}
+                {`Última leitura às ${new Date(system.data.at).toLocaleTimeString(LOCALE)}.`}
               </span>
             )}
             <Button type="button" variant="secondary" className="h-9" disabled={loading || refreshing} onClick={refresh}>
               <RefreshIcon aria-hidden className={cn('size-4', refreshing && 'motion-safe:animate-spin')} />
-              {t(refreshing ? 'chrome.refreshing' : 'chrome.refresh')}
+              {refreshing ? 'Atualizando…' : 'Atualizar'}
             </Button>
           </div>
         )}
       />
       {(systemFailed || activityUnavailable || stale) && (
         <AdminNotice tone="warning">
-          {t(systemFailed ? 'overview.metricsUnavailable' : activityUnavailable ? 'overview.activityUnavailable' : 'overview.stale')}
+          {systemFailed ? 'Não foi possível carregar as métricas da instância.' : activityUnavailable ? 'Não foi possível carregar toda a atividade recente.' : 'Não foi possível atualizar todos os dados. Alguns valores podem estar desatualizados.'}
         </AdminNotice>
       )}
       {system.status === 'loading'
-        ? <SkeletonGroup label={t('chrome.loading')}><Headline callMetrics={callMetrics} /></SkeletonGroup>
+        ? <SkeletonGroup label="Carregando…"><Headline callMetrics={callMetrics} /></SkeletonGroup>
         : <Headline system={system.data?.info} insights={insightData} callMetrics={callMetrics} />}
 
       <div className="grid gap-4 @[960px]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -325,30 +312,30 @@ export function DashboardPage() {
 
       <div className="grid gap-4 @[960px]:grid-cols-2">
         {callMetrics.data
-          ? <DailyPeaks title={t('overview.callPeaks')} days={callMetrics.data.info.history} metric="calls" color="var(--color-violet)"
-              action={<PanelLink to="/admin/call-metrics">{t('metrics.viewHistory')}</PanelLink>} />
+          ? <DailyPeaks title="Picos de chamadas na semana" days={callMetrics.data.info.history} metric="calls" color="var(--color-violet)"
+              action={<PanelLink to="/admin/call-metrics">Ver histórico</PanelLink>} />
           : (
-            <AdminSection title={t('overview.callPeaks')} actions={<PanelLink to="/admin/call-metrics">{t('metrics.viewHistory')}</PanelLink>}>
-              {callMetrics.status === 'loading' ? <ChartSkeleton /> : <Unavailable>{t('metrics.loadFailed')}</Unavailable>}
+            <AdminSection title="Picos de chamadas na semana" actions={<PanelLink to="/admin/call-metrics">Ver histórico</PanelLink>}>
+              {callMetrics.status === 'loading' ? <ChartSkeleton /> : <Unavailable>Não foi possível carregar as métricas de chamadas e transmissões.</Unavailable>}
             </AdminSection>
           )}
         <ReportsPanel insights={insightData} reports={reports} />
       </div>
 
       <div className="grid gap-4 @[960px]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <AdminSection title={t('overview.recentActivity')} actions={<PanelLink to="/admin/audit">{t('overview.viewAudit')}</PanelLink>}>
+        <AdminSection title="Atividade recente" actions={<PanelLink to="/admin/audit">Ver auditoria</PanelLink>}>
           {audit.status === 'ready' && audit.data
             ? <AuditList items={audit.data.items.slice(0, 6)} compact />
             : audit.status === 'loading'
-              ? <SkeletonGroup label={t('chrome.loading')}><AuditListSkeleton /></SkeletonGroup>
-              : <p className="text-label text-text-muted">{t('chrome.loadFailed')}</p>}
+              ? <SkeletonGroup label="Carregando…"><AuditListSkeleton /></SkeletonGroup>
+              : <p className="text-label text-text-muted">Não foi possível carregar.</p>}
         </AdminSection>
-        <AdminSection title={t('common.services')} actions={<PanelLink to="/admin/system">{t('overview.viewSystem')}</PanelLink>}>
+        <AdminSection title="Serviços" actions={<PanelLink to="/admin/system">Ver sistema</PanelLink>}>
           {system.data
             ? <ServiceSummary info={system.data.info} insights={insightData} />
             : systemFailed
-              ? <p className="text-label text-text-muted">{t('chrome.loadFailed')}</p>
-              : <SkeletonGroup label={t('chrome.loading')}><AuditListSkeleton rows={3} /></SkeletonGroup>}
+              ? <p className="text-label text-text-muted">Não foi possível carregar.</p>
+              : <SkeletonGroup label="Carregando…"><AuditListSkeleton rows={3} /></SkeletonGroup>}
         </AdminSection>
       </div>
     </>

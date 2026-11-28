@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/primitives/button';
 import { RefreshIcon } from '@/shared/ui/icons';
 import { cn } from '@/shared/lib/utils';
@@ -16,49 +15,55 @@ import { formatUptime, formatWhen } from './adminFormat';
 import { AdminTextLink, DetailStatusView } from './adminUi';
 import { AdminSectionsSkeleton } from './AdminSkeletons';
 import { useAdminSystem } from './adminResources';
-import { useLanguage } from '@/i18n/useLanguage';
+import { plural } from '@/shared/lib/plural';
+import { LOCALE } from '@/shared/lib/locale';
+
+/** What each table the retention sweep trims holds; a table without a name shows its key. */
+const RETENTION_TABLE_LABEL: Partial<Record<string, string>> = {
+  admin_audit_logs: 'Auditoria da instância',
+  server_audit_logs: 'Auditoria dos servidores',
+  data_repairs: 'Reparos de dados da migração',
+  notifications_read: 'Notificações lidas',
+  notifications_unread: 'Notificações não lidas',
+  outbox_events: 'Fila de eventos entregues',
+};
 
 const AUDIT_SWEEP_FAILURES = '/admin/audit?action=storage.orphan_delete';
 
 function useGraceText() {
-  const { t } = useTranslation('admin');
   return (graceMs: number | undefined): string => {
-    if (!graceMs || graceMs <= 0) return t('system.graceAny');
+    if (!graceMs || graceMs <= 0) return 'só arquivos antigos o bastante são considerados (os recentes podem ser uploads em andamento)';
     const hours = graceMs / 3_600_000;
-    return Number.isInteger(hours) ? t('system.graceHours', { count: hours }) : t('system.graceMinutes', { count: Math.round(graceMs / 60_000) });
+    return Number.isInteger(hours) ? plural(hours, `só arquivos com mais de ${hours} hora são considerados (os mais recentes podem ser uploads em andamento)`, `só arquivos com mais de ${hours} horas são considerados (os mais recentes podem ser uploads em andamento)`) : `só arquivos com mais de ${Math.round(graceMs / 60_000)} minutos são considerados (os mais recentes podem ser uploads em andamento)`;
   };
 }
 
 function StorageMeter({ used, max }: { used: number; max: number }) {
-  const { t } = useTranslation('admin');
-  const language = useLanguage();
-  if (!(max > 0)) return <p className="text-body text-text-secondary">{t('system.storageNoLimit', { used: formatFileSize(used, language) })}</p>;
+  if (!(max > 0)) return <p className="text-body text-text-secondary">{`${formatFileSize(used, LOCALE)} em uso. O limite de armazenamento não foi informado.`}</p>;
   const percent = Math.round((used / max) * 100);
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-body font-medium text-text-primary">{t('system.storageUsed', { used: formatFileSize(used, language), max: formatFileSize(max, language), percent })}</p>
-      <AdminCapacityBar value={used} max={max} label={t('system.storageMeter')} valueText={t('system.storageMeterValue', { percent })} />
+      <p className="text-body font-medium text-text-primary">{`${formatFileSize(used, LOCALE)} de ${formatFileSize(max, LOCALE)} (${percent}%)`}</p>
+      <AdminCapacityBar value={used} max={max} label="Armazenamento da instância" valueText={`${percent}% do limite em uso`} />
     </div>
   );
 }
 
 function SweepCard({ title, result, tone }: { title: string; result: SweepResult; tone?: 'danger' }) {
-  const { t } = useTranslation('admin');
-  const language = useLanguage();
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-border-divider bg-fill-subtle p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-body font-medium text-text-primary">{title}</p>
-        <p className="text-caption text-text-muted">{t('system.sweepAt', { when: formatWhen(result.at, language) })}</p>
+        <p className="text-caption text-text-muted">{`em ${formatWhen(result.at)}`}</p>
       </div>
       <p className="text-label text-text-secondary">
-        {t('system.sweepFound', { count: result.orphanCount, size: formatFileSize(result.orphanBytes), scanned: result.scanned })}
-        {result.recent > 0 ? ` ${t('system.sweepRecent', { count: result.recent })}` : ''}
-        {result.missingFiles > 0 ? ` ${t('system.sweepMissing', { count: result.missingFiles })}` : ''}
+        {`${result.orphanCount} arquivo(s) órfão(s) (${formatFileSize(result.orphanBytes)}) entre ${result.scanned} no disco.`}
+        {result.recent > 0 ? ` ${result.recent} recente(s) poupado(s) pela carência.` : ''}
+        {result.missingFiles > 0 ? ` ${result.missingFiles} registro(s) no banco sem arquivo no disco (só relatado, nada é feito).` : ''}
       </p>
       {!result.dryRun && (
         <p className={tone === 'danger' ? 'text-label text-red-text' : 'text-label text-text-secondary'}>
-          {t('system.sweepDeleted', { deleted: result.deleted, failed: result.failed })}
+          {`${result.deleted} apagado(s), ${result.failed} falha(s).`}
         </p>
       )}
     </div>
@@ -66,27 +71,25 @@ function SweepCard({ title, result, tone }: { title: string; result: SweepResult
 }
 
 function RetentionSection({ retention }: { retention: RetentionInfo }) {
-  const { t } = useTranslation('admin');
-  const language = useLanguage();
   const last = retention.last;
   const lastByKey = new Map(last?.targets.map((target) => [target.key, target]));
   const totalDeleted = last?.targets.reduce((sum, target) => sum + target.deleted, 0) ?? 0;
   return (
-    <AdminSection className="@[850px]:col-span-2" id="retention" title={t('system.retentionTitle')} description={t('system.retentionDescription')}>
+    <AdminSection className="@[850px]:col-span-2" id="retention" title="Retenção de dados" description="Quanto tempo cada tipo de registro é mantido. A varredura diária apaga o que passou do prazo, em lotes; o prazo vem das variáveis *_RETENTION_DAYS do servidor.">
       <AdminFields>
         {retention.targets.map(({ key, days }) => {
           const result = lastByKey.get(key);
           return (
-            <AdminFieldRow key={key} label={t(`system.retentionTables.${key}` as never, { defaultValue: key })}>
-              {days > 0 ? t('system.retentionDays', { count: days }) : t('system.retentionForever')}
-              {result && result.deleted > 0 && <span className="text-text-muted"> · {t('system.retentionTableDeleted', { count: result.deleted })}</span>}
-              {result?.failed && <span className="text-red-text"> · {t('system.retentionTableFailed')}</span>}
+            <AdminFieldRow key={key} label={RETENTION_TABLE_LABEL[key] ?? key}>
+              {days > 0 ? plural(days, `${days} dia`, `${days} dias`) : 'guardado para sempre'}
+              {result && result.deleted > 0 && <span className="text-text-muted"> · {`${result.deleted} apagado(s)`}</span>}
+              {result?.failed && <span className="text-red-text"> · falhou</span>}
             </AdminFieldRow>
           );
         })}
       </AdminFields>
       <p className="text-label text-text-muted">
-        {last ? t(totalDeleted > 0 ? 'system.retentionLast' : 'system.retentionLastNone', { when: formatWhen(last.at, language), count: totalDeleted }) : t('system.retentionNever')}
+        {last ? (totalDeleted > 0 ? `Última varredura ${formatWhen(last.at)}: ${totalDeleted} registro(s) apagado(s).` : `Nenhum registro passou do prazo na última varredura (${formatWhen(last.at)}).`) : 'A varredura ainda não rodou desde que o servidor iniciou.'}
       </p>
     </AdminSection>
   );
@@ -94,8 +97,6 @@ function RetentionSection({ retention }: { retention: RetentionInfo }) {
 
 /** Operational view of the instance, read when the page opens or the administrator refreshes. */
 export function SystemPage() {
-  const language = useLanguage();
-  const { t, i18n } = useTranslation('admin');
   const graceText = useGraceText();
   const { data: read, status, refresh, refreshing, refreshFailed } = useAdminSystem();
   const [preview, setPreview] = useState<SweepResult | null>(null);
@@ -116,12 +117,12 @@ export function SystemPage() {
     }
   }
 
-  const title = <AdminPageTitle title={t('nav.system')} description={t('pages.system')} />;
+  const title = <AdminPageTitle title="Sistema" description="O estado da instância agora: conexões, armazenamento, contas, serviços e manutenção." />;
   if (!read) {
     return (
       <div className="flex flex-col gap-6">
         {title}
-        <DetailStatusView status={status} missing={t('common.systemUnavailable')} failed={t('common.systemLoadFailed')} backTo="/admin" backLabel={t('common.back')} onRetry={refresh} skeleton={<AdminSectionsSkeleton />} />
+        <DetailStatusView status={status} missing="Sistema indisponível." failed="Não foi possível carregar o sistema." backTo="/admin" backLabel="Voltar" onRetry={refresh} skeleton={<AdminSectionsSkeleton />} />
       </div>
     );
   }
@@ -130,81 +131,81 @@ export function SystemPage() {
   const { storage, connections, accounts, outbox } = info;
   const signupsPaused = accounts.newPerHourCap > 0 && accounts.newLastHour >= accounts.newPerHourCap;
   const scheduled = info.orphanSweep.last;
-  const observed = new Date(at).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  const number = new Intl.NumberFormat(language);
-  const percentOf = (value: number, max: number) => new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 0 }).format(value / max);
+  const observed = new Date(at).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const number = new Intl.NumberFormat(LOCALE);
+  const percentOf = (value: number, max: number) => new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 }).format(value / max);
 
   return (
     <div className="flex flex-col gap-6">
       <AdminPageTitle
-        title={t('nav.system')}
-        description={t('pages.system')}
+        title="Sistema"
+        description="O estado da instância agora: conexões, armazenamento, contas, serviços e manutenção."
         actions={(
           <>
-            <span className="text-caption text-text-muted">{t('common.lastRead', { time: observed })}</span>
+            <span className="text-caption text-text-muted">{`Última leitura às ${observed}.`}</span>
             <Button type="button" variant="secondary" className="h-9" disabled={refreshing} onClick={() => void refresh()}>
               <RefreshIcon aria-hidden className={cn('size-4', refreshing && 'motion-safe:animate-spin')} />
-              {refreshing ? t('chrome.refreshing') : t('chrome.refresh')}
+              {refreshing ? 'Atualizando…' : 'Atualizar'}
             </Button>
           </>
         )}
       />
-      {refreshFailed && <AdminNotice tone="warning">{t('common.refreshFailed', { time: observed })}</AdminNotice>}
+      {refreshFailed && <AdminNotice tone="warning">{`Não foi possível atualizar. Os valores abaixo são da leitura das ${observed}.`}</AdminNotice>}
 
       <div className="grid gap-4 @[850px]:grid-cols-2">
-        <AdminSection title={t('overview.capacity')} description={t('system.capacityDescription')}>
+        <AdminSection title="Capacidade" description="O quanto dos limites configurados está em uso agora.">
           <div className="grid flex-1 grid-cols-2 place-items-center gap-4 py-2">
             {connections.max > 0
-              ? <RadialGauge label={t('common.liveConnections')} value={connections.live} max={connections.max}
-                  valueText={t('overview.gaugeValue', { percent: percentOf(connections.live, connections.max) })}
-                  caption={t('overview.gaugeOf', { value: number.format(connections.live), max: number.format(connections.max) })} />
-              : <UnboundedFigure label={t('common.liveConnections')} value={number.format(connections.live)} note={t('overview.noLimit')} />}
+              ? <RadialGauge label="Conexões ao vivo" value={connections.live} max={connections.max}
+                  valueText={`${percentOf(connections.live, connections.max)} em uso`}
+                  caption={`${number.format(connections.live)} de ${number.format(connections.max)}`} />
+              : <UnboundedFigure label="Conexões ao vivo" value={number.format(connections.live)} note="Sem limite configurado" />}
             {accounts.newPerHourCap > 0
-              ? <RadialGauge label={t('system.signupRate')} value={accounts.newLastHour} max={accounts.newPerHourCap}
-                  valueText={t('overview.gaugeValue', { percent: percentOf(accounts.newLastHour, accounts.newPerHourCap) })}
-                  caption={t('overview.gaugeOf', { value: number.format(accounts.newLastHour), max: number.format(accounts.newPerHourCap) })} />
-              : <UnboundedFigure label={t('system.signupRate')} value={number.format(accounts.newLastHour)} note={t('overview.noLimit')} />}
+              ? <RadialGauge label="Cadastros por hora" value={accounts.newLastHour} max={accounts.newPerHourCap}
+                  valueText={`${percentOf(accounts.newLastHour, accounts.newPerHourCap)} em uso`}
+                  caption={`${number.format(accounts.newLastHour)} de ${number.format(accounts.newPerHourCap)}`} />
+              : <UnboundedFigure label="Cadastros por hora" value={number.format(accounts.newLastHour)} note="Sem limite configurado" />}
           </div>
         </AdminSection>
 
-        <AdminSection title={t('system.accountsBreakdown')} description={t('system.accountsBreakdownDescription')}>
-          <DonutChart label={t('system.accountsBreakdown')} totalLabel={t('system.accountsTotal')} emptyText={t('overview.noReports')}
+        <AdminSection title="Contas por situação" description="Todas as contas da instância, pela situação de cada uma.">
+          <DonutChart label="Contas por situação" totalLabel="contas" emptyText="nenhuma ainda"
             segments={[
-              { key: 'members', label: t('system.activeMembers'), value: Math.max(0, accounts.total - accounts.suspended - accounts.activeAdmins), color: 'var(--color-chart-1)' },
-              { key: 'admins', label: t('system.activeAdmins'), value: accounts.activeAdmins, color: 'var(--color-violet)' },
-              { key: 'suspended', label: t('system.suspended'), value: accounts.suspended, color: 'var(--color-state-critical)' },
+              { key: 'members', label: 'Ativas', value: Math.max(0, accounts.total - accounts.suspended - accounts.activeAdmins), color: 'var(--color-chart-1)' },
+              { key: 'admins', label: 'Administradores ativos', value: accounts.activeAdmins, color: 'var(--color-violet)' },
+              { key: 'suspended', label: 'Suspensas', value: accounts.suspended, color: 'var(--color-state-critical)' },
             ]} />
         </AdminSection>
-        <AdminSection id="state" title={t('common.instanceState')} description={t('common.instanceStateDescription')}>
+        <AdminSection id="state" title="Estado da instância" description="Valores lidos agora, sem histórico: o painel não mede séries no tempo.">
           <AdminFields>
-            <AdminFieldRow label={t('common.liveConnections')}>{t('system.connectionsValue', { live: connections.live, max: connections.max, perAccount: connections.perAccountMax, perIp: connections.perIpMax })}</AdminFieldRow>
-            <AdminFieldRow label={t('common.onlineAccounts')}>{connections.onlineAccounts}</AdminFieldRow>
-            <AdminFieldRow label={t('common.startedAt')}>{new Date(info.startedAt).toLocaleString(i18n.language)}</AdminFieldRow>
-            <AdminFieldRow label={t('metrics.uptime')}>{formatUptime(info.uptimeSeconds ?? (at - Date.parse(info.startedAt)) / 1000, language)}</AdminFieldRow>
+            <AdminFieldRow label="Conexões ao vivo">{`${connections.live} de ${connections.max} (até ${connections.perAccountMax} por conta, ${connections.perIpMax} por endereço)`}</AdminFieldRow>
+            <AdminFieldRow label="Contas online">{connections.onlineAccounts}</AdminFieldRow>
+            <AdminFieldRow label="Servidor iniciado em">{new Date(info.startedAt).toLocaleString(LOCALE)}</AdminFieldRow>
+            <AdminFieldRow label="Tempo no ar">{formatUptime(info.uptimeSeconds ?? (at - Date.parse(info.startedAt)) / 1000)}</AdminFieldRow>
           </AdminFields>
         </AdminSection>
 
-        <AdminSection id="storage" title={t('common.storage')} description={t('common.storageDescription')}>
+        <AdminSection id="storage" title="Armazenamento" description="Anexos de toda a instância.">
           <StorageMeter used={storage.usedBytes} max={storage.maxBytes} />
-          <p className="text-label text-text-muted">{t('system.storageFiles', { count: storage.files })}</p>
+          <p className="text-label text-text-muted">{`${storage.files} arquivo(s) de anexos.`}</p>
         </AdminSection>
 
-        <AdminSection id="accounts" title={t('common.accountsCapacity')}>
-          {signupsPaused && <AdminNotice tone="danger">{t('system.signupsPaused', { cap: accounts.newPerHourCap })}</AdminNotice>}
+        <AdminSection id="accounts" title="Contas e capacidade">
+          {signupsPaused && <AdminNotice tone="danger">{`Cadastros pausados: as ${accounts.newPerHourCap} novas contas permitidas por hora já foram criadas.`}</AdminNotice>}
           <AdminFields>
-            <AdminFieldRow label={t('system.accounts')}>{accounts.total}</AdminFieldRow>
-            <AdminFieldRow label={t('system.suspended')}>{accounts.suspended}</AdminFieldRow>
-            <AdminFieldRow label={t('system.activeAdmins')}>{accounts.activeAdmins}</AdminFieldRow>
-            <AdminFieldRow label={t('system.newLastHour')}>{t('system.newLastHourValue', { count: accounts.newLastHour, cap: accounts.newPerHourCap })}</AdminFieldRow>
+            <AdminFieldRow label="Contas">{accounts.total}</AdminFieldRow>
+            <AdminFieldRow label="Suspensas">{accounts.suspended}</AdminFieldRow>
+            <AdminFieldRow label="Administradores ativos">{accounts.activeAdmins}</AdminFieldRow>
+            <AdminFieldRow label="Novas na última hora">{`${accounts.newLastHour} de ${accounts.newPerHourCap} (limite por hora)`}</AdminFieldRow>
           </AdminFields>
         </AdminSection>
 
-        <AdminSection id="services" title={t('common.services')} description={t('common.servicesDescription')}>
-          {outbox.failed > 0 && <AdminNotice tone="danger">{t('system.outboxFailed')}</AdminNotice>}
+        <AdminSection id="services" title="Serviços" description="O que está configurado e o que está represado. Não é um teste de saúde.">
+          {outbox.failed > 0 && <AdminNotice tone="danger">Há eventos que esgotaram as tentativas de entrega.</AdminNotice>}
           <AdminFields>
-            <AdminFieldRow label={t('system.calls')}>{info.livekit.configured ? t('common.configured') : t('common.notConfigured')}</AdminFieldRow>
-            <AdminFieldRow label={t('system.outbox')}>{t('system.outboxValue', { pending: outbox.pending, failed: outbox.failed })}</AdminFieldRow>
-            <AdminFieldRow label={t('system.unread')}>{info.notifications.unread} <span className="text-text-muted">{t('system.unreadNote')}</span></AdminFieldRow>
+            <AdminFieldRow label="Chamadas (LiveKit)">{info.livekit.configured ? 'Configurado' : 'Não configurado'}</AdminFieldRow>
+            <AdminFieldRow label="Fila de eventos (outbox)">{`${outbox.pending} pendente(s), ${outbox.failed} com falha`}</AdminFieldRow>
+            <AdminFieldRow label="Notificações não lidas">{info.notifications.unread} <span className="text-text-muted">(uma contagem de uso, não de problemas)</span></AdminFieldRow>
           </AdminFields>
         </AdminSection>
 
@@ -213,36 +214,36 @@ export function SystemPage() {
         <AdminSection
           className="@[850px]:col-span-2"
           id="maintenance"
-          title={t('common.maintenance')}
-          description={t(info.orphanSweep.dryRunByDefault ? 'system.maintenanceReportOnly' : 'system.maintenanceDeletes', { grace: graceText(info.orphanSweep.graceMs) })}
+          title="Manutenção de arquivos"
+          description={info.orphanSweep.dryRunByDefault ? `Arquivos no disco sem registro no banco (uma exclusão que falhou no meio, por exemplo); ${graceText(info.orphanSweep.graceMs)}. A varredura diária só relata.` : `Arquivos no disco sem registro no banco (uma exclusão que falhou no meio, por exemplo); ${graceText(info.orphanSweep.graceMs)}. A varredura diária só relata e também apaga.`}
         >
           <div className="flex flex-col divide-y divide-border-divider">
-            <AdminActionRow title={t('common.verify')} description={t('system.verifyDescription')}>
-              <Button type="button" variant="secondary" disabled={previewing} onClick={() => void runPreview()}>{previewing ? t('common.checking') : t('common.verifyOrphans')}</Button>
+            <AdminActionRow title="Verificar" description="Procura os órfãos sem apagar nada. Percorre o disco, então rode só quando precisar.">
+              <Button type="button" variant="secondary" disabled={previewing} onClick={() => void runPreview()}>{previewing ? 'Verificando…' : 'Verificar órfãos'}</Button>
             </AdminActionRow>
-            <AdminActionRow title={t('common.reviewDelete')} description={t('system.deleteDescription')}>
-              <Button type="button" variant="destructive" disabled={!preview || preview.orphanCount === 0 || previewing} onClick={() => setConfirmOpen(true)}>{t('common.deleteOrphans')}</Button>
+            <AdminActionRow title="2. Revisar e apagar" description="Pede um motivo e faz uma nova varredura: pode apagar um conjunto diferente do da prévia.">
+              <Button type="button" variant="destructive" disabled={!preview || preview.orphanCount === 0 || previewing} onClick={() => setConfirmOpen(true)}>Apagar órfãos</Button>
             </AdminActionRow>
           </div>
           {previewError && <p role="alert" className="text-label text-red-text">{previewError}</p>}
-          {preview && <SweepCard title={t('common.preview')} result={preview} />}
+          {preview && <SweepCard title="Prévia: nada foi apagado" result={preview} />}
           {executed && (
             <>
-              <SweepCard title={t('common.collectDone')} result={executed} tone={executed.failed > 0 ? 'danger' : undefined} />
+              <SweepCard title="Coleta executada" result={executed} tone={executed.failed > 0 ? 'danger' : undefined} />
               {executed.failed > 0 && (
                 <p role="alert" className="text-label text-red-text">
-                  {t('system.deleteFailed', { count: executed.failed })} <AdminTextLink to={AUDIT_SWEEP_FAILURES}>{t('common.seeAuditFailures')}</AdminTextLink>
+                  {`${executed.failed} arquivo(s) não puderam ser apagados.`} <AdminTextLink to={AUDIT_SWEEP_FAILURES}>Ver as falhas na auditoria</AdminTextLink>
                 </p>
               )}
             </>
           )}
-          {!preview && !executed && scheduled && <SweepCard title={scheduled.dryRun ? t('common.dryScan') : t('common.neverScan')} result={scheduled} />}
+          {!preview && !executed && scheduled && <SweepCard title={scheduled.dryRun ? 'Última varredura (só relato)' : 'Última varredura'} result={scheduled} />}
         </AdminSection>
       </div>
 
-      <ReasonDialog open={confirmOpen} onOpenChange={setConfirmOpen} title={t('common.deleteOrphanTitle')}
-        description={t('system.deleteDialog', { when: preview ? formatWhen(preview.at, language) : '-', count: preview?.orphanCount ?? 0, size: formatFileSize(preview?.orphanBytes ?? 0) })}
-        confirmLabel={t('common.delete')} destructive
+      <ReasonDialog open={confirmOpen} onOpenChange={setConfirmOpen} title="Apagar arquivos órfãos"
+        description={`A prévia de ${preview ? formatWhen(preview.at) : '-'} achou ${preview?.orphanCount ?? 0} arquivo(s) (${formatFileSize(preview?.orphanBytes ?? 0)}). Ao confirmar, o servidor faz uma nova varredura e apaga o que encontrar. Não há como desfazer.`}
+        confirmLabel="Apagar" destructive
         onSubmit={async (reason) => {
           const { result } = await sweepOrphans({ dryRun: false, reason });
           // the preview described a disk that no longer exists; the result is kept through any refresh
