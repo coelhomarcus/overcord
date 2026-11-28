@@ -8,12 +8,18 @@ const REPORT_STATUSES = ['open', 'reviewing', 'resolved', 'dismissed'] as const;
 
 type ReportStatus = (typeof REPORT_STATUSES)[number];
 
+// The zone goes in as a literal, not a parameter: the grouped expression must be written the same way in the
+// SELECT and the GROUP BY, and each parameter is a placeholder of its own ($1, $4…) that Postgres does not
+// treat as the same expression. It is a constant, checked here so it can never carry a quote.
+if (!/^[A-Za-z_]+(?:\/[A-Za-z_]+)*$/.test(ADMIN_METRICS_TIME_ZONE)) throw new Error('ADMIN_METRICS_TIME_ZONE must be an IANA zone name');
+const ZONE = sql.raw(`'${ADMIN_METRICS_TIME_ZONE}'`);
+
 /** Day of a timestamp column in the admin calendar, as the `YYYY-MM-DD` that adminMetricsDays lists. */
 const localDay = (column: typeof users.createdAt | typeof servers.createdAt) =>
-  sql<string>`to_char(${column} at time zone ${ADMIN_METRICS_TIME_ZONE}, 'YYYY-MM-DD')`;
+  sql<string>`to_char(${column} at time zone ${ZONE}, 'YYYY-MM-DD')`;
 
 /** Midnight of a calendar day in the admin time zone, as an instant. */
-const dayStart = (day: string) => sql`(${day}::date)::timestamp at time zone ${ADMIN_METRICS_TIME_ZONE}`;
+const dayStart = (day: string) => sql`(${day}::date)::timestamp at time zone ${ZONE}`;
 
 /** Growth and moderation figures for the administration charts: accounts and servers created
  * per day over the last 30 days, the instance's server totals and the report queue by status.
