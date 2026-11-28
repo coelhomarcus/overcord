@@ -1,6 +1,5 @@
 import { MagnifyingGlassIcon } from '@/shared/ui/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import type { GifConfig } from '@/shared/api/api';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
@@ -64,12 +63,11 @@ function useGifFeed(config: EnabledConfig, tab: Tab, query: string) {
 }
 
 function GifTile({ gif, onPick }: { gif: Gif; onPick: (gif: Gif) => void }) {
-  const { t } = useTranslation('gifs');
   return (
     <button
       type="button"
       onClick={() => onPick(gif)}
-      aria-label={gif.title || t('picker.tabs')}
+      aria-label={gif.title || 'GIFs'}
       style={{ aspectRatio: `${gif.preview.width} / ${gif.preview.height}`, backgroundImage: gif.placeholder ? `url("${gif.placeholder}")` : undefined }}
       className="block w-full overflow-hidden rounded-md bg-fill-subtle bg-cover bg-center focus-ring transition-[filter,box-shadow] hover:brightness-110"
     >
@@ -79,7 +77,6 @@ function GifTile({ gif, onPick }: { gif: Gif; onPick: (gif: Gif) => void }) {
 }
 
 export function GifPicker({ config, onPick }: { config: EnabledConfig; onPick: (gif: Gif, query: string) => void }) {
-  const { t } = useTranslation('gifs');
   const [input, setInput] = useState('');
   const [tab, setTab] = useState<Tab>('trending');
   const query = useDebouncedValue(input.trim(), SEARCH_DEBOUNCE_MS);
@@ -97,16 +94,16 @@ export function GifPicker({ config, onPick }: { config: EnabledConfig; onPick: (
             value={input}
             onChange={(event) => setInput(event.target.value)}
             // KLIPY's attribution rules require this exact placeholder
-            placeholder={t('picker.searchPlaceholder')}
-            aria-label={t('picker.searchLabel')}
+            placeholder="Search KLIPY"
+            aria-label="Buscar GIFs"
             className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-text-faint"
           />
-          {input && <CloseButton size="xs" label={t('picker.clearSearch')} onClick={() => setInput('')} />}
+          {input && <CloseButton size="xs" label="Limpar busca" onClick={() => setInput('')} />}
         </div>
       </div>
 
       {!searching && (
-        <div role="tablist" aria-label={t('picker.tabs')} className="flex flex-none gap-1 px-3 pb-2">
+        <div role="tablist" aria-label="GIFs" className="flex flex-none gap-1 px-3 pb-2">
           {(['trending', 'recent'] as const).map((id) => (
             <button
               key={id}
@@ -120,7 +117,7 @@ export function GifPicker({ config, onPick }: { config: EnabledConfig; onPick: (
               )}
             >
               {tab === id && <ActiveFill />}
-              {id === 'trending' ? t('picker.trending') : t('picker.recent')}
+              {id === 'trending' ? 'Em alta' : 'Recentes'}
             </button>
           ))}
         </div>
@@ -136,16 +133,16 @@ export function GifPicker({ config, onPick }: { config: EnabledConfig; onPick: (
         hasMore={feed.hasNext}
         onLoadMore={loadMore}
         loading={feed.status === 'loading' || feed.loadingMore}
-        error={feed.status === 'error' ? t('picker.loadFailed') : null}
+        error={feed.status === 'error' ? 'Não foi possível carregar os GIFs.' : null}
         onRetry={retry}
         emptyState={
           <p className="py-10 text-center text-label text-text-muted">
-            {searching ? t('picker.searchEmpty') : tab === 'recent' ? t('picker.recentEmpty') : t('picker.empty')}
+            {searching ? 'Nenhum GIF encontrado.' : tab === 'recent' ? 'Os GIFs que você enviar aparecem aqui.' : 'Nenhum GIF por enquanto.'}
           </p>
         }
         minColumnWidth={140}
         gap={6}
-        ariaLabel={t('picker.tabs')}
+        ariaLabel="GIFs"
         className="flex-1 px-2 pb-2"
       />
 

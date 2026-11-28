@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
 import type { ChatMessage, ClientMessage, ServerMessage } from '@/shared/types/protocol';
-import { i18n } from '@/shared/i18n/init';
 import { toSearchRequest, type SearchQuery, type SearchScope, type SearchSort } from './searchQuery';
 
 export interface MessageSearchState {
@@ -39,7 +38,7 @@ export function useHeaderSearch(sendWs: (msg: ClientMessage) => boolean) {
     commit((current) => ({
       messages: current?.messages ?? [], total: current?.total ?? null, ...next,
       loading: sent,
-      error: sent ? null : i18n.t('search:errors.offline'),
+      error: sent ? null : 'Sem conexão com o servidor. Tente de novo quando reconectar.',
     }));
   }, [sendWs, commit]);
 

@@ -2,7 +2,17 @@ import { apiFetch, ApiError } from '@/shared/api/api';
 import type { SocialUser } from '@/shared/api/api';
 import { describeApiError } from '@/shared/api/errorText';
 import { uploadWithProgress } from '@/shared/lib/uploadWithProgress';
-import { i18n } from '@/shared/i18n/init';
+
+/** The feature's own refusals, by API code. */
+const STICKER_ERROR_TEXT: Partial<Record<string, string>> = {
+  invalid_sticker_name: 'O nome precisa ter de 2 a 30 caracteres.',
+  invalid_sticker_emoji: 'Escolha um emoji relacionado.',
+  invalid_sticker_description: 'A descrição passa de 100 caracteres.',
+  invalid_image: 'Não foi possível ler essa imagem. Use PNG, APNG, JPEG, GIF ou WebP.',
+  sticker_too_large: 'Essa figurinha fica pesada demais. Tente uma animação mais curta.',
+  sticker_name_taken: 'Já existe uma figurinha com esse nome nesse servidor.',
+  stickers_full: 'O servidor já usou todos os espaços de figurinha.',
+};
 
 // Mirrors server/src/modules/stickers/serverStickers.ts.
 export const STICKER_NAME_MIN = 2;
@@ -66,12 +76,7 @@ export function suggestStickerName(fileName: string): string {
   return name.length >= STICKER_NAME_MIN ? name : '';
 }
 
-const STICKER_ERROR_CODES = new Set([
-  'invalid_sticker_name', 'invalid_sticker_emoji', 'invalid_sticker_description', 'invalid_image',
-  'sticker_too_large', 'sticker_name_taken', 'stickers_full',
-]);
 
-export function describeStickerError(error: unknown, fallbackKey: string): string {
-  if (error instanceof ApiError && STICKER_ERROR_CODES.has(error.code)) return i18n.t(`stickers:errors.${error.code}` as never);
-  return describeApiError(error, fallbackKey);
+export function describeStickerError(error: unknown, fallback: string): string {
+  return (error instanceof ApiError && STICKER_ERROR_TEXT[error.code]) || describeApiError(error, fallback);
 }

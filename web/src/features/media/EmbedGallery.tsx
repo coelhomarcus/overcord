@@ -1,7 +1,7 @@
-import { useTranslation } from 'react-i18next';
 import { mosaicLayout } from '@/features/chat/mediaLayout';
 import { proxiedImageVariant } from '@/shared/lib/mediaProxy';
 import { hoverWarmHandlers } from './viewer/hoverWarm';
+import { plural } from '@/shared/lib/plural';
 
 // the mosaic shows at most this many; the last cell counts the rest
 const MAX_CELLS = 4;
@@ -10,7 +10,6 @@ const MAX_CELLS = 4;
  * fixed-ratio mosaic, cells cropped, the order the page gave. A cell opens
  * all of them in the viewer, at that one. */
 export function EmbedGallery({ images, width, onOpen }: { images: string[]; width: number; onOpen: (index: number) => void }) {
-  const { t } = useTranslation('media');
   const shown = images.slice(0, MAX_CELLS);
   const hidden = images.length - shown.length;
   const layout = mosaicLayout(shown.length);
@@ -27,7 +26,7 @@ export function EmbedGallery({ images, width, onOpen }: { images: string[]; widt
             type="button"
             onClick={() => onOpen(index)}
             {...hoverWarmHandlers(src)}
-            aria-label={more ? t('embed.galleryMore', { count: hidden }) : t('embed.galleryImage', { index: index + 1, count: images.length })}
+            aria-label={more ? plural(hidden, `Abrir galeria, mais ${hidden} imagem`, `Abrir galeria, mais ${hidden} imagens`) : `Abrir imagem ${index + 1} de ${images.length}`}
             style={{ gridArea: layout.areas[index] }}
             className="relative min-h-0 min-w-0 cursor-zoom-in overflow-hidden bg-fill-subtle focus-ring focus-visible:ring-inset"
           >

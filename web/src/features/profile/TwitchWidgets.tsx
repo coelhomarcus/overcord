@@ -1,11 +1,11 @@
-import { useTranslation } from 'react-i18next';
 import { TwitchPlayer } from '@/features/media/embedPlayers';
-import { useLanguage } from '@/shared/i18n/useLanguage';
 import { cn } from '@/shared/lib/utils';
 import { COVER_BOX } from './CoverLink';
 import { BrandIcon } from './profileLinks';
 import type { WidgetData } from './connectionsTypes';
 import { widgetDuration } from './widgetDuration';
+import { plural } from '@/shared/lib/plural';
+import { LOCALE } from '@/shared/lib/locale';
 
 type TwitchChannelData = Extract<WidgetData, { kind: 'twitch-live' }>;
 type TwitchVodsData = Extract<WidgetData, { kind: 'twitch-vods' }>;
@@ -38,14 +38,14 @@ function ChannelAvatar({ src, live, label }: { src: string | null; live: boolean
   );
 }
 
+const STATUS_LABEL: Record<TwitchChannelData['status'], string> = { live: 'Ao vivo', offline: 'Offline', unknown: 'Status da transmissão indisponível' };
+
 /** The channel as Twitch's own cards show it: live, the player on top and the stream under it beside the
  * ringed avatar; offline, the channel's offline banner (when it has one) and when it last streamed. */
 export function TwitchChannel({ data }: { data: TwitchChannelData }) {
-  const { t } = useTranslation('profile');
-  const language = useLanguage();
   const { status, stream } = data;
   const live = status === 'live' && stream;
-  const statusLabel = t(`wall.twitch.${status}`);
+  const statusLabel = STATUS_LABEL[status];
 
   if (live) return (
     <div className="flex flex-col gap-3">
@@ -62,7 +62,7 @@ export function TwitchChannel({ data }: { data: TwitchChannelData }) {
             {stream.game && <><span className="truncate">{stream.game}</span><span aria-hidden>·</span></>}
             <span className="flex flex-none items-center gap-1">
               <span aria-hidden className="size-1.5 rounded-full bg-red" />
-              {t('wall.twitch.viewers', { count: stream.viewers, viewers: stream.viewers.toLocaleString(language) })}
+              {plural(stream.viewers, `${stream.viewers.toLocaleString(LOCALE)} espectador`, `${stream.viewers.toLocaleString(LOCALE)} espectadores`)}
             </span>
           </p>
         </div>
@@ -72,7 +72,7 @@ export function TwitchChannel({ data }: { data: TwitchChannelData }) {
 
   const banner = status === 'offline' ? data.offlineImageUrl : null;
   const lastStream = status === 'offline' && data.lastStreamAt
-    ? t('wall.twitch.lastStream', { date: new Date(data.lastStreamAt).toLocaleDateString(language, { dateStyle: 'medium' }) })
+    ? `Última transmissão em ${new Date(data.lastStreamAt).toLocaleDateString(LOCALE, { dateStyle: 'medium' })}`
     : null;
   return (
     <div className="flex flex-col gap-3">
@@ -97,9 +97,7 @@ export function TwitchChannel({ data }: { data: TwitchChannelData }) {
 
 /** The latest VODs as Twitch lists them: the thumbnail with its length on it, the title and date under it. */
 export function TwitchVods({ data }: { data: TwitchVodsData }) {
-  const { t } = useTranslation('profile');
-  const language = useLanguage();
-  if (!data.items.length) return <p className="text-label text-text-muted">{t('wall.noItems')}</p>;
+  if (!data.items.length) return <p className="text-label text-text-muted">Nenhum item público disponível.</p>;
   return (
     <ul className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3">
       {data.items.map((item) => {
@@ -107,11 +105,7 @@ export function TwitchVods({ data }: { data: TwitchVodsData }) {
         return (
           <li key={item.id} className="min-w-0">
             <a href={item.url} target="_blank" rel="noreferrer" title={item.title}
-              aria-label={t('wall.twitch.vod', {
-                title: item.title,
-                date: createdAt.toLocaleDateString(language, { dateStyle: 'medium' }),
-                duration: widgetDuration(item.seconds * 1000, language),
-              })}
+              aria-label={`${item.title}, ${createdAt.toLocaleDateString(LOCALE, { dateStyle: 'medium' })}, ${widgetDuration(item.seconds * 1000)}`}
               className="group flex min-w-0 flex-col gap-1.5 rounded-lg focus-ring">
               <div className={`relative ${COVER_BOX} aspect-video`}>
                 {/* a VOD Twitch is still processing has no thumbnail; its title is already under it */}
@@ -123,7 +117,7 @@ export function TwitchVods({ data }: { data: TwitchVodsData }) {
               <span aria-hidden className="min-w-0">
                 <span className="line-clamp-2 break-words text-label font-medium group-hover:underline">{item.title}</span>
                 <time dateTime={item.createdAt} className="block text-caption text-text-muted">
-                  {createdAt.toLocaleDateString(language, { day: 'numeric', month: 'short' })}
+                  {createdAt.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })}
                 </time>
               </span>
             </a>

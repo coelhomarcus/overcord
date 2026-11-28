@@ -1,13 +1,11 @@
 import { UserPlusIcon, UsersThreeIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/shared/ui/primitives/button';
 import { CallInviteDialog } from './CallInviteDialog';
 
 /** Fills the empty seat next to you while you're alone in a group's call. */
 export function CallInviteTile({ conversationId }: { conversationId: string }) {
-  const { t } = useTranslation('calls');
   const [open, setOpen] = useState(false);
 
   return (
@@ -17,12 +15,12 @@ export function CallInviteTile({ conversationId }: { conversationId: string }) {
         <UsersThreeIcon size={32} weight="fill" />
       </div>
       <div className="relative">
-        <p className="text-body font-semibold text-text-primary">{t('invite.tileTitle')}</p>
-        <p className="mt-0.5 text-caption text-text-muted max-[480px]:hidden">{t('invite.tileHint')}</p>
+        <p className="text-body font-semibold text-text-primary">Ainda não chegou ninguém</p>
+        <p className="mt-0.5 text-caption text-text-muted max-[480px]:hidden">Chame alguém do servidor para o canal de voz.</p>
       </div>
       <Button type="button" variant="secondary" onClick={() => setOpen(true)} className="relative">
         <UserPlusIcon size={18} weight="fill" />
-        {t('invite.button')}
+        Convidar para voz
       </Button>
       <CallInviteDialog open={open} onOpenChange={setOpen} conversationId={conversationId} />
     </div>

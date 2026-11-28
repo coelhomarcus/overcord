@@ -1,7 +1,6 @@
 import { FilmStripIcon, GifIcon, ImageIcon } from '@/shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 import type { ViewerItem } from './viewerItem';
 
@@ -14,7 +13,6 @@ interface ViewerThumbnailsProps {
 /** Every item of the set at a glance, as one tab stop: the arrows, Home and End move along it (and
  * show what they land on), the current one is marked `aria-current`. */
 export function ViewerThumbnails({ items, index, onSelect }: ViewerThumbnailsProps) {
-  const { t } = useTranslation('media');
   const listRef = useRef<HTMLDivElement | null>(null);
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -46,7 +44,7 @@ export function ViewerThumbnails({ items, index, onSelect }: ViewerThumbnailsPro
     <div
       ref={listRef}
       role="listbox"
-      aria-label={t('viewer.thumbnails')}
+      aria-label="Mídias da mensagem"
       aria-orientation="horizontal"
       onKeyDown={onKeyDown}
       className="flex max-w-full gap-1.5 overflow-x-auto px-1 py-1 [scrollbar-width:none]"
@@ -63,7 +61,7 @@ export function ViewerThumbnails({ items, index, onSelect }: ViewerThumbnailsPro
             data-thumb-index={itemIndex}
             aria-selected={current}
             aria-current={current ? 'true' : undefined}
-            aria-label={t('collection.itemPosition', { name: item.name, index: itemIndex + 1, total: items.length })}
+            aria-label={`${item.name}, ${itemIndex + 1} de ${items.length}`}
             tabIndex={current ? 0 : -1}
             onClick={() => onSelect(itemIndex)}
             className={cn(

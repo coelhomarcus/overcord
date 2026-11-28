@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { formatTime } from '@/shared/lib/formatChatTime';
-import { i18n } from '@/shared/i18n/init';
 import { getTimeFormat, setTimeFormat, timeOptions, useTimeFormat } from '@/shared/lib/timeFormat';
 import { getPreference } from '@/shared/preferences/accountPreferences';
 
@@ -14,21 +13,21 @@ function todayAt(hour: number, minute: number): number {
 }
 
 describe('time format', () => {
-  it('defaults to auto, which follows the language (24 hours in pt-BR)', () => {
+  it('defaults to auto, the 24-hour clock', () => {
     expect(getTimeFormat()).toBe('auto');
-    expect(formatTime(todayAt(21, 5), i18n.language, getTimeFormat())).toBe('21:05');
+    expect(formatTime(todayAt(21, 5), getTimeFormat())).toBe('21:05');
   });
 
   it('12 hours drops the leading zero and adds the period; 24 hours keeps it', () => {
     setTimeFormat('12h');
-    expect(formatTime(todayAt(9, 5), i18n.language, getTimeFormat())).toMatch(/^9:05\s?AM$/i);
+    expect(formatTime(todayAt(9, 5), getTimeFormat())).toMatch(/^9:05\s?AM$/i);
     setTimeFormat('24h');
-    expect(formatTime(todayAt(9, 5), i18n.language, getTimeFormat())).toBe('09:05');
+    expect(formatTime(todayAt(9, 5), getTimeFormat())).toBe('09:05');
   });
 
-  it('auto in en-US is 12 hours', () => {
-    expect(timeOptions('en-US', 'auto')).toMatchObject({ hour12: true, hour: 'numeric' });
-    expect(timeOptions('pt-BR', 'auto')).toMatchObject({ hour12: false, hour: '2-digit' });
+  it('auto reads like 24 hours', () => {
+    expect(timeOptions('auto')).toEqual(timeOptions('24h'));
+    expect(timeOptions('auto')).toMatchObject({ hour12: false, hour: '2-digit' });
   });
 
   it('is stored, and whoever prints a time hears the change', () => {

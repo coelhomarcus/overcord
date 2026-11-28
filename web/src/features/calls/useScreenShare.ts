@@ -7,7 +7,6 @@ import { loadShareQuality } from '../settings/useShareQualityPreference';
 import { SHARE_QUALITY_PRESETS } from './shareQualityPresets';
 import type { ShareQualityId } from './shareQualityPresets';
 import { screenSharePublishOptions } from './videoPublish';
-import { i18n } from '@/shared/i18n/init';
 import { mayPublish } from './publishRights';
 import { audioCarriesTheCall, displayCaptureOptions } from './displayCapture';
 import { chooseDesktopSource, desktopScreenShare } from './desktopCapture';
@@ -39,7 +38,7 @@ function discardCapture(capture: Capture): void {
 }
 
 function reportCaptureFailure(dispatch: Dispatch<RoomAction>, err: unknown): void {
-  dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.screenCapture', { error: (err as Error)?.message }) });
+  dispatch({ type: 'SET_SHARE_ERROR', message: `Não foi possível capturar a tela: ${(err as Error)?.message}` });
 }
 
 /** Asks for a screen or window (the desktop app's picker first, where it has one). Null when the person cancelled or it failed. */
@@ -97,7 +96,7 @@ async function publishCapture(room: Room, capture: Capture, captureId: string, q
     return false;
   }
 
-  dispatch({ type: 'SET_SHARE_ERROR', message: capture.droppedAudio ? i18n.t('calls:errors.screenLoopback') : null });
+  dispatch({ type: 'SET_SHARE_ERROR', message: capture.droppedAudio ? 'Seu navegador não consegue separar o áudio da chamada do áudio desta tela ou janela, então ela foi compartilhada sem áudio para os outros não ouvirem a própria voz de volta. Compartilhe uma aba para incluir áudio.' : null });
   dispatch({ type: 'SET_LOCAL_SHARING', sharing: true });
   return true;
 }
@@ -136,7 +135,7 @@ async function replaceCapture(room: Room, capture: Capture, captureId: string, d
     reportCaptureFailure(dispatch, err);
     return false;
   }
-  dispatch({ type: 'SET_SHARE_ERROR', message: capture.droppedAudio ? i18n.t('calls:errors.screenLoopback') : null });
+  dispatch({ type: 'SET_SHARE_ERROR', message: capture.droppedAudio ? 'Seu navegador não consegue separar o áudio da chamada do áudio desta tela ou janela, então ela foi compartilhada sem áudio para os outros não ouvirem a própria voz de volta. Compartilhe uma aba para incluir áudio.' : null });
   return true;
 }
 
@@ -146,19 +145,19 @@ export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>): Scre
 
   const startSharing = useCallback(async () => {
     if (room.state !== ConnectionState.Connected) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.videoConnecting') });
+      dispatch({ type: 'SET_SHARE_ERROR', message: 'Ainda conectando ao servidor de vídeo, tente de novo em instantes.' });
       return;
     }
     if (!mayPublish(room.localParticipant.permissions, Track.Source.ScreenShare)) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.noStreamPermission') });
+      dispatch({ type: 'SET_SHARE_ERROR', message: 'Você não tem permissão para vídeo e tela neste canal' });
       return;
     }
     if (!navigator.mediaDevices?.getDisplayMedia) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.screenUnsupported') });
+      dispatch({ type: 'SET_SHARE_ERROR', message: 'Seu navegador não suporta captura de tela. Use Chrome, Edge ou Firefox no computador.' });
       return;
     }
     if (!window.isSecureContext) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.httpsRequired') });
+      dispatch({ type: 'SET_SHARE_ERROR', message: 'Compartilhar tela exige HTTPS (ou http://localhost para testar).' });
       return;
     }
     if (capturing.current) return;
@@ -186,7 +185,7 @@ export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>): Scre
     try {
       await room.localParticipant.setScreenShareEnabled(false);
     } catch (err) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.screenStop', { error: (err as Error)?.message }) });
+      dispatch({ type: 'SET_SHARE_ERROR', message: `Não foi possível parar o compartilhamento: ${(err as Error)?.message}` });
       return false;
     }
     dispatch({ type: 'SET_LOCAL_SHARING', sharing: false });
@@ -225,7 +224,7 @@ export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>): Scre
     try {
       await pub.mute();
     } catch (err) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.pausePreview', { error: (err as Error)?.message }) });
+      dispatch({ type: 'SET_SHARE_ERROR', message: `Não foi possível pausar a prévia: ${(err as Error)?.message}` });
     }
   }, [room, dispatch]);
 
@@ -235,7 +234,7 @@ export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>): Scre
     try {
       await pub.unmute();
     } catch (err) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.resumePreview', { error: (err as Error)?.message }) });
+      dispatch({ type: 'SET_SHARE_ERROR', message: `Não foi possível retomar a prévia: ${(err as Error)?.message}` });
     }
   }, [room, dispatch]);
 

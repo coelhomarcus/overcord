@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { Conversation, PublicUser } from '@/shared/types/protocol';
 import { conversationDocumentTitle, conversationMatchesQuery, conversationTitle } from '@/features/conversations/conversationUtils';
 import { describeInviteOutcome } from '@/features/conversations/inviteOutcome';
-import { useLanguageForTests } from '@tests/fixtures/i18nFixture';
 
 const bea: PublicUser = {
   id: 'u-bea', username: 'bea', displayName: 'Bea', avatar: '', avatarColor: 'green',
@@ -58,16 +57,14 @@ describe('conversationDocumentTitle', () => {
   });
 });
 
-describe('conversation text in English', () => {
-  useLanguageForTests('en-US');
-
-  it('falls back to English names for untitled conversations', () => {
-    expect(conversationTitle(null, 'me', users)).toBe('Conversation');
-    expect(conversationTitle(conv('g', { type: 'text', title: 'general', serverId: 's' }), 'me', users)).toBe('general');
-    expect(conversationTitle(conv('dm', { memberIds: ['me'] }), 'me', users)).toBe('Direct conversation');
+describe('conversation text', () => {
+  it('falls back to a generic name for untitled conversations', () => {
+    expect(conversationTitle(null, 'me', users)).toBe('Conversa');
+    expect(conversationTitle(conv('g', { type: 'text', title: 'geral', serverId: 's' }), 'me', users)).toBe('geral');
+    expect(conversationTitle(conv('dm', { memberIds: ['me'] }), 'me', users)).toBe('Conversa direta');
   });
 
-  it('describes invitation outcomes in English', () => {
-    expect(describeInviteOutcome('already_member')).toBe('is already in the server');
+  it('describes invitation outcomes', () => {
+    expect(describeInviteOutcome('already_member')).toBe('já está no servidor');
   });
 });

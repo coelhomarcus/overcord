@@ -1,14 +1,12 @@
 import { EyeSlashIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 
 /** The card of a link written inside ||…||: blurred, and out of reach of
  * pointer, keyboard and screen reader (`inert`), until the cover is clicked.
  * The blur lifts over DURATION.enter; reduced motion just shows it. */
 export function SpoilerCover({ hidden, children }: { hidden: boolean; children: ReactNode }) {
-  const { t } = useTranslation('media');
   const [revealed, setRevealed] = useState(false);
   if (!hidden) return <>{children}</>;
   return (
@@ -25,7 +23,7 @@ export function SpoilerCover({ hidden, children }: { hidden: boolean; children: 
         >
           <span className="flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1.5 text-label font-semibold text-white">
             <EyeSlashIcon size={16} />
-            {t('embed.spoiler')}
+            Spoiler
           </span>
         </button>
       )}

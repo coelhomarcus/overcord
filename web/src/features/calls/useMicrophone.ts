@@ -5,7 +5,6 @@ import type { LocalAudioTrack, Room } from 'livekit-client';
 import type { MicProblem, RoomAction } from '../../state/roomReducer';
 import { playSound } from '../../shared/sounds';
 import { loadDevicePreference } from '../settings/useDevicePreference';
-import { i18n } from '@/shared/i18n/init';
 import { logger } from '@/shared/lib/logger';
 import { getAudioPreferences } from './audioPreferences';
 import { applyInputGain } from './inputGain';
@@ -48,7 +47,7 @@ export function useMicrophone(room: Room, dispatch: Dispatch<RoomAction>): Micro
     if (activatingRef.current) return;
     if (room.localParticipant.getTrackPublication(Track.Source.Microphone)) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.microphoneUnsupported') });
+      dispatch({ type: 'SET_SHARE_ERROR', message: 'Seu navegador não suporta acesso ao microfone.' });
       return;
     }
 
@@ -76,7 +75,7 @@ export function useMicrophone(room: Room, dispatch: Dispatch<RoomAction>): Micro
       }
     } catch (err) {
       if (err instanceof Error && err.message === 'timeout') {
-        dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.videoConnectionFailed') });
+        dispatch({ type: 'SET_SHARE_ERROR', message: 'Não foi possível conectar ao servidor de vídeo. Verifique sua conexão e tente de novo.' });
         return;
       }
       const name = (err as DOMException)?.name;
@@ -88,7 +87,7 @@ export function useMicrophone(room: Room, dispatch: Dispatch<RoomAction>): Micro
       if (name === 'NotFoundError') { setMicProblem('not-found'); return; }
       if (name === 'NotAllowedError') { setMicProblem('denied'); return; }
       if (name === 'NotReadableError' || name === 'AbortError') { setMicProblem('unavailable'); return; }
-      dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.microphoneAccess', { error: (err as Error)?.message }) });
+      dispatch({ type: 'SET_SHARE_ERROR', message: `Não foi possível acessar o microfone: ${(err as Error)?.message}` });
     } finally {
       activatingRef.current = false;
     }

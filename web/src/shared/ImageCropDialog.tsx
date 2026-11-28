@@ -1,6 +1,5 @@
 import { CircleNotchIcon, MagnifyingGlassPlusIcon } from '@/shared/ui/icons';
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import Cropper from 'react-easy-crop';
 import type { Area, Point } from 'react-easy-crop';
 
@@ -24,7 +23,6 @@ interface ImageCropDialogProps {
 }
 
 export function ImageCropDialog({ open, imageSrc, aspect, cropShape, title, processing = false, error, onCancel, onConfirm }: ImageCropDialogProps) {
-  const { t } = useTranslation('common');
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
@@ -46,7 +44,7 @@ export function ImageCropDialog({ open, imageSrc, aspect, cropShape, title, proc
     <Dialog open={open} onOpenChange={(next) => { if (!next && !processing) onCancel(); }}>
       <DialogContent aria-busy={processing} className="max-h-[90vh] max-w-[calc(100%-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden bg-bg-modal p-0 sm:max-w-125">
         <DialogHeader className="px-6 pt-6 pr-12">
-          <DialogTitle className="text-title font-semibold text-text-primary">{processing ? t('imageCrop.processing') : title}</DialogTitle>
+          <DialogTitle className="text-title font-semibold text-text-primary">{processing ? 'Processando imagem…' : title}</DialogTitle>
         </DialogHeader>
 
         <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 py-4">
@@ -68,7 +66,7 @@ export function ImageCropDialog({ open, imageSrc, aspect, cropShape, title, proc
           <div className="flex items-center gap-3">
             <MagnifyingGlassPlusIcon size={20} className="flex-none text-text-muted" />
             <Slider
-              aria-label={t('imageCrop.zoom')}
+              aria-label="Zoom"
               value={[zoom]}
               disabled={processing}
               onValueChange={(v) => setZoom(Array.isArray(v) ? (v[0] ?? 1) : (v as number))}
@@ -82,10 +80,10 @@ export function ImageCropDialog({ open, imageSrc, aspect, cropShape, title, proc
 
         <DialogFooter className="border-border-divider bg-bg-tertiary/60 px-6 py-4">
           <Button type="button" variant="ghost" disabled={processing} onClick={onCancel}>
-            <span>{t('imageCrop.cancel')}</span>
+            <span>Cancelar</span>
           </Button>
           <Button type="button" disabled={processing || !croppedAreaPixels} onClick={handleSave}>
-            <span>{t('imageCrop.save')}</span>
+            <span>Salvar</span>
           </Button>
         </DialogFooter>
 
@@ -95,8 +93,8 @@ export function ImageCropDialog({ open, imageSrc, aspect, cropShape, title, proc
           <div role="status" aria-live="polite" className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-bg-modal/95 px-8 text-center">
             <CircleNotchIcon size={28} className="animate-spin text-primary" />
             <div className="space-y-1">
-              <p className="text-title font-semibold text-text-primary">{t('imageCrop.processing')}</p>
-              <DialogDescription>{t('imageCrop.processingDescription')}</DialogDescription>
+              <p className="text-title font-semibold text-text-primary">Processando imagem…</p>
+              <DialogDescription>Enviando e recortando a imagem. GIFs animados podem levar alguns segundos.</DialogDescription>
             </div>
           </div>
         )}

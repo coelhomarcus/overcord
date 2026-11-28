@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import type { GifConfig } from '@/shared/api/api';
 import { cn } from '@/shared/lib/utils';
@@ -8,6 +7,13 @@ import { GifPicker } from '@/features/gifs/GifPicker';
 import type { Gif } from '@/features/gifs/klipy';
 import { StickerPicker } from '@/features/stickers/StickerPicker';
 import type { MySticker } from '@/features/stickers/myStickers';
+
+const EXPRESSION_LABEL = {
+  label: 'Expressões',
+  gifs: 'GIFs',
+  stickers: 'Figurinha',
+  emoji: 'Emoji',
+} as const;
 
 export type ExpressionTab = 'gifs' | 'stickers' | 'emoji';
 
@@ -26,7 +32,6 @@ interface ExpressionPickerProps {
 /** The composer's expressions, Discord-style: GIFs, stickers and emojis
  * behind tabs in one panel. Without GIFs configured, their tab is left out. */
 export function ExpressionPicker({ tab, onTabChange, gifConfig, onGif, onSticker, onEmoji, className, autoFocus = true }: ExpressionPickerProps) {
-  const { t } = useTranslation('chat');
   const gifs = gifConfig?.enabled ? gifConfig : null;
   const tabs: ExpressionTab[] = gifs ? ['gifs', 'stickers', 'emoji'] : ['stickers', 'emoji'];
   const current = tabs.includes(tab) ? tab : 'emoji';
@@ -36,7 +41,7 @@ export function ExpressionPicker({ tab, onTabChange, gifConfig, onGif, onSticker
 
   return (
     <div className={cn('flex w-full flex-col', className)}>
-      <div role="tablist" aria-label={t('expressions.label')} className="flex flex-none gap-1 px-3 pt-3">
+      <div role="tablist" aria-label="Expressões" className="flex flex-none gap-1 px-3 pt-3">
         {tabs.map((key) => (
           <button
             key={key}
@@ -51,7 +56,7 @@ export function ExpressionPicker({ tab, onTabChange, gifConfig, onGif, onSticker
               current === key ? 'bg-fill-hover text-text-primary' : 'text-text-secondary hover:bg-fill-subtle hover:text-text-primary',
             )}
           >
-            {t(`expressions.${key}`)}
+            {EXPRESSION_LABEL[key]}
           </button>
         ))}
       </div>

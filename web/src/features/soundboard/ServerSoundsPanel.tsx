@@ -1,6 +1,5 @@
 import { PencilSimpleIcon, SpeakerHighIcon, TrashIcon, UploadSimpleIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { Avatar } from '@/shared/Avatar';
 import { ConfirmDialog } from '@/shared/ConfirmDialog';
@@ -12,6 +11,7 @@ import type { ServerSound } from './soundboardApi';
 import { playServerSound } from './soundPlayback';
 import { useServerSounds } from './useServerSounds';
 import { Emoji } from '@/features/emoji/Emoji';
+import { plural } from '@/shared/lib/plural';
 
 const log = logger.child({ component: 'soundboard' });
 
@@ -27,7 +27,6 @@ interface ServerSoundsPanelProps {
 /** The server's soundboard, as a page of its settings: what's there, who
  * sent it, and — for whoever sent it or manages expressions — edit and remove. */
 export function ServerSoundsPanel({ serverId, myUserId, canUpload, canManage }: ServerSoundsPanelProps) {
-  const { t } = useTranslation('soundboard');
   const { status, sounds, maxSounds, reload } = useServerSounds(serverId);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<ServerSound | null>(null);
@@ -62,23 +61,23 @@ export function ServerSoundsPanel({ serverId, myUserId, canUpload, canManage }: 
       await deleteServerSound(serverId, target.id);
       await reload();
     } catch (err) {
-      setError(describeSoundboardError(err, 'soundboard:panel.deleteFailed'));
+      setError(describeSoundboardError(err, 'Não foi possível remover o som.'));
     }
   }
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 px-1">
-        <p className="text-label text-text-secondary">{t('panel.description')}</p>
+        <p className="text-label text-text-secondary">Sons que os membros do servidor podem tocar durante as chamadas.</p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           {canUpload ? (
             <Button type="button" onClick={openCreate} disabled={status !== 'ready' || free === 0} className="gap-2">
               <UploadSimpleIcon size={16} />
-              {t('panel.upload')}
+              Enviar som
             </Button>
           ) : <span />}
           {status === 'ready' && (
-            <span className="select-none text-caption font-medium text-text-muted">{t('panel.slots', { count: free, max: maxSounds })}</span>
+            <span className="select-none text-caption font-medium text-text-muted">{plural(free, `${free} espaço livre de ${maxSounds}`, `${free} espaços livres de ${maxSounds}`, `Nenhum espaço livre de ${maxSounds}`)}</span>
           )}
         </div>
       </div>
@@ -88,9 +87,9 @@ export function ServerSoundsPanel({ serverId, myUserId, canUpload, canManage }: 
       {status === 'ready' && sounds.length > 0 && (
         <div role="table" className="flex flex-col">
           <div role="row" className="grid select-none grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,0.8fr)_4rem] items-center gap-3 border-b border-border px-1.5 pb-2 text-caption font-medium text-text-muted">
-            <span role="columnheader">{t('panel.columns.emoji')}</span>
-            <span role="columnheader">{t('panel.columns.name')}</span>
-            <span role="columnheader">{t('panel.columns.uploadedBy')}</span>
+            <span role="columnheader">Emoji</span>
+            <span role="columnheader">Nome</span>
+            <span role="columnheader">Enviado por</span>
             <span role="columnheader" />
           </div>
           {sounds.map((sound) => (
@@ -99,7 +98,7 @@ export function ServerSoundsPanel({ serverId, myUserId, canUpload, canManage }: 
               <span role="cell" className="text-[24px] leading-none">{sound.emoji ? <Emoji emoji={sound.emoji} /> : <SpeakerHighIcon size={22} className="text-text-muted" />}</span>
               <span role="cell" className="flex min-w-0 items-center gap-1.5">
                 <span className="truncate text-label font-medium">{sound.name}</span>
-                <Button type="button" variant="ghost" size="icon-xs" aria-label={t('panel.preview', { name: sound.name })} onClick={() => preview(sound)} className="flex-none text-text-muted hover:text-text-primary">
+                <Button type="button" variant="ghost" size="icon-xs" aria-label={`Ouvir ${sound.name}`} onClick={() => preview(sound)} className="flex-none text-text-muted hover:text-text-primary">
                   <SpeakerHighIcon size={15} />
                 </Button>
               </span>
@@ -110,16 +109,16 @@ export function ServerSoundsPanel({ serverId, myUserId, canUpload, canManage }: 
                     <span className="truncate text-label text-text-secondary">{sound.uploader.displayName}</span>
                   </>
                 ) : (
-                  <span className="truncate text-label text-text-muted">{t('panel.deletedUser')}</span>
+                  <span className="truncate text-label text-text-muted">Conta apagada</span>
                 )}
               </span>
               <span role="cell" className="flex justify-end gap-0.5">
                 {canEdit(sound) && (
                   <>
-                    <Button type="button" variant="ghost" size="icon-xs" aria-label={t('panel.edit', { name: sound.name })} onClick={() => openEdit(sound)} className="text-text-muted hover:text-text-primary">
+                    <Button type="button" variant="ghost" size="icon-xs" aria-label={`Editar ${sound.name}`} onClick={() => openEdit(sound)} className="text-text-muted hover:text-text-primary">
                       <PencilSimpleIcon size={15} />
                     </Button>
-                    <Button type="button" variant="ghost" size="icon-xs" aria-label={t('panel.delete', { name: sound.name })} onClick={() => setDeleteTarget(sound)} className="text-text-muted hover:bg-red/10 hover:text-red-text">
+                    <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remover ${sound.name}`} onClick={() => setDeleteTarget(sound)} className="text-text-muted hover:bg-red/10 hover:text-red-text">
                       <TrashIcon size={15} />
                     </Button>
                   </>
@@ -131,15 +130,15 @@ export function ServerSoundsPanel({ serverId, myUserId, canUpload, canManage }: 
       )}
 
       {status === 'ready' && sounds.length === 0 && (
-        <p className="py-10 text-center text-label text-text-muted">{t('panel.empty')}</p>
+        <p className="py-10 text-center text-label text-text-muted">Nenhum som ainda. Envie o primeiro!</p>
       )}
       {(status === 'loading' || status === 'idle') && (
-        <p className="py-6 text-center text-caption text-text-muted">{t('panel.loading')}</p>
+        <p className="py-6 text-center text-caption text-text-muted">Carregando sons…</p>
       )}
       {status === 'error' && (
         <div className="flex flex-col items-center gap-2 py-6">
-          <p className="text-caption text-text-muted">{t('panel.loadFailed')}</p>
-          <Button type="button" variant="secondary" size="sm" onClick={() => void reload()}>{t('panel.retry')}</Button>
+          <p className="text-caption text-text-muted">Não foi possível carregar os sons.</p>
+          <Button type="button" variant="secondary" size="sm" onClick={() => void reload()}>Tentar de novo</Button>
         </div>
       )}
 
@@ -153,9 +152,9 @@ export function ServerSoundsPanel({ serverId, myUserId, canUpload, canManage }: 
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(next) => { if (!next) setDeleteTarget(null); }}
-        title={t('panel.deleteConfirm.title')}
-        description={t('panel.deleteConfirm.description', { name: deleteTarget?.name ?? '' })}
-        confirmLabel={t('panel.deleteConfirm.confirm')}
+        title="Remover som"
+        description={`"${deleteTarget?.name ?? ''}" vai sair dos sons do servidor para todo mundo.`}
+        confirmLabel="Remover"
         destructive
         onConfirm={() => void handleDelete()}
       />

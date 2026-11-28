@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { ServerIcon } from '@/shared/ui/ServerIcon';
 import type { ServerSummary } from '@/shared/types/protocol';
@@ -15,7 +14,6 @@ export function ExpressionDetails({ picture, name, description, sourceLabel, ser
   sourceLabel?: string;
   server?: Pick<ServerSummary, 'id' | 'name' | 'icon'>;
 }) {
-  const { t } = useTranslation('emoji');
   return (
     <>
       <div className="flex items-start gap-3 p-4">
@@ -32,7 +30,7 @@ export function ExpressionDetails({ picture, name, description, sourceLabel, ser
             <ServerIcon id={server.id} name={server.name} icon={server.icon} size={40} />
             <div className="flex min-w-0 flex-col">
               <span className="truncate text-body font-semibold text-text-strong">{server.name}</span>
-              <span className="truncate text-caption text-text-secondary">{t('details.inviteOnly')}</span>
+              <span className="truncate text-caption text-text-secondary">Servidor apenas para convidados</span>
             </div>
           </div>
         </div>

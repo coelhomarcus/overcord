@@ -5,7 +5,6 @@ import { ApiError } from '@/shared/api/api';
 import {
   ProfileSaveOffline, ProfileSaveRefused, ProfileSaveTimeout, describeProfileSaveError, useProfileUpdate,
 } from '@/features/profile/useProfileUpdate';
-import { useLanguageForTests } from '@tests/fixtures/i18nFixture';
 
 vi.mock('@/shared/api/uploadCroppedProfileImage', () => ({
   uploadCroppedProfileImage: vi.fn(async () => ({ avatar: '/uploads/novo', avatarPoster: '/uploads/poster' })),
@@ -116,14 +115,5 @@ describe('describeProfileSaveError', () => {
     expect(describeProfileSaveError(new Error('x'), 'Mensagem própria.')).toBe('Mensagem própria.');
     expect(describeProfileSaveError(new ApiError(400, 'invalid_crop', 'Recorte fora dos limites da imagem.'), 'Falha ao enviar o banner.')).toBe('Recorte fora dos limites da imagem.');
     expect(describeProfileSaveError(new ApiError(0, 'network_error', 'A conexão caiu durante o envio.'), 'Falha ao enviar o banner.')).toBe('A conexão caiu durante o envio.');
-  });
-});
-
-describe('English translations', () => {
-  useLanguageForTests('en-US');
-
-  it('uses English profile save errors', () => {
-    expect(new ProfileSaveOffline().message).toBe('No connection to the server. Try again in a moment.');
-    expect(describeProfileSaveError(new Error('other'))).toBe("Couldn't save the profile. Try again.");
   });
 });

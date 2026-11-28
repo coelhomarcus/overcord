@@ -1,6 +1,5 @@
 import { ArrowBendUpLeftIcon, BookmarkSimpleIcon, CopyIcon, DownloadSimpleIcon, FileXIcon, FlagIcon, LinkBreakIcon, PencilSimpleIcon, PushPinIcon, PushPinSlashIcon, TrashIcon, UsersIcon } from '@/shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import type { ContextMenuRootActions } from '@base-ui/react/context-menu';
 
@@ -61,13 +60,10 @@ function shouldLongPress(element: Element): boolean {
 const PRESS_FEEDBACK = `${ROW_MENU}, [data-message-id], [data-voice-member]`;
 
 export function GlobalContextMenu({ children }: GlobalContextMenuProps) {
-  const { t } = useTranslation('common');
   const {
     activeConversationId, messagesByConversation, reactToChatMessage, setReplyingTo, setEditingMsgId,
     conversations, servers, openReactionParticipants, removeChatAttachment, suppressChatEmbed, savedMessageIds, saveChatMessage,
   } = useRoom('activeConversationId', 'messagesByConversation', 'reactToChatMessage', 'setReplyingTo', 'setEditingMsgId', 'conversations', 'servers', 'openReactionParticipants', 'removeChatAttachment', 'suppressChatEmbed', 'savedMessageIds', 'saveChatMessage');
-  const { t: tPins } = useTranslation('pins');
-  const { t: tSaved } = useTranslation('saved');
   const state = useRoomState('me');
   const [hasSelection, setHasSelection] = useState(false);
   const [downloadTarget, setDownloadTarget] = useState<{ url: string; name: string } | null>(null);
@@ -283,66 +279,66 @@ export function GlobalContextMenu({ children }: GlobalContextMenuProps) {
               )}
               {can?.reply && <ContextMenuItem onClick={() => setReplyingTo(targetMessage)}>
                 <ArrowBendUpLeftIcon size={16} />
-                <span>{t('contextMenu.reply')}</span>
+                <span>Responder</span>
               </ContextMenuItem>}
               {hasReactions && (
                 <ContextMenuItem onClick={() => openReactionParticipants({ conversationId: targetMessage.conversationId, msgId: targetMessage.msgId })}>
                   <UsersIcon size={16} />
-                  <span>{t('contextMenu.allReactions')}</span>
+                  <span>Ver todas as reações</span>
                 </ContextMenuItem>
               )}
               {can?.copy && (
                 <ContextMenuItem onClick={handleCopyMessageText}>
                   <CopyIcon size={16} />
-                  <span>{t('contextMenu.copyText')}</span>
+                  <span>Copiar texto</span>
                 </ContextMenuItem>
               )}
               {can?.copy && (
                 <ContextMenuItem className="hidden touch-first:flex" onClick={handleSelectMessageText}>
                   <CopyIcon size={16} />
-                  <span>{t('contextMenu.selectText')}</span>
+                  <span>Selecionar trecho</span>
                 </ContextMenuItem>
               )}
               {can?.report && (
-                <ContextMenuItem onClick={() => setReportTarget({ type: 'message', id: String(targetMessage.msgId), label: t('contextMenu.messageFrom', { name: targetMessage.name }) })}>
+                <ContextMenuItem onClick={() => setReportTarget({ type: 'message', id: String(targetMessage.msgId), label: `mensagem de ${targetMessage.name}` })}>
                   <FlagIcon size={16} />
-                  <span>{t('contextMenu.report')}</span>
+                  <span>Denunciar</span>
                 </ContextMenuItem>
               )}
               {can?.edit && (
                 <ContextMenuItem onClick={() => setEditingMsgId(targetMessage.msgId)}>
                   <PencilSimpleIcon size={16} />
-                  <span>{t('contextMenu.edit')}</span>
+                  <span>Editar</span>
                 </ContextMenuItem>
               )}
               {can?.pin && (
                 <ContextMenuItem onClick={(event) => requestPin(targetMessage.msgId, !targetMessage.pinned, event.shiftKey)}>
                   {targetMessage.pinned ? <PushPinSlashIcon size={16} /> : <PushPinIcon size={16} />}
-                  <span>{targetMessage.pinned ? tPins('unpinMessage') : tPins('pin')}</span>
+                  <span>{targetMessage.pinned ? 'Desafixar mensagem' : 'Fixar mensagem'}</span>
                 </ContextMenuItem>
               )}
               {can?.save && (
                 <ContextMenuItem onClick={() => { void saveChatMessage(targetMessage.msgId, !savedMessageIds.has(targetMessage.msgId)); }}>
                   <BookmarkSimpleIcon size={16} weight={savedMessageIds.has(targetMessage.msgId) ? 'fill' : 'regular'} />
-                  <span>{savedMessageIds.has(targetMessage.msgId) ? tSaved('unsave') : tSaved('save')}</span>
+                  <span>{savedMessageIds.has(targetMessage.msgId) ? 'Remover dos salvos' : 'Salvar mensagem'}</span>
                 </ContextMenuItem>
               )}
               {targetAttachment && (
                 <ContextMenuItem variant="destructive" onClick={() => setPartRemoval({ kind: 'attachment', msgId: targetMessage.msgId, id: targetAttachment.id, name: targetAttachment.name })}>
                   <FileXIcon size={16} />
-                  <span>{t('contextMenu.removeAttachment')}</span>
+                  <span>Remover anexo</span>
                 </ContextMenuItem>
               )}
               {targetEmbedLink && (
                 <ContextMenuItem variant="destructive" onClick={() => setPartRemoval({ kind: 'embed', msgId: targetMessage.msgId, link: targetEmbedLink })}>
                   <LinkBreakIcon size={16} />
-                  <span>{t('contextMenu.removeEmbed')}</span>
+                  <span>Remover incorporação</span>
                 </ContextMenuItem>
               )}
               {can?.delete && (
                 <ContextMenuItem variant="destructive" onClick={(event) => requestDelete(targetMessage.msgId, event.shiftKey)}>
                   <TrashIcon size={16} />
-                  <span>{t('contextMenu.delete')}</span>
+                  <span>Apagar</span>
                 </ContextMenuItem>
               )}
               {(showDownloadBlock || showSelectionBlock) && <ContextMenuSeparator />}
@@ -352,7 +348,7 @@ export function GlobalContextMenu({ children }: GlobalContextMenuProps) {
             <>
               <ContextMenuItem onClick={handleDownload}>
                 <DownloadSimpleIcon size={16} />
-                <span>{t('contextMenu.download')}</span>
+                <span>Baixar</span>
               </ContextMenuItem>
               {showSelectionBlock && <ContextMenuSeparator />}
             </>
@@ -361,7 +357,7 @@ export function GlobalContextMenu({ children }: GlobalContextMenuProps) {
             <>
               <ContextMenuItem onClick={handleCopy}>
                 <CopyIcon size={16} />
-                <span>{t('contextMenu.copy')}</span>
+                <span>Copiar</span>
               </ContextMenuItem>
             </>
           )}
@@ -374,11 +370,11 @@ export function GlobalContextMenu({ children }: GlobalContextMenuProps) {
       <ConfirmDialog
         open={!!partRemoval}
         onOpenChange={(open) => { if (!open) setPartRemoval(null); }}
-        title={partRemoval?.kind === 'embed' ? t('contextMenu.removeEmbedTitle') : t('contextMenu.removeAttachmentTitle')}
+        title={partRemoval?.kind === 'embed' ? 'Remover incorporação' : 'Remover anexo'}
         description={partRemoval?.kind === 'embed'
-          ? t('contextMenu.removeEmbedDescription')
-          : t('contextMenu.removeAttachmentDescription', { name: partRemoval?.name ?? '' })}
-        confirmLabel={t('contextMenu.remove')}
+          ? 'O link continua na mensagem, só a prévia dele some para todo mundo.'
+          : `"${partRemoval?.name ?? ''}" sai da mensagem para todo mundo e é apagado. O resto da mensagem continua.`}
+        confirmLabel="Remover"
         destructive
         onConfirm={() => {
           if (partRemoval?.kind === 'attachment') void removeChatAttachment(partRemoval.msgId, partRemoval.id);

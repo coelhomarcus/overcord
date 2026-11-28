@@ -1,5 +1,4 @@
 import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CaretRightIcon, IdentificationBadgeIcon, PencilSimpleIcon } from '@/shared/ui/icons';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/primitives/popover';
 import {
@@ -14,6 +13,14 @@ import { ProfileCard } from '@/features/profile/ProfileCard';
 import { StatusDot } from './StatusDot';
 import { STATUS_CHOICES, liveCustomStatus } from './statusDisplay';
 import { useCustomStatusActions } from './useCustomStatusActions';
+import { STATUS_LABEL } from './statusText';
+
+const STATUS_DESCRIPTION = {
+  online: 'Todo mundo vê que você está por aqui.',
+  idle: 'Aparece como ausente até você trocar.',
+  dnd: 'Sem notificações push e sem sons. Elas continuam na sua lista.',
+  invisible: 'Você aparece offline, mas continua usando o Overcord normalmente.',
+} as const;
 
 const GROUP = 'flex flex-col overflow-hidden rounded-lg border border-border-strong bg-bg-tertiary divide-y divide-border-strong';
 const ROW = cn(
@@ -33,7 +40,6 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
   /** a refused or unanswered change, already worded for the user */
   onError: (message: string) => void;
 }) {
-  const { t } = useTranslation('status');
   const { ownStatus, setPresence, reconnecting } = useRoom('ownStatus', 'setPresence', 'reconnecting');
   const state = useRoomState('me');
   const [open, setOpen] = useState(false);
@@ -45,10 +51,10 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
   const me = state.me;
   const userId = me.userId ?? me.id ?? '';
   const shown = reconnecting ? 'reconnecting' : ownStatus.effective;
-  const statusLabel = reconnecting ? t('menu.reconnecting') : t(`statuses.${ownStatus.effective}`);
+  const statusLabel = reconnecting ? 'Reconectando…' : STATUS_LABEL[ownStatus.effective];
 
   function change(patch: Parameters<typeof setPresence>[0]) {
-    setPresence(patch).catch((err: unknown) => onError(err instanceof Error ? err.message : t('errors.saveFailed')));
+    setPresence(patch).catch((err: unknown) => onError(err instanceof Error ? err.message : 'Não foi possível mudar seu status. Tente de novo.'));
   }
 
   /** Clearing removes the buttons that were just used; without this, focus would fall back to the
@@ -87,7 +93,7 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
           align={side === 'right' ? 'end' : 'start'}
           sideOffset={8}
           ref={popupRef}
-          aria-label={t('menu.trigger')}
+          aria-label="Status e perfil"
           onKeyDownCapture={moveFocus}
           className="scrollbar-none max-h-(--available-height) w-80 max-w-[calc(100vw-1rem)] gap-0 overflow-y-auto bg-bg-modal p-0"
         >
@@ -114,12 +120,12 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
                 <div className={GROUP}>
                   <button type="button" className={ROW} onClick={() => { setOpen(false); onOpenProfile(); }}>
                     <PencilSimpleIcon size={18} />
-                    {t('menu.editProfile')}
+                    Editar perfil
                   </button>
                   <DropdownMenu open={statusMenuOpen} onOpenChange={setStatusMenuOpen} modal={false}>
                     <DropdownMenuTrigger
                       disabled={reconnecting}
-                      aria-label={t('menu.currentStatus', { status: statusLabel })}
+                      aria-label={`Status: ${statusLabel}`}
                       onKeyDown={(e) => { if (e.key === 'ArrowRight') { e.preventDefault(); setStatusMenuOpen(true); } }}
                       render={<button type="button" className={ROW} />}
                     >
@@ -133,8 +139,8 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
                           <DropdownMenuRadioItem key={status} value={status} closeOnClick className="items-start whitespace-normal py-2">
                             <StatusDot status={status} className="mt-1 size-3 flex-none text-popover" />
                             <span className="min-w-0 flex-1">
-                              <span className="block">{t(`statuses.${status}`)}</span>
-                              <span className="block text-caption font-normal text-text-muted">{t(`descriptions.${status}`)}</span>
+                              <span className="block">{STATUS_LABEL[status]}</span>
+                              <span className="block text-caption font-normal text-text-muted">{STATUS_DESCRIPTION[status]}</span>
                             </span>
                           </DropdownMenuRadioItem>
                         ))}
@@ -145,7 +151,7 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
                 <div className={GROUP}>
                   <button type="button" className={ROW} onClick={() => void copy(userId)} disabled={!userId}>
                     <CopyStatusIcon copied={copied} size={18} icon={IdentificationBadgeIcon} checkClassName="text-green!" />
-                    <span className="min-w-0 flex-1 truncate">{t('menu.copyId')}</span>
+                    <span className="min-w-0 flex-1 truncate">Copiar ID do usuário</span>
                     <span className="flex-none text-caption font-normal text-green"><CopyLabel copied={copied} /></span>
                   </button>
                 </div>

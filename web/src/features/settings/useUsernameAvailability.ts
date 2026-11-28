@@ -29,7 +29,7 @@ export function useUsernameAvailability(value: string, currentUsername: string) 
       .then((result) => setAnswer({ name: debounced, status: result.available ? 'available' : 'taken' }))
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
-        setAnswer({ name: debounced, status: 'error', error: describeApiError(err, 'settings:account.username.checkFailed') });
+        setAnswer({ name: debounced, status: 'error', error: describeApiError(err, 'Não foi possível verificar agora. O nome será conferido ao salvar.') });
       });
     return () => controller.abort();
   }, [debounced, name, needsCheck]);

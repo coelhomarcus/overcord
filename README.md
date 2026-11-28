@@ -13,7 +13,7 @@
 
 <br />
 
-Overcord is a self-hosted place to chat and call with friends. Talk in direct messages, or create private servers with text and voice channels, roles, and invitations. There is no public server directory: people join through a friend or an invite link.
+Overcord is a self-hosted place to chat and call with friends. Talk in direct messages, or create private servers with text and voice channels, roles, and invitations. There is no public server directory: people join through a friend or an invite link. The interface is in Brazilian Portuguese.
 
 ## 🌟 Features
 
@@ -56,7 +56,7 @@ Overcord is a self-hosted place to chat and call with friends. Talk in direct me
 - Two-step login with an authenticator app (Microsoft or Google Authenticator and others, with one-time recovery codes) or by email, sign-in alerts, and a list of active sessions you can end.
 - A browser remembered at sign-in can still sign in or recover the account when other people have filled its account-wide attempt limit. [Brute-force limits](docs/DEVELOPMENT.md#brute-force-limits)
 - Username and password changes (the account's email hears about every password change or reset), account deletion, and a download of your data behind the password.
-- Themes, density, fonts, languages (Portuguese and English) and notification sounds, synced across your devices.
+- Themes, density, fonts, the clock format and notification sounds, synced across your devices.
 - Custom empty-state illustrations use shades of the selected theme’s accent color.
 - Installable as a web app (PWA), with share-to-Overcord on Android.
 - The web app opens at the root of its domain. Existing `/app` links redirect to their new addresses.

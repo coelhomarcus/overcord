@@ -1,6 +1,5 @@
 import { ChartLineIcon, ImageIcon, SlidersHorizontalIcon, VideoCameraSlashIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { useRoom } from '@/state/RoomContext';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
@@ -16,11 +15,10 @@ interface CallSettingsMenuProps {
 /** How the call is shown to me — the same switches as Settings > Preferences,
  * within reach while the call is on screen. */
 export function CallSettingsMenu({ triggerClassName }: CallSettingsMenuProps) {
-  const { t } = useTranslation('calls');
   const {
     showTileBanners, setShowTileBanners, hideAudioOnlyTiles, setHideAudioOnlyTiles, showStats, setShowStats, fullscreenElement,
   } = useRoom('showTileBanners', 'setShowTileBanners', 'hideAudioOnlyTiles', 'setHideAudioOnlyTiles', 'showStats', 'setShowStats', 'fullscreenElement');
-  const label = t('controls.callSettings');
+  const label = 'Ajustes da chamada';
   const [open, setOpen] = useState(false);
 
   return (
@@ -41,18 +39,18 @@ export function CallSettingsMenu({ triggerClassName }: CallSettingsMenuProps) {
       </Tooltip>
       <DropdownMenuContent side="top" align="end" container={fullscreenElement ?? undefined} className="min-w-80 max-w-[calc(100vw-1.5rem)] p-1.5">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-2 pb-1 pt-2 text-caption font-semibold uppercase tracking-wide">{t('callSettings.title')}</DropdownMenuLabel>
+          <DropdownMenuLabel className="px-2 pb-1 pt-2 text-caption font-semibold uppercase tracking-wide">Exibição da chamada</DropdownMenuLabel>
           <DropdownMenuSwitchItem checked={hideAudioOnlyTiles} onCheckedChange={setHideAudioOnlyTiles}>
             <VideoCameraSlashIcon size={16} />
-            {t('callSettings.hideAudioOnly')}
+            Ocultar participantes sem vídeo
           </DropdownMenuSwitchItem>
           <DropdownMenuSwitchItem checked={showTileBanners} onCheckedChange={setShowTileBanners}>
             <ImageIcon size={16} />
-            {t('callSettings.banners')}
+            Mostrar banners dos participantes
           </DropdownMenuSwitchItem>
           <DropdownMenuSwitchItem checked={showStats} onCheckedChange={setShowStats}>
             <ChartLineIcon size={16} />
-            {t('callSettings.stats')}
+            Mostrar estatísticas
           </DropdownMenuSwitchItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

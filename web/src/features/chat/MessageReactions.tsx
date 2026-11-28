@@ -1,5 +1,4 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
 import { cn } from '@/shared/lib/utils';
 import { reactionParticipantNames, reactionSummarySentence, summarizeReactionParticipants } from './reactionParticipants';
@@ -8,7 +7,6 @@ import { CustomEmojiImage } from '@/features/emoji/CustomEmojiImage';
 import { customReactionId } from '@/features/emoji/customEmojiText';
 import { useCustomEmojiName } from '@/features/emoji/emojiNames';
 import { Emoji } from '@/features/emoji/Emoji';
-import { useLanguage } from '@/shared/i18n/useLanguage';
 
 interface MessageReactionsProps {
   reactions: Partial<Record<ReactionEmoji, string[]>>;
@@ -108,8 +106,6 @@ interface ReactionChipProps extends Omit<MessageReactionsProps, 'reactions'> {
 }
 
 function ReactionChip({ emoji, userIds, entering, leaving, onGone, myUserId, allUsers, onToggle }: ReactionChipProps) {
-  const language = useLanguage();
-  const { t } = useTranslation('chat');
   const label = useReactionLabel(emoji);
   const ref = useRef<HTMLSpanElement>(null);
   const count = userIds.length;
@@ -134,7 +130,7 @@ function ReactionChip({ emoji, userIds, entering, leaving, onGone, myUserId, all
   }, [leaving, emoji, onGone]);
 
   const mine = !!myUserId && userIds.includes(myUserId);
-  const names = reactionParticipantNames(userIds, allUsers, myUserId, language);
+  const names = reactionParticipantNames(userIds, allUsers, myUserId);
   return (
     <span
       ref={ref}
@@ -153,7 +149,7 @@ function ReactionChip({ emoji, userIds, entering, leaving, onGone, myUserId, all
             <button
               type="button"
               aria-pressed={mine}
-              aria-label={t(mine ? 'reactions.chipRemove' : 'reactions.chipAdd', { emoji: label, count, names: summarizeReactionParticipants(names, language) })}
+              aria-label={mine ? `Remover reação ${label} (${count}): ${summarizeReactionParticipants(names)}` : `Adicionar reação ${label} (${count}): ${summarizeReactionParticipants(names)}`}
               onClick={() => onToggle(emoji)}
               className={cn(
                 'flex h-6 items-center gap-1 rounded-full border px-1.5 text-label pointer-coarse:h-8 pointer-coarse:px-2 transition-colors focus-ring',
@@ -170,7 +166,7 @@ function ReactionChip({ emoji, userIds, entering, leaving, onGone, myUserId, all
           </span>
         </TooltipTrigger>
         <TooltipContent>
-          <span aria-hidden>{customReactionId(emoji) ? label : emoji}</span> {reactionSummarySentence(names, language)}
+          <span aria-hidden>{customReactionId(emoji) ? label : emoji}</span> {reactionSummarySentence(names)}
         </TooltipContent>
       </Tooltip>
     </span>

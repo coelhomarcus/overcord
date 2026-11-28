@@ -6,7 +6,6 @@ import type { Announcements, DragEndEvent, Modifier, ScreenReaderInstructions, U
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { motion, useReducedMotion } from 'motion/react';
-import { useTranslation } from 'react-i18next';
 import { DURATION, EASE_OUT, EASE_OUT_CSS } from '@/shared/lib/ease';
 import { cn } from '@/shared/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/primitives/dropdown-menu';
@@ -38,12 +37,11 @@ type Drop = { id: string; left: number; top: number };
 function TouchActions({ widget, disabled, index, count, onMove, onRemove }: {
   widget: SortableWidget; disabled: boolean; index: number; count: number; onMove: (to: number) => void; onRemove: () => void;
 }) {
-  const { t } = useTranslation('profile');
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={disabled}
-        aria-label={t('wall.sortable.options', { name: widget.name })}
+        aria-label={`Opções de ${widget.name}`}
         className={cn(FLOATING, 'text-text-secondary hover:bg-fill-hover hover:text-text-primary')}
       >
         <DotsThreeIcon size={16} weight="fill" />
@@ -51,15 +49,15 @@ function TouchActions({ widget, disabled, index, count, onMove, onRemove }: {
       <DropdownMenuContent align="start">
         <DropdownMenuItem className={MENU_ITEM} disabled={index === 0} onClick={() => onMove(index - 1)}>
           <ArrowUpIcon size={16} aria-hidden />
-          <span>{t('wall.sortable.moveUp')}</span>
+          <span>Mover para cima</span>
         </DropdownMenuItem>
         <DropdownMenuItem className={MENU_ITEM} disabled={index === count - 1} onClick={() => onMove(index + 1)}>
           <ArrowDownIcon size={16} aria-hidden />
-          <span>{t('wall.sortable.moveDown')}</span>
+          <span>Mover para baixo</span>
         </DropdownMenuItem>
         <DropdownMenuItem className={MENU_ITEM} variant="destructive" onClick={onRemove}>
           <TrashIcon size={16} aria-hidden />
-          <span>{t('wall.sortable.removeItem')}</span>
+          <span>Remover do Mural</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -70,10 +68,9 @@ function Row({ widget, disabled, index, count, touch, takeDrop, onMove, onRemove
   widget: SortableWidget; disabled: boolean; index: number; count: number; touch: boolean;
   takeDrop: (id: string) => Drop | null; onMove: (to: number) => void; onRemove: () => void;
 }) {
-  const { t } = useTranslation('profile');
   const reduceMotion = useReducedMotion();
   const { attributes, listeners, node, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
-    id: widget.id, disabled, attributes: { roleDescription: t('wall.sortable.role') },
+    id: widget.id, disabled, attributes: { roleDescription: 'widget reordenável' },
     transition: reduceMotion ? null : SORT_TRANSITION,
   });
   // Without a drag overlay dnd-kit drops the dragged widget straight into its slot from wherever the pointer
@@ -98,8 +95,8 @@ function Row({ widget, disabled, index, count, touch, takeDrop, onMove, onRemove
           ref={setActivatorNodeRef}
           type="button"
           disabled={disabled}
-          aria-label={t('wall.sortable.handle', { name: widget.name })}
-          title={t('wall.sortable.handle', { name: widget.name })}
+          aria-label={`Reordenar ${widget.name}`}
+          title={`Reordenar ${widget.name}`}
           className={cn(FLOATING, 'cursor-grab touch-none text-text-secondary hover:bg-fill-hover hover:text-text-primary active:cursor-grabbing')}
           {...attributes}
           {...listeners}
@@ -112,8 +109,8 @@ function Row({ widget, disabled, index, count, touch, takeDrop, onMove, onRemove
             <button
               type="button"
               disabled={disabled}
-              aria-label={t('wall.remove', { name: widget.name })}
-              title={t('wall.remove', { name: widget.name })}
+              aria-label={`Remover ${widget.name}`}
+              title={`Remover ${widget.name}`}
               onClick={onRemove}
               className={cn(FLOATING, 'text-red-text hover:border-red hover:bg-red hover:text-white')}
             >
@@ -136,7 +133,6 @@ export function SortableWall({ widgets, disabled, onMove, onRemove }: {
   onMove: (from: number, to: number) => void;
   onRemove: (id: string) => void;
 }) {
-  const { t } = useTranslation('profile');
   const touch = useTouchFirst();
   // Removing a widget and the touch menu's moves change the column without a drag, which dnd-kit leaves
   // unanimated; Motion glides the rest into their new places instead. It measures only when this changes,
@@ -160,12 +156,12 @@ export function SortableWall({ widgets, disabled, onMove, onRemove }: {
   const nameOf = (id: UniqueIdentifier) => widgets.find((widget) => widget.id === id)?.name ?? '';
   const positionOf = (id: UniqueIdentifier | undefined) => (id === undefined ? 0 : ids.indexOf(String(id)) + 1);
   const announcements: Announcements = {
-    onDragStart: ({ active }) => t('wall.sortable.picked', { name: nameOf(active.id), position: positionOf(active.id), total: ids.length }),
-    onDragOver: ({ active, over }) => (over ? t('wall.sortable.moved', { name: nameOf(active.id), position: positionOf(over.id), total: ids.length }) : undefined),
-    onDragEnd: ({ active, over }) => t('wall.sortable.dropped', { name: nameOf(active.id), position: positionOf(over?.id ?? active.id), total: ids.length }),
-    onDragCancel: ({ active }) => t('wall.sortable.cancelled', { name: nameOf(active.id), position: positionOf(active.id) }),
+    onDragStart: ({ active }) => `Você pegou ${nameOf(active.id)}, na posição ${positionOf(active.id)} de ${ids.length}.`,
+    onDragOver: ({ active, over }) => (over ? `${nameOf(active.id)} está na posição ${positionOf(over.id)} de ${ids.length}.` : undefined),
+    onDragEnd: ({ active, over }) => `${nameOf(active.id)} ficou na posição ${positionOf(over?.id ?? active.id)} de ${ids.length}.`,
+    onDragCancel: ({ active }) => `Cancelado. ${nameOf(active.id)} voltou para a posição ${positionOf(active.id)}.`,
   };
-  const screenReaderInstructions: ScreenReaderInstructions = { draggable: t('wall.sortable.instructions') };
+  const screenReaderInstructions: ScreenReaderInstructions = { draggable: 'Para reordenar, pressione espaço ou Enter, use as setas para cima e para baixo e pressione espaço ou Enter de novo para soltar. Esc cancela.' };
   function handleDragEnd({ active, over }: DragEndEvent) {
     const released = active.rect.current.translated;
     if (released && !reduceMotion) drop.current = { id: String(active.id), left: released.left, top: released.top };

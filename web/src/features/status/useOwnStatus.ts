@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClientMessage, CustomStatus, OwnStatus, PresenceStatus, ServerMessage } from '@/shared/types/protocol';
 import { setDoNotDisturb } from '@/shared/doNotDisturb';
-import { i18n } from '@/shared/i18n/init';
 
 const RESULT_TIMEOUT_MS = 10_000;
 const DEFAULT_OWN_STATUS: OwnStatus = { status: 'online', effective: 'online', customStatus: null };
@@ -47,13 +46,13 @@ export function useOwnStatus({ sendWs }: OwnStatusDeps) {
     pendingRef.current.delete(m.requestId);
     clearTimeout(entry.timer);
     if (m.ok) entry.resolve();
-    else entry.reject(new Error(i18n.t('status:errors.saveFailed')));
+    else entry.reject(new Error('Não foi possível mudar seu status. Tente de novo.'));
   }, []);
 
   const setPresence = useCallback((patch: PresencePatch): Promise<void> => {
     const requestId = crypto.randomUUID();
     const before = confirmedRef.current;
-    if (!sendWs({ t: 'presence-set', requestId, ...patch })) return Promise.reject(new Error(i18n.t('status:errors.offline')));
+    if (!sendWs({ t: 'presence-set', requestId, ...patch })) return Promise.reject(new Error('Sem conexão agora. Tente de novo quando voltar.'));
     const status = patch.status ?? before.status;
     // automatic idle only applies to "online"; picking anything else is what shows from now on
     const effective = status === 'online' && before.effective === 'idle' ? 'idle' : status;
@@ -61,7 +60,7 @@ export function useOwnStatus({ sendWs }: OwnStatusDeps) {
     return new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
         pendingRef.current.delete(requestId);
-        reject(new Error(i18n.t('status:errors.saveFailed')));
+        reject(new Error('Não foi possível mudar seu status. Tente de novo.'));
       }, RESULT_TIMEOUT_MS);
       pendingRef.current.set(requestId, { resolve, reject, timer });
     }).catch((err: unknown) => {

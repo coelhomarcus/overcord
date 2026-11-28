@@ -1,6 +1,5 @@
 import { BellRingingIcon, DownloadSimpleIcon, GameControllerIcon, PowerIcon } from '@/shared/ui/icons';
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { isDesktopApp } from '@/shared/desktop';
 import { LOCAL_STORAGE_KEYS, localStorageStore } from '@/shared/lib/localStorage';
 import { cn } from '@/shared/lib/utils';
@@ -28,7 +27,6 @@ function alreadyAnnounced(): boolean {
  * (DESKTOP_RELEASES_REPO).
  */
 export function DesktopAppAnnouncement() {
-  const { t } = useTranslation('desktopApp');
   const { activeCallConversationId, dmCall } = useRoom('activeCallConversationId', 'dmCall');
   const inCall = !!activeCallConversationId || (dmCall !== null && dmCall.phase !== 'ended');
   const [offer, setOffer] = useState<Offer | null>(null);
@@ -53,9 +51,9 @@ export function DesktopAppAnnouncement() {
 
   if (!offer) return null;
   const features = [
-    { icon: BellRingingIcon, text: t('features.notifications') },
-    { icon: GameControllerIcon, text: t('features.activity') },
-    { icon: PowerIcon, text: t('features.startup') },
+    { icon: BellRingingIcon, text: 'Notificações mesmo com a janela fechada' },
+    { icon: GameControllerIcon, text: 'Mostre o jogo ou app que você está usando' },
+    { icon: PowerIcon, text: 'Abre junto com o computador, se você quiser' },
   ];
 
   return (
@@ -65,8 +63,8 @@ export function DesktopAppAnnouncement() {
           <span className="flex size-20 items-center justify-center rounded-[22px] border border-border-default bg-surface-rail shadow-popover">
             <OvercordMark className="size-12 text-logo" />
           </span>
-          <DialogTitle className="mt-5 text-display font-bold text-text-strong">{t('title')}</DialogTitle>
-          <DialogDescription className="mt-2 text-body text-text-secondary">{t('description')}</DialogDescription>
+          <DialogTitle className="mt-5 text-display font-bold text-text-strong">O Overcord agora tem app para computador</DialogTitle>
+          <DialogDescription className="mt-2 text-body text-text-secondary">Tudo do Overcord numa janela própria, que fica aberta na bandeja do sistema.</DialogDescription>
         </div>
         <ul className="flex flex-col gap-3 px-6 pb-2">
           {features.map(({ icon: Icon, text }) => (
@@ -86,15 +84,15 @@ export function DesktopAppAnnouncement() {
             className={cn(buttonVariants({ size: 'lg' }), 'h-11 w-full text-body')}
           >
             <DownloadSimpleIcon weight="fill" aria-hidden />
-            {t('download')}
+            Baixar para Windows
           </a>
           <p className="text-center text-caption text-text-muted">
-            {t('version', { version: offer.version })}
+            {`Versão ${offer.version}`}
             {' · '}
-            <a href={offer.page} target="_blank" rel="noreferrer" className="text-link hover:underline">{t('allVersions')}</a>
+            <a href={offer.page} target="_blank" rel="noreferrer" className="text-link hover:underline">Todas as versões</a>
           </p>
           <Button type="button" variant="quiet" onClick={() => setOpen(false)} className="mx-auto">
-            {t('later')}
+            Agora não
           </Button>
         </div>
       </DialogContent>

@@ -1,6 +1,5 @@
 import { CircleNotchIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { FormEvent } from 'react';
 import { useAuth } from '@/state/AuthContext';
 import type { LoginChallenge } from '@/shared/api/api';
@@ -14,6 +13,7 @@ import { AuthCard, AuthHeading, AuthLink, PasswordToggle } from './AuthLayout';
 import { DesktopAppPanel } from './DesktopAppPanel';
 import { useDesktopAppOffer } from './useDesktopAppOffer';
 import { TwoFactorStep } from './TwoFactorStep';
+import { LOCALE } from '@/shared/lib/locale';
 
 interface LoginFieldErrors {
   username?: string;
@@ -21,7 +21,6 @@ interface LoginFieldErrors {
 }
 
 export function LoginScreen({ onRegister, onForgotPassword }: { onRegister: () => void; onForgotPassword: () => void }) {
-  const { t, i18n } = useTranslation('auth');
   const { login, completeLogin, accountNotice } = useAuth();
   const offer = useDesktopAppOffer();
   const [username, setUsername] = useState('');
@@ -36,8 +35,8 @@ export function LoginScreen({ onRegister, onForgotPassword }: { onRegister: () =
     e.preventDefault();
     if (pending) return;
     const missing: LoginFieldErrors = {
-      username: username.trim() ? undefined : t('errors.required'),
-      password: password ? undefined : t('errors.required'),
+      username: username.trim() ? undefined : 'Este campo é obrigatório.',
+      password: password ? undefined : 'Este campo é obrigatório.',
     };
     setFieldErrors(missing);
     setError(null);
@@ -47,7 +46,7 @@ export function LoginScreen({ onRegister, onForgotPassword }: { onRegister: () =
       const next = await login(username, password);
       if (next) setChallenge(next);
     } catch (err) {
-      setError(describeApiError(err, 'auth:login.failed'));
+      setError(describeApiError(err, 'Não foi possível entrar.'));
     }
     setPending(false);
   }
@@ -62,7 +61,7 @@ export function LoginScreen({ onRegister, onForgotPassword }: { onRegister: () =
           onBack={(expired) => {
             setChallenge(null);
             setPassword('');
-            setError(expired ? t('twoFactor.expired') : null);
+            setError(expired ? 'O login expirou. Entre com sua senha de novo.' : null);
           }}
         />
       </AuthCard>
@@ -73,18 +72,18 @@ export function LoginScreen({ onRegister, onForgotPassword }: { onRegister: () =
     <AuthCard wide={offer !== null}>
       <div className="flex gap-16">
         <div className="flex min-w-0 flex-1 flex-col">
-          <AuthHeading title={t('login.title')} subtitle={t('login.subtitle')} />
+          <AuthHeading title="Boas-vindas de volta!" subtitle="Que bom te ver de novo!" />
           {accountNotice?.kind === 'deletionScheduled' && (
             <div className="mb-5">
               <SettingsNotice>
-                {t('deletionScheduled', { date: new Date(accountNotice.dueAt).toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: 'numeric' }) })}
+                {`Sua conta será excluída em ${new Date(accountNotice.dueAt).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}. Para cancelar, é só entrar de novo antes dessa data.`}
               </SettingsNotice>
             </div>
           )}
           <form noValidate onSubmit={handleSubmit} className="flex flex-col">
             <AuthField
               id="loginUsername"
-              label={t('fields.username')}
+              label="Nome de usuário"
               required
               autoFocus
               autoComplete="username"
@@ -97,7 +96,7 @@ export function LoginScreen({ onRegister, onForgotPassword }: { onRegister: () =
             <AuthField
               id="loginPassword"
               className="mt-5"
-              label={t('fields.password')}
+              label="Senha"
               required
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
@@ -106,15 +105,15 @@ export function LoginScreen({ onRegister, onForgotPassword }: { onRegister: () =
               onChange={setPassword}
               error={fieldErrors.password}
             />
-            <AuthLink className="mt-1 self-start" onClick={onForgotPassword}>{t('login.forgot')}</AuthLink>
+            <AuthLink className="mt-1 self-start" onClick={onForgotPassword}>Esqueceu sua senha?</AuthLink>
             {error && <ErrorBanner className="mt-4">{error}</ErrorBanner>}
             <Button type="submit" size="lg" className="mt-5 h-11 w-full text-body" disabled={pending}>
               {pending && <CircleNotchIcon size={20} className="animate-spin" />}
-              {pending ? t('login.pending') : t('login.submit')}
+              {pending ? 'Entrando…' : 'Entrar'}
             </Button>
             <p className="mt-2 text-label text-text-muted">
-              {t('login.needAccount')}{' '}
-              <AuthLink onClick={onRegister}>{t('login.register')}</AuthLink>
+              Precisando de uma conta?{' '}
+              <AuthLink onClick={onRegister}>Registre-se</AuthLink>
             </p>
           </form>
         </div>

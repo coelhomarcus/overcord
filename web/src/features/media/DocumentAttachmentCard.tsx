@@ -1,6 +1,5 @@
 import { formatFileSize } from '@/shared/lib/formatBytes';
 import { cn } from '@/shared/lib/utils';
-import { useTranslation } from 'react-i18next';
 import { presentFile } from './filePresentation';
 
 interface DocumentAttachmentCardProps {
@@ -16,8 +15,7 @@ interface DocumentAttachmentCardProps {
  * same everywhere in the app. No download control, no card chrome: those
  * belong to whichever surface wraps this (see FileAttachmentCard). */
 export function DocumentAttachmentCard({ name, size, mime, className }: DocumentAttachmentCardProps) {
-  const { t } = useTranslation('media');
-  const { icon: Icon, iconBgClassName, iconTextClassName, badge, typeLabelKey, baseName, extension } = presentFile(name, mime);
+  const { icon: Icon, iconBgClassName, iconTextClassName, badge, typeLabel, baseName, extension } = presentFile(name, mime);
   return (
     <div className={cn('flex min-w-0 items-center gap-3', className)}>
       <div className={cn('relative grid size-10 flex-none place-items-center rounded-md', iconBgClassName)}>
@@ -35,7 +33,7 @@ export function DocumentAttachmentCard({ name, size, mime, className }: Document
           {extension && <span className="max-w-1/2 flex-none truncate">.{extension}</span>}
         </p>
         <p className="truncate text-caption text-text-muted">
-          {t(`fileTypes.${typeLabelKey}`)} · {formatFileSize(size)}
+          {typeLabel} · {formatFileSize(size)}
         </p>
       </div>
     </div>

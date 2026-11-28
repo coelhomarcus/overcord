@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { logger } from '@/shared/lib/logger';
-import { i18n } from '@/shared/i18n/init';
 import { SPEAKER_TEST_SOUND_URL } from '@/shared/sounds';
 
 const log = logger.child({ component: 'speaker-test' });
@@ -43,7 +42,7 @@ export function useSpeakerTest(): SpeakerTestApi {
     audio.onended = () => { setTesting(false); if (audioRef.current === audio) audioRef.current = null; };
     audio.onerror = () => {
       setTesting(false);
-      setError(i18n.t('settings:deviceErrors.speakerFailed'));
+      setError('Não foi possível tocar o som de teste.');
       if (audioRef.current === audio) audioRef.current = null;
     };
     try {
@@ -52,7 +51,7 @@ export function useSpeakerTest(): SpeakerTestApi {
     } catch (err) {
       log.warn('Failed to play the test sound', { err: String(err) });
       setTesting(false);
-      setError(i18n.t('settings:deviceErrors.speakerFailed'));
+      setError('Não foi possível tocar o som de teste.');
     }
   }, [stop]);
 

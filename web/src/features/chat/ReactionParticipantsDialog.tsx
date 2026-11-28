@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { Avatar } from '@/shared/Avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/primitives/dialog';
@@ -10,12 +9,9 @@ import type { ReactionEmoji } from '@/shared/types/protocol';
 import { Emoji } from '@/features/emoji/Emoji';
 import { CustomEmojiImage } from '@/features/emoji/CustomEmojiImage';
 import { customReactionId } from '@/features/emoji/customEmojiText';
-import { useLanguage } from '@/shared/i18n/useLanguage';
 
 /** Open the full reaction list from the message actions menu, not the hover tooltip. */
 export function ReactionParticipantsDialog() {
-  const language = useLanguage();
-  const { t } = useTranslation('chat');
   const { reactionParticipantsTarget: target, closeReactionParticipants, messagesByConversation, allUsers, pendingReactions } = useRoom('reactionParticipantsTarget', 'closeReactionParticipants', 'messagesByConversation', 'allUsers', 'pendingReactions');
   const state = useRoomState('me');
   const [activeEmoji, setActiveEmoji] = useState<ReactionEmoji | null>(null);
@@ -41,13 +37,13 @@ export function ReactionParticipantsDialog() {
     <Dialog open={!!target} onOpenChange={(next) => { if (!next) closeReactionParticipants(); }}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>{t('reactions.title')}</DialogTitle>
+          <DialogTitle>Reações</DialogTitle>
         </DialogHeader>
         {entries.length === 0 ? (
-          <p className="py-4 text-center text-body text-text-muted">{t('reactions.empty')}</p>
+          <p className="py-4 text-center text-body text-text-muted">Ainda não há reações.</p>
         ) : (
           <>
-            <div role="tablist" aria-label={t('reactions.tabsLabel')} className="flex flex-wrap gap-1">
+            <div role="tablist" aria-label="Emoji" className="flex flex-wrap gap-1">
               {entries.map(([emoji, userIds]) => (
                 <button
                   key={emoji}
@@ -67,7 +63,7 @@ export function ReactionParticipantsDialog() {
             <ul role="tabpanel" className="max-h-72 space-y-1 overflow-y-auto">
               {(shownEmoji ? reactions[shownEmoji] ?? [] : []).map((userId) => {
                 const user = allUsers.get(userId);
-                const name = reactionParticipantName(userId, user, state.me.userId, language);
+                const name = reactionParticipantName(userId, user, state.me.userId);
                 return (
                   <li key={userId} className="flex items-center gap-2 rounded-md px-1 py-1 text-body">
                     <Avatar id={userId} name={name} avatar={user?.avatar ?? ''} avatarColor={user?.avatarColor} size={24} />

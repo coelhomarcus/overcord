@@ -1,5 +1,4 @@
 import { AtIcon } from '@/shared/ui/icons';
-import { useTranslation } from 'react-i18next';
 
 import { Avatar } from '@/shared/Avatar';
 import { Button } from '@/shared/ui/primitives/button';
@@ -12,7 +11,6 @@ import { ProfileBadges } from './ProfileBadges';
 import { ProfileMutuals } from './ProfileMutuals';
 import { UserCustomStatusBubble, UserStatusDot } from '@/features/status/UserStatus';
 import { UserActivityCard } from '@/features/activity/ActivityLine';
-import { useLanguage } from '@/shared/i18n/useLanguage';
 
 const SECTION = 'flex flex-col gap-1';
 
@@ -54,17 +52,15 @@ function DirectProfileSkeleton({ label }: { label: string }) {
  * when, and what you have in common in one line, with the full profile one
  * click away. */
 export function DirectProfilePanel({ user, onOpenProfile }: { user: PublicUser; onOpenProfile: (userId: string, tab?: ProfileTab) => void }) {
-  const language = useLanguage();
-  const { t } = useTranslation('profile');
   const { status, details } = useProfileDetails(user.id);
 
   return (
     // Discord's profile beside a DM: a card of its own, inset from the edges,
     // rather than a column ruled off from the chat
-    <aside aria-label={t('panel.label')} className="flex h-full w-[340px] flex-none flex-col p-2 pl-0">
+    <aside aria-label="Perfil do usuário" className="flex h-full w-[340px] flex-none flex-col p-2 pl-0">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-border-subtle bg-bg-card">
       {/* a failed read shows the panel without what it could not read, rather than a skeleton forever */}
-      {status === 'loading' ? <DirectProfileSkeleton label={t('modal.loading')} /> : (<>
+      {status === 'loading' ? <DirectProfileSkeleton label="Carregando perfil…" /> : (<>
       <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="w-full flex-none" style={{ ...bannerStyle(user), aspectRatio: BANNER_ASPECT_RATIO }} />
       <div className="relative px-4 pb-4">
@@ -91,21 +87,21 @@ export function DirectProfilePanel({ user, onOpenProfile }: { user: PublicUser; 
           <UserActivityCard userId={user.id} className={SECTION} />
           {user.bio && (
             <div className={SECTION}>
-              <h3 className="text-caption font-semibold text-text-primary">{t('card.bio')}</h3>
+              <h3 className="text-caption font-semibold text-text-primary">Bio</h3>
               <p className="select-text whitespace-pre-wrap wrap-break-word text-label text-text-secondary">{user.bio}</p>
             </div>
           )}
           {details && (
             <div className={SECTION}>
-              <h3 className="text-caption font-semibold text-text-primary">{t('modal.memberSince')}</h3>
-              <p className="text-label text-text-secondary">{formatProfileDate(details.memberSince, language)}</p>
+              <h3 className="text-caption font-semibold text-text-primary">Membro desde</h3>
+              <p className="text-label text-text-secondary">{formatProfileDate(details.memberSince)}</p>
             </div>
           )}
         </section>
       </div>
       </div>
       <div className="flex-none p-4 pt-2">
-        <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => onOpenProfile(user.id)}>{t('panel.viewFull')}</Button>
+        <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => onOpenProfile(user.id)}>Ver perfil completo</Button>
       </div>
       </>)}
       </div>

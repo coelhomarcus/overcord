@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { BadgeIcon, badgeDescription, badgeName, knownBadges, type BadgeId, type HeldBadge } from '@/features/badges/badgeCatalog';
 import { Avatar } from '@/shared/Avatar';
-import { useLanguage } from '@/shared/i18n/useLanguage';
 import { cn } from '@/shared/lib/utils';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/primitives/dialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
@@ -21,8 +19,6 @@ export function ProfileBadges({ badges, user, className }: {
   user: BadgeOwner;
   className?: string;
 }) {
-  const { t } = useTranslation('profile');
-  const language = useLanguage();
   const held = knownBadges(badges);
   const [selected, setSelected] = useState<BadgeId | null>(null);
   if (held.length === 0) return null;
@@ -31,7 +27,7 @@ export function ProfileBadges({ badges, user, className }: {
 
   return (
     <>
-      <ul aria-label={t('badges.label')} className={cn('flex w-fit max-w-full flex-wrap items-center gap-0.5 rounded-lg bg-fill-subtle p-0.5', className)}>
+      <ul aria-label="Insígnias" className={cn('flex w-fit max-w-full flex-wrap items-center gap-0.5 rounded-lg bg-fill-subtle p-0.5', className)}>
         {shown.map((badge) => (
           <li key={badge.id} className="flex">
             <Tooltip>
@@ -50,7 +46,7 @@ export function ProfileBadges({ badges, user, className }: {
               </TooltipTrigger>
               <TooltipContent side="top" className="flex flex-col items-center gap-0.5 text-center">
                 <span className="font-semibold">{badgeName(badge.id)}</span>
-                <span className="text-caption opacity-80">{t('badges.since', { date: formatProfileDate(badge.grantedAt, language) })}</span>
+                <span className="text-caption opacity-80">{`Desde ${formatProfileDate(badge.grantedAt)}`}</span>
               </TooltipContent>
             </Tooltip>
           </li>
@@ -59,11 +55,11 @@ export function ProfileBadges({ badges, user, className }: {
           <li className="flex">
             <button
               type="button"
-              aria-label={t('badges.moreLabel', { count: held.length })}
+              aria-label={`Ver todas as ${held.length} insígnias`}
               onClick={() => setSelected(held[SHOWN]!.id)}
               className="flex h-7 items-center rounded-md px-1.5 text-label font-semibold text-text-secondary transition-colors hover:bg-fill-hover hover:text-text-primary focus-ring"
             >
-              {t('badges.more', { count: hidden })}
+              {`+${hidden}`}
             </button>
           </li>
         )}
@@ -81,8 +77,6 @@ function BadgesDialog({ badges, user, selected, onSelect, onClose }: {
   onSelect: (id: BadgeId) => void;
   onClose: () => void;
 }) {
-  const { t } = useTranslation('profile');
-  const language = useLanguage();
   // closing clears `selected` while the dialog animates out: it keeps showing the last badge
   const [last, setLast] = useState(selected);
   if (selected && selected !== last) setLast(selected);
@@ -95,10 +89,10 @@ function BadgesDialog({ badges, user, selected, onSelect, onClose }: {
         <section className="flex flex-col gap-4 border-b border-border p-6 md:border-r md:border-b-0">
           <div className="flex items-center gap-3 pr-8 md:pr-0">
             <Avatar id={user.id} name={user.displayName} avatar={user.avatar} avatarColor={user.avatarColor} size={32} />
-            <DialogTitle className="min-w-0 text-heading font-bold break-words text-text-primary">{t('badges.dialogTitle', { name: user.displayName })}</DialogTitle>
+            <DialogTitle className="min-w-0 text-heading font-bold break-words text-text-primary">{`Insígnias de ${user.displayName}`}</DialogTitle>
           </div>
-          <DialogDescription className="text-label text-text-muted">{t('badges.dialogDescription')}</DialogDescription>
-          <div role="group" aria-label={t('badges.label')} className="grid grid-cols-4 gap-2">
+          <DialogDescription className="text-label text-text-muted">As insígnias que essa conta conquistou no Overcord.</DialogDescription>
+          <div role="group" aria-label="Insígnias" className="grid grid-cols-4 gap-2">
             {badges.map((badge) => {
               const active = badge.id === current.id;
               return (
@@ -126,10 +120,10 @@ function BadgesDialog({ badges, user, selected, onSelect, onClose }: {
           </span>
           <div className="flex flex-col gap-1">
             <h3 className="text-display font-bold text-text-primary">{badgeName(current.id)}</h3>
-            <p className="text-label text-text-muted">{t('badges.grantedOn', { date: formatProfileDate(current.grantedAt, language) })}</p>
+            <p className="text-label text-text-muted">{`Concedida em ${formatProfileDate(current.grantedAt)}`}</p>
           </div>
           <div className="w-full rounded-lg border border-border-subtle bg-fill-subtle p-4 text-left">
-            <h4 className="text-caption font-semibold text-text-muted">{t('badges.about')}</h4>
+            <h4 className="text-caption font-semibold text-text-muted">Sobre a insígnia</h4>
             <p className="mt-1 text-body text-text-secondary">{badgeDescription(current.id)}</p>
           </div>
         </section>

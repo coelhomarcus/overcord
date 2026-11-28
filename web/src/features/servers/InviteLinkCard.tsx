@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useTranslation } from 'react-i18next';
 import { EnvelopeSimpleIcon } from '@/shared/ui/icons';
 import { Button } from '@/shared/ui/primitives/button';
 import { describeApiError } from '@/shared/api/errorText';
 import { ROUTES } from '@/shared/lib/routes';
 import { ServerIcon } from '@/shared/ui/ServerIcon';
 import { acceptInviteLink, fetchInvitePreview, type InvitePreview } from './serversApi';
+import { plural } from '@/shared/lib/plural';
 
 // previews are shared by every card showing the same code on screen
 const previews = new Map<string, Promise<InvitePreview | null>>();
@@ -22,7 +22,6 @@ function loadPreview(code: string): Promise<InvitePreview | null> {
 /** Discord's invite embed: the server, how many are in it, and a Join
  * button — or "invalid invite" once the link is dead. `own`: the reader sent it. */
 export function InviteLinkCard({ code, own = false, page = false }: { code: string; own?: boolean; page?: boolean }) {
-  const { t } = useTranslation('servers');
   const navigate = useNavigate();
   const [preview, setPreview] = useState<InvitePreview | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -43,22 +42,22 @@ export function InviteLinkCard({ code, own = false, page = false }: { code: stri
       previews.delete(code);
       navigate(joined.channelId ? ROUTES.channel(joined.serverId, joined.channelId) : ROUTES.server(joined.serverId));
     } catch (err) {
-      setError(describeApiError(err, 'servers:join.failed'));
+      setError(describeApiError(err, 'Não foi possível entrar no servidor.'));
     } finally {
       setBusy(false);
     }
   }
 
-  const heading = own ? t('inviteCard.sent') : page && preview?.inviter ? t('inviteCard.invitedBy', { name: preview.inviter.displayName }) : t('inviteCard.received');
+  const heading = own ? 'Você enviou um convite para entrar em um servidor' : page && preview?.inviter ? `${preview.inviter.displayName} convidou você para entrar` : 'Você recebeu um convite para entrar em um servidor';
   return (
     <div className={page ? 'flex w-full max-w-md flex-col items-center gap-4 rounded-xl bg-bg-secondary p-8 text-center' : 'mt-1 w-full max-w-[26rem] rounded-lg border border-border bg-bg-secondary p-4'}>
-      <p className={page ? 'text-label text-text-secondary' : 'mb-3 text-body font-medium text-text-primary'}>{preview === null ? t(own ? 'inviteCard.sentInvalid' : 'inviteCard.receivedInvalid') : heading}</p>
+      <p className={page ? 'text-label text-text-secondary' : 'mb-3 text-body font-medium text-text-primary'}>{preview === null ? (own ? 'Você enviou um convite, mas' : 'Você recebeu um convite, mas') : heading}</p>
       {preview === null ? (
         <div className="flex items-center gap-3">
           <span className="grid size-12 place-items-center rounded-2xl bg-red/15 text-red"><EnvelopeSimpleIcon size={26} weight="fill" /></span>
           <span className="text-left">
-            <span className="block text-title font-semibold text-red-text">{t('inviteCard.invalid')}</span>
-            <span className="block text-label text-text-muted">{t('inviteCard.invalidHint')}</span>
+            <span className="block text-title font-semibold text-red-text">Convite inválido</span>
+            <span className="block text-label text-text-muted">Tente enviar um novo convite</span>
           </span>
         </div>
       ) : preview === undefined ? (
@@ -68,10 +67,10 @@ export function InviteLinkCard({ code, own = false, page = false }: { code: stri
           <ServerIcon id={preview.server.id} name={preview.server.name} icon={preview.server.icon} size={page ? 80 : 48} active />
           <span className={page ? '' : 'min-w-0 flex-1'}>
             <span className={page ? 'block text-display font-semibold' : 'block truncate text-title font-semibold'}>{preview.server.name}</span>
-            <span className="block text-caption text-text-muted">{t('inviteCard.members', { count: preview.server.memberCount })}</span>
+            <span className="block text-caption text-text-muted">{plural(preview.server.memberCount, `${preview.server.memberCount} membro`, `${preview.server.memberCount} membros`)}</span>
           </span>
           <Button type="button" onClick={() => void join()} disabled={busy} className={page ? 'w-full' : 'bg-green-solid hover:bg-green-solid/90'}>
-            {preview.isMember ? t('inviteCard.go') : t('inviteCard.join')}
+            {preview.isMember ? 'Ir para o servidor' : 'Entrar'}
           </Button>
         </div>
       )}

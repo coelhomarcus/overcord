@@ -1,6 +1,5 @@
 import { VideoCameraIcon } from '@/shared/ui/icons';
 import { useEffect, useId, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/primitives/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/primitives/select';
 import { cn } from '@/shared/lib/utils';
@@ -9,28 +8,33 @@ import { useMicLevelMeter } from './useMicLevelMeter';
 import { useSpeakerTest } from './useSpeakerTest';
 import type { MediaDevicesApi } from './useMediaDevices';
 
+const AV_STATUS = {
+  unsupported: 'Seu navegador não permite escolher dispositivo aqui.',
+  'permission-denied': 'Permissão negada. Habilite o acesso nas configurações do navegador pra este site.',
+  'no-devices': 'Nenhum dispositivo encontrado.',
+} as const;
+
 const FIELD_LABEL = 'block text-body font-medium text-text-primary';
 
 /** A device choice: its label, then the picker — or, while the browser keeps
  * the names to itself, a button of the same size asking for them. */
 export function DeviceSelect({ label, devices, icon }: { label: string; devices: MediaDevicesApi; icon?: React.ReactNode }) {
-  const { t } = useTranslation('settings');
   const { devices: list, activeDeviceId, status, switching, error, selectDevice, requestPermission } = devices;
   const controlId = useId();
-  const current = list.find((d) => d.deviceId === activeDeviceId)?.label || t('av.systemDefault');
+  const current = list.find((d) => d.deviceId === activeDeviceId)?.label || 'Padrão do sistema';
 
   let control;
   if (status === 'permission-needed') {
     control = (
-      <Button id={controlId} type="button" variant="secondary" title={t('av.allowAccess')} className="h-10 w-full justify-start text-body" onClick={() => void requestPermission()}>
+      <Button id={controlId} type="button" variant="secondary" title="Permitir acesso pra ver os nomes dos dispositivos" className="h-10 w-full justify-start text-body" onClick={() => void requestPermission()}>
         {icon}
-        <span className="truncate">{t('av.allowAccessShort')}</span>
+        <span className="truncate">Permitir acesso</span>
       </Button>
     );
   } else if (status === 'unsupported' || status === 'permission-denied') {
     // Asking again wouldn't help in either case — browsers don't re-prompt
     // once denied, and there's nothing to prompt for when the API is missing.
-    control = <p id={controlId} className="flex min-h-10 items-center text-label text-text-muted">{t(`av.status.${status}`)}</p>;
+    control = <p id={controlId} className="flex min-h-10 items-center text-label text-text-muted">{AV_STATUS[status]}</p>;
   } else {
     control = (
       <Select value={activeDeviceId} onValueChange={(v) => v && void selectDevice(v)} disabled={status === 'checking' || list.length === 0 || switching}>
@@ -39,7 +43,7 @@ export function DeviceSelect({ label, devices, icon }: { label: string; devices:
             {() => (
               <span className="flex min-w-0 items-center gap-2">
                 {icon && <span aria-hidden className="flex flex-none text-text-secondary">{icon}</span>}
-                <span className="truncate">{status === 'no-devices' ? t('av.status.no-devices') : current}</span>
+                <span className="truncate">{status === 'no-devices' ? 'Nenhum dispositivo encontrado.' : current}</span>
               </span>
             )}
           </SelectValue>
@@ -68,7 +72,6 @@ const METER_BARS = 48;
  * loud the mic is. The bars are always there, so starting a test moves nothing. */
 /** `onStarted` lets the device list read the names the test's own permission prompt just unlocked. */
 export function MicTest({ deviceId, disabled, onStarted }: { deviceId: string | undefined; disabled?: boolean; onStarted?: () => void }) {
-  const { t } = useTranslation('settings');
   const meter = useMicLevelMeter();
   useEffect(() => {
     if (meter.active) void meter.start(deviceId);
@@ -81,11 +84,11 @@ export function MicTest({ deviceId, disabled, onStarted }: { deviceId: string | 
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-4">
         <Button type="button" size="lg" className="min-w-36 flex-none text-body" disabled={disabled} onClick={() => (meter.active ? meter.stop() : void meter.start(deviceId).then(onStarted))}>
-          {meter.active ? t('av.micTestStop') : t('av.micTest')}
+          {meter.active ? 'Parar teste' : 'Teste do microfone'}
         </Button>
         <div
           role="meter"
-          aria-label={t('av.micLevel')}
+          aria-label="Nível do microfone"
           aria-valuenow={Math.round((meter.active ? meter.level : 0) * 100)}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -102,12 +105,11 @@ export function MicTest({ deviceId, disabled, onStarted }: { deviceId: string | 
 }
 
 export function SpeakerTestLink({ deviceId }: { deviceId: string | undefined }) {
-  const { t } = useTranslation('settings');
   const { testing, error, test } = useSpeakerTest();
   return (
     <>
       <button type="button" disabled={testing} onClick={() => void test(deviceId)} className="relative touch-target rounded-sm font-medium text-accent-text focus-ring hover:underline disabled:opacity-60">
-        {testing ? t('av.playing') : t('av.speakerTest')}
+        {testing ? 'Tocando…' : 'Testar alto-falante'}
       </button>
       {error && <span role="alert" className="block text-red-text">{error}</span>}
     </>
@@ -117,7 +119,6 @@ export function SpeakerTestLink({ deviceId }: { deviceId: string | undefined }) 
 /** A fixed 16:9 box: the "Test video" button in the middle until the camera
  * plays there, so the page keeps its height either way. */
 export function CameraPreview({ deviceId, mirrored, disabled, onStarted }: { deviceId: string | undefined; mirrored: boolean; disabled?: boolean; onStarted?: () => void }) {
-  const { t } = useTranslation('settings');
   const preview = useCameraPreview();
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -136,16 +137,16 @@ export function CameraPreview({ deviceId, mirrored, disabled, onStarted }: { dev
         {preview.active ? (
           <>
             {/* eslint-disable-next-line jsx-a11y/media-has-caption -- a live self-preview, not media content */}
-            <video ref={videoRef} aria-label={t('av.videoPreview')} autoPlay muted playsInline className="absolute inset-0 size-full bg-black object-cover" style={mirrored ? { transform: 'scaleX(-1)' } : undefined} />
+            <video ref={videoRef} aria-label="Prévia da câmera" autoPlay muted playsInline className="absolute inset-0 size-full bg-black object-cover" style={mirrored ? { transform: 'scaleX(-1)' } : undefined} />
             <Button type="button" variant="secondary" size="lg" className="absolute bottom-3 right-3 text-body" onClick={() => preview.stop()}>
-              {t('av.videoTestStop')}
+              Parar vídeo
             </Button>
           </>
         ) : (
           <div className="flex flex-col items-center gap-4">
             <VideoCameraIcon size={48} weight="fill" aria-hidden className="text-text-muted" />
             <Button type="button" size="lg" className="text-body" disabled={disabled} onClick={() => void preview.start(deviceId).then(onStarted)}>
-              {t('av.videoTest')}
+              Testar vídeo
             </Button>
           </div>
         )}

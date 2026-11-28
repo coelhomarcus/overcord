@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { fetchSecurityStatus, fetchSessions } from '@/shared/api/api';
 import type { AccountSession, SecurityStatus } from '@/shared/api/api';
@@ -11,13 +10,13 @@ import { PasswordSettings } from './PasswordSettings';
 import { SessionsSettings } from './SessionsSettings';
 import { AuthenticatorSettings } from './AuthenticatorSettings';
 import { TwoFactorSettings } from './TwoFactorSettings';
+import { plural } from '@/shared/lib/plural';
 
 type Load<T> = { status: 'loading' } | { status: 'error' } | { status: 'ready'; value: T };
 
 /** The account's own security: its password, two-step login (an authenticator app or the email) and the browsers
  * signed in to it. */
 export function SecuritySettings() {
-  const { t } = useTranslation('settings');
   const [security, setSecurity] = useState<Load<SecurityStatus>>({ status: 'loading' });
   const [sessions, setSessions] = useState<Load<AccountSession[]>>({ status: 'loading' });
 
@@ -38,14 +37,14 @@ export function SecuritySettings() {
 
   return (
     <SettingsSections>
-      <SettingsSection id="password" title={t('catalog.sections.password')}>
+      <SettingsSection id="password" title="Senha">
         <PasswordSettings onChanged={loadSessions} />
       </SettingsSection>
 
       {(security.status !== 'ready' || security.value.authenticator) && (
-        <SettingsSection id="authenticator" title={t('catalog.sections.authenticator')} description={t('security.authenticator.sectionDescription')}>
-          {security.status === 'loading' && <RowsSkeleton count={1} label={t('security.loading')} />}
-          {security.status === 'error' && <LoadError message={t('security.loadFailed')} onRetry={() => { setSecurity({ status: 'loading' }); loadSecurity(); }} />}
+        <SettingsSection id="authenticator" title="App autenticador" description="Use um app como Microsoft Authenticator ou Google Authenticator para gerar o código pedido ao entrar. É mais seguro que o código por e-mail.">
+          {security.status === 'loading' && <RowsSkeleton count={1} label="Carregando…" />}
+          {security.status === 'error' && <LoadError message="Não foi possível carregar." onRetry={() => { setSecurity({ status: 'loading' }); loadSecurity(); }} />}
           {security.status === 'ready' && security.value.authenticator && (
             <AuthenticatorSettings
               status={security.value.authenticator}
@@ -55,9 +54,9 @@ export function SecuritySettings() {
         </SettingsSection>
       )}
 
-      <SettingsSection id="two-factor" title={t('catalog.sections.twoFactor')}>
-        {security.status === 'loading' && <RowsSkeleton count={1} label={t('security.loading')} />}
-        {security.status === 'error' && <LoadError message={t('security.loadFailed')} onRetry={() => { setSecurity({ status: 'loading' }); loadSecurity(); }} />}
+      <SettingsSection id="two-factor" title="Verificação em duas etapas">
+        {security.status === 'loading' && <RowsSkeleton count={1} label="Carregando…" />}
+        {security.status === 'error' && <LoadError message="Não foi possível carregar." onRetry={() => { setSecurity({ status: 'loading' }); loadSecurity(); }} />}
         {security.status === 'ready' && (
           <TwoFactorSettings
             status={security.value}
@@ -66,9 +65,9 @@ export function SecuritySettings() {
         )}
       </SettingsSection>
 
-      <SettingsSection id="login-alerts" title={t('catalog.sections.loginAlerts')}>
-        {security.status === 'loading' && <RowsSkeleton count={1} label={t('security.loading')} />}
-        {security.status === 'error' && <LoadError message={t('security.loadFailed')} onRetry={() => { setSecurity({ status: 'loading' }); loadSecurity(); }} />}
+      <SettingsSection id="login-alerts" title="Avisos de login">
+        {security.status === 'loading' && <RowsSkeleton count={1} label="Carregando…" />}
+        {security.status === 'error' && <LoadError message="Não foi possível carregar." onRetry={() => { setSecurity({ status: 'loading' }); loadSecurity(); }} />}
         {security.status === 'ready' && (
           <LoginAlertSettings
             status={security.value}
@@ -79,11 +78,11 @@ export function SecuritySettings() {
 
       <SettingsSection
         id="sessions"
-        title={t('catalog.sections.sessions')}
-        description={idleDays > 0 ? t('security.sessions.descriptionIdle', { count: idleDays }) : t('security.sessions.description')}
+        title="Sessões ativas"
+        description={idleDays > 0 ? plural(idleDays, `Os navegadores conectados à sua conta. Uma sessão sem uso por ${idleDays} dia é encerrada sozinha.`, `Os navegadores conectados à sua conta. Uma sessão sem uso por ${idleDays} dias é encerrada sozinha.`) : 'Os navegadores conectados à sua conta.'}
       >
-        {sessions.status === 'loading' && <RowsSkeleton count={2} label={t('security.loading')} />}
-        {sessions.status === 'error' && <LoadError message={t('security.loadFailed')} onRetry={() => { setSessions({ status: 'loading' }); loadSessions(); }} />}
+        {sessions.status === 'loading' && <RowsSkeleton count={2} label="Carregando…" />}
+        {sessions.status === 'error' && <LoadError message="Não foi possível carregar." onRetry={() => { setSessions({ status: 'loading' }); loadSessions(); }} />}
         {sessions.status === 'ready' && (
           <SessionsSettings
             sessions={sessions.value}

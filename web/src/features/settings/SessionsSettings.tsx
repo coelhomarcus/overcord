@@ -1,6 +1,5 @@
 import { DesktopIcon, DeviceMobileIcon, SignOutIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { endOtherSessions, endSession } from '@/shared/api/api';
 import type { AccountSession } from '@/shared/api/api';
@@ -10,15 +9,13 @@ import { formatTime } from '@/shared/lib/formatChatTime';
 import { Button } from '@/shared/ui/primitives/button';
 import { SETTINGS_ACTION_BUTTON } from '@/shared/ui/settings-layout';
 import { describeUserAgent } from './describeUserAgent';
-import { useLanguage } from '@/shared/i18n/useLanguage';
 import { useTimeFormat } from '@/shared/lib/timeFormat';
+import { plural } from '@/shared/lib/plural';
 
 /** The account's signed-in browsers, this one first. Ending one signs that browser out on the spot (the
  * server cuts its socket too). */
 export function SessionsSettings({ sessions, onEnded }: { sessions: AccountSession[]; onEnded: (ids: string[]) => void }) {
-  const language = useLanguage();
   const timeFormat = useTimeFormat();
-  const { t } = useTranslation('settings');
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [confirmAll, setConfirmAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +30,7 @@ export function SessionsSettings({ sessions, onEnded }: { sessions: AccountSessi
       await endSession(id);
       onEnded([id]);
     } catch (err) {
-      setError(describeApiError(err, 'settings:security.sessions.endFailed'));
+      setError(describeApiError(err, 'Não foi possível encerrar a sessão.'));
     } finally {
       setPendingId(null);
     }
@@ -46,7 +43,7 @@ export function SessionsSettings({ sessions, onEnded }: { sessions: AccountSessi
       await endOtherSessions();
       onEnded(others.map((s) => s.id));
     } catch (err) {
-      setError(describeApiError(err, 'settings:security.sessions.endFailed'));
+      setError(describeApiError(err, 'Não foi possível encerrar a sessão.'));
     } finally {
       setPendingId(null);
     }
@@ -55,14 +52,14 @@ export function SessionsSettings({ sessions, onEnded }: { sessions: AccountSessi
   return (
     <div className="flex flex-col gap-3">
       {error && <p role="alert" className="text-label text-red-text">{error}</p>}
-      <ul aria-label={t('catalog.sections.sessions')} className="flex flex-col divide-y divide-border-divider rounded-lg border border-border-divider">
+      <ul aria-label="Sessões ativas" className="flex flex-col divide-y divide-border-divider rounded-lg border border-border-divider">
         {ordered.map((session) => {
           const device = describeUserAgent(session.userAgent);
           const name = device.automated
-            ? t('security.sessions.automated')
+            ? 'Aplicativo ou script'
             : device.browser && device.os
-              ? t('security.sessions.browserOn', { browser: device.browser, os: device.os })
-              : device.browser ?? (device.os ? t('security.sessions.unknownBrowserOn', { os: device.os }) : t('security.sessions.unknownDevice'));
+              ? `${device.browser} em ${device.os}`
+              : device.browser ?? (device.os ? `Desconhecido no ${device.os}` : 'Navegador desconhecido');
           const Icon = device.mobile ? DeviceMobileIcon : DesktopIcon;
           return (
             <li key={session.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
@@ -71,16 +68,16 @@ export function SessionsSettings({ sessions, onEnded }: { sessions: AccountSessi
                 <p className="flex flex-wrap items-center gap-2 text-body font-medium text-text-primary">
                   <span className="break-words" title={session.userAgent || undefined}>{name}</span>
                   {session.current && (
-                    <span className="rounded-sm bg-green/15 px-1.5 py-0.5 text-caption font-medium text-green">{t('security.sessions.current')}</span>
+                    <span className="rounded-sm bg-green/15 px-1.5 py-0.5 text-caption font-medium text-green">Esta sessão</span>
                   )}
                 </p>
                 <p className="text-label text-text-muted">
                   {[
                     session.ip && session.ip !== '?' ? session.ip : null,
-                    session.current ? t('security.sessions.activeNow') : t('security.sessions.lastSeen', { time: formatTime(Date.parse(session.lastSeenAt), language, timeFormat) }),
+                    session.current ? 'Ativa agora' : `Último uso: ${formatTime(Date.parse(session.lastSeenAt), timeFormat)}`,
                   ].filter(Boolean).join(' · ')}
                 </p>
-                <p className="text-caption text-text-muted">{t('security.sessions.createdAt', { time: formatTime(Date.parse(session.createdAt), language, timeFormat) })}</p>
+                <p className="text-caption text-text-muted">{`Entrou em ${formatTime(Date.parse(session.createdAt), timeFormat)}`}</p>
               </div>
               {!session.current && (
                 <Button
@@ -88,11 +85,11 @@ export function SessionsSettings({ sessions, onEnded }: { sessions: AccountSessi
                   variant="danger-outline"
                   size="sm"
                   disabled={pendingId !== null}
-                  aria-label={t('security.sessions.endNamed', { name })}
+                  aria-label={`Encerrar sessão: ${name}`}
                   onClick={() => void end(session.id)}
                 >
                   <SignOutIcon size={16} aria-hidden />
-                  <span>{t('security.sessions.end')}</span>
+                  <span>Encerrar</span>
                 </Button>
               )}
             </li>
@@ -102,17 +99,17 @@ export function SessionsSettings({ sessions, onEnded }: { sessions: AccountSessi
       {others.length > 0 ? (
         <Button type="button" variant="danger-outline" size="lg" className={`w-fit ${SETTINGS_ACTION_BUTTON}`} disabled={pendingId !== null} onClick={() => setConfirmAll(true)}>
           <SignOutIcon size={18} aria-hidden />
-          <span>{t('security.sessions.endOthers')}</span>
+          <span>Encerrar todas as outras</span>
         </Button>
       ) : (
-        <p className="text-label text-text-muted">{t('security.sessions.onlyThis')}</p>
+        <p className="text-label text-text-muted">Nenhuma outra sessão ativa.</p>
       )}
       <ConfirmDialog
         open={confirmAll}
         onOpenChange={setConfirmAll}
-        title={t('security.sessions.endOthersTitle')}
-        description={t('security.sessions.endOthersDescription', { count: others.length })}
-        confirmLabel={t('security.sessions.endOthers')}
+        title="Encerrar as outras sessões?"
+        description={plural(others.length, `${others.length} outro navegador será desconectado da sua conta na hora.`, `${others.length} outros navegadores serão desconectados da sua conta na hora.`)}
+        confirmLabel="Encerrar todas as outras"
         destructive
         onConfirm={() => void endAll()}
       />

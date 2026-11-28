@@ -1,6 +1,5 @@
 import { useId, useState, type FormEvent } from 'react';
 import { CheckIcon, GameControllerIcon, PlugsConnectedIcon, PlusIcon } from '@/shared/ui/icons';
-import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/primitives/button';
 import { Input } from '@/shared/ui/primitives/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/primitives/dialog';
@@ -10,6 +9,36 @@ import { SERVICE_BRANDS } from './connectionBrands';
 import { describeConnectionError } from './connectionErrors';
 import { connectionInputLength, isActivityWidget, WIDGET_TYPES, type ConnectionProvider, type WallWidget, type WidgetType } from './connectionsTypes';
 import { BrandIcon } from './profileLinks';
+import { WIDGET_NAME } from './wallText';
+
+const WALL_WIDGET_DESCRIPTIONS = {
+  'mal-recent-anime': 'Os últimos animes que você assistiu',
+  'github-profile': 'Repositórios, seguidores e quem você segue',
+  'github-calendar': 'Sua atividade de contribuições ao longo do ano',
+  'igdb-favorite-game': 'O jogo da sua vida, com a capa em destaque',
+  'igdb-liked-games': 'Jogos que você curte, em uma grade de capas',
+  'igdb-playing-games': 'O que você está jogando agora',
+  'igdb-wishlist-games': 'Sua lista de desejos',
+  'activity-top': 'Jogos e aplicativos por tempo de uso nos últimos 7 ou 30 dias',
+  'activity-recent': 'Os últimos jogos e aplicativos vistos no Overcord',
+  'activity-summary': 'Tempo total, maior sequência de dias e jogo favorito',
+  'twitch-live': 'Transmissão ao vivo, jogo e espectadores',
+  'twitch-vods': 'As últimas transmissões arquivadas na Twitch',
+} as const;
+
+const WALL_SECTIONS = {
+  overcord: 'Do Overcord',
+  integrations: 'Integrações',
+} as const;
+
+const WALL_GROUPS = {
+  igdb: 'Jogos',
+  myanimelist: 'Anime',
+  github: 'GitHub',
+  activity: 'Atividade',
+  steam: 'Steam',
+  twitch: 'Twitch',
+} as const;
 
 type AccountService = Exclude<ConnectionProvider, 'url'>;
 type Service = AccountService | 'igdb' | 'activity';
@@ -60,11 +89,10 @@ function WidgetPreview({ type }: { type: WidgetType }) {
 }
 
 function Option({ type, state, onPick }: { type: WidgetType; state: 'available' | 'added' | 'locked'; onPick?: () => void }) {
-  const { t } = useTranslation('profile');
   const descriptionId = useId();
-  const name = t(`wall.widgets.${type}`);
+  const name = WIDGET_NAME[type];
   const description = type === 'steam-recent' || type === 'steam-top' || type === 'steam-profile'
-    ? null : t(`wall.widgetDescriptions.${type}`);
+    ? null : WALL_WIDGET_DESCRIPTIONS[type];
   return (
     <button
       type="button"
@@ -80,7 +108,7 @@ function Option({ type, state, onPick }: { type: WidgetType; state: 'available' 
         <span aria-hidden className="block text-body font-semibold text-text-primary [overflow-wrap:anywhere]">{name}</span>
         {description && <span id={descriptionId} className="mt-0.5 block text-caption text-text-muted">{description}</span>}
         {/* under the description on a phone: in the corner it would sit on a name that wraps */}
-        {state === 'added' && <span aria-hidden className="mt-1.5 flex items-center gap-1 text-caption text-text-muted sm:absolute sm:top-3 sm:right-3 sm:mt-0"><CheckIcon size={14} />{t('wall.added')}</span>}
+        {state === 'added' && <span aria-hidden className="mt-1.5 flex items-center gap-1 text-caption text-text-muted sm:absolute sm:top-3 sm:right-3 sm:mt-0"><CheckIcon size={14} />Adicionado</span>}
       </span>
       {/* with no hover to reveal it, a touch screen always shows the plus */}
       {state === 'available' && <span aria-hidden className="absolute right-3 top-3 flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100"><PlusIcon size={16} /></span>}
@@ -90,7 +118,6 @@ function Option({ type, state, onPick }: { type: WidgetType; state: 'available' 
 
 /** For a service with no account on the profile: connect it right here, and its widgets become available. */
 function ConnectAccount({ service, onConnect }: { service: AccountService; onConnect: (provider: AccountService, username: string) => Promise<void> }) {
-  const { t } = useTranslation('profile');
   const [username, setUsername] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -109,14 +136,14 @@ function ConnectAccount({ service, onConnect }: { service: AccountService; onCon
   return (
     <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-3 rounded-xl border border-dashed border-border-strong p-4">
       <div>
-        <p className="text-body font-semibold text-text-primary">{t('wall.connectTitle', { service: name })}</p>
-        <p className="mt-0.5 text-caption text-text-muted">{t('wall.connectHint', { service: name })}</p>
+        <p className="text-body font-semibold text-text-primary">{`Conecte sua conta do ${name}`}</p>
+        <p className="mt-0.5 text-caption text-text-muted">{`Os widgets do ${name} aparecem aqui assim que a conta estiver conectada. A titularidade da conta não é verificada.`}</p>
       </div>
-      <label htmlFor={inputId} className="text-label text-text-secondary">{t(service === 'steam' ? 'integration.steamInput' : 'integration.username')}</label>
-      {service === 'steam' && <p className="text-caption text-text-muted">{t('integration.steamHint')}</p>}
+      <label htmlFor={inputId} className="text-label text-text-secondary">{service === 'steam' ? 'Nome personalizado, SteamID ou URL do perfil' : 'Nome de usuário'}</label>
+      {service === 'steam' && <p className="text-caption text-text-muted">Seu perfil Steam e os detalhes de jogos precisam estar públicos. Esta conexão não verifica a titularidade da conta.</p>}
       <div className="flex gap-2">
         <Input id={inputId} value={username} disabled={busy} autoComplete="off" spellCheck={false} maxLength={connectionInputLength[service]} onChange={(event) => setUsername(event.target.value)} />
-        <Button type="submit" disabled={busy || !username.trim()}>{t(busy ? 'wall.connecting' : 'wall.connect')}</Button>
+        <Button type="submit" disabled={busy || !username.trim()}>{busy ? 'Conectando…' : 'Conectar'}</Button>
       </div>
       {error && <p role="alert" className="text-label text-red-text">{error}</p>}
     </form>
@@ -131,7 +158,6 @@ function Body({ available, providers, added, onPick, onManage, onConnect }: {
   onManage: () => void;
   onConnect: (provider: AccountService, username: string) => Promise<void>;
 }) {
-  const { t } = useTranslation('profile');
   const [current, setCurrent] = useState<Service>('igdb');
   const builtIn: Service[] = ['igdb'];
   if (available.some((widget) => isActivityWidget(widget.type))) builtIn.push('activity');
@@ -143,10 +169,10 @@ function Body({ available, providers, added, onPick, onManage, onConnect }: {
   const offered = available.filter((widget) => serviceOf(widget) === group);
   return (
     <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[13rem_minmax(0,1fr)] md:grid-rows-1">
-      <nav aria-label={t('wall.categories')} className="flex items-end gap-2 overflow-x-auto border-b border-border p-3 md:flex-col md:items-stretch md:overflow-y-auto md:border-r md:border-b-0">
+      <nav aria-label="Tipos de widget" className="flex items-end gap-2 overflow-x-auto border-b border-border p-3 md:flex-col md:items-stretch md:overflow-y-auto md:border-r md:border-b-0">
         {groups.map(({ key, services }) => (
-          <div key={key} role="group" aria-label={t(`wall.sections.${key}`)} className="flex shrink-0 flex-col border-l border-border-divider pl-2 first:border-0 first:pl-0 md:border-l-0 md:border-t md:pt-2 md:pl-0 md:first:pt-0">
-            <p aria-hidden className="px-2.5 pb-1.5 text-label font-medium text-text-muted">{t(`wall.sections.${key}`)}</p>
+          <div key={key} role="group" aria-label={WALL_SECTIONS[key]} className="flex shrink-0 flex-col border-l border-border-divider pl-2 first:border-0 first:pl-0 md:border-l-0 md:border-t md:pt-2 md:pl-0 md:first:pt-0">
+            <p aria-hidden className="px-2.5 pb-1.5 text-label font-medium text-text-muted">{WALL_SECTIONS[key]}</p>
             <div className="flex gap-0.5 md:flex-col">
               {services.map((service) => (
                 <button
@@ -160,17 +186,17 @@ function Body({ available, providers, added, onPick, onManage, onConnect }: {
                   <span aria-hidden className="flex shrink-0">
                     {service === 'activity' ? <GameControllerIcon size={18} /> : <BrandIcon kind={SERVICE_BRANDS[service].kind} size={18} />}
                   </span>
-                  {t(`wall.groups.${service}`)}
+                  {WALL_GROUPS[service]}
                 </button>
               ))}
             </div>
           </div>
         ))}
         <Button type="button" variant="ghost" size="sm" className="min-h-11 flex-none justify-start md:mt-auto md:min-h-9" onClick={onManage}>
-          <PlugsConnectedIcon size={18} aria-hidden />{t('wall.manageConnections')}
+          <PlugsConnectedIcon size={18} aria-hidden />Gerenciar conexões
         </Button>
       </nav>
-      <div role="region" aria-label={t(`wall.groups.${group}`)} className="flex min-h-0 flex-col gap-3 overflow-y-auto p-4">
+      <div role="region" aria-label={WALL_GROUPS[group]} className="flex min-h-0 flex-col gap-3 overflow-y-auto p-4">
         {group !== 'igdb' && group !== 'activity' && offered.length === 0
           ? <>
             <ConnectAccount key={group} service={group} onConnect={onConnect} />
@@ -197,13 +223,12 @@ export function AddWidgetDialog({ open, available, providers, added, onPick, onM
   onConnect: (provider: AccountService, username: string) => Promise<void>;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { t } = useTranslation('profile');
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="h-[min(34rem,85dvh)] max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-3xl">
         <DialogHeader className="border-b border-border px-6 py-5 pr-14">
-          <DialogTitle className="text-title font-semibold text-text-primary">{t('wall.addWidgetTitle')}</DialogTitle>
-          <DialogDescription className="sr-only">{t('wall.addWidgetHint')}</DialogDescription>
+          <DialogTitle className="text-title font-semibold text-text-primary">Adicionar widget de perfil</DialogTitle>
+          <DialogDescription className="sr-only">Escolha o que aparece no seu Mural.</DialogDescription>
         </DialogHeader>
         <Body available={available} providers={providers} added={added} onPick={onPick} onManage={onManage} onConnect={onConnect} />
       </DialogContent>

@@ -1,10 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { useLongPress } from '@/shared/hooks/useLongPress';
 import { browserRecorderEnv, useVoiceRecorder, type RecorderEnv, type RecorderNotice, type VoiceTake } from './useVoiceRecorder';
 import { voiceFileName } from './voiceFormat';
+
+const NOTICE_TEXT = {
+  denied: 'O Overcord não tem permissão para usar o microfone. Libere o acesso nas configurações do site (ícone ao lado do endereço) e tente de novo.',
+  busy: 'Não foi possível abrir o microfone. Ele pode estar sendo usado por outro app, como uma chamada no Discord ou no Meet.',
+  noDevice: 'Nenhum microfone encontrado.',
+  unsupported: 'Este navegador não consegue gravar áudio.',
+  failed: 'Não foi possível começar a gravar. Tente de novo.',
+  tooShort: 'Gravação curta demais. Clique para gravar, ou segure o botão enquanto fala.',
+  inCall: 'Você está numa chamada. Saia dela para gravar uma mensagem de voz.',
+  callStarted: 'A gravação parou porque você entrou numa chamada. Ela está pronta para revisar.',
+  silent: 'Não estamos captando som do microfone. Ele pode estar mudo ou em uso por outro app.',
+  otherCall: 'Você está numa chamada em outra aba ou dispositivo: se o microfone dela estiver aberto, quem está na chamada também ouve.',
+} as const;
 
 // Held this long, the mic button records until it is released; a shorter
 // press is a click and starts a hands-free take.
@@ -35,7 +47,6 @@ interface ComposerVoiceOptions {
  * on OVERCORD-36: a second capture would put the recording on the call, and on
  * iOS it would end the call's own capture). */
 export function useComposerVoice({ conversationId, inCall, saveTake, sendTake, env }: ComposerVoiceOptions) {
-  const { t } = useTranslation('voiceMessages');
   const recorderEnv = useMemo(() => env ?? browserRecorderEnv((mime) => voiceFileName(mime, new Date())), [env]);
   const sendOnStopRef = useRef(false);
   const conversationIdRef = useRef(conversationId);
@@ -134,7 +145,7 @@ export function useComposerVoice({ conversationId, inCall, saveTake, sendTake, e
   const blockNotice = composerNotice === 'inCall' && !inCall ? null : composerNotice;
   const notice: ComposerVoiceNotice | null = blockNotice ?? view.notice;
   const dismiss = useCallback(() => { setComposerNotice(null); dismissNotice(); }, [dismissNotice]);
-  const noticeText = notice ? t(`notices.${notice}`) : null;
+  const noticeText = notice ? NOTICE_TEXT[notice] : null;
 
   return { view, active, micHandlers, toggleFromShortcut, stop, stopAndSend, cancelTake, notice, noticeText, dismissNotice: dismiss };
 }

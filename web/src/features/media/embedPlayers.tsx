@@ -1,6 +1,5 @@
 import { PlayIcon } from '@/shared/ui/icons';
 import { useId } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import type { DetectedEmbed } from '@/shared/lib/chatEmbeds';
 import { cn } from '@/shared/lib/utils';
@@ -11,7 +10,6 @@ import { youtubeEmbedUrl } from './youtubeEmbedUrl';
 /** The thumbnail until played, then YouTube's own player in an iframe, for as
  * long as no other player is started (activeEmbed.ts). */
 export function YouTubePlayer({ embed, thumbnail, placeholder }: { embed: DetectedEmbed; thumbnail: string; placeholder?: string | null }) {
-  const { t } = useTranslation('media');
   const { active, play } = useActiveEmbed(useId());
 
   if (active) {
@@ -29,7 +27,7 @@ export function YouTubePlayer({ embed, thumbnail, placeholder }: { embed: Detect
     <button
       type="button"
       onClick={play}
-      aria-label={t('player.playVideo')}
+      aria-label="Reproduzir vídeo"
       className="relative flex size-full items-center justify-center focus-ring"
     >
       <PreviewImage src={thumbnail} placeholder={placeholder} frameClassName="absolute inset-0 size-full" className="size-full object-cover" />
@@ -43,15 +41,14 @@ export function YouTubePlayer({ embed, thumbnail, placeholder }: { embed: Detect
 /** A Twitch channel, VOD or clip: a button until played, then Twitch's iframe,
  * under the same one-player rule as YouTube. */
 export function TwitchPlayer({ embed, thumbnail }: { embed: DetectedEmbed; thumbnail?: string | null }) {
-  const { t } = useTranslation('media');
   const { active, play } = useActiveEmbed(useId());
 
   if (!active) {
     const label = embed.kind === 'twitch-channel'
-      ? t('embed.twitchChannel', { channel: embed.twitchChannel })
+      ? `twitch.tv/${embed.twitchChannel}`
       : embed.kind === 'twitch-vod'
-        ? t('embed.twitchVod')
-        : t('embed.twitchClip');
+        ? 'VOD da Twitch'
+        : 'Clip da Twitch';
     return (
       <button
         type="button"
@@ -62,7 +59,7 @@ export function TwitchPlayer({ embed, thumbnail }: { embed: DetectedEmbed; thumb
         <span className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-[#9146FF] text-white">
           <PlayIcon size={18} fill="currentColor" />
         </span>
-        <span className={cn('text-label', thumbnail ? 'text-white' : 'text-text-secondary')}>{label}: {t('embed.loadPlayer')}</span>
+        <span className={cn('text-label', thumbnail ? 'text-white' : 'text-text-secondary')}>{label}: Clique para carregar o player</span>
       </button>
     );
   }
@@ -94,7 +91,6 @@ export function LinkPlayer({ src, kind, title, thumbnail, placeholder }: {
   thumbnail: string | null;
   placeholder?: string | null;
 }) {
-  const { t } = useTranslation('media');
   const { active, play } = useActiveEmbed(useId());
   const box = kind === 'audio' ? 'w-full' : 'aspect-video w-full';
   const boxStyle = kind === 'audio' ? { height: AUDIO_PLAYER_HEIGHT } : undefined;
@@ -131,7 +127,7 @@ export function LinkPlayer({ src, kind, title, thumbnail, placeholder }: {
         )}
         <span className={cn('flex min-w-0 items-center gap-2.5', !thumbnail && 'pl-3')}>
           {playIcon}
-          <span className="text-label text-text-secondary">{title}: {t('embed.loadPlayer')}</span>
+          <span className="text-label text-text-secondary">{title}: Clique para carregar o player</span>
         </span>
       </button>
     );
@@ -140,7 +136,7 @@ export function LinkPlayer({ src, kind, title, thumbnail, placeholder }: {
     <button
       type="button"
       onClick={play}
-      aria-label={t('player.playVideo')}
+      aria-label="Reproduzir vídeo"
       className={cn(box, 'group/play relative flex items-center justify-center bg-black focus-ring focus-visible:ring-inset')}
     >
       {thumbnail && <PreviewImage src={thumbnail} placeholder={placeholder} frameClassName="absolute inset-0 size-full" className="size-full object-cover" />}

@@ -1,6 +1,5 @@
 import { CircleNotchIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { FormEvent } from 'react';
 import { useAuth } from '@/state/AuthContext';
 import { ApiError } from '@/shared/api/api';
@@ -29,7 +28,6 @@ function fieldOfError(code: string): keyof RegisterFieldErrors | null {
 }
 
 export function RegisterScreen({ onLogin }: { onLogin: () => void }) {
-  const { t } = useTranslation('auth');
   const { register } = useAuth();
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -44,7 +42,7 @@ export function RegisterScreen({ onLogin }: { onLogin: () => void }) {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (pending) return;
-    const required = t('errors.required');
+    const required = 'Este campo é obrigatório.';
     const missing: RegisterFieldErrors = {
       email: email.trim() ? undefined : required,
       username: username.trim() ? undefined : required,
@@ -60,18 +58,18 @@ export function RegisterScreen({ onLogin }: { onLogin: () => void }) {
     } catch (err) {
       const field = err instanceof ApiError ? fieldOfError(err.code) : null;
       if (field) setFieldErrors({ [field]: (err as ApiError).message });
-      else setFormError(err instanceof ApiError ? err.message : t('register.failed'));
+      else setFormError(err instanceof ApiError ? err.message : 'Não foi possível criar a conta.');
     }
     setPending(false);
   }
 
   return (
     <AuthCard>
-      <AuthHeading title={t('register.title')} />
+      <AuthHeading title="Criar uma conta" />
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
         <AuthField
           id="registerEmail"
-          label={t('fields.email')}
+          label="E-mail"
           required
           autoFocus
           type="email"
@@ -83,33 +81,33 @@ export function RegisterScreen({ onLogin }: { onLogin: () => void }) {
         />
         <AuthField
           id="registerDisplayName"
-          label={t('fields.displayName')}
+          label="Nome exibido"
           autoComplete="nickname"
           maxLength={MAX_DISPLAY_NAME_LEN}
-          hint={t('hints.displayName')}
+          hint="É assim que os outros veem você. Você pode usar caracteres especiais e emoji."
           value={displayName}
           onChange={setDisplayName}
         />
         <AuthField
           id="registerUsername"
-          label={t('fields.username')}
+          label="Nome de usuário"
           required
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
           maxLength={MAX_USERNAME_LEN}
-          hint={t('hints.username')}
+          hint="Use de 3 a 20 caracteres: letras, números, underlines _, pontos ou hífens."
           value={username}
           onChange={setUsername}
           error={fieldErrors.username}
         />
         <AuthField
           id="registerPassword"
-          label={t('fields.password')}
+          label="Senha"
           required
           type={showPassword ? 'text' : 'password'}
           autoComplete="new-password"
-          hint={t('hints.password')}
+          hint="Use pelo menos 8 caracteres."
           rightSlot={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
           value={password}
           onChange={setPassword}
@@ -117,11 +115,11 @@ export function RegisterScreen({ onLogin }: { onLogin: () => void }) {
         />
         <AuthField
           id="registerCode"
-          label={t('fields.inviteCode')}
+          label="Código de convite"
           required
           autoComplete="off"
           spellCheck={false}
-          hint={t('hints.inviteCode')}
+          hint="Peça o código a quem te convidou para o Overcord."
           value={code}
           onChange={setCode}
           error={fieldErrors.code}
@@ -129,10 +127,10 @@ export function RegisterScreen({ onLogin }: { onLogin: () => void }) {
         {formError && <ErrorBanner>{formError}</ErrorBanner>}
         <Button type="submit" size="lg" className="h-11 w-full text-body" disabled={pending}>
           {pending && <CircleNotchIcon size={20} className="animate-spin" />}
-          {pending ? t('register.pending') : t('register.submit')}
+          {pending ? 'Criando conta…' : 'Criar conta'}
         </Button>
       </form>
-      <AuthLink className="mt-5" onClick={onLogin}>{t('register.haveAccount')}</AuthLink>
+      <AuthLink className="mt-5" onClick={onLogin}>Já tem uma conta? Entre aqui</AuthLink>
     </AuthCard>
   );
 }

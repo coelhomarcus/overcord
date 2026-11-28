@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { fetchPushShowContent, updatePushShowContent } from '@/features/notifications/pushPreferences';
 import { useRoom } from '@/state/RoomContext';
 import { isPushSubscriptionActive, notificationPermissionState } from '@/shared/notifications';
@@ -16,6 +15,29 @@ import { Slider } from '@/shared/ui/primitives/slider';
 import { Switch } from '@/shared/ui/primitives/switch';
 import { SettingsLinkRow, SettingsNotice, SettingsRow, SettingsRowList, SettingsSection, SettingsSections, SettingsSubheading } from '@/shared/ui/settings-layout';
 
+const NOTIFICATIONS_STATUS = {
+  default: 'Permissão necessária. O navegador vai perguntar quando você ativar.',
+  denied: 'Bloqueadas no navegador. Permita o acesso nas configurações do navegador pra este site.',
+  unsupported: 'Não disponíveis neste navegador.',
+} as const;
+
+const NOTIFICATIONS_SOUNDS = {
+  message: {
+    label: 'Nova mensagem',
+  },
+  mention: {
+    label: 'Menção a você',
+  },
+  call: {
+    label: 'Sons da chamada',
+    description: 'Mutar e desmutar, ensurdecer, alguém entrando ou saindo, câmera e tela.',
+  },
+  muteAll: {
+    label: 'Desativar todos os sons de notificação',
+    description: 'Silencia todos os sons acima. As suas escolhas ficam salvas e voltam quando você desativar isso.',
+  },
+} as const;
+
 /** Each switchable group of sounds, and the one its preview plays. */
 const SOUND_ROWS: { key: Exclude<keyof SoundPreferences, 'muteAll'>; preview: SoundName; described?: boolean }[] = [
   { key: 'message', preview: 'newMessage' },
@@ -24,7 +46,6 @@ const SOUND_ROWS: { key: Exclude<keyof SoundPreferences, 'muteAll'>; preview: So
 ];
 
 export function NotificationsSettings() {
-  const { t } = useTranslation('settings');
   const { notifyVolume, setNotifyVolume, notificationsEnabled, setNotificationsEnabled } = useRoom('notifyVolume', 'setNotifyVolume', 'notificationsEnabled', 'setNotificationsEnabled');
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
   const [permission, setPermission] = useState<NotificationPermissionState>(() => notificationPermissionState());
@@ -62,7 +83,7 @@ export function NotificationsSettings() {
       await updatePushShowContent(next);
     } catch {
       setShowContent(previous);
-      setNotificationsError(t('notifications.errors.saveFailed'));
+      setNotificationsError('Não foi possível salvar essa opção. Tente novamente.');
     }
   }
 
@@ -105,14 +126,14 @@ export function NotificationsSettings() {
       return;
     }
     if (permission === 'denied') {
-      setNotificationsError(t('notifications.errors.blocked'));
+      setNotificationsError('Notificações bloqueadas. Permita o acesso nas configurações do navegador para habilitar.');
       return;
     }
     if (pageOnly) {
       const granted = permission === 'granted' || await Notification.requestPermission() === 'granted';
       setPermission(notificationPermissionState());
       if (!granted) {
-        setNotificationsError(t('notifications.errors.blocked'));
+        setNotificationsError('Notificações bloqueadas. Permita o acesso nas configurações do navegador para habilitar.');
         return;
       }
       setNotificationsError(null);
@@ -120,7 +141,7 @@ export function NotificationsSettings() {
       return;
     }
     if (!setup) {
-      setNotificationsError(t('notifications.errors.unavailable'));
+      setNotificationsError('Notificações push indisponíveis. Verifique a instalação do app e a configuração do servidor.');
       return;
     }
     setBusy(true);
@@ -132,7 +153,7 @@ export function NotificationsSettings() {
       setActive(true);
     } catch {
       setPermission(notificationPermissionState());
-      setNotificationsError(t('notifications.errors.enableFailed'));
+      setNotificationsError('Não foi possível ativar as notificações. Confira a permissão do app e tente novamente.');
     } finally {
       setBusy(false);
     }
@@ -150,44 +171,44 @@ export function NotificationsSettings() {
   // "push unavailable" only once the check is done, and nothing is shown while
   // it runs (the switch is just disabled), so the page never grows and shrinks.
   const notice = permission === 'denied' || permission === 'unsupported'
-    ? t(`notifications.status.${permission}`)
+    ? NOTIFICATIONS_STATUS[permission]
     : isIOS && !pushSupported()
-      ? t('notifications.ios')
+      ? 'No iPhone, adicione o Overcord à Tela de Início, abra pelo ícone e volte aqui para ativar as notificações.'
       : !preparing && !setup && pushSupported()
-        ? t('notifications.pushUnavailable')
+        ? 'Push indisponível: confira a configuração do servidor.'
         : null;
-  const hint = permission === 'default' ? t('notifications.status.default') : null;
+  const hint = permission === 'default' ? 'Permissão necessária. O navegador vai perguntar quando você ativar.' : null;
 
   return (
     <SettingsSections>
-      <SettingsSection id="overview" title={t('catalog.sections.overview')}>
+      <SettingsSection id="overview" title="Visão geral">
         {notice && <SettingsNotice>{notice}</SettingsNotice>}
         <SettingsRow
-          label={t('notifications.label')}
-          description={hint ? <>{t(pageOnly ? 'notifications.descriptionDesktop' : 'notifications.description')} {hint}</> : t(pageOnly ? 'notifications.descriptionDesktop' : 'notifications.description')}
+          label="Ativar notificações na área de trabalho"
+          description={hint ? <>{pageOnly ? 'Mensagens e menções enquanto o Overcord estiver aberto, mesmo com a janela fechada.' : 'Mensagens, menções, solicitações de amizade e convites, mesmo com o app fechado.'} {hint}</> : (pageOnly ? 'Mensagens e menções enquanto o Overcord estiver aberto, mesmo com a janela fechada.' : 'Mensagens, menções, solicitações de amizade e convites, mesmo com o app fechado.')}
         >
-          <Switch size="lg" checked={effectivelyOn} disabled={preparing || busy} onCheckedChange={(v) => void handleToggleNotifications(v)} aria-label={t('notifications.label')} />
+          <Switch size="lg" checked={effectivelyOn} disabled={preparing || busy} onCheckedChange={(v) => void handleToggleNotifications(v)} aria-label="Ativar notificações na área de trabalho" />
         </SettingsRow>
         {/* the server applies it to push only; the desktop app's notifications come from the page */}
         {!pageOnly && (
-          <SettingsRow label={t('notifications.showContent.label')} description={t('notifications.showContent.description')}>
-            <Switch size="lg" checked={showContent ?? true} disabled={showContent === null} onCheckedChange={(v) => void handleToggleShowContent(v)} aria-label={t('notifications.showContent.label')} />
+          <SettingsRow label="Mostrar o texto das mensagens" description="Desative para as notificações mostrarem só quem escreveu e onde, sem o conteúdo da mensagem.">
+            <Switch size="lg" checked={showContent ?? true} disabled={showContent === null} onCheckedChange={(v) => void handleToggleShowContent(v)} aria-label="Mostrar o texto das mensagens" />
           </SettingsRow>
         )}
         {notificationsError && <p role="alert" className="text-label text-red-text">{notificationsError}</p>}
       </SettingsSection>
 
-      <SettingsSection id="sounds" title={t('catalog.sections.sounds')}>
+      <SettingsSection id="sounds" title="Sons">
         <div className="flex flex-col gap-4">
-          <SettingsRow label={t('notifications.volume.label')} description={t('notifications.volume.deviceOnly')}>
-            <span className="text-label tabular-nums text-text-muted">{percent === 0 ? t('notifications.volume.muted') : `${percent}%`}</span>
+          <SettingsRow label="Volume das notificações" description="Fica salvo só neste dispositivo.">
+            <span className="text-label tabular-nums text-text-muted">{percent === 0 ? 'Mudo' : `${percent}%`}</span>
           </SettingsRow>
-          <Slider aria-label={t('notifications.volume.label')} value={[percent]} onValueChange={handleVolumeChange} min={0} max={100} />
+          <Slider aria-label="Volume das notificações" value={[percent]} onValueChange={handleVolumeChange} min={0} max={100} />
         </div>
 
         <SettingsRowList>
           {SOUND_ROWS.map(({ key, preview, described }) => {
-            const label = t(`notifications.sounds.${key}.label`);
+            const label = NOTIFICATIONS_SOUNDS[key].label;
             return (
               <SettingsRow
                 key={key}
@@ -195,9 +216,9 @@ export function NotificationsSettings() {
                 disabled={sounds.muteAll}
                 description={(
                   <>
-                    {described && <span className="block">{t('notifications.sounds.call.description')}</span>}
+                    {described && <span className="block">Mutar e desmutar, ensurdecer, alguém entrando ou saindo, câmera e tela.</span>}
                     <button type="button" onClick={() => playSound(preview, { force: true })} className="relative touch-target rounded-sm font-medium text-accent-text focus-ring hover:underline">
-                      {t('notifications.preview')}
+                      Prévia do som
                     </button>
                   </>
                 )}
@@ -206,18 +227,18 @@ export function NotificationsSettings() {
               </SettingsRow>
             );
           })}
-          <SettingsRow label={t('notifications.sounds.muteAll.label')} description={t('notifications.sounds.muteAll.description')}>
-            <Switch size="lg" checked={sounds.muteAll} onCheckedChange={(value) => setSoundPreference('muteAll', value)} aria-label={t('notifications.sounds.muteAll.label')} />
+          <SettingsRow label="Desativar todos os sons de notificação" description="Silencia todos os sons acima. As suas escolhas ficam salvas e voltam quando você desativar isso.">
+            <Switch size="lg" checked={sounds.muteAll} onCheckedChange={(value) => setSoundPreference('muteAll', value)} aria-label="Desativar todos os sons de notificação" />
           </SettingsRow>
         </SettingsRowList>
 
         <div className="flex flex-col gap-4">
-          <SettingsSubheading muted>{t('notifications.related')}</SettingsSubheading>
+          <SettingsSubheading muted>Configurações relacionadas</SettingsSubheading>
           <SettingsLinkRow
             to={ROUTES.settingsTab('av')}
             icon={<MicrophoneIcon size={24} weight="fill" />}
-            label={t('notifications.relatedAv.label')}
-            description={t('notifications.relatedAv.description')}
+            label="Voz e vídeo"
+            description="Microfone, alto-falante, câmera e o processamento da sua voz."
           />
         </div>
       </SettingsSection>

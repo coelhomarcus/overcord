@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { ArrowSquareOutIcon, PlusIcon } from '@/shared/ui/icons';
 import { linkInfo, type LinkInfo } from './profileLinks';
@@ -50,13 +49,12 @@ export function ProfileConnections({ links, steamConnection, onAdd }: {
   steamConnection?: { url: string; label: string };
   onAdd?: () => void;
 }) {
-  const { t } = useTranslation('profile');
   const headingId = useId();
   const items = links.map(linkInfo).filter((item): item is LinkInfo => !!item);
   if (items.length === 0 && !onAdd) return null;
   return (
     <section aria-labelledby={headingId} className="@container">
-      <h3 id={headingId} className="text-caption font-medium text-text-muted">{t('connections')}</h3>
+      <h3 id={headingId} className="text-caption font-medium text-text-muted">Conexões</h3>
       {/* one per row in the profile's narrow column, so a whole @name fits; two side by side only where each still has room */}
       <ul className="mt-2 grid grid-cols-1 gap-2 @[28rem]:grid-cols-2">
         {items.map((link) => {
@@ -67,7 +65,7 @@ export function ProfileConnections({ links, steamConnection, onAdd }: {
                 href={link.url}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={account ? t('card.openAccountLink', { name: account, service: link.label }) : t('card.openLink', { name: link.label })}
+                aria-label={account ? `Abrir ${account} em ${link.label}` : `Abrir ${link.label}`}
                 className={`group ${CARD} border-border-subtle bg-bg-secondary hover:border-border-strong hover:bg-bg-hover`}
               >
                 <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-bg-tertiary text-text-primary">
@@ -94,7 +92,7 @@ export function ProfileConnections({ links, steamConnection, onAdd }: {
               className={`${CARD} w-full border-dashed border-border-strong text-text-muted hover:border-text-secondary hover:text-text-primary`}
             >
               <PlusIcon aria-hidden size={16} className="shrink-0" />
-              <span className="truncate text-label font-medium">{t('integration.addLink')}</span>
+              <span className="truncate text-label font-medium">Adicionar conexão</span>
             </button>
           </li>
         )}

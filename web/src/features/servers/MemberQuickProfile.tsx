@@ -1,7 +1,6 @@
 import { ArrowUpIcon, CrownIcon, IdentificationCardIcon, PlusIcon } from '@/shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/shared/Avatar';
 import { Button } from '@/shared/ui/primitives/button';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuTrigger } from '@/shared/ui/primitives/dropdown-menu';
@@ -62,9 +61,6 @@ function QuickProfileSkeleton({ label }: { label: string }) {
 }
 
 export function MemberQuickProfile({ server, member, currentUser, offline, open, onOpenChange, onOpenProfile, onRoleIdsChange, menuControlProps }: MemberQuickProfileProps) {
-  const { t } = useTranslation('servers');
-  const { t: tChat } = useTranslation('chat');
-  const { t: tProfile } = useTranslation('profile');
   const { conversations, friendUserIds, openDirect, sendChatMessage } = useRoom('conversations', 'friendUserIds', 'openDirect', 'sendChatMessage');
   const state = useRoomState('me', 'joined');
   const [savingRoleId, setSavingRoleId] = useState<string | null>(null);
@@ -149,7 +145,7 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
             {...menuControlProps}
             type="button"
             data-avatar-hover
-            aria-label={t('members.openProfile', { name: user.displayName })}
+            aria-label={`Abrir perfil de ${user.displayName}`}
             className={cn('cutout flex min-h-row-member w-full items-center gap-3 rounded-lg px-2 text-left focus-ring hover:cutout-subtle hover:bg-nav-hover', offline && 'opacity-30 hover:opacity-100', open && 'bg-nav-active')}
           />
         }
@@ -165,20 +161,20 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
             ? <UserActivityInline userId={user.id} />
             : <UserCustomStatus userId={user.id} className="text-caption text-text-muted" />)}
         </span>
-        {member.isOwner && <CrownIcon size={14} weight="fill" className="flex-none text-yellow" aria-label={t('members.owner')} />}
+        {member.isOwner && <CrownIcon size={14} weight="fill" className="flex-none text-yellow" aria-label="Dono do servidor" />}
       </PopoverTrigger>
       <PopoverContent side="left" align="start" sideOffset={8} className="w-[min(300px,calc(100vw-1rem))] gap-0 overflow-hidden rounded-xl border-border-default bg-bg-modal p-0">
         {ready ? (<>
         <div className={cn('relative', BANNER)} style={bannerStyle({ id: user.id, avatarColor: user.avatarColor, banner })}>
           <button
             type="button"
-            aria-label={t('members.openProfile', { name: user.displayName })}
+            aria-label={`Abrir perfil de ${user.displayName}`}
             onClick={() => openFullProfile()}
             className="absolute inset-0 block h-full w-full cursor-pointer border-0 bg-transparent p-0 focus-ring focus-visible:ring-inset"
           />
           {/* round, as Discord draws the actions over a popout's banner */}
           <div className="absolute right-3 top-2 z-10 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center justify-end gap-2 [&_button]:rounded-full">
-            <Button type="button" variant="outline" size="icon-sm" aria-label={t('members.viewProfile')} onClick={() => openFullProfile()}>
+            <Button type="button" variant="outline" size="icon-sm" aria-label="Ver perfil completo" onClick={() => openFullProfile()}>
               <IdentificationCardIcon size={16} />
             </Button>
             <ProfileActions userId={user.id} username={user.username} displayName={user.displayName} onNavigate={() => onOpenChange(false)} onEditProfile={() => openFullProfile()} showMessage={false} showFriendRequestActions={false} className="flex-row gap-2 p-0" />
@@ -189,7 +185,7 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
             <div className={cn('relative', AVATAR_FRAME)}>
               <button
                 type="button"
-                aria-label={t('members.openProfile', { name: user.displayName })}
+                aria-label={`Abrir perfil de ${user.displayName}`}
                 onClick={() => openFullProfile()}
                 className="block cursor-pointer rounded-full border-0 bg-transparent p-0 focus-ring"
               >
@@ -203,7 +199,7 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
             <div className="min-w-0">
               <h2 className="flex min-w-0 items-center gap-1.5 text-heading font-bold text-text-primary">
                 <span className="truncate">{user.displayName}</span>
-                {member.isOwner && <CrownIcon size={14} weight="fill" className="flex-none text-yellow" aria-label={t('members.owner')} />}
+                {member.isOwner && <CrownIcon size={14} weight="fill" className="flex-none text-yellow" aria-label="Dono do servidor" />}
               </h2>
               <p className="truncate text-label text-text-secondary">@{user.username}</p>
             </div>
@@ -217,7 +213,7 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
 
           {bio && (
             <div className="mt-4">
-              <h3 className="text-caption font-semibold text-text-primary">{t('members.bio')}</h3>
+              <h3 className="text-caption font-semibold text-text-primary">Bio</h3>
               <p className="scrollbar-none mt-0.5 max-h-28 select-text overflow-y-auto whitespace-pre-wrap wrap-break-word text-label text-text-secondary">{bio}</p>
             </div>
           )}
@@ -233,15 +229,15 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
                 </span>
               );
             })}
-            {member.roleIds.length === 0 && <span className="text-caption text-text-muted">{t('members.noRoles')}</span>}
+            {member.roleIds.length === 0 && <span className="text-caption text-text-muted">Sem cargos</span>}
             {canManageRoles && (
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-xs" aria-label={t('members.addRole')} disabled={savingRoleId !== null} className="size-5 border-0 bg-transparent p-0 text-text-muted hover:bg-transparent hover:text-text-primary aria-expanded:bg-transparent" />}>
+                <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-xs" aria-label="Adicionar cargo" disabled={savingRoleId !== null} className="size-5 border-0 bg-transparent p-0 text-text-muted hover:bg-transparent hover:text-text-primary aria-expanded:bg-transparent" />}>
                   <PlusIcon className="size-3" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="max-h-64 min-w-56">
                   <DropdownMenuGroup>
-                    <DropdownMenuLabel>{t('members.roles')}</DropdownMenuLabel>
+                    <DropdownMenuLabel>Cargos</DropdownMenuLabel>
                     {assignable.map((role) => {
                       const held = member.roleIds.includes(role.id);
                       return (
@@ -253,7 +249,7 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
                         </DropdownMenuCheckboxItem>
                       );
                     })}
-                    {assignable.length === 0 && <p className="px-2 py-1.5 text-caption text-text-muted">{t('members.noAssignableRoles')}</p>}
+                    {assignable.length === 0 && <p className="px-2 py-1.5 text-caption text-text-muted">Não há outros cargos disponíveis.</p>}
                   </DropdownMenuGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -267,18 +263,18 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
                 onChange={(event) => setMessageDraft(event.target.value)}
                 maxLength={2000}
                 disabled={sendingMessage || !state.joined}
-                placeholder={tChat('composer.messageDirect', { name: user.displayName })}
-                aria-label={tChat('composer.messageDirect', { name: user.displayName })}
+                placeholder={`Conversar com @${user.displayName}`}
+                aria-label={`Conversar com @${user.displayName}`}
                 className="h-10 flex-1 border-0 bg-transparent px-1 focus-visible:border-0 focus-visible:ring-0"
               />
-              <Button type="submit" variant="ghost" size="icon-sm" aria-label={tChat('composer.send')} disabled={!messageDraft.trim() || sendingMessage || !state.joined} className="size-8 text-text-muted hover:text-text-primary">
+              <Button type="submit" variant="ghost" size="icon-sm" aria-label="Enviar mensagem" disabled={!messageDraft.trim() || sendingMessage || !state.joined} className="size-8 text-text-muted hover:text-text-primary">
                 <ArrowUpIcon size={18} />
               </Button>
             </form>
           )}
-          {roleError && <p role="alert" className="mt-2 text-caption text-red-text">{t('members.roleUpdateFailed')}</p>}
+          {roleError && <p role="alert" className="mt-2 text-caption text-red-text">Não foi possível atualizar os cargos.</p>}
         </div>
-        </>) : <QuickProfileSkeleton label={tProfile('modal.loading')} />}
+        </>) : <QuickProfileSkeleton label="Carregando perfil…" />}
       </PopoverContent>
     </Popover>
   );

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PhoneIcon, PhoneSlashIcon, PhoneXIcon, VideoCameraIcon } from '@/shared/ui/icons';
-import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/shared/Avatar';
 import { startRingtone } from '@/shared/sounds';
 import { Button } from '@/shared/ui/primitives/button';
@@ -9,7 +8,6 @@ import { cn } from '@/shared/lib/utils';
 import { useRoom } from '@/state/RoomContext';
 
 export function DmCallOverlay() {
-  const { t } = useTranslation('calls');
   const { dmCall, acceptDmCall, declineDmCall, cancelDmCall, dismissDmCallNotice, allUsers } = useRoom('dmCall', 'acceptDmCall', 'declineDmCall', 'cancelDmCall', 'dismissDmCallNotice', 'allUsers');
   const popupRef = useRef<HTMLDivElement>(null);
   const ringPhase = dmCall?.phase === 'incoming' || dmCall?.phase === 'outgoing' ? dmCall.phase : null;
@@ -26,10 +24,10 @@ export function DmCallOverlay() {
 
   const failed = shown?.phase === 'ended';
   const peer = shown ? allUsers.get(shown.peerId) : undefined;
-  const name = peer?.displayName || t('dm.someone');
+  const name = peer?.displayName || 'Alguém';
   const status = shown?.phase === 'outgoing'
-    ? t('dm.calling')
-    : shown?.video ? t('dm.incomingVideo') : t('dm.incomingVoice');
+    ? 'Chamando…'
+    : shown?.video ? 'Chamada de vídeo' : 'Chamada de voz';
 
   return (
     <Dialog
@@ -53,9 +51,9 @@ export function DmCallOverlay() {
             <span className="grid size-16 place-items-center rounded-full bg-red/15 text-red" aria-hidden>
               <PhoneXIcon size={28} weight="fill" />
             </span>
-            <DialogTitle className="mt-4 text-title">{t('dm.failed')}</DialogTitle>
+            <DialogTitle className="mt-4 text-title">Não foi possível conectar a chamada</DialogTitle>
             <Button type="button" variant="outline" className="mt-6 w-full" onClick={dismissDmCallNotice}>
-              {t('dm.close')}
+              Fechar
             </Button>
           </>
         ) : shown && (
@@ -76,16 +74,16 @@ export function DmCallOverlay() {
             <div className="mt-8 flex justify-center gap-12">
               {shown.phase === 'incoming' && (
                 <>
-                  <CallAnswerButton label={t('dm.decline')} tone="decline" onClick={declineDmCall}>
+                  <CallAnswerButton label="Recusar" tone="decline" onClick={declineDmCall}>
                     <PhoneSlashIcon size={24} weight="fill" />
                   </CallAnswerButton>
-                  <CallAnswerButton label={t('dm.accept')} tone="accept" onClick={acceptDmCall}>
+                  <CallAnswerButton label="Atender" tone="accept" onClick={acceptDmCall}>
                     {shown.video ? <VideoCameraIcon size={24} weight="fill" /> : <PhoneIcon size={24} weight="fill" />}
                   </CallAnswerButton>
                 </>
               )}
               {shown.phase === 'outgoing' && (
-                <CallAnswerButton label={t('dm.cancel')} tone="decline" onClick={cancelDmCall}>
+                <CallAnswerButton label="Cancelar" tone="decline" onClick={cancelDmCall}>
                   <PhoneSlashIcon size={24} weight="fill" />
                 </CallAnswerButton>
               )}

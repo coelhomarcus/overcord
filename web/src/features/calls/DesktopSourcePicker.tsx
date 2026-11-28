@@ -1,6 +1,5 @@
 import { AppWindowIcon, CheckCircleIcon, MonitorIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { useRoom } from '@/state/RoomContext';
 import { cn } from '@/shared/lib/utils';
@@ -33,7 +32,6 @@ export function DesktopSourcePicker() {
 type Kind = DesktopSource['kind'];
 
 function PickerBody({ request }: { request: DesktopSourceRequest }) {
-  const { t } = useTranslation('calls');
   const screens = request.sources.filter((s) => s.kind === 'screen');
   const windows = request.sources.filter((s) => s.kind === 'window');
   const [kind, setKind] = useState<Kind>(screens.length > 0 || windows.length === 0 ? 'screen' : 'window');
@@ -44,13 +42,13 @@ function PickerBody({ request }: { request: DesktopSourceRequest }) {
     if (id) answerDesktopSource({ id, audio: request.systemAudio && audio });
   };
   const screenLabel = (index: number) =>
-    screens.length === 1 ? t('desktopPicker.entireScreen') : t('desktopPicker.screenNumber', { number: index + 1 });
+    screens.length === 1 ? 'Tela inteira' : `Tela ${index + 1}`;
 
   const grid = (sources: DesktopSource[], label: (source: DesktopSource, index: number) => string) => (
     sources.length === 0 ? (
       <div className="flex flex-col items-center gap-2 px-2 py-12 text-center">
         <AppWindowIcon size={32} className="text-text-faint" aria-hidden />
-        <p className="text-label text-text-muted">{t('desktopPicker.noWindows')}</p>
+        <p className="text-label text-text-muted">Nenhuma janela para compartilhar.</p>
       </div>
     ) : (
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -97,17 +95,17 @@ function PickerBody({ request }: { request: DesktopSourceRequest }) {
   return (
     <>
       <DialogHeader className="px-5 pb-3 pt-5">
-        <DialogTitle className="pr-8 text-title">{t('desktopPicker.title')}</DialogTitle>
+        <DialogTitle className="pr-8 text-title">Compartilhar tela</DialogTitle>
       </DialogHeader>
       <Tabs
         value={kind}
         onValueChange={(value) => setKind(value as Kind)}
         className="min-h-0 flex-col items-stretch gap-3 overflow-hidden px-5"
       >
-        <TabsList aria-label={t('desktopPicker.title')} className="self-start">
+        <TabsList aria-label="Compartilhar tela" className="self-start">
           <TabsIndicator />
-          <TabsTrigger value="screen">{t('desktopPicker.screens')}<span aria-hidden className="text-text-faint tabular-nums">{screens.length}</span></TabsTrigger>
-          <TabsTrigger value="window">{t('desktopPicker.windows')}<span aria-hidden className="text-text-faint tabular-nums">{windows.length}</span></TabsTrigger>
+          <TabsTrigger value="screen">Telas<span aria-hidden className="text-text-faint tabular-nums">{screens.length}</span></TabsTrigger>
+          <TabsTrigger value="window">Janelas<span aria-hidden className="text-text-faint tabular-nums">{windows.length}</span></TabsTrigger>
         </TabsList>
         <TabsPanel value="screen" className="-mx-1 min-h-0 overflow-y-auto px-1 pb-2">
           {grid(screens, (_source, index) => screenLabel(index))}
@@ -120,12 +118,12 @@ function PickerBody({ request }: { request: DesktopSourceRequest }) {
         {request.systemAudio ? (
           <label className="flex items-center gap-2 text-label text-text-secondary">
             <Switch checked={audio} onCheckedChange={setAudio} />
-            {t('desktopPicker.shareAudio')}
+            Compartilhar o som do computador
           </label>
         ) : <span />}
         <div className="flex flex-col-reverse gap-2 sm:flex-row">
-          <Button type="button" variant="outline" onClick={() => answerDesktopSource(null)}>{t('desktopPicker.cancel')}</Button>
-          <Button type="button" disabled={selectedId === null} onClick={() => share(selectedId)}>{t('desktopPicker.share')}</Button>
+          <Button type="button" variant="outline" onClick={() => answerDesktopSource(null)}>Cancelar</Button>
+          <Button type="button" disabled={selectedId === null} onClick={() => share(selectedId)}>Compartilhar</Button>
         </div>
       </DialogFooter>
     </>

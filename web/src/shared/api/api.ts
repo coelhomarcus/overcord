@@ -1,8 +1,6 @@
 
 import type { HeldBadge } from '@/features/badges/badgeCatalog';
 import type { InvitationCard, PublicUser } from '@/shared/types/protocol';
-import { i18n } from '@/shared/i18n/init';
-import type { Language } from '@/shared/i18n/languages';
 import { apiFetch, type LoginChallenge } from '@/shared/api/transport';
 
 export { ApiError, apiFetch, type LoginChallenge } from '@/shared/api/transport';
@@ -19,7 +17,6 @@ export interface ApiUser {
   bio: string;
   profileLinks: string[];
   role: 'user' | 'admin';
-  locale: Language;
 }
 
 /** `preferences`: the settings that follow the account, null until a device seeds them (absent from an older server). */
@@ -171,11 +168,7 @@ export interface RegisterInput {
 
 export function register({ username, displayName, email, password, code }: RegisterInput): Promise<{ user: ApiUser }> {
   // the form asks for the password once; the server still checks a confirmation, so it gets the same value
-  return apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify({ username, displayName, email, password, confirmPassword: password, code, locale: i18n.language }) });
-}
-
-export function updateLocale(locale: Language): Promise<{ locale: Language }> {
-  return apiFetch('/api/me/locale', { method: 'PATCH', body: JSON.stringify({ locale }) });
+  return apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify({ username, displayName, email, password, confirmPassword: password, code }) });
 }
 
 export type RecoveryIdentifier = { type: 'email'; value: string } | { type: 'username'; value: string };

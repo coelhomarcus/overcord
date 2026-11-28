@@ -1,6 +1,5 @@
 import { CheckCircleIcon, CircleNotchIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { FormEvent } from 'react';
 import { requestPasswordRecovery, resetPassword } from '@/shared/api/api';
 import { ErrorBanner } from '@/shared/ErrorBanner';
@@ -15,7 +14,6 @@ type Step = 'request' | 'reset' | 'done';
 
 /** "Forgot your password?": a code to the account's email, then the code and a new password. */
 export function RecoveryScreen({ onBack }: { onBack: () => void }) {
-  const { t } = useTranslation('auth');
   const [step, setStep] = useState<Step>('request');
   const [identifierValue, setIdentifierValue] = useState('');
   const [identifierError, setIdentifierError] = useState<string | undefined>();
@@ -33,7 +31,7 @@ export function RecoveryScreen({ onBack }: { onBack: () => void }) {
     e.preventDefault();
     if (pending) return;
     setMessage(null);
-    if (!identifier.value) { setIdentifierError(t('errors.required')); return; }
+    if (!identifier.value) { setIdentifierError('Este campo é obrigatório.'); return; }
     setIdentifierError(undefined);
     setPending(true);
     try {
@@ -42,7 +40,7 @@ export function RecoveryScreen({ onBack }: { onBack: () => void }) {
       setStatus('idle');
       setStep('reset');
     } catch (err) {
-      setMessage(describeApiError(err, 'auth:recovery.sendFailed'));
+      setMessage(describeApiError(err, 'Não foi possível enviar o código.'));
     }
     setPending(false);
   }
@@ -51,11 +49,11 @@ export function RecoveryScreen({ onBack }: { onBack: () => void }) {
     if (pending) return;
     if (nextCode.length !== 6) {
       setStatus('error');
-      setMessage(t('errors.codeIncomplete'));
+      setMessage('Digite os 6 dígitos do código.');
       return;
     }
     if (password.length < MIN_PASSWORD_LEN) {
-      setPasswordError(password ? t('hints.password') : t('errors.required'));
+      setPasswordError(password ? 'Use pelo menos 8 caracteres.' : 'Este campo é obrigatório.');
       return;
     }
     setPasswordError(undefined);
@@ -67,7 +65,7 @@ export function RecoveryScreen({ onBack }: { onBack: () => void }) {
       setStep('done');
     } catch (err) {
       setStatus('error');
-      setMessage(describeApiError(err, 'auth:recovery.resetFailed'));
+      setMessage(describeApiError(err, 'Não foi possível redefinir a senha.'));
     }
     setPending(false);
   }
@@ -78,9 +76,9 @@ export function RecoveryScreen({ onBack }: { onBack: () => void }) {
         <div className="mb-5 flex justify-center text-green" aria-hidden>
           <CheckCircleIcon size={56} weight="fill" />
         </div>
-        <AuthHeading title={t('recovery.doneTitle')} subtitle={t('recovery.doneBody')} />
+        <AuthHeading title="Senha alterada" subtitle="Pronto! Agora é só entrar com a senha nova." />
         <Button type="button" size="lg" className="h-11 w-full text-body" autoFocus onClick={onBack}>
-          {t('login.submit')}
+          Entrar
         </Button>
       </AuthCard>
     );
@@ -89,11 +87,11 @@ export function RecoveryScreen({ onBack }: { onBack: () => void }) {
   if (step === 'request') {
     return (
       <AuthCard>
-        <AuthHeading title={t('recovery.title')} subtitle={t('recovery.intro')} />
+        <AuthHeading title="Esqueceu sua senha?" subtitle="Informe o e-mail ou o nome de usuário da sua conta. Enviaremos um código para você criar uma senha nova." />
         <form noValidate onSubmit={requestCode} className="flex flex-col">
           <AuthField
             id="recoveryIdentifier"
-            label={t('fields.identifier')}
+            label="E-mail ou nome de usuário"
             required
             autoFocus
             autoComplete="username"
@@ -106,10 +104,10 @@ export function RecoveryScreen({ onBack }: { onBack: () => void }) {
           {message && <ErrorBanner className="mt-4">{message}</ErrorBanner>}
           <Button type="submit" size="lg" className="mt-5 h-11 w-full text-body" disabled={pending}>
             {pending && <CircleNotchIcon size={20} className="animate-spin" />}
-            {pending ? t('recovery.sending') : t('recovery.sendCode')}
+            {pending ? 'Enviando…' : 'Enviar código'}
           </Button>
         </form>
-        <AuthLink className="mt-3" onClick={onBack}>{t('recovery.backToLogin')}</AuthLink>
+        <AuthLink className="mt-3" onClick={onBack}>Voltar para entrar</AuthLink>
       </AuthCard>
     );
   }
@@ -117,15 +115,15 @@ export function RecoveryScreen({ onBack }: { onBack: () => void }) {
   return (
     <AuthCard>
       <AuthHeading
-        title={t('recovery.enterCode')}
-        subtitle={identifier.type === 'email' ? t('recovery.sentToEmail', { email: identifier.value }) : t('recovery.sentToAccount')}
+        title="Redefinir sua senha"
+        subtitle={identifier.type === 'email' ? `Enviamos um código para ${identifier.value}. Ele expira em 30 minutos.` : 'Enviamos um código para o e-mail cadastrado nessa conta. Ele expira em 30 minutos.'}
       />
       <form noValidate onSubmit={(e) => { e.preventDefault(); void submitReset(); }} className="flex flex-col">
         <OTPInput
           className="self-center items-center text-center [&>label]:font-semibold [&>label]:text-text-strong"
-          label={t('recovery.codeLabel')}
-          hint={t('recovery.codeHint')}
-          errorMessage={message ?? t('recovery.codeError')}
+          label="Código de recuperação"
+          hint="Digite os 6 dígitos enviados para seu e-mail."
+          errorMessage={message ?? 'Confira o código e tente novamente.'}
           successMessage=""
           value={code}
           status={status}
@@ -137,16 +135,16 @@ export function RecoveryScreen({ onBack }: { onBack: () => void }) {
             else document.getElementById('recoveryPassword')?.focus();
           }}
           autoFocus
-          aria-label={t('recovery.codeLabel')}
+          aria-label="Código de recuperação"
         />
         <AuthField
           id="recoveryPassword"
           className="mt-5"
-          label={t('fields.newPassword')}
+          label="Nova senha"
           required
           type={showPassword ? 'text' : 'password'}
           autoComplete="new-password"
-          hint={t('hints.password')}
+          hint="Use pelo menos 8 caracteres."
           rightSlot={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
           value={password}
           onChange={setPassword}
@@ -154,12 +152,12 @@ export function RecoveryScreen({ onBack }: { onBack: () => void }) {
         />
         <Button type="submit" size="lg" className="mt-5 h-11 w-full text-body" disabled={pending}>
           {pending && <CircleNotchIcon size={20} className="animate-spin" />}
-          {pending ? t('recovery.saving') : t('recovery.reset')}
+          {pending ? 'Salvando…' : 'Alterar senha'}
         </Button>
       </form>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <AuthLink onClick={onBack}>{t('recovery.backToLogin')}</AuthLink>
-        <AuthLink onClick={() => { setStep('request'); setStatus('idle'); setMessage(null); }}>{t('recovery.useOther')}</AuthLink>
+        <AuthLink onClick={onBack}>Voltar para entrar</AuthLink>
+        <AuthLink onClick={() => { setStep('request'); setStatus('idle'); setMessage(null); }}>Usar outro e-mail ou usuário</AuthLink>
       </div>
     </AuthCard>
   );

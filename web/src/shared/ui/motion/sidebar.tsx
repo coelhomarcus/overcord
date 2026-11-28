@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { LOCAL_STORAGE_KEYS, discardLegacySidebarCollapsed } from '@/shared/lib/localStorage';
 import { usePersistedFlag } from '@/shared/hooks/usePersistedFlag';
 import { cn } from '@/shared/lib/utils';
@@ -114,7 +113,6 @@ export function Sidebar({ ariaLabel, className, panelClassName, fromRail = true,
   fromRail?: boolean;
   children: ReactNode;
 }) {
-  const { t } = useTranslation('common');
   const { isMobile, isOverlay, open, openMobile, setOpenMobile, sheetVars } = useSidebar();
   if (isOverlay) {
     const inFrame = fromRail && !isMobile;
@@ -124,7 +122,7 @@ export function Sidebar({ ariaLabel, className, panelClassName, fromRail = true,
         open={openMobile}
         onOpenChange={setOpenMobile}
         ariaLabel={ariaLabel}
-        dismissLabel={t('accessibility.navigationClose')}
+        dismissLabel="Fechar navegação"
         style={sheetVars}
         contained={inFrame}
         className={cn('w-(--sidebar-width-mobile) max-w-[88vw] bg-background', inFrame && panelClassName, className)}

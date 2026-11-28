@@ -121,9 +121,9 @@ describe('SettingsPage — category navigation', () => {
     renderSettings({ state: userState });
     const nav = screen.getByRole('navigation', { name: 'Categorias de ajustes' });
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Minha conta', 'Segurança', 'Dados e privacidade', 'Conexões', 'Atividade', 'Aparência', 'Idioma e hora', 'Voz e vídeo', 'Chat', 'Notificações', 'Baixar o app',
+      'Minha conta', 'Segurança', 'Dados e privacidade', 'Conexões', 'Atividade', 'Aparência', 'Formato de tempo', 'Voz e vídeo', 'Chat', 'Notificações', 'Baixar o app',
     ]);
-    for (const heading of ['Conta', 'Perfil e social', 'Aparência e idioma', 'Voz, vídeo e chat', 'Aplicativo']) {
+    for (const heading of ['Conta', 'Perfil e social', 'Aparência e hora', 'Voz, vídeo e chat', 'Aplicativo']) {
       expect(within(nav).getByText(heading)).toBeInTheDocument();
     }
   });
@@ -178,9 +178,9 @@ describe('SettingsPage — compact mode (index and detail)', () => {
     renderRouted({ state: userState }, '/settings');
     const nav = screen.getByRole('navigation', { name: 'Categorias de ajustes' });
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Minha conta', 'Segurança', 'Dados e privacidade', 'Conexões', 'Atividade', 'Aparência', 'Idioma e hora', 'Voz e vídeo', 'Chat', 'Notificações', 'Baixar o app',
+      'Minha conta', 'Segurança', 'Dados e privacidade', 'Conexões', 'Atividade', 'Aparência', 'Formato de tempo', 'Voz e vídeo', 'Chat', 'Notificações', 'Baixar o app',
     ]);
-    for (const heading of ['Conta', 'Perfil e social', 'Aparência e idioma', 'Voz, vídeo e chat', 'Aplicativo']) {
+    for (const heading of ['Conta', 'Perfil e social', 'Aparência e hora', 'Voz, vídeo e chat', 'Aplicativo']) {
       expect(within(nav).getByText(heading)).toBeInTheDocument();
     }
   });

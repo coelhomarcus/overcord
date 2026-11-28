@@ -1,7 +1,6 @@
 import { CheckIcon, MagnifyingGlassIcon } from '@/shared/ui/icons';
 import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { Avatar } from '@/shared/Avatar';
 import { Button } from '@/shared/ui/primitives/button';
@@ -27,7 +26,6 @@ interface FriendPickerProps {
 /** Paginated friend list with search. Selection lives in the parent as a Map
  * (not derived from the visible page) so it survives searching and paging. */
 export function FriendPicker({ selected, onToggle, excludeIds, inputId, maxHeightClass = 'max-h-72', rowAction }: FriendPickerProps) {
-  const { t } = useTranslation('conversations');
   const [query, setQuery] = useState('');
   const debounced = useDebouncedValue(query.trim(), 250);
   const fetchPage = useCallback((cursor: string | null) => fetchFriends(cursor, debounced), [debounced]);
@@ -42,13 +40,13 @@ export function FriendPicker({ selected, onToggle, excludeIds, inputId, maxHeigh
           id={inputId}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={t('friendPicker.search')}
+          placeholder="Buscar amigos"
           className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-text-faint"
         />
       </div>
       <div className={cn('-mx-2 min-h-0 overflow-y-auto', maxHeightClass)}>
         {list.status === 'loading' ? (
-          <SkeletonGroup label={t('friendPicker.loading')}>
+          <SkeletonGroup label="Carregando amigos…">
             {['w-28', 'w-36', 'w-24', 'w-32'].map((width, index) => (
               <div key={index} className="flex items-center gap-3 px-2 py-2">
                 <Skeleton shape="circle" className="size-8" />
@@ -61,12 +59,12 @@ export function FriendPicker({ selected, onToggle, excludeIds, inputId, maxHeigh
           </SkeletonGroup>
         ) : list.status === 'error' ? (
           <div className="flex flex-col items-center gap-2 px-3 py-6">
-            <p className="text-label text-text-muted">{t('friendPicker.loadFailed')}</p>
-            <Button type="button" variant="secondary" size="sm" onClick={list.retry}>{t('friendPicker.retry')}</Button>
+            <p className="text-label text-text-muted">Não foi possível carregar seus amigos.</p>
+            <Button type="button" variant="secondary" size="sm" onClick={list.retry}>Tentar de novo</Button>
           </div>
         ) : visible.length === 0 ? (
           <p className="px-3 py-8 text-center text-label text-text-muted">
-            {debounced ? t('friendPicker.noMatch') : t('friendPicker.noneToInvite')}
+            {debounced ? 'Nenhum amigo encontrado.' : 'Você não tem amigos para convidar.'}
           </p>
         ) : (
           visible.map(({ user }) => {
@@ -111,7 +109,7 @@ export function FriendPicker({ selected, onToggle, excludeIds, inputId, maxHeigh
         )}
         {list.hasMore && (
           <Button type="button" variant="ghost" size="sm" className="mx-auto my-1 flex" disabled={list.loadingMore} onClick={list.loadMore}>
-            {list.loadingMore ? t('friendPicker.loadingMore') : t('friendPicker.loadMore')}
+            {list.loadingMore ? 'Carregando…' : 'Carregar mais'}
           </Button>
         )}
       </div>

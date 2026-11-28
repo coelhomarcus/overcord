@@ -9,7 +9,6 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 import { EASE_OUT } from "@/shared/lib/ease";
 import { cn } from "@/shared/lib/utils";
-import { useTranslation } from 'react-i18next';
 
 export type OTPStatus = "idle" | "error" | "success";
 
@@ -48,8 +47,7 @@ export function OTPInput({
   "aria-label": ariaLabel,
   className,
 }: OTPInputProps) {
-  const { t } = useTranslation('common');
-  const resolvedAriaLabel = ariaLabel ?? t('accessibility.oneTimeCode');
+  const resolvedAriaLabel = ariaLabel ?? 'Código de uso único';
   const uid = useId();
   const reduce = useReducedMotion();
   const inputRef = useRef<HTMLInputElement>(null);

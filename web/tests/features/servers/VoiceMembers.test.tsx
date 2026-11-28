@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderSocial } from '@tests/fixtures/socialFixture';
-import { useLanguageForTests } from '@tests/fixtures/i18nFixture';
 import { ChannelList } from '@/features/servers/ChannelList';
 import { PERMISSIONS } from '@/features/servers/permissionBits';
 import { initialRoomState } from '@/state/roomReducer';
@@ -381,20 +380,5 @@ describe('VoiceMembers — watching a live share', () => {
     const { openCall } = renderList({ room: { activeCallConversationId: 'v1', state: { ...initialRoomState, me: { ...me, sharing: true }, participants: new Map([[bea.id, bea]]) } } });
     await userEvent.setup().click(within(row('Eu')).getByRole('button', { name: 'Ao vivo: ver sua transmissão em destaque' }));
     expect(openCall).toHaveBeenCalledWith('v1', { watchScreenOf: 'p-me' });
-  });
-});
-
-describe('VoiceMembers in English', () => {
-  useLanguageForTests('en-US');
-
-  it('names the status icons and the menu in English', async () => {
-    renderList({ permissions: MOVER, participants: [person({ id: 'p-bea', userId: 'u-bea', displayName: 'Bea', micMuted: true, deafened: true, sharing: true })] });
-    expect(within(row('Bea')).getByRole('img', { name: 'Muted' })).toBeInTheDocument();
-    expect(within(row('Bea')).getByRole('img', { name: 'Deafened' })).toBeInTheDocument();
-    expect(within(row('Bea')).getByRole('button', { name: "Live: watch Bea's stream" })).toHaveTextContent('Live');
-    fireEvent.contextMenu(row('Bea'));
-    expect(await screen.findByRole('group', { name: 'Move to' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Disconnect' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Watch stream' })).toBeInTheDocument();
   });
 });

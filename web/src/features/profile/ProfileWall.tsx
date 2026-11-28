@@ -3,7 +3,6 @@ import { PlusIcon } from '@/shared/ui/icons';
 import { arrayMove } from '@dnd-kit/sortable';
 import { GamePickerDialog } from '@/features/games/GamePickerDialog';
 import { forWidget, gameListOf, type GameItem, type GameList, type GameLists } from '@/features/games/types';
-import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { ROUTES } from '@/shared/lib/routes';
 import { Button } from '@/shared/ui/primitives/button';
@@ -17,6 +16,7 @@ import { SortableWall } from './SortableWall';
 import { WallSkeleton } from './WallSkeleton';
 import { WallWidgetCard } from './WallWidgetCard';
 import type { ActivityPeriod, WallSelection, WallWidget } from './connectionsTypes';
+import { WIDGET_NAME } from './wallText';
 
 const selectionKey = (value: WallSelection) => `${value.connectionId ?? 'games'}:${value.type}`;
 const widgetKey = (widget: WallWidget) => selectionKey({ connectionId: widget.connection?.id ?? null, type: widget.type });
@@ -40,7 +40,6 @@ export function ProfileWall({ userId, owner, accent, onLeave, onDraftChange }: {
   onLeave: (go: () => void) => void;
   onDraftChange?: (draft: WallDraft | null) => void;
 }) {
-  const { t } = useTranslation('profile');
   const navigate = useNavigate();
   // the Wall seen last time renders at once and is read again behind it
   const key = wallKey(userId, owner);
@@ -125,7 +124,7 @@ export function ProfileWall({ userId, owner, accent, onLeave, onDraftChange }: {
 
   // the widgets as cards; the owner's also carry the editing controls of the games widgets
   const entries = widgets.map((widget) => {
-    const name = t(`wall.widgets.${widget.type}`);
+    const name = WIDGET_NAME[widget.type];
     const list = gameListOf(widget.type);
     const items = list ? gamesOf(list) : [];
     const gameEditor = list ? {
@@ -146,39 +145,39 @@ export function ProfileWall({ userId, owner, accent, onLeave, onDraftChange }: {
   const bar = owner && (
     <FloatingBar
       open={dirty}
-      label={t('wall.barLabel')}
+      label="Salvar alterações do Mural"
       status={saving ? 'saving' : saveFailed ? 'error' : 'pending'}
-      error={t('wall.saveFailed')}
+      error="Não foi possível salvar o Mural. Confira as conexões e tente novamente."
       onReset={reset}
       onSave={() => void save()}
     />
   );
   return (
     // room under the last widget for the floating bar, which would otherwise cover it
-    <section aria-label={t('wall.title')} className={`flex min-w-0 flex-col gap-5 ${showBar ? 'pb-36' : ''}`}>
-      {wall.status === 'error' && !dirty && <p role="alert" className="text-label text-red-text">{t('wall.loadFailed')} <Button type="button" variant="ghost" size="sm" onClick={wall.retry}>{t('modal.retry')}</Button></p>}
+    <section aria-label="Mural" className={`flex min-w-0 flex-col gap-5 ${showBar ? 'pb-36' : ''}`}>
+      {wall.status === 'error' && !dirty && <p role="alert" className="text-label text-red-text">Não foi possível carregar o Mural. <Button type="button" variant="ghost" size="sm" onClick={wall.retry}>Tentar de novo</Button></p>}
       {owner && (
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-body font-semibold text-text-primary">{t('wall.yours')}</h3>
+          <h3 className="text-body font-semibold text-text-primary">Seus Widgets</h3>
           {/* there while loading too, so the header doesn't grow when the Wall arrives */}
           {(data || loading) && (
             <Button type="button" variant="secondary" size="sm" className="touch-target relative" disabled={saving || !data} onClick={() => setAdding(true)}>
               <PlusIcon size={14} aria-hidden />
-              <span>{t('wall.addWidget')}</span>
+              <span>Adicionar widget</span>
             </Button>
           )}
         </div>
       )}
-      {loading && <WallSkeleton label={t('wall.loading')} />}
+      {loading && <WallSkeleton label="Carregando Mural…" />}
       {wallEmpty && (owner ? (
         <EmptyState
           illustration="wall"
-          title={t('wall.emptyOwnerTitle')}
-          description={t('wall.emptyOwner')}
+          title="Seu Mural está vazio"
+          description="Use “Adicionar widget” para escolher o que aparece no seu perfil. Conectar contas libera mais opções."
           // the add-widget button is already in the header right above; connecting accounts is the next step
-          action={<Button type="button" variant="secondary" size="sm" className="touch-target relative" onClick={() => onLeave(() => navigate(ROUTES.settingsTab('connections')))}>{t('wall.connectAccounts')}</Button>}
+          action={<Button type="button" variant="secondary" size="sm" className="touch-target relative" onClick={() => onLeave(() => navigate(ROUTES.settingsTab('connections')))}>Conectar contas</Button>}
         />
-      ) : <EmptyState illustration="wall" title={t('wall.emptyVisitorTitle')} description={t('wall.emptyVisitor')} />)}
+      ) : <EmptyState illustration="wall" title="Nada no Mural ainda" description="Este usuário ainda não publicou widgets no Mural." />)}
       {owner
         ? <SortableWall
           widgets={entries}

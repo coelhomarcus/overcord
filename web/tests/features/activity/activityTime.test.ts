@@ -21,12 +21,14 @@ describe('formatActivityTimer', () => {
 
 describe('playedAgo', () => {
   it('picks the largest whole unit', () => {
-    expect(playedAgo(30_000)).toEqual({ unit: 'now', count: 0 });
-    expect(playedAgo(25 * MIN)).toEqual({ unit: 'minutes', count: 25 });
-    expect(playedAgo(HOUR + 59 * MIN)).toEqual({ unit: 'hours', count: 1 });
-    expect(playedAgo(2 * DAY + HOUR)).toEqual({ unit: 'days', count: 2 });
-    expect(playedAgo(15 * DAY)).toEqual({ unit: 'weeks', count: 2 });
-    expect(playedAgo(65 * DAY)).toEqual({ unit: 'months', count: 2 });
-    expect(playedAgo(800 * DAY)).toEqual({ unit: 'years', count: 2 });
+    expect(playedAgo(30_000)).toBe('Agora há pouco');
+    expect(playedAgo(25 * MIN)).toBe('25 min atrás');
+    expect(playedAgo(HOUR + 59 * MIN)).toBe('1h atrás');
+    expect(playedAgo(2 * DAY + HOUR)).toBe('2d atrás');
+    expect(playedAgo(15 * DAY)).toBe('Há 2 sem.');
+    expect(playedAgo(40 * DAY)).toBe('Há 1 mês');
+    expect(playedAgo(65 * DAY)).toBe('Há 2 meses');
+    expect(playedAgo(400 * DAY)).toBe('Há 1 ano');
+    expect(playedAgo(800 * DAY)).toBe('Há 2 anos');
   });
 });

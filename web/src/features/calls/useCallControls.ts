@@ -1,26 +1,19 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import type { MicProblem } from '@/state/roomReducer';
 import { hasPermission, PERMISSIONS } from '@/features/servers/permissionBits';
 import { useOwnMic } from './micState';
 import { useCallPublishRights } from './publishRights';
+import { MIC_PROBLEM_LABEL } from './callText';
 
-const MIC_PROBLEM_LABEL_KEY = {
-  'not-found': 'micProblem.notFoundLabel',
-  denied: 'micProblem.deniedLabel',
-  unavailable: 'micProblem.unavailableLabel',
-} as const;
-
-const MIC_PROBLEM_NOTICE_KEY = {
-  'not-found': 'micProblem.notFoundNotice',
-  denied: 'micProblem.deniedNotice',
-  unavailable: 'micProblem.unavailableNotice',
+const MIC_PROBLEM_NOTICE = {
+  'not-found': 'Nenhum microfone encontrado. Você está na chamada, mas ninguém te ouve. Conecte um microfone e ele será ativado sozinho.',
+  denied: 'O navegador bloqueou o microfone. Você está na chamada, mas ninguém te ouve. Libere o microfone nas permissões do site e clique no botão do microfone.',
+  unavailable: 'Não foi possível iniciar o microfone. Ele pode estar em uso por outro aplicativo. Você está na chamada, mas ninguém te ouve; clique no botão do microfone para tentar de novo.',
 } as const;
 
 /** What the call's controls show and do, for every place that draws them. */
 export function useCallControls() {
-  const { t } = useTranslation('calls');
   const {
     dispatch, startCamera, stopCamera, startSharing, stopSharing, activateMic, toggleMicMuted, deafened, toggleDeafened, preferMuted, setPreferMuted,
     leaveCall, reconnecting, isCallFullscreen, toggleCallFullscreen,
@@ -51,7 +44,7 @@ export function useCallControls() {
       muted: myMic.muted,
       locked: !canSpeak,
       problem: micProblem,
-      label: !canSpeak ? t('controls.noSpeakPermission') : micProblem ? t(MIC_PROBLEM_LABEL_KEY[micProblem]) : !myMic.activated && !myMic.starting ? t('controls.micActivate') : myMic.muted ? t('controls.micUnmute') : t('controls.micMute'),
+      label: !canSpeak ? 'Você não tem permissão para falar neste canal' : micProblem ? MIC_PROBLEM_LABEL[micProblem] : !myMic.activated && !myMic.starting ? 'Ativar microfone' : myMic.muted ? 'Desmutar' : 'Mutar',
       toggle: () => {
         if (!canSpeak) return;
         if (myMic.starting) setPreferMuted(!preferMuted);
@@ -60,34 +53,34 @@ export function useCallControls() {
     },
     deafen: {
       on: deafened,
-      label: deafened ? t('controls.listenAgain') : t('controls.stopListening'),
+      label: deafened ? 'Voltar a ouvir' : 'Parar de ouvir',
       toggle: toggleDeafened,
     },
     camera: {
       on: cameraOn,
       locked: !canStream && !cameraOn,
-      label: !canStream ? t('controls.noStreamPermission') : cameraOn ? t('controls.cameraOff') : t('controls.cameraOn'),
+      label: !canStream ? 'Você não tem permissão para vídeo e tela neste canal' : cameraOn ? 'Parar câmera' : 'Ligar câmera',
       toggle: () => { if (canStream || cameraOn) void (cameraOn ? stopCamera() : startCamera()); },
     },
     share: {
       on: sharing,
       locked: !canStream && !sharing,
-      label: !canStream ? t('controls.noStreamPermission') : sharing ? t('controls.shareStop') : t('controls.shareStart'),
+      label: !canStream ? 'Você não tem permissão para vídeo e tela neste canal' : sharing ? 'Parar compartilhamento' : 'Compartilhar tela',
       toggle: () => { if (canStream || sharing) void (sharing ? stopSharing() : startSharing()); },
     },
     fullscreen: {
       on: isCallFullscreen,
-      label: isCallFullscreen ? t('controls.fullscreenExit') : t('controls.fullscreenEnter'),
+      label: isCallFullscreen ? 'Sair da tela cheia' : 'Tela cheia',
       toggle: () => void toggleCallFullscreen(),
     },
     soundboard: callConversation && canUseSoundboard ? { conversationId: callConversation.id, serverId: callChannel?.serverId ?? null } : null,
     leave: leaveCall,
-    leaveLabel: t('controls.leaveCall'),
+    leaveLabel: 'Sair da chamada',
     reconnecting,
     shareError: state.shareError,
     dismissShareError: () => dispatch({ type: 'SET_SHARE_ERROR', message: null }),
     /** the notice about a missing or blocked microphone, until dismissed */
-    micNotice: micProblem && micProblem !== dismissedMicProblem ? t(MIC_PROBLEM_NOTICE_KEY[micProblem]) : null,
+    micNotice: micProblem && micProblem !== dismissedMicProblem ? MIC_PROBLEM_NOTICE[micProblem] : null,
     dismissMicNotice: () => setDismissedMicProblem(micProblem),
   };
 }

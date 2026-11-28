@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { CaretLeftIcon, CaretRightIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from '@/shared/ui/icons';
-import { useTranslation } from 'react-i18next';
 import { GAME_LIST_LIMITS, type GameItem, type GameList } from '@/features/games/types';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/primitives/dropdown-menu';
 import { COVER_BOX, CoverFace, CoverLink, GAME_ASPECT, type Cover } from './CoverLink';
@@ -23,9 +22,8 @@ const CONTROL = 'pointer-events-none group-hover:pointer-events-auto group-focus
 
 /** An empty place in the grid, where the next game goes. */
 function EmptySlot({ editor }: { editor: GameCoversEditor }) {
-  const { t } = useTranslation('profile');
   return (
-    <button type="button" disabled={editor.disabled} aria-label={t('wall.games.add', { widget: editor.widgetName })} onClick={editor.onAdd}
+    <button type="button" disabled={editor.disabled} aria-label={`Adicionar jogo a ${editor.widgetName}`} onClick={editor.onAdd}
       className={`${GAME_ASPECT} flex w-full items-center justify-center rounded-lg border border-dashed border-border-strong text-text-muted transition-colors hover:bg-fill-hover hover:text-text-primary focus-ring disabled:pointer-events-none disabled:opacity-50`}>
       <PlusIcon size={22} aria-hidden />
     </button>
@@ -37,13 +35,12 @@ const MENU_ITEM = 'pointer-coarse:min-h-11';
 /** A cover being edited on a touch screen: four controls drawn over a cover a few fingers wide would be too
  * small to hit, so a tap on the cover opens them as a menu instead. */
 function TouchCover({ game, index, count, editor }: { game: GameItem; index: number; count: number; editor: GameCoversEditor }) {
-  const { t } = useTranslation('profile');
   const name = game.name;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={editor.disabled}
-        aria-label={t('wall.games.options', { name })}
+        aria-label={`Opções de ${name}`}
         className={`${COVER_BOX} ${GAME_ASPECT} focus-ring disabled:opacity-50 data-popup-open:ring-2 data-popup-open:ring-ring`}
       >
         <CoverFace item={cover(game)} />
@@ -51,21 +48,21 @@ function TouchCover({ game, index, count, editor }: { game: GameItem; index: num
       <DropdownMenuContent align="start">
         <DropdownMenuItem className={MENU_ITEM} onClick={() => editor.onReplace(index)}>
           <PencilSimpleIcon size={16} aria-hidden />
-          <span>{t('wall.games.replaceItem')}</span>
+          <span>Trocar jogo</span>
         </DropdownMenuItem>
         {count > 1 && <>
           <DropdownMenuItem className={MENU_ITEM} disabled={index === 0} onClick={() => editor.onMove(index, -1)}>
             <CaretLeftIcon size={16} aria-hidden />
-            <span>{t('wall.games.moveEarlierItem')}</span>
+            <span>Mover para antes</span>
           </DropdownMenuItem>
           <DropdownMenuItem className={MENU_ITEM} disabled={index === count - 1} onClick={() => editor.onMove(index, 1)}>
             <CaretRightIcon size={16} aria-hidden />
-            <span>{t('wall.games.moveLaterItem')}</span>
+            <span>Mover para depois</span>
           </DropdownMenuItem>
         </>}
         <DropdownMenuItem className={MENU_ITEM} variant="destructive" onClick={() => editor.onRemove(index)}>
           <TrashIcon size={16} aria-hidden />
-          <span>{t('wall.games.removeItem')}</span>
+          <span>Remover jogo</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -75,7 +72,6 @@ function TouchCover({ game, index, count, editor }: { game: GameItem; index: num
 /** A cover being edited with a mouse: its controls show on hover or focus, and on a tap from a touch screen
  * on a computer that has a mouse too. */
 function EditableCover({ game, index, count, editor }: { game: GameItem; index: number; count: number; editor: GameCoversEditor }) {
-  const { t } = useTranslation('profile');
   const [tapped, setTapped] = useState(false);
   const name = game.name;
   return (
@@ -84,11 +80,11 @@ function EditableCover({ game, index, count, editor }: { game: GameItem; index: 
         <CoverFace item={cover(game)} />
       </div>
       <div data-tapped={tapped} className="pointer-events-none absolute inset-0 grid grid-cols-2 place-content-center place-items-center gap-1 overflow-hidden rounded-lg bg-black/55 p-1 opacity-0 pointer-coarse:place-content-stretch pointer-coarse:gap-px pointer-coarse:p-0 transition-opacity duration-150 ease-out-expo group-focus-within:opacity-100 group-hover:opacity-100 data-[tapped=true]:opacity-100">
-        <button type="button" disabled={editor.disabled} aria-label={t('wall.games.replace', { name })} title={t('wall.games.replace', { name })} className={CONTROL} onClick={() => editor.onReplace(index)}><PencilSimpleIcon size={15} /></button>
-        <button type="button" disabled={editor.disabled} aria-label={t('wall.games.remove', { name })} title={t('wall.games.remove', { name })} className={CONTROL} onClick={() => editor.onRemove(index)}><TrashIcon size={15} /></button>
+        <button type="button" disabled={editor.disabled} aria-label={`Trocar ${name}`} title={`Trocar ${name}`} className={CONTROL} onClick={() => editor.onReplace(index)}><PencilSimpleIcon size={15} /></button>
+        <button type="button" disabled={editor.disabled} aria-label={`Remover ${name}`} title={`Remover ${name}`} className={CONTROL} onClick={() => editor.onRemove(index)}><TrashIcon size={15} /></button>
         {count > 1 && <>
-          <button type="button" disabled={editor.disabled || index === 0} aria-label={t('wall.games.moveEarlier', { name })} title={t('wall.games.moveEarlier', { name })} className={CONTROL} onClick={() => editor.onMove(index, -1)}><CaretLeftIcon size={15} /></button>
-          <button type="button" disabled={editor.disabled || index === count - 1} aria-label={t('wall.games.moveLater', { name })} title={t('wall.games.moveLater', { name })} className={CONTROL} onClick={() => editor.onMove(index, 1)}><CaretRightIcon size={15} /></button>
+          <button type="button" disabled={editor.disabled || index === 0} aria-label={`Mover ${name} para antes`} title={`Mover ${name} para antes`} className={CONTROL} onClick={() => editor.onMove(index, -1)}><CaretLeftIcon size={15} /></button>
+          <button type="button" disabled={editor.disabled || index === count - 1} aria-label={`Mover ${name} para depois`} title={`Mover ${name} para depois`} className={CONTROL} onClick={() => editor.onMove(index, 1)}><CaretRightIcon size={15} /></button>
         </>}
       </div>
     </div>

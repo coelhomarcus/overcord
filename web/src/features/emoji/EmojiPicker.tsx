@@ -2,7 +2,6 @@ import { AirplaneIcon, BasketballIcon, CaretDownIcon, CircleNotchIcon, ClockIcon
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/shared/ui/primitives/dropdown-menu';
 import { cn } from '@/shared/lib/utils';
@@ -19,6 +18,20 @@ import { emojiImageUrl } from './serverEmojisApi';
 import { requestEmojiUpload } from './emojiUploadRequest';
 import { buildRows, buildSections, searchItems, type EmojiCategoryKey, type PickerItem, type PickerRow, type PickerSection } from './emojiPickerModel';
 import { Emoji } from './Emoji';
+
+const PICKER_CATEGORIES = {
+  people: 'Pessoas',
+  nature: 'Natureza',
+  food: 'Comida',
+  activities: 'Atividades',
+  travel: 'Viagens',
+  objects: 'Objetos',
+  symbols: 'Símbolos',
+  flags: 'Bandeiras',
+} as const;
+
+/** The skin tones, in TONE_HANDS order. */
+const TONE_NAMES = ['Padrão', 'Clara', 'Média-clara', 'Média', 'Média-escura', 'Escura'];
 
 export interface EmojiPick {
   /** a reaction's value: the emoji, or custom:<id> */
@@ -60,7 +73,6 @@ function toPick(item: PickerItem): EmojiPick {
  * or the keyboard, and the skin tone. Only the rows on screen are drawn. The
  * search field keeps focus: arrows move through the emojis, Enter picks. */
 export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus = true }: EmojiPickerProps) {
-  const { t } = useTranslation('emoji');
   const pickerId = useId();
   const accountId = useOptionalRoomSelector((room) => room.state.me.userId) ?? null;
   const roomServers = useOptionalRoomSelector((room) => room.servers);
@@ -113,10 +125,10 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
 
   const serverById = useMemo(() => new Map(servers.map((server) => [server.id, server])), [servers]);
   const sectionLabel = (section: PickerSection): string => {
-    if (section.kind === 'frequent') return t('picker.frequent');
-    if (section.kind === 'results') return t('picker.results');
+    if (section.kind === 'frequent') return 'Utilizados com frequência';
+    if (section.kind === 'results') return 'Resultados';
     if (section.kind === 'server') return serverById.get(section.serverId)?.name ?? '';
-    return t(`picker.categories.${section.key}`);
+    return PICKER_CATEGORIES[section.key];
   };
 
   const cellCount = (row: PickerRow | undefined) => (row?.kind === 'emojis' ? row.items.length + (row.withAdd ? 1 : 0) : 0);
@@ -219,8 +231,8 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={t('picker.search')}
-            aria-label={t('picker.searchLabel')}
+            placeholder="Encontre o emoji perfeito"
+            aria-label="Buscar emoji"
             aria-controls={`${pickerId}-grid`}
             aria-activedescendant={active && cellCount(rows[active.row]) ? cellId(active) : undefined}
             className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-text-faint [&::-webkit-search-cancel-button]:hidden"
@@ -228,7 +240,7 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
         </label>
         <DropdownMenu>
           <DropdownMenuTrigger
-            aria-label={t('picker.skinTone')}
+            aria-label="Tom de pele"
             // off-scale: an emoji glyph, sized to its box, not type
             className="grid size-10 flex-none place-items-center rounded-lg text-[22px] leading-none transition-colors duration-100 hover:bg-fill-hover focus-ring"
           >
@@ -237,7 +249,7 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
           <DropdownMenuContent align="end" className="min-w-0">
             <DropdownMenuRadioGroup value={String(skinTone)} onValueChange={(value) => setSkinTone(Number(value))}>
               {TONE_HANDS.map((hand, tone) => (
-                <DropdownMenuRadioItem key={hand} value={String(tone)} aria-label={t(`picker.tones.${tone}` as 'picker.tones.0')}>
+                <DropdownMenuRadioItem key={hand} value={String(tone)} aria-label={TONE_NAMES[tone]}>
                   {/* off-scale: an emoji glyph, sized to its box, not type */}
                   <span className="text-[20px] leading-none"><Emoji emoji={hand} /></span>
                 </DropdownMenuRadioItem>
@@ -248,7 +260,7 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <nav aria-label={t('picker.sections')} className="flex w-12 flex-none flex-col items-center gap-1 overflow-y-auto overscroll-contain border-r border-border-divider bg-bg-secondary/40 py-2 [scrollbar-width:none]">
+        <nav aria-label="Seções de emojis" className="flex w-12 flex-none flex-col items-center gap-1 overflow-y-auto overscroll-contain border-r border-border-divider bg-bg-secondary/40 py-2 [scrollbar-width:none]">
           {browseSections.map((section, index) => {
             const isActive = section.key === visibleSection;
             const prev = browseSections[index - 1];
@@ -274,9 +286,9 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
         </nav>
 
         <div ref={listRef} className="relative min-w-0 flex-1 overflow-y-auto overscroll-contain px-1" onPointerLeave={() => setHovered(null)}>
-          {loading && <div className="absolute inset-0 grid place-items-center text-text-muted"><CircleNotchIcon size={18} className="animate-spin" aria-label={t('picker.loading')} /></div>}
-          {!loading && searching && rows.length === 0 && <p className="p-6 text-center text-label text-text-muted">{t('picker.noResults')}</p>}
-          <div id={`${pickerId}-grid`} role="grid" aria-label={t('picker.grid')} aria-rowcount={rows.length} style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+          {loading && <div className="absolute inset-0 grid place-items-center text-text-muted"><CircleNotchIcon size={18} className="animate-spin" aria-label="Carregando emojis…" /></div>}
+          {!loading && searching && rows.length === 0 && <p className="p-6 text-center text-label text-text-muted">Nenhum emoji encontrado.</p>}
+          <div id={`${pickerId}-grid`} role="grid" aria-label="Emojis" aria-rowcount={rows.length} style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
             {virtualRows.map((virtualRow) => {
               const row = rows[virtualRow.index]!;
               const style = { position: 'absolute' as const, top: 0, left: 0, width: '100%', height: virtualRow.size, transform: `translateY(${virtualRow.start}px)` };
@@ -289,7 +301,7 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
                         type="button"
                         tabIndex={-1}
                         aria-expanded={!row.collapsed}
-                        aria-label={t(row.collapsed ? 'picker.expand' : 'picker.collapse', { section: label })}
+                        aria-label={row.collapsed ? `Expandir ${label}` : `Recolher ${label}`}
                         onClick={() => toggle(row.section.key)}
                         className="flex h-full w-full items-center gap-1.5 px-1.5 text-left text-caption font-semibold uppercase text-text-secondary hover:text-text-primary"
                       >
@@ -337,7 +349,7 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
                       role="gridcell"
                       tabIndex={-1}
                       aria-selected={active?.row === virtualRow.index && active.col === row.items.length}
-                      aria-label={t('picker.add', { server: sectionLabel(row.section) })}
+                      aria-label={`Adicionar emoji em ${sectionLabel(row.section)}`}
                       onClick={() => addTo((row.section as Extract<PickerSection, { kind: 'server' }>).serverId)}
                       className={cn(
                         'grid flex-none place-items-center rounded-md border border-dashed border-border-strong text-text-muted hover:border-text-secondary hover:text-text-primary',
@@ -366,7 +378,7 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
             {preview.custom && <span className="min-w-0 truncate text-caption text-text-muted">{serverById.get(preview.custom.serverId)?.name}</span>}
           </>
         ) : (
-          <span className="truncate text-caption text-text-muted">{t('picker.hint')}</span>
+          <span className="truncate text-caption text-text-muted">Passe o cursor sobre um emoji para ver o nome</span>
         )}
       </div>
     </div>

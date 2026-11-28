@@ -1,5 +1,4 @@
 import { ConfirmDialog } from '@/shared/ConfirmDialog';
-import { useTranslation } from 'react-i18next';
 
 export type SocialConfirm = { kind: 'remove' | 'block'; userId: string; displayName: string };
 
@@ -9,19 +8,18 @@ export function SocialConfirmDialog({ target, onCancel, onConfirm }: {
   onCancel: () => void;
   onConfirm: (target: SocialConfirm) => void;
 }) {
-  const { t } = useTranslation('friends');
   const isBlock = target?.kind === 'block';
   return (
     <ConfirmDialog
       open={!!target}
       onOpenChange={(open) => { if (!open) onCancel(); }}
-      title={isBlock ? t('confirm.blockTitle') : t('confirm.removeTitle')}
+      title={isBlock ? 'Bloquear pessoa' : 'Remover amizade'}
       description={
         isBlock
-          ? t('confirm.blockText', { name: target?.displayName ?? '' })
-          : t('confirm.removeText', { name: target?.displayName ?? '' })
+          ? `Bloquear ${target?.displayName ?? ''} remove a amizade e impede mensagens e chamadas privadas entre vocês. Servidores em comum continuam. Desbloquear depois não restaura a amizade.`
+          : `Remover ${target?.displayName ?? ''} dos seus amigos? Vocês ainda podem ver o histórico da conversa, mas não conseguem mais trocar mensagens até serem amigos de novo.`
       }
-      confirmLabel={isBlock ? t('confirm.block') : t('confirm.remove')}
+      confirmLabel={isBlock ? 'Bloquear' : 'Remover'}
       destructive
       onConfirm={() => { if (target) onConfirm(target); }}
     />

@@ -1,6 +1,5 @@
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { CheckIcon, EyedropperIcon, ProhibitIcon } from '@/shared/ui/icons';
-import { useTranslation } from 'react-i18next';
 import { contrastOn, hexToHsv, hsvToHex, parseHex, type Hsv } from '@/shared/lib/colorMath';
 import { cn } from '@/shared/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/primitives/popover';
@@ -19,7 +18,6 @@ const THUMB = 'pointer-events-none absolute size-4 pointer-coarse:size-6 -transl
 
 /** A 2D slider: saturation left to right, brightness bottom to top. Dragged with a pointer, or moved with the arrows. */
 function SaturationArea({ hsv, onChange }: { hsv: Hsv; onChange: (hsv: Hsv) => void }) {
-  const { t } = useTranslation('common');
   const area = useRef<HTMLDivElement | null>(null);
   function fromPointer(event: PointerEvent) {
     const rect = area.current!.getBoundingClientRect();
@@ -39,11 +37,11 @@ function SaturationArea({ hsv, onChange }: { hsv: Hsv; onChange: (hsv: Hsv) => v
       ref={area}
       role="slider"
       tabIndex={0}
-      aria-label={t('colorPicker.saturation')}
+      aria-label="Saturação e brilho"
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(hsv.s * 100)}
-      aria-valuetext={t('colorPicker.saturationValue', { saturation: Math.round(hsv.s * 100), brightness: Math.round(hsv.v * 100) })}
+      aria-valuetext={`Saturação ${Math.round(hsv.s * 100)}%, brilho ${Math.round(hsv.v * 100)}%`}
       onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); fromPointer(event); }}
       onPointerMove={(event) => { if (event.buttons & 1) fromPointer(event); }}
       onKeyDown={onKeyDown}
@@ -57,7 +55,6 @@ function SaturationArea({ hsv, onChange }: { hsv: Hsv; onChange: (hsv: Hsv) => v
 
 /** The hue, as a rainbow bar. */
 function HueSlider({ hsv, onChange }: { hsv: Hsv; onChange: (hsv: Hsv) => void }) {
-  const { t } = useTranslation('common');
   const bar = useRef<HTMLDivElement | null>(null);
   function fromPointer(event: PointerEvent) {
     const rect = bar.current!.getBoundingClientRect();
@@ -76,7 +73,7 @@ function HueSlider({ hsv, onChange }: { hsv: Hsv; onChange: (hsv: Hsv) => void }
       ref={bar}
       role="slider"
       tabIndex={0}
-      aria-label={t('colorPicker.hue')}
+      aria-label="Matiz"
       aria-valuemin={0}
       aria-valuemax={360}
       aria-valuenow={Math.round(hsv.h)}
@@ -98,7 +95,6 @@ const SELECTED = 'ring-2 ring-text-primary ring-offset-2 ring-offset-popover';
 function Panel({ value, current, presets, noneLabel, note, onChange }: {
   value: string; current: string; presets: ColorPreset[]; noneLabel?: string; note?: (hex: string) => ReactNode; onChange: (value: string) => void;
 }) {
-  const { t } = useTranslation('common');
   const hexId = useId();
   // The hue and saturation live here as well as in the value: a grey or black hex has no hue, and moving
   // the cursor into a corner must not throw the bar back to red.
@@ -134,12 +130,12 @@ function Panel({ value, current, presets, noneLabel, note, onChange }: {
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-3">
-      <legend className="sr-only">{t('colorPicker.title')}</legend>
+      <legend className="sr-only">Escolher cor</legend>
       <SaturationArea hsv={hsv} onChange={pick} />
       <HueSlider hsv={hsv} onChange={pick} />
       <div className="flex items-center gap-2">
         <span aria-hidden className="size-9 flex-none rounded-lg border border-border-strong pointer-coarse:size-11" style={{ background: value || noneLabel === undefined ? current : 'transparent' }} />
-        <label htmlFor={hexId} className="sr-only">{t('colorPicker.hex')}</label>
+        <label htmlFor={hexId} className="sr-only">Código hexadecimal da cor</label>
         <div className="flex h-9 min-w-0 flex-1 items-center rounded-lg border pointer-coarse:h-11 border-border-field bg-bg-textarea px-2.5 focus-within:border-border-accent">
           <span aria-hidden className="text-label text-text-muted">#</span>
           {/* 16px on a touch screen: iOS zooms the whole page into a field with smaller text */}
@@ -157,7 +153,7 @@ function Panel({ value, current, presets, noneLabel, note, onChange }: {
           />
         </div>
         {eyeDropper && (
-          <button type="button" aria-label={t('colorPicker.eyedropper')} title={t('colorPicker.eyedropper')} onClick={() => void sample()}
+          <button type="button" aria-label="Pegar uma cor da tela" title="Pegar uma cor da tela" onClick={() => void sample()}
             className="flex size-9 flex-none items-center justify-center rounded-lg border border-border-control pointer-coarse:size-11 bg-bg-control text-text-strong transition-colors hover:bg-bg-control-hover focus-ring">
             <EyedropperIcon size={16} />
           </button>
@@ -166,7 +162,7 @@ function Panel({ value, current, presets, noneLabel, note, onChange }: {
       {note?.(current)}
       {(presets.length > 0 || noneLabel) && (
         <div className="flex flex-col gap-2">
-          <span className="text-caption font-medium text-text-muted">{t('colorPicker.presets')}</span>
+          <span className="text-caption font-medium text-text-muted">Predefinições</span>
           {/* five to a row on a touch screen, so every swatch is a fingertip wide */}
           <div className="grid grid-cols-8 gap-1.5 pointer-coarse:grid-cols-5 pointer-coarse:gap-2.5">
             {noneLabel !== undefined && (
@@ -181,7 +177,7 @@ function Panel({ value, current, presets, noneLabel, note, onChange }: {
                 <button
                   key={preset.value}
                   type="button"
-                  aria-label={t('colorPicker.useColor', { name: preset.label })}
+                  aria-label={`Usar ${preset.label}`}
                   title={preset.label}
                   aria-pressed={selected}
                   onClick={() => choose(preset.hex, preset.value)}

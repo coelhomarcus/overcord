@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import type { DragEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 import { describeApiError } from '@/shared/api/errorText';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { TOUCH_FIRST_QUERY } from '@/shared/hooks/useLongPress';
@@ -16,7 +15,6 @@ type DropTarget = { categoryId: string | null; channel?: ChannelSummary };
 type Hover = { zone: string; edge?: 'before' | 'after' };
 
 export function useChannelLayout(server: ServerSummary) {
-  const { t } = useTranslation('servers');
   const touchFirst = useMediaQuery(TOUCH_FIRST_QUERY);
   const pending = useRef(false);
   const [saving, setSaving] = useState(false);
@@ -66,10 +64,10 @@ export function useChannelLayout(server: ServerSummary) {
     setOptimistic({ source: server.channels, channels: next });
     try {
       await moveChannel(channel.id, destination);
-      announce(t('channelLayout.moved', { name: channel.name }));
+      announce(`${channel.name} foi movido.`);
     } catch (err) {
       setOptimistic(before);
-      setError(describeApiError(err, 'servers:channelLayout.failed'));
+      setError(describeApiError(err, 'Não foi possível mover o canal. Tente de novo.'));
     }
     pending.current = false;
     setSaving(false);

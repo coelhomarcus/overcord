@@ -5,7 +5,6 @@ import { AuthScreen } from '@/features/auth/AuthScreen';
 import { recoveryIdentifierOf } from '@/features/auth/credentialRules';
 import { ApiError } from '@/shared/api/api';
 import { clearResourceCaches } from '@/shared/lib/resourceCache';
-import { useLanguageForTests } from '@tests/fixtures/i18nFixture';
 import type { AccountNotice } from '@/state/AuthContext';
 
 const auth = vi.hoisted(() => ({
@@ -198,20 +197,5 @@ describe('AuthScreen password recovery', () => {
     await user.click(screen.getByRole('button', { name: 'Esqueceu sua senha?' }));
     await user.click(screen.getByRole('button', { name: 'Voltar para entrar' }));
     expect(screen.getByRole('heading', { name: 'Boas-vindas de volta!' })).toBeInTheDocument();
-  });
-});
-
-describe('AuthScreen in English', () => {
-  useLanguageForTests('en-US');
-
-  it('translates the headings, fields and actions', () => {
-    render(<AuthScreen />);
-
-    expect(screen.getByRole('heading', { name: 'Welcome back!' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Username')).toBeInTheDocument();
-    expect(screen.getByLabelText('Password')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Forgot your password?' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Register' })).toBeInTheDocument();
-    expect(screen.queryByText('Entrar')).not.toBeInTheDocument();
   });
 });

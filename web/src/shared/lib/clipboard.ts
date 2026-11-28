@@ -1,4 +1,3 @@
-import i18n from 'i18next';
 import { announce } from './announce';
 
 /** Puts `text` on the clipboard and says "Copied" to screen readers. Returns whether it worked: a
@@ -9,6 +8,6 @@ export async function copyToClipboard(text: string): Promise<boolean> {
   } catch {
     return false;
   }
-  announce(i18n.t('common:clipboard.copied'));
+  announce('Copiado');
   return true;
 }

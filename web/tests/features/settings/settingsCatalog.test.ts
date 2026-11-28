@@ -21,22 +21,20 @@ describe('settings catalog', () => {
 
   it('groups the categories by what they are about, in a fixed order', () => {
     const groups = (isDesktop: boolean) => visibleGroups(isDesktop).map((group) => ({
-      heading: group.labelKey,
+      heading: group.label,
       ids: group.categories.map((category) => category.id),
     }));
     expect(groups(true)).toEqual([
-      { heading: 'catalog.groups.account', ids: ['account', 'security', 'privacy'] },
-      { heading: 'catalog.groups.social', ids: ['connections', 'activity'] },
-      { heading: 'catalog.groups.display', ids: ['appearance', 'language'] },
-      { heading: 'catalog.groups.communication', ids: ['av', 'chat', 'notifications'] },
-      { heading: 'catalog.groups.app', ids: ['desktop', 'downloads'] },
+      { heading: 'Conta', ids: ['account', 'security', 'privacy'] },
+      { heading: 'Perfil e social', ids: ['connections', 'activity'] },
+      { heading: 'Aparência e hora', ids: ['appearance', 'language'] },
+      { heading: 'Voz, vídeo e chat', ids: ['av', 'chat', 'notifications'] },
+      { heading: 'Aplicativo', ids: ['desktop', 'downloads'] },
     ]);
   });
 
   it('keeps only downloads in the app group on the web', () => {
-    const headings = visibleGroups(false).map((group) => group.labelKey);
-    expect(headings).not.toContain('catalog.groups.admin');
-    expect(visibleGroups(false).find((group) => group.labelKey === 'catalog.groups.app')?.categories.map((category) => category.id)).toEqual(['downloads']);
+    expect(visibleGroups(false).find((group) => group.label === 'Aplicativo')?.categories.map((category) => category.id)).toEqual(['downloads']);
   });
 
   it('keeps every public category id, so old links still open the same page', () => {

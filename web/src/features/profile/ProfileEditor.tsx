@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import type { Area } from 'react-easy-crop';
-import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { ImageCropDialog } from '@/shared/ImageCropDialog';
@@ -28,7 +27,16 @@ import { useProfileDraft, type ProfileDraftFields } from './useProfileDraft';
 import type { DisplayStatus } from '@/features/status/statusDisplay';
 import { useCustomStatusActions } from '@/features/status/useCustomStatusActions';
 import type { CustomStatus } from '@/shared/types/protocol';
-import { useLanguage } from '@/shared/i18n/useLanguage';
+
+const EDITOR_UPLOAD_FAILED = {
+  avatar: 'Falha ao enviar a foto.',
+  banner: 'Falha ao enviar o banner.',
+} as const;
+
+const EDITOR_REMOVE_FAILED = {
+  avatar: 'Não foi possível remover a foto.',
+  banner: 'Não foi possível remover o banner.',
+} as const;
 
 type ProfileCropTarget = { field: 'avatar' | 'banner'; file: File; src: string };
 
@@ -46,8 +54,6 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
   /** hands the modal the check it runs before closing, and `null` on unmount */
   registerLeaveGuard: (guard: LeaveGuard | null) => void;
 }) {
-  const language = useLanguage();
-  const { t } = useTranslation('profile');
   const navigate = useNavigate();
   const { updateProfile, uploadProfileImage, removeProfileImage } = useRoom('updateProfile', 'uploadProfileImage', 'removeProfileImage');
   const state = useRoomState('me');
@@ -162,7 +168,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
       const saved = await wall.save();
       setWallSaving(false);
       if (!saved) {
-        setWallSaveError(t('wall.saveFailed'));
+        setWallSaveError('Não foi possível salvar o Mural. Confira as conexões e tente novamente.');
         return;
       }
     }
@@ -185,7 +191,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
     if (!file) return;
     const setError = field === 'avatar' ? setAvatarError : setBannerError;
     if (file.size > MAX_AVATAR_BYTES) {
-      setError(t('editor.fileTooLarge', { max: formatMB(MAX_AVATAR_BYTES) }));
+      setError(`Arquivo muito grande (máximo ${formatMB(MAX_AVATAR_BYTES)}).`);
       return;
     }
     setError(null);
@@ -216,7 +222,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
       // above), not from this call.
       await uploadProfileImage(field, target.file, crop, setProgress);
     } catch (err) {
-      setError(describeProfileSaveError(err, t(`editor.uploadFailed.${field}`)));
+      setError(describeProfileSaveError(err, EDITOR_UPLOAD_FAILED[field]));
     } finally {
       setUploading(false);
       setActiveUpload(null);
@@ -229,7 +235,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
     try {
       await removeProfileImage(field);
     } catch (err) {
-      setError(describeProfileSaveError(err, t(`editor.removeFailed.${field}`)));
+      setError(describeProfileSaveError(err, EDITOR_REMOVE_FAILED[field]));
     }
   }
 
@@ -292,9 +298,9 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
               <div className="mt-5 flex flex-col gap-5">
                 {conflict && dirty && (
                   <div className="flex flex-col items-start gap-2 rounded-lg border border-border-strong bg-bg-tertiary px-3 py-2.5 text-label text-text-secondary">
-                    <span>{t('editor.conflict')}</span>
+                    <span>Este perfil foi atualizado em outro lugar enquanto você editava.</span>
                     <Button type="button" variant="ghost" size="sm" onClick={applyIncoming}>
-                      <span>{t('editor.useSaved')}</span>
+                      <span>Usar valores salvos</span>
                     </Button>
                   </div>
                 )}
@@ -304,8 +310,8 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
                 <dl className="grid grid-cols-2 gap-3 empty:hidden">
                   {details.details && (
                     <div>
-                      <dt className="text-caption font-medium text-text-muted">{t('modal.memberSince')}</dt>
-                      <dd className="mt-0.5 text-label text-text-secondary">{formatProfileDate(details.details.memberSince, language)}</dd>
+                      <dt className="text-caption font-medium text-text-muted">Membro desde</dt>
+                      <dd className="mt-0.5 text-label text-text-secondary">{formatProfileDate(details.details.memberSince)}</dd>
                     </div>
                   )}
                 </dl>
@@ -336,7 +342,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
         )}
         <input
           ref={avatarFileInputRef}
-          aria-label={t('editor.avatarInput')}
+          aria-label="Selecionar foto de perfil"
           type="file"
           accept={AVATAR_MIME_TYPES.join(',')}
           hidden
@@ -344,7 +350,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
         />
         <input
           ref={bannerFileInputRef}
-          aria-label={t('editor.bannerInput')}
+          aria-label="Selecionar banner"
           type="file"
           accept={AVATAR_MIME_TYPES.join(',')}
           hidden
@@ -353,7 +359,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
 
         <FloatingBar
           open={showBar}
-          label={t('editor.barLabel')}
+          label="Salvar alterações do perfil"
           status={saving ? 'saving' : saveState === 'error' ? 'error' : justSaved ? 'saved' : 'pending'}
           error={saveError}
           onReset={dirty ? discard : undefined}
@@ -379,14 +385,14 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
         error={cropTarget?.field === 'banner' ? bannerError : avatarError}
         aspect={cropTarget?.field === 'banner' ? BANNER_ASPECT_RATIO : 1}
         cropShape={cropTarget?.field === 'banner' ? 'rect' : 'round'}
-        title={cropTarget?.field === 'banner' ? t('editor.cropTitle.banner') : t('editor.cropTitle.avatar')}
+        title={cropTarget?.field === 'banner' ? 'Recortar banner' : 'Recortar foto de perfil'}
         onCancel={closeCropDialog}
         onConfirm={handleCropConfirm}
       />
 
       <UploadProgressModal
         open={!!activeUpload}
-        title={activeUpload === 'banner' ? t('editor.uploadingTitle.banner') : t('editor.uploadingTitle.avatar')}
+        title={activeUpload === 'banner' ? 'Enviando o banner…' : 'Enviando a foto de perfil…'}
         progress={activeUpload === 'banner' ? bannerUploadProgress : avatarUploadProgress}
       />
     </FloatingBarSlotProvider>

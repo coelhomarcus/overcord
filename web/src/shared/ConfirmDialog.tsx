@@ -3,7 +3,6 @@ import { describeApiError } from '@/shared/api/errorText';
 import { ErrorBanner } from '@/shared/ErrorBanner';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/primitives/dialog';
 import { Button } from '@/shared/ui/primitives/button';
-import { useTranslation } from 'react-i18next';
 
 interface ConfirmDialogOptions {
   open: boolean;
@@ -24,9 +23,8 @@ export function ConfirmDialog({
   open, onOpenChange, title, description,
   confirmLabel, cancelLabel, destructive = false, onConfirm, onConfirmAsync,
 }: ConfirmDialogProps) {
-  const { t } = useTranslation('common');
-  const resolvedConfirmLabel = confirmLabel ?? t('confirm.confirm');
-  const resolvedCancelLabel = cancelLabel ?? t('confirm.cancel');
+  const resolvedConfirmLabel = confirmLabel ?? 'Confirmar';
+  const resolvedCancelLabel = cancelLabel ?? 'Cancelar';
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -76,7 +76,6 @@ import { clearViewportVars, syncViewportVars } from '@/app/viewportVars';
 import { chatViewFor } from '@/app/chatView';
 import { rightPanelsVisible } from '@/app/rightPanels';
 import { isJoiningStage } from '@/app/stageJoin';
-import { i18n } from '@/shared/i18n/init';
 import { setNoticeNavigationHandler } from '@/shared/notifications';
 import { SidebarInset, SidebarProvider } from '@/shared/ui/motion/sidebar';
 import { useMemberListOpen } from '@/features/servers/memberListPreference';
@@ -274,7 +273,7 @@ function Shell() {
     if (!stageConversationId || showStage || pendingStageRef.current !== stageConversationId || joinFailedId === stageConversationId) return;
     const timeout = window.setTimeout(() => {
       pendingStageRef.current = null;
-      dispatch({ type: 'SET_CALL_JOIN_ERROR', error: { conversationId: stageConversationId, message: i18n.t('calls:errors.joinTimeout') } });
+      dispatch({ type: 'SET_CALL_JOIN_ERROR', error: { conversationId: stageConversationId, message: 'A chamada demorou para conectar. Tente novamente.' } });
       void leaveCall();
       if (dmStageId) navigate(ROUTES.direct(dmStageId), { replace: true });
     }, 20_000);

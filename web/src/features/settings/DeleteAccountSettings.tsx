@@ -1,7 +1,6 @@
 import { CircleNotchIcon, TrashIcon } from '@/shared/ui/icons';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { codeSentTo, confirmAccountDeletion, requestAccountDeletion } from '@/shared/api/api';
@@ -13,6 +12,7 @@ import { Input } from '@/shared/ui/primitives/input';
 import { Label } from '@/shared/ui/primitives/label';
 import { SETTINGS_ACTION_BUTTON, SETTINGS_INLINE_PANEL, SettingsRow } from '@/shared/ui/settings-layout';
 import { useAuth } from '@/state/AuthContext';
+import { plural } from '@/shared/lib/plural';
 
 /** Mirrors ACCOUNT_DELETION_GRACE_DAYS on the server (config/env.ts). */
 const GRACE_DAYS = 14;
@@ -23,7 +23,6 @@ type Phase = 'idle' | 'password' | 'code';
  * email) schedules the deletion GRACE_DAYS ahead and signs out everywhere; signing in again before then
  * cancels it. */
 export function DeleteAccountSettings() {
-  const { t } = useTranslation('settings');
   const { leaveAfterDeletion } = useAuth();
   const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>('idle');
@@ -65,7 +64,7 @@ export function DeleteAccountSettings() {
         await leave(result.deletionDueAt);
       }
     } catch (err) {
-      setError(describeApiError(err, 'settings:account.delete.failed'));
+      setError(describeApiError(err, 'Não foi possível excluir a conta. Tente de novo.'));
     } finally {
       setPending(false);
     }
@@ -81,7 +80,7 @@ export function DeleteAccountSettings() {
       await leave(result.deletionDueAt);
     } catch (err) {
       setOtpStatus('error');
-      setError(describeApiError(err, 'settings:account.delete.failed'));
+      setError(describeApiError(err, 'Não foi possível excluir a conta. Tente de novo.'));
     } finally {
       setPending(false);
       confirmingRef.current = false;
@@ -90,60 +89,60 @@ export function DeleteAccountSettings() {
 
   return (
     <div className="flex flex-col gap-4">
-      <SettingsRow label={t('account.delete.label')} description={t('account.delete.description', { count: GRACE_DAYS })}>
+      <SettingsRow label="Excluir minha conta" description={plural(GRACE_DAYS, `A conta é excluída ${GRACE_DAYS} dia depois do pedido. Entrar de novo antes disso cancela.`, `A conta é excluída ${GRACE_DAYS} dias depois do pedido. Entrar de novo antes disso cancela.`)}>
         {phase === 'idle' && (
           <Button type="button" variant="danger-outline" size="lg" className={SETTINGS_ACTION_BUTTON} onClick={() => setPhase('password')}>
             <TrashIcon size={18} aria-hidden />
-            <span>{t('account.delete.open')}</span>
+            <span>Excluir conta</span>
           </Button>
         )}
       </SettingsRow>
       {phase === 'password' && (
         <form onSubmit={submitPassword} className={`flex flex-col gap-3 ${SETTINGS_INLINE_PANEL}`}>
-          <p className="text-label text-text-primary">{t('account.delete.consequences', { count: GRACE_DAYS })}</p>
+          <p className="text-label text-text-primary">{plural(GRACE_DAYS, `Você sairá de todos os dispositivos agora, e a conta será excluída em ${GRACE_DAYS} dia:`, `Você sairá de todos os dispositivos agora, e a conta será excluída em ${GRACE_DAYS} dias:`)}</p>
           <ul className="list-disc pl-5 text-label text-text-muted">
-            <li>{t('account.delete.whatGoes')}</li>
-            <li>{t('account.delete.servers')}</li>
-            <li>{t('account.delete.messages')}</li>
-            <li>{t('account.delete.cancel', { count: GRACE_DAYS })}</li>
+            <li>Seu perfil, amizades, bloqueios, conexões e fotos de perfil são apagados.</li>
+            <li>Os servidores que você criou passam para o membro mais antigo; um servidor sem mais ninguém é excluído.</li>
+            <li>Suas mensagens continuam nas conversas, sem o seu nome. Se quiser guardar uma cópia, baixe seus dados em Dados e privacidade antes.</li>
+            <li>{plural(GRACE_DAYS, `Mudou de ideia? Entre de novo em até ${GRACE_DAYS} dia e a exclusão é cancelada.`, `Mudou de ideia? Entre de novo em até ${GRACE_DAYS} dias e a exclusão é cancelada.`)}</li>
           </ul>
           <div>
-            <Label htmlFor="deleteAccountPassword" className="text-label text-text-muted">{t('account.delete.password')}</Label>
+            <Label htmlFor="deleteAccountPassword" className="text-label text-text-muted">Senha atual</Label>
             <Input id="deleteAccountPassword" type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => { setPassword(e.target.value); setError(null); }} />
           </div>
           {error && <p role="alert" className="text-label text-red-text">{error}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" size="sm" variant="destructive" disabled={pending || !password}>
               {pending ? <CircleNotchIcon size={20} className="animate-spin" /> : <TrashIcon size={20} weight="fill" />}
-              <span>{t('account.delete.submit')}</span>
+              <span>Excluir minha conta</span>
             </Button>
             <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={reset}>
-              <span>{t('security.cancel')}</span>
+              <span>Cancelar</span>
             </Button>
           </div>
         </form>
       )}
       {phase === 'code' && (
         <div className={`flex flex-col gap-3 ${SETTINGS_INLINE_PANEL}`}>
-          <p className="text-label text-text-muted">{maskedEmail === null ? t('security.authenticator.prompt') : t('account.delete.codeSent', { email: maskedEmail })}</p>
+          <p className="text-label text-text-muted">{maskedEmail === null ? 'Digite o código de 6 dígitos que o seu app autenticador mostra agora.' : `Enviamos um código para ${maskedEmail}. Digite-o para confirmar a exclusão.`}</p>
           <OTPInput
-            label={t('account.delete.codeLabel')}
-            errorMessage={error ?? t('account.delete.failed')}
+            label="Código de verificação"
+            errorMessage={error ?? 'Não foi possível excluir a conta. Tente de novo.'}
             value={code}
             status={otpStatus}
             disabled={pending}
             autoFocus
             onChange={(value) => { setCode(value); setOtpStatus('idle'); setError(null); }}
             onComplete={(value) => { void confirm(value); }}
-            aria-label={t('account.delete.codeLabel')}
+            aria-label="Código de verificação"
           />
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" variant="destructive" disabled={pending || code.length !== 6} onClick={() => void confirm()}>
               {pending ? <CircleNotchIcon size={20} className="animate-spin" /> : <TrashIcon size={20} weight="fill" />}
-              <span>{t('account.delete.submit')}</span>
+              <span>Excluir minha conta</span>
             </Button>
             <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={reset}>
-              <span>{t('security.cancel')}</span>
+              <span>Cancelar</span>
             </Button>
           </div>
         </div>

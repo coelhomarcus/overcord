@@ -8,7 +8,6 @@ import type { RoomAction } from '@/state/roomReducer';
 import type { CropRect } from '@/shared/lib/imageCrop';
 import { ApiError } from '@/shared/api/api';
 import { uploadCroppedProfileImage } from '@/shared/api/uploadCroppedProfileImage';
-import { i18n } from '@/shared/i18n/init';
 
 const PROFILE_SAVE_TIMEOUT_MS = 15_000;
 
@@ -17,7 +16,7 @@ const PROFILE_SAVE_TIMEOUT_MS = 15_000;
  * now. Distinct from a `code`d refusal (`ProfileSaveRefused` below): the
  * account might still be saved, might not; the caller can't tell which. */
 export class ProfileSaveTimeout extends Error {
-  constructor() { super(i18n.t('profile:save.timeout')); }
+  constructor() { super('O perfil não foi confirmado a tempo. Verifique sua conexão e tente de novo.'); }
 }
 
 /** The server explicitly refused the patch (see participants.ts#handleProfile). */
@@ -28,12 +27,12 @@ export class ProfileSaveRefused extends Error {
 
 /** Fail immediately when offline so the UI can distinguish it from a server timeout. */
 export class ProfileSaveOffline extends Error {
-  constructor() { super(i18n.t('profile:save.offline')); }
+  constructor() { super('Sem conexão com o servidor. Tente de novo em instantes.'); }
 }
 
 /** Converts profile update failures to UI text. `fallback` lets callers provide context-specific wording. */
 export function describeProfileSaveError(err: unknown, fallback?: string): string {
-  const fallbackText = fallback ?? i18n.t('profile:save.failed');
+  const fallbackText = fallback ?? 'Não foi possível salvar o perfil. Tente de novo.';
   if (err instanceof ProfileSaveOffline || err instanceof ProfileSaveTimeout) return err.message;
   if (err instanceof ProfileSaveRefused) return err.message || fallbackText;
   // Network and server refusals (a bad crop included) already carry a

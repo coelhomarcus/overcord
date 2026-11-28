@@ -1,7 +1,6 @@
 import { ChecksIcon, FolderPlusIcon, GearSixIcon, PlusCircleIcon, SignOutIcon, UserPlusIcon } from '@/shared/ui/icons';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/shared/ConfirmDialog';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/shared/ui/primitives/dropdown-menu';
 import { NotificationMenuItems } from '@/features/notifications/NotificationMenuItems';
@@ -21,7 +20,6 @@ export type ServerMenuAction = { kind: 'invite'; channelId?: string } | { kind: 
 export function ServerMenuItems({ server, onAction, orderActions }: {
   server: ServerSummary; onAction: (action: ServerMenuAction) => void; orderActions?: ReactNode;
 }) {
-  const { t } = useTranslation('servers');
   const { unreadByConversation, unreadStartByConversation, markServerRead } = useRoom('unreadByConversation', 'unreadStartByConversation', 'markServerRead');
   const { me } = useRoomState('me');
   const { openServerSettings } = useServerSettings();
@@ -32,21 +30,21 @@ export function ServerMenuItems({ server, onAction, orderActions }: {
 
   return (
     <>
-      <DropdownMenuItem disabled={!hasUnread} onClick={() => markServerRead(server.id)}><ChecksIcon size={18} />{t('menu.markAsRead')}</DropdownMenuItem>
+      <DropdownMenuItem disabled={!hasUnread} onClick={() => markServerRead(server.id)}><ChecksIcon size={18} />Marcar como lido</DropdownMenuItem>
       <DropdownMenuSeparator />
       <NotificationMenuItems target={{ scope: 'server', id: server.id }} />
       {(canInvite || canSettings || canManage) && (
         <>
           <DropdownMenuSeparator />
-          {canInvite && <DropdownMenuItem onClick={() => onAction({ kind: 'invite' })}><UserPlusIcon size={18} />{t('menu.invite')}</DropdownMenuItem>}
-          {canSettings && <DropdownMenuItem onClick={() => openServerSettings(server.id)}><GearSixIcon size={18} />{t('menu.settings')}</DropdownMenuItem>}
-          {canManage && <DropdownMenuItem onClick={() => onAction({ kind: 'create', target: { kind: 'channel', categoryId: null } })}><PlusCircleIcon size={18} />{t('menu.createChannel')}</DropdownMenuItem>}
-          {canManage && <DropdownMenuItem onClick={() => onAction({ kind: 'create', target: { kind: 'category' } })}><FolderPlusIcon size={18} />{t('menu.createCategory')}</DropdownMenuItem>}
+          {canInvite && <DropdownMenuItem onClick={() => onAction({ kind: 'invite' })}><UserPlusIcon size={18} />Convidar pessoas</DropdownMenuItem>}
+          {canSettings && <DropdownMenuItem onClick={() => openServerSettings(server.id)}><GearSixIcon size={18} />Configurações do servidor</DropdownMenuItem>}
+          {canManage && <DropdownMenuItem onClick={() => onAction({ kind: 'create', target: { kind: 'channel', categoryId: null } })}><PlusCircleIcon size={18} />Criar canal</DropdownMenuItem>}
+          {canManage && <DropdownMenuItem onClick={() => onAction({ kind: 'create', target: { kind: 'category' } })}><FolderPlusIcon size={18} />Criar categoria</DropdownMenuItem>}
         </>
       )}
       {orderActions && <><DropdownMenuSeparator />{orderActions}</>}
       <DropdownMenuSeparator />
-      <DropdownMenuItem variant="destructive" onClick={() => onAction({ kind: 'leave' })}><SignOutIcon size={18} />{t('menu.leave')}</DropdownMenuItem>
+      <DropdownMenuItem variant="destructive" onClick={() => onAction({ kind: 'leave' })}><SignOutIcon size={18} />Sair do servidor</DropdownMenuItem>
     </>
   );
 }
@@ -54,7 +52,6 @@ export function ServerMenuItems({ server, onAction, orderActions }: {
 export function ServerActionDialog({ server, action, onClose }: {
   server: ServerSummary; action: ServerMenuAction; onClose: () => void;
 }) {
-  const { t } = useTranslation('servers');
   const navigate = useNavigate();
   const { pathname } = useContentLocation();
 
@@ -66,8 +63,8 @@ export function ServerActionDialog({ server, action, onClose }: {
   }
   return (
     <ConfirmDialog open onOpenChange={(open) => { if (!open) onClose(); }}
-      title={t('leave.title', { name: server.name })} description={t('leave.description')}
-      confirmLabel={t('leave.confirm')} destructive
+      title={`Sair de "${server.name}"`} description="Você não poderá voltar sem um novo convite."
+      confirmLabel="Sair do servidor" destructive
       onConfirmAsync={async () => {
         await leaveServer(server.id);
         if (serverIdFromPath(pathname) === server.id) navigate(ROUTES.home);

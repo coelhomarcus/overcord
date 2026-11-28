@@ -1,12 +1,25 @@
 import { FileArchiveIcon, FileAudioIcon, FileCodeIcon, FileIcon, FileImageIcon, FilePdfIcon, FilePptIcon, FileTextIcon, FileVideoIcon, FileXlsIcon, type IconComponent } from '@/shared/ui/icons';
 
-
 type FileFamily = 'pdf' | 'document' | 'spreadsheet' | 'presentation' | 'archive' | 'text-code' | 'image' | 'audio' | 'video' | 'unknown';
+
+/** The word shown next to the size, never the raw MIME. */
+const FAMILY_LABEL: Record<FileFamily, string> = {
+  pdf: 'Documento PDF',
+  document: 'Documento',
+  spreadsheet: 'Planilha',
+  presentation: 'Apresentação',
+  archive: 'Arquivo compactado',
+  'text-code': 'Texto/código',
+  image: 'Imagem',
+  audio: 'Áudio',
+  video: 'Vídeo',
+  unknown: 'Arquivo',
+};
 
 export interface FilePresentation {
   family: FileFamily;
-  /** Translation key for the word shown next to the size — never the raw MIME. */
-  typeLabelKey: FileFamily;
+  /** The word shown next to the size, never the raw MIME. */
+  typeLabel: string;
   icon: IconComponent;
   /** Small corner marker; only PDF needs one because the other file icons are distinct by shape. */
   badge?: string;
@@ -138,7 +151,7 @@ export function presentFile(name: string, mime: string): FilePresentation {
   const color = FAMILY_COLOR[family];
   return {
     family,
-    typeLabelKey: family,
+    typeLabel: FAMILY_LABEL[family],
     icon: FAMILY_ICON[family],
     badge: family === 'pdf' ? 'PDF' : undefined,
     iconBgClassName: color.bg,

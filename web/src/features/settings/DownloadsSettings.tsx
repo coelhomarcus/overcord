@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import {
   ArrowSquareOutIcon, ArrowsClockwiseIcon, BellRingingIcon, CheckCircleIcon, DeviceMobileIcon, DownloadSimpleIcon, ExportIcon,
@@ -25,12 +24,11 @@ function recommendation(): Recommendation {
 
 /** The two ways to take Overcord out of a browser tab, side by side and explained. */
 export function DownloadsSettings() {
-  const { t } = useTranslation('settings');
   const recommended = recommendation();
 
   return (
     <SettingsSections>
-      <SettingsSection id="get-the-app" title={t('downloads.title')} description={t('downloads.description')}>
+      <SettingsSection id="get-the-app" title="Instale o Overcord" description="Use o Overcord fora de uma aba do navegador. São duas opções e as duas entram na mesma conta, com as mesmas conversas: use uma, a outra ou as duas.">
         <div className="grid grid-cols-1 gap-4 @[600px]:grid-cols-2">
           {/* the one that fits this device comes first, which on a phone means on top */}
           {recommended === 'web' ? (
@@ -47,11 +45,11 @@ export function DownloadsSettings() {
         </div>
       </SettingsSection>
 
-      <SettingsSection id="which-one" title={t('downloads.compare.title')}>
+      <SettingsSection id="which-one" title="Qual escolher?">
         <ul className="flex flex-col gap-5">
-          <CompareRow icon={GameControllerIcon} question={t('downloads.compare.windows.question')} answer={t('downloads.compare.windows.answer')} />
-          <CompareRow icon={DeviceMobileIcon} question={t('downloads.compare.web.question')} answer={t('downloads.compare.web.answer')} />
-          <CompareRow icon={UsersThreeIcon} question={t('downloads.compare.both.question')} answer={t('downloads.compare.both.answer')} />
+          <CompareRow icon={GameControllerIcon} question="Num PC com Windows, jogando?" answer="Fique com o app para Windows: só ele mostra o jogo que você está jogando, abre com o computador e fica na bandeja." />
+          <CompareRow icon={DeviceMobileIcon} question="No celular, num Mac ou no Linux?" answer="Instale o web app. É assim que o Overcord vira app nesses aparelhos, e ele recebe notificações como um app nativo." />
+          <CompareRow icon={UsersThreeIcon} question="Dá para usar os dois?" answer="Dá. A conta, as conversas e as chamadas são as mesmas em todo lugar, e você pode instalar em quantos aparelhos quiser." />
         </ul>
       </SettingsSection>
     </SettingsSections>
@@ -59,20 +57,19 @@ export function DownloadsSettings() {
 }
 
 function WindowsAppCard({ recommended }: { recommended: boolean }) {
-  const { t } = useTranslation('settings');
   return (
     <AppCard
       id="windows-app"
       icon={WindowsLogoIcon}
-      platforms={t('downloads.windows.platforms')}
-      title={t('downloads.windows.title')}
-      description={t('downloads.windows.description')}
+      platforms="Windows 10 e 11"
+      title="App para Windows"
+      description="Um programa instalado no computador, como qualquer outro. Abre numa janela própria e continua rodando na bandeja do sistema quando você fecha a janela."
       recommended={recommended}
       features={[
-        { icon: BellRingingIcon, text: t('downloads.windows.features.notifications') },
-        { icon: GameControllerIcon, text: t('downloads.windows.features.activity') },
-        { icon: PowerIcon, text: t('downloads.windows.features.startup') },
-        { icon: ArrowsClockwiseIcon, text: t('downloads.windows.features.updates') },
+        { icon: BellRingingIcon, text: 'Notificações mesmo com a janela fechada' },
+        { icon: GameControllerIcon, text: 'Mostra o jogo ou app que você está usando' },
+        { icon: PowerIcon, text: 'Abre junto com o Windows, se você quiser' },
+        { icon: ArrowsClockwiseIcon, text: 'Atualiza sozinho quando sai uma versão nova' },
       ]}
     >
       {isDesktopApp() ? <WindowsAppInUse /> : <WindowsDownload recommended={recommended} />}
@@ -81,19 +78,17 @@ function WindowsAppCard({ recommended }: { recommended: boolean }) {
 }
 
 function WindowsAppInUse() {
-  const { t } = useTranslation('settings');
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <StatusLine>{t('downloads.windows.inUse')}</StatusLine>
+      <StatusLine>Você está usando o app para Windows.</StatusLine>
       <AppLink to={ROUTES.settingsTab('desktop')} className="rounded-sm text-label font-medium text-accent-text focus-ring hover:underline">
-        {t('downloads.windows.openSettings')}
+        Ajustes do app
       </AppLink>
     </div>
   );
 }
 
 function WindowsDownload({ recommended }: { recommended: boolean }) {
-  const { t } = useTranslation('settings');
   const { status, value, retry } = useDesktopDownloads();
   const installer = value?.files.windows;
 
@@ -102,14 +97,14 @@ function WindowsDownload({ recommended }: { recommended: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-start gap-2 text-label text-text-muted">
           <InfoIcon size={18} weight="fill" aria-hidden className="mt-px flex-none" />
-          {t('downloads.windows.unavailable')}
+          O instalador não está disponível agora.
         </p>
-        <Button type="button" variant="secondary" onClick={retry}>{t('downloads.retry')}</Button>
+        <Button type="button" variant="secondary" onClick={retry}>Tentar de novo</Button>
       </div>
     );
   }
 
-  const label = <><DownloadSimpleIcon weight="fill" aria-hidden />{t('downloads.windows.download')}</>;
+  const label = <><DownloadSimpleIcon weight="fill" aria-hidden />Baixar para Windows</>;
   return (
     <div className="flex flex-col gap-3">
       {installer ? (
@@ -122,34 +117,33 @@ function WindowsDownload({ recommended }: { recommended: boolean }) {
       <p className="flex min-h-5 flex-wrap items-center justify-center gap-x-1.5 text-caption text-text-muted">
         {value ? (
           <>
-            <span>{t('downloads.windows.version', { version: value.version })}</span>
+            <span>{`Versão ${value.version}`}</span>
             <span aria-hidden>·</span>
             <a href={value.page} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-sm text-link focus-ring hover:underline">
-              {t('downloads.windows.allVersions')}
+              Todas as versões
               <ArrowSquareOutIcon size={12} weight="fill" aria-hidden />
             </a>
           </>
         ) : <span className="h-3 w-32 animate-pulse rounded-full bg-fill-subtle" aria-hidden />}
       </p>
-      {!recommended && <p className="text-caption text-text-muted">{t('downloads.windows.otherSystem')}</p>}
+      {!recommended && <p className="text-caption text-text-muted">O app é só para Windows. Neste aparelho, prefira o web app.</p>}
     </div>
   );
 }
 
 function WebAppCard({ recommended }: { recommended: boolean }) {
-  const { t } = useTranslation('settings');
   return (
     <AppCard
       id="web-app"
       icon={GlobeIcon}
-      platforms={t('downloads.web.platforms')}
-      title={t('downloads.web.title')}
-      description={t('downloads.web.description')}
+      platforms="Celular e computador"
+      title="Web app"
+      description="O próprio Overcord do navegador, instalado como app: ganha um ícone na tela de início ou na barra de tarefas e abre sem a barra de endereço. Não há nada para baixar."
       recommended={recommended}
       features={[
-        { icon: DeviceMobileIcon, text: t('downloads.web.features.anywhere') },
-        { icon: BellRingingIcon, text: t('downloads.web.features.notifications') },
-        { icon: LightningIcon, text: t('downloads.web.features.light') },
+        { icon: DeviceMobileIcon, text: 'Funciona no Android, iPhone, Windows, Mac e Linux' },
+        { icon: BellRingingIcon, text: 'Notificações push, mesmo com o navegador fechado' },
+        { icon: LightningIcon, text: 'Leve e sempre na versão mais nova' },
       ]}
     >
       <WebAppInstall recommended={recommended} />
@@ -158,28 +152,27 @@ function WebAppCard({ recommended }: { recommended: boolean }) {
 }
 
 function WebAppInstall({ recommended }: { recommended: boolean }) {
-  const { t } = useTranslation('settings');
   const { method, installed, install } = useInstall();
 
-  if (isDesktopApp()) return <Hint>{t('downloads.web.fromDesktopApp')}</Hint>;
-  if (installed) return <StatusLine>{t('downloads.web.installed')}</StatusLine>;
+  if (isDesktopApp()) return <Hint>Para ter o Overcord no celular, abra o site no navegador do celular e instale por lá.</Hint>;
+  if (installed) return <StatusLine>O web app está instalado neste aparelho.</StatusLine>;
   if (method === 'prompt') {
     return (
       <Button type="button" size="lg" variant={recommended ? 'default' : 'secondary'} className="h-11 w-full text-body" onClick={() => void install()}>
         <DownloadSimpleIcon weight="fill" aria-hidden />
-        {t('downloads.web.install')}
+        Instalar web app
       </Button>
     );
   }
   if (method === 'ios') {
     const steps: { icon?: IconComponent; text: string }[] = [
-      { icon: ExportIcon, text: t('downloads.web.ios.share') },
-      { icon: PlusSquareIcon, text: t('downloads.web.ios.addToHome') },
-      { text: t('downloads.web.ios.confirm') },
+      { icon: ExportIcon, text: 'Toque em Compartilhar' },
+      { icon: PlusSquareIcon, text: 'Escolha “Adicionar à Tela de Início”' },
+      { text: 'Toque em Adicionar' },
     ];
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-label font-semibold text-text-primary">{t('downloads.web.ios.title')}</p>
+        <p className="text-label font-semibold text-text-primary">No Safari, em três toques:</p>
         <ol className="flex flex-col gap-2.5">
           {steps.map(({ icon: Icon, text }, index) => (
             <li key={text} className="flex items-center gap-3 text-label text-text-primary">
@@ -189,11 +182,11 @@ function WebAppInstall({ recommended }: { recommended: boolean }) {
             </li>
           ))}
         </ol>
-        <p className="text-caption text-text-muted">{t('downloads.web.ios.notifications')}</p>
+        <p className="text-caption text-text-muted">No iPhone, as notificações só funcionam com o web app instalado.</p>
       </div>
     );
   }
-  return <Hint>{t('downloads.web.unsupported')}</Hint>;
+  return <Hint>Este navegador não oferece a instalação. Use o Chrome ou o Edge (computador e Android) ou o Safari (iPhone e iPad). Se você já dispensou o convite, procure “Instalar Overcord” no menu do navegador.</Hint>;
 }
 
 interface AppCardProps {
@@ -209,7 +202,6 @@ interface AppCardProps {
 }
 
 function AppCard({ id, icon: Icon, platforms, title, description, recommended, features, children }: AppCardProps) {
-  const { t } = useTranslation('settings');
   const headingId = `${id}-title`;
   return (
     <article
@@ -228,7 +220,7 @@ function AppCard({ id, icon: Icon, platforms, title, description, recommended, f
             <Icon size={26} weight="fill" />
           </span>
           {recommended && (
-            <span className="rounded-full bg-accent-primary/15 px-2.5 py-1 text-caption font-semibold text-accent-text">{t('downloads.recommended')}</span>
+            <span className="rounded-full bg-accent-primary/15 px-2.5 py-1 text-caption font-semibold text-accent-text">Recomendado para você</span>
           )}
         </div>
         <p className="mt-4 text-caption font-semibold uppercase tracking-wide text-text-muted">{platforms}</p>

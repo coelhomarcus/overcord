@@ -1,4 +1,3 @@
-import { i18n } from '@/shared/i18n/init';
 import type { ChatMessage, RoleSummary } from '@/shared/types/protocol';
 import { gifMessageUrl } from '@/features/gifs/klipyMedia';
 import { dmCallLine } from './dmCallLine';
@@ -20,26 +19,26 @@ export function messagePreviewText(
       callerId: message.id ?? null,
       callerName: message.name ?? '',
       durationSeconds: message.callDurationSeconds ?? null,
-    }, i18n.getFixedT(null, 'chat'));
+    });
   }
   if (message.kind === 'pin_notice') {
-    return i18n.t('chat:preview.pinNotice', { name: message.name ?? '' });
+    return `${message.name ?? ''} fixou uma mensagem`;
   }
   if (message.kind === 'server_invite') {
-    return message.invitation ? i18n.t('chat:preview.invite', { title: message.invitation.serverName }) : i18n.t('chat:preview.inviteUnavailable');
+    return message.invitation ? `Convite para o servidor ${message.invitation.serverName}` : 'Convite indisponível';
   }
   if (message.kind === 'call_invite') {
-    return message.callInvite ? i18n.t('chat:preview.callInvite', { title: message.callInvite.channelName }) : i18n.t('chat:preview.callInviteUnavailable');
+    return message.callInvite ? `Convite para o canal de voz ${message.callInvite.channelName}` : 'Convite para chamada indisponível';
   }
   if (message.sticker !== undefined) return stickerLabel(message.sticker?.name);
   if (gifMessageUrl(message.text)) return 'GIF';
-  if (!message.text && message.attachments?.[0]?.voice) return `🎤 ${i18n.t('voiceMessages:preview')}`;
+  if (!message.text && message.attachments?.[0]?.voice) return `🎤 Mensagem de voz`;
   // a bot may send only a card: its title says what it's about
   const card = message.richEmbeds?.[0];
-  return roleMentionsAsText(customEmojisAsText(message.text), servers) || card?.title || card?.description || (card ? i18n.t('chat:preview.notice') : i18n.t('chat:preview.attachment'));
+  return roleMentionsAsText(customEmojisAsText(message.text), servers) || card?.title || card?.description || (card ? 'Aviso' : 'Anexo');
 }
 
 /** "Sticker: name", or just "Sticker" once it was deleted. */
 export function stickerLabel(name: string | null | undefined): string {
-  return name ? i18n.t('chat:preview.sticker', { name }) : i18n.t('chat:preview.stickerUnnamed');
+  return name ? `Figurinha: ${name}` : 'Figurinha';
 }

@@ -8,7 +8,6 @@ import { ServerRail } from '@/features/servers/ServerRail';
 import type { Participant, ServerSummary } from '@/shared/types/protocol';
 import type { RoomContextValue } from '@/state/RoomContext';
 import { initialRoomState } from '@/state/roomReducer';
-import { useLanguageForTests } from '@tests/fixtures/i18nFixture';
 
 const server = { id: 's1', name: 'Squad', icon: '', status: 'active', roles: [], categories: [], channels: [] } as unknown as ServerSummary;
 
@@ -159,15 +158,5 @@ describe('ServerRail — unread messages', () => {
     renderRail(vi.fn(), [withChannels], { unreadByConversation: new Map([['c-text', 0]]) });
     expect(screen.getByRole('button', { name: 'Squad' })).toBeInTheDocument();
     expect(screen.queryByText('0')).not.toBeInTheDocument();
-  });
-
-  describe('in English', () => {
-    useLanguageForTests('en-US');
-
-    it('names the count and the call in English', () => {
-      setViewport(1440);
-      renderRail(vi.fn(), [withChannels], { activeCallConversationId: 'c-voice', unreadByConversation: new Map([['c-text', 1]]) });
-      expect(screen.getByRole('button', { name: 'Squad, 1 unread message, Voice call in progress' })).toBeInTheDocument();
-    });
   });
 });

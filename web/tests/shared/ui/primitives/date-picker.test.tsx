@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { useLanguageForTests } from '@tests/fixtures/i18nFixture';
 import { DateRangePicker, type DateRange } from '@/shared/ui/primitives/date-picker';
 import { parseDayKey } from '@/shared/lib/calendarDay';
 
@@ -135,20 +134,5 @@ describe('DateRangePicker', () => {
     expect(screen.getByRole('button', { name: 'Hoje' })).toHaveAttribute('aria-pressed', 'false');
     await user.click(screen.getByRole('button', { name: 'Limpar' }));
     expect(onChange).toHaveBeenLastCalledWith({ from: '', to: '' });
-  });
-
-  describe('in English', () => {
-    useLanguageForTests('en-US');
-
-    it('names months, weekdays and days in the active language', async () => {
-      const user = userEvent.setup();
-      render(<Harness initial={{ from: '2026-03-10', to: '' }} onChange={vi.fn()} />);
-      expect(screen.getByRole('button', { name: /^Período: Since Mar 10, 2026$/ })).toBeInTheDocument();
-      const grid = await openPicker(user);
-      expect(screen.getByRole('heading', { name: 'March 2026' })).toBeInTheDocument();
-      expect(within(grid).getAllByRole('columnheader')[0]).toHaveAttribute('abbr', 'Sunday');
-      expect(screen.getByRole('button', { name: dayName('2026-03-10', 'en-US') })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Previous month' })).toBeInTheDocument();
-    });
   });
 });

@@ -141,15 +141,4 @@ describe('game picker window', () => {
     await user.keyboard('{Enter}');
     await waitFor(() => expect(onPick).toHaveBeenCalled());
   });
-
-  it('is shown in English too', async () => {
-    const { i18n } = await import('@/shared/i18n/init');
-    await i18n.changeLanguage('en-US');
-    try {
-      render(<Harness />);
-      const dialog = await openIt();
-      expect(within(dialog).getByRole('heading', { name: 'Choose a game' })).toBeInTheDocument();
-      expect(screen.getByRole('searchbox', { name: 'Search for a game' })).toBeInTheDocument();
-    } finally { await i18n.changeLanguage('pt-BR'); }
-  });
 });

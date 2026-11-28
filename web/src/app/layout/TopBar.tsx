@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { UsersIcon } from '@/shared/ui/icons';
 import { cn } from '@/shared/lib/utils';
 import { useContentLocation } from '@/shared/lib/contentLocation';
@@ -17,11 +16,10 @@ import { OvercordMark } from '@/shared/ui/OvercordMark';
  * window and ends with the window's buttons.
  */
 export function TopBar({ className, title, server }: { className?: string; title?: string; server: ServerSummary | null }) {
-  const { t } = useTranslation('servers');
   const host = useTitleBarHost();
   const { pathname } = useContentLocation();
   const onFriends = pathname === ROUTES.home || pathname === ROUTES.friends;
-  const label = server ? server.name : onFriends ? t('topBar.friends') : isHomePath(pathname) ? t('topBar.directMessages') : title ?? 'Overcord';
+  const label = server ? server.name : onFriends ? 'Amigos' : isHomePath(pathname) ? 'Mensagens diretas' : title ?? 'Overcord';
   return (
     <header className={cn('relative h-titlebar flex-none items-center justify-center bg-surface-rail px-3', host && 'app-drag', className)}>
       <span className="flex min-w-0 items-center gap-2 text-label font-medium text-text-primary">

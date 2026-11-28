@@ -5,13 +5,10 @@ import { renderWithRoom } from '@tests/fixtures/roomContextFixture';
 import { AppearanceSettings } from '@/features/settings/AppearanceSettings';
 import { followAppearance } from '@/features/settings/appearancePreferences';
 import { AudioVideoSettings } from '@/features/settings/AudioVideoSettings';
-import { LanguageSettings } from '@/features/settings/LanguageSettings';
+import { TimeFormatSettings } from '@/features/settings/TimeFormatSettings';
 import { getAudioPreferences } from '@/features/calls/audioPreferences';
 import { getTimeFormat, setTimeFormat } from '@/shared/lib/timeFormat';
 
-vi.mock('@/features/settings/useLanguageSetting', () => ({
-  useLanguageSetting: () => ({ language: 'pt-BR', setLanguage: vi.fn(), saveFailed: false }),
-}));
 vi.mock('@/features/calls/inputProfile', () => ({ applyInputProfile: vi.fn(async () => undefined) }));
 
 // what main.tsx does for the whole app
@@ -49,9 +46,9 @@ describe('AppearanceSettings', () => {
   });
 });
 
-describe('LanguageSettings', () => {
+describe('TimeFormatSettings', () => {
   it('chooses the time format, with an example time under each choice', async () => {
-    renderWithRoom(<LanguageSettings />);
+    renderWithRoom(<TimeFormatSettings />);
     expect(screen.getByRole('radio', { name: /Auto/ })).toBeChecked();
     expect(screen.getByText('14:30')).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('radio', { name: /12 horas/ }));
