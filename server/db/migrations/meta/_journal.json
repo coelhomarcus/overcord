@@ -631,6 +631,13 @@
       "when": 1795887134377,
       "tag": "0089_authenticators",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1795904347710,
+      "tag": "0090_drop_user_locale",
+      "breakpoints": true
     }
   ]
 }

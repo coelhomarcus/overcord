@@ -3,8 +3,6 @@ import { config } from '../../config/env.js';
 import { sendJson, sendError, jsonBody } from '../../http/respond.js';
 import { parseCookies } from '../../http/cookies.js';
 import { resolveSession } from '../auth/session.js';
-import { updateLocale } from '../auth/accounts.js';
-import { isLocale } from './locale.js';
 import { seedPreferences, updatePreferences } from './preferences.js';
 import { parsePreferenceChanges } from './preferencesPolicy.js';
 import { findById, publicUser } from './users.js';
@@ -73,18 +71,14 @@ async function handleGetProfileDetails(request: FastifyRequest<{ Params: Params 
   });
 }
 
-/** `PATCH /api/me/locale` — the account's UI language, which every device
- * picks up on its next /api/auth/me and which e-mails and push follow. */
+/** `PATCH /api/me/locale` — accepted and ignored. The app is only in Portuguese now, but a tab opened
+ * before that release still offers a language picker and rolls the choice back when this fails. Remove
+ * it once no such tab can be open. */
 async function handleSetLocale(request: FastifyRequest, reply: FastifyReply): Promise<void> {
   const cookies = parseCookies(request.headers.cookie || '');
   const sess = await resolveSession(cookies[config.SESSION_COOKIE]);
   if (!sess) return sendError(reply, 401, 'unauthenticated', 'Não autenticado.');
-
-  const { locale } = jsonBody(request.body);
-  if (!isLocale(locale)) return sendError(reply, 400, 'invalid_request', 'Idioma não suportado.');
-
-  await updateLocale(sess.userId, locale);
-  sendJson(reply, 200, { locale });
+  sendJson(reply, 200, { locale: 'pt-BR' });
 }
 
 /** `PATCH /api/me/preferences` — `{ changes: { key: value | null } }`, null putting a key back to its

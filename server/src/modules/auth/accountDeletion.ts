@@ -6,7 +6,6 @@ import { logger } from '../../lib/logger.js';
 import { recordAudit, type AuditActor } from '../admin/auditLog.js';
 import { dropUserConnections } from '../admin/accountEnforcement.js';
 import { purgeUserAccount } from '../admin/adminUsers.js';
-import { resolveLocale } from '../users/locale.js';
 import { isEmailDeliveryConfigured, sendAccountDeletedEmail, sendAccountDeletionScheduledEmail } from './email.js';
 import { destroyAllSessionsForUser } from './session.js';
 
@@ -26,12 +25,12 @@ export type ScheduleResult = { code: 'ok'; dueAt: Date } | { code: 'not_found' |
  * leave on the other's account. */
 export async function scheduleAccountDeletion(actor: AuditActor, requestId: string, now = new Date()): Promise<ScheduleResult> {
   const dueAt = new Date(now.getTime() + config.ACCOUNT_DELETION_GRACE_DAYS * DAY_MS);
-  const outcome = await db.transaction(async (tx): Promise<ScheduleResult & { email?: string | null; locale?: string }> => {
+  const outcome = await db.transaction(async (tx): Promise<ScheduleResult & { email?: string | null }> => {
     // the same lock order as the admin actions (every admin, then the target), so they serialize
     const admins = (await tx.execute(sql`select id, status, deletion_due_at from users where role = 'admin' order by id for update`)).rows as
       { id: string; status: string; deletion_due_at: Date | null }[];
-    const [target] = (await tx.execute(sql`select id, role, status, email, locale from users where id = ${actor.id} for update`)).rows as
-      { id: string; role: string; status: string; email: string | null; locale: string }[];
+    const [target] = (await tx.execute(sql`select id, role, status, email from users where id = ${actor.id} for update`)).rows as
+      { id: string; role: string; status: string; email: string | null }[];
     if (!target) return { code: 'not_found' };
     const staying = admins.filter((a) => a.status === 'active' && !a.deletion_due_at && a.id !== actor.id);
     if (target.role === 'admin' && target.status === 'active' && staying.length === 0) return { code: 'last_admin' };
@@ -40,7 +39,7 @@ export async function scheduleAccountDeletion(actor: AuditActor, requestId: stri
       actor, action: 'account.deletion_schedule', targetType: 'user', targetId: actor.id, targetLabel: actor.username,
       detail: { dueAt: dueAt.toISOString() }, requestId,
     }, tx);
-    return { code: 'ok', dueAt, email: target.email, locale: target.locale };
+    return { code: 'ok', dueAt, email: target.email };
   });
   if (outcome.code !== 'ok') return outcome;
 
@@ -49,7 +48,7 @@ export async function scheduleAccountDeletion(actor: AuditActor, requestId: stri
   dropUserConnections(actor.id);
   log.warn('account deletion scheduled', { userId: actor.id, dueAt: dueAt.toISOString() });
   if (outcome.email && isEmailDeliveryConfigured()) {
-    await sendAccountDeletionScheduledEmail({ to: outcome.email, username: actor.username, locale: resolveLocale(outcome.locale), dueAt })
+    await sendAccountDeletionScheduledEmail({ to: outcome.email, username: actor.username, dueAt })
       .catch((err) => log.warn('could not email the scheduled deletion', { userId: actor.id, err }));
   }
   return { code: 'ok', dueAt };
@@ -102,7 +101,7 @@ export async function sweepDueAccountDeletions(now = new Date()): Promise<{ dele
         deleted++;
         const { account } = result;
         if (account.email && isEmailDeliveryConfigured()) {
-          await sendAccountDeletedEmail({ to: account.email, username: account.username, locale: resolveLocale(account.locale) })
+          await sendAccountDeletedEmail({ to: account.email, username: account.username })
             .catch((err) => log.warn('could not email the finished deletion', { userId: id, err }));
         }
       } catch (err) {

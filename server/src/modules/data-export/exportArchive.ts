@@ -214,7 +214,7 @@ export async function writeExportArchive(userId: string, destination: string, no
         : null,
     },
     settings: {
-      language: user.locale, presenceStatus: user.presenceStatus, pushShowsMessageText: user.pushShowContent,
+      presenceStatus: user.presenceStatus, pushShowsMessageText: user.pushShowContent,
       twoStepLogin: user.twoFactorEmail, newSignInAlerts: user.loginAlertEmail,
       activity: {
         sharing: user.activitySharing, hidden: user.hiddenActivities,

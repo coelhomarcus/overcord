@@ -16,7 +16,6 @@ import {
 } from './session.js';
 import { dropSessionConnections } from './sessionConnections.js';
 import { findByEmailLower, findById, findByUsernameLower, isValidEmail, normalizeEmail, privateUser } from '../users/users.js';
-import { resolveLocale } from '../users/locale.js';
 import { getPreferences } from '../users/preferences.js';
 import { createUser, updateEmail, updatePassword, updateUsername } from './accounts.js';
 import { invalidUsernameMessage, isReservedUsername, isValidUsername } from './usernameRules.js';
@@ -108,8 +107,8 @@ function setSessionCookie(request: FastifyRequest, reply: FastifyReply, rawToken
   reply.header('Set-Cookie', cookie);
 }
 
-function adminIdentity(id: string, user: Pick<User, 'username' | 'locale' | 'avatar' | 'avatarColor'>) {
-  return { id, username: user.username, locale: resolveLocale(user.locale), avatar: user.avatar, avatarColor: user.avatarColor };
+function adminIdentity(id: string, user: Pick<User, 'username' | 'avatar' | 'avatarColor'>) {
+  return { id, username: user.username, avatar: user.avatar, avatarColor: user.avatarColor };
 }
 
 // The panel takes an authenticator app as its second factor, never the email: with the inbox alone, someone could
@@ -182,7 +181,7 @@ async function handleRegister(request: FastifyRequest, reply: FastifyReply): Pro
 
   let user;
   try {
-    user = await createUser({ username, email, passwordHash, role, displayName, locale: resolveLocale(body.locale) });
+    user = await createUser({ username, email, passwordHash, role, displayName });
   } catch (err: unknown) {
     if (err && (err as { code?: string }).code === 'account_identity_taken') return sendError(reply, 409, 'username_taken', 'Esse nome de usuário ou e-mail já está em uso.');
     throw err;
@@ -315,7 +314,7 @@ async function startLoginChallenge(reply: FastifyReply, user: User, scope: Sessi
 
   const challenge = crypto.randomBytes(32).toString('base64url');
   try {
-    await issueAndSendCode(user.id, user.email, user.username, 'login', resolveLocale(user.locale), hashChallenge(challenge, scope));
+    await issueAndSendCode(user.id, user.email, user.username, 'login', hashChallenge(challenge, scope));
   } catch {
     return sendError(reply, 503, 'email_unavailable', 'Não foi possível enviar o código de verificação agora. Tente novamente mais tarde.');
   }
@@ -407,7 +406,7 @@ async function handleLoginResend(request: FastifyRequest, reply: FastifyReply, s
   const send = await ratelimit.consume(`login-code:${user.id}`, CODE_SEND_RULE);
   if (!send.allowed) return rateLimitedReply(reply, send.retryAfterSec, 'Muitos códigos enviados. Tente novamente mais tarde.');
   try {
-    await issueAndSendCode(user.id, user.email!, user.username, 'login', resolveLocale(user.locale), challengeHash);
+    await issueAndSendCode(user.id, user.email!, user.username, 'login', challengeHash);
   } catch {
     return sendError(reply, 503, 'email_unavailable', 'Não foi possível enviar o código de verificação agora. Tente novamente mais tarde.');
   }
@@ -440,7 +439,6 @@ async function handleMe(request: FastifyRequest, reply: FastifyReply): Promise<v
       bio: sess.bio,
       profileLinks: sess.profileLinks,
       role: sess.role,
-      locale: sess.locale,
     },
     // the settings that follow the account (modules/users/preferences.ts); null until a device seeds them
     preferences: await getPreferences(sess.userId),
@@ -513,7 +511,7 @@ async function handleRecoveryRequest(request: FastifyRequest, reply: FastifyRepl
     const send = await ratelimit.consume(`${known ? 'recovery-account-known' : 'recovery-account'}:${user.id}`, CODE_SEND_RULE);
     if (send.allowed) {
       try {
-        await issueAndSendCode(user.id, user.email, user.username, 'password_reset', resolveLocale(user.locale));
+        await issueAndSendCode(user.id, user.email, user.username, 'password_reset');
       } catch { /* Keep the response identical so recovery never enumerates accounts. */ }
     }
   }
@@ -605,7 +603,7 @@ async function handleEmailChangeRequest(request: FastifyRequest, reply: FastifyR
     return sendSecondFactorChallenge(reply, user, 'email_change_current');
   }
   try {
-    await issueAndSendCode(user.id, email, user.username, purpose, resolveLocale(user.locale), challengeHash);
+    await issueAndSendCode(user.id, email, user.username, purpose, challengeHash);
   } catch {
     return sendError(reply, 503, 'email_unavailable', 'Não foi possível enviar o código agora. Tente novamente mais tarde.');
   }
@@ -626,7 +624,7 @@ async function handleEmailChangeVerifyCurrent(request: FastifyRequest, reply: Fa
   if (existing && existing.id !== sess.userId) return sendError(reply, 409, 'email_taken', 'Esse e-mail já está em uso.');
   const { purpose, challengeHash } = emailChangeCodeFor(user);
   try {
-    await issueAndSendCode(user.id, email, user.username, purpose, resolveLocale(user.locale), challengeHash);
+    await issueAndSendCode(user.id, email, user.username, purpose, challengeHash);
   } catch {
     return sendError(reply, 503, 'email_unavailable', 'Não foi possível enviar o código agora. Tente novamente mais tarde.');
   }
@@ -660,7 +658,7 @@ async function handleEmailChangeConfirm(request: FastifyRequest, reply: FastifyR
   });
   log.info('email changed', { userId: sess.userId, endedSessions: ended.length });
   if (sess.email && isEmailDeliveryConfigured()) {
-    await sendEmailChangedEmail({ to: sess.email, username: user.username, locale: resolveLocale(user.locale), newEmail: maskEmail(email) })
+    await sendEmailChangedEmail({ to: sess.email, username: user.username, newEmail: maskEmail(email) })
       .catch((err) => log.warn('could not tell the old address about an email change', { userId: sess.userId, err }));
   }
   sendJson(reply, 200, { user: privateUser(user), endedSessions: ended.length });
@@ -753,7 +751,7 @@ async function handleTwoFactorEnableRequest(request: FastifyRequest, reply: Fast
   const send = await ratelimit.consume(`2fa-setup:${sess.userId}`, CODE_SEND_RULE);
   if (!send.allowed) return rateLimitedReply(reply, send.retryAfterSec, 'Muitos códigos enviados. Tente novamente mais tarde.');
   try {
-    await issueAndSendCode(sess.userId, sess.email, sess.username, 'two_factor_setup', resolveLocale(sess.locale));
+    await issueAndSendCode(sess.userId, sess.email, sess.username, 'two_factor_setup');
   } catch {
     return sendError(reply, 503, 'email_unavailable', 'Não foi possível enviar o código agora. Tente novamente mais tarde.');
   }
@@ -867,7 +865,7 @@ async function handlePasswordChange(request: FastifyRequest, reply: FastifyReply
 async function notifyPasswordChanged(request: FastifyRequest, user: User, how: 'change' | 'reset'): Promise<void> {
   if (!user.email || !isEmailDeliveryConfigured()) return;
   const { ip, userAgent } = sessionOriginOf(request);
-  await sendPasswordChangedEmail({ to: user.email, username: user.username, locale: resolveLocale(user.locale), how, ip, userAgent, at: new Date() })
+  await sendPasswordChangedEmail({ to: user.email, username: user.username, how, ip, userAgent, at: new Date() })
     .catch((err) => log.warn('could not email a password change', { userId: user.id, how, err }));
 }
 

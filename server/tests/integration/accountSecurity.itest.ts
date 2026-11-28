@@ -1026,16 +1026,15 @@ describe('changing the password', () => {
 
   it('emails the account when the password is reset by recovery', async () => {
     const user = await makeAccount();
-    await db.update(users).set({ locale: 'en-US' }).where(eq(users.id, user.id));
     await call('POST', '/api/auth/recovery/request', { payload: { username: user.username } });
     const code = lastCode();
     const res = await call('POST', '/api/auth/recovery/reset', { payload: { username: user.username, code, password: 'another new password' } });
     assert.equal(res.status, 200);
     const notice = mailbox.at(-1);
     assert.deepEqual(notice?.to, [user.email]);
-    assert.equal(notice!.subject, 'Your Overcord password was changed');
-    assert.match(notice!.text, /was reset with a code sent to this email/);
-    assert.match(notice!.text, /Forgot your password\?/);
+    assert.equal(notice!.subject, 'A senha da sua conta Overcord foi trocada');
+    assert.match(notice!.text, /foi redefinida com um código enviado para este e-mail/);
+    assert.match(notice!.text, /Esqueceu sua senha\?/);
   });
 
   it('a refused reset sends no notice, and a failed delivery does not undo the change', async () => {
@@ -1077,26 +1076,17 @@ describe('new sign-in alerts', () => {
 
   it('emails the account about a browser it has not used lately, with where to end the session', async () => {
     const user = await makeAccount();
-    await db.update(users).set({ locale: 'en-US' }).where(eq(users.id, user.id));
     const ip = freshIp();
     const res = await signIn(user.username, ip, CHROME_MAC);
     assert.equal(res.status, 200);
 
     const [mail] = alertsTo(user.email);
     assert.ok(mail, 'an alert should have been sent');
-    assert.equal(mail.subject, 'New sign-in to your Overcord account');
-    assert.match(mail.text, /Browser: Chrome on macOS/);
-    assert.ok(mail.text.includes(`IP address: ${ip}`));
-    assert.match(mail.text, /Time: .* UTC/);
+    assert.equal(mail.subject, 'Novo login na sua conta Overcord');
+    assert.match(mail.text, /Navegador: Chrome em macOS/);
+    assert.ok(mail.text.includes(`Endereço IP: ${ip}`));
+    assert.match(mail.text, /Horário: .* UTC/);
     assert.ok(mail.text.includes(`${config.APP_URL}/settings/security#sessions`));
-  });
-
-  it('is written in the account language', async () => {
-    const user = await makeAccount();
-    await signIn(user.username, freshIp(), FIREFOX_LINUX);
-    const [mail] = alertsTo(user.email);
-    assert.equal(mail?.subject, 'Novo login na sua conta Overcord');
-    assert.match(mail!.text, /Navegador: Firefox em Linux/);
   });
 
   it('stays quiet when the same browser signs in again, even after logging out', async () => {

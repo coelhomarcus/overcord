@@ -26,23 +26,21 @@ describe('auth emails', () => {
   });
 
   it('escapes what it puts into the HTML', async () => {
-    await sendAuthCodeEmail({ to: 'a<b>@example.test', code: '123456', purpose: 'password_reset', username: 'x"&<i>', locale: 'en-US' });
+    await sendAuthCodeEmail({ to: 'a<b>@example.test', code: '123456', purpose: 'password_reset', username: 'x"&<i>' });
     assert.ok(sent);
     assert.ok(!sent.html.includes('<i>'), 'the username must not become markup');
     assert.ok(sent.html.includes('x&#34;&#38;&#60;i&#62;'));
     assert.ok(sent.text.includes('x"&<i>'), 'the plain text part stays as written');
   });
 
-  it('writes the app link line in the account language', async () => {
-    await sendAuthCodeEmail({ to: 'ana@example.test', code: '123456', purpose: 'login', username: 'ana', locale: 'en-US' });
-    assert.ok(sent!.text.includes('You can also open https://chat.example.test.'));
-    await sendAuthCodeEmail({ to: 'ana@example.test', code: '123456', purpose: 'login', username: 'ana', locale: 'pt-BR' });
+  it('writes the app link line', async () => {
+    await sendAuthCodeEmail({ to: 'ana@example.test', code: '123456', purpose: 'login', username: 'ana' });
     assert.ok(sent!.text.includes('Você também pode acessar https://chat.example.test.'));
   });
 
   it('leaves the app line out when no app URL is set', async () => {
     config.APP_URL = '';
-    await sendAuthCodeEmail({ to: 'ana@example.test', code: '123456', purpose: 'login', username: 'ana', locale: 'en-US' });
+    await sendAuthCodeEmail({ to: 'ana@example.test', code: '123456', purpose: 'login', username: 'ana' });
     assert.ok(!sent!.html.includes('<p></p>'));
   });
 
@@ -50,17 +48,17 @@ describe('auth emails', () => {
   const AT = new Date('2026-11-27T14:05:00Z');
 
   it('tells a password change apart from a reset, with the browser, address and time', async () => {
-    await sendPasswordChangedEmail({ to: 'ana@example.test', username: 'ana', locale: 'en-US', how: 'change', ip: '203.0.113.7', userAgent: CHROME_WINDOWS, at: AT });
-    assert.equal(sent!.subject, 'Your Overcord password was changed');
-    assert.ok(sent!.text.includes('was changed in Settings → Security'));
-    assert.ok(sent!.text.includes('Browser: Chrome on Windows'));
-    assert.ok(sent!.text.includes('IP address: 203.0.113.7'));
-    assert.ok(sent!.text.includes('November 27, 2026'));
+    await sendPasswordChangedEmail({ to: 'ana@example.test', username: 'ana', how: 'change', ip: '203.0.113.7', userAgent: CHROME_WINDOWS, at: AT });
+    assert.equal(sent!.subject, 'A senha da sua conta Overcord foi trocada');
+    assert.ok(sent!.text.includes('foi trocada em Configurações → Segurança'));
+    assert.ok(sent!.text.includes('Navegador: Chrome em Windows'));
+    assert.ok(sent!.text.includes('Endereço IP: 203.0.113.7'));
+    assert.ok(sent!.text.includes('27 de novembro de 2026'));
     assert.ok(sent!.text.includes('UTC'));
-    assert.ok(sent!.text.includes('"Forgot your password?"'));
+    assert.ok(sent!.text.includes('"Esqueceu sua senha?"'));
     assert.ok(sent!.text.includes('https://chat.example.test'));
 
-    await sendPasswordChangedEmail({ to: 'ana@example.test', username: 'ana', locale: 'pt-BR', how: 'reset', ip: '', userAgent: '', at: AT });
+    await sendPasswordChangedEmail({ to: 'ana@example.test', username: 'ana', how: 'reset', ip: '', userAgent: '', at: AT });
     assert.ok(sent!.text.includes('foi redefinida com um código enviado para este e-mail'));
     assert.ok(sent!.text.includes('Endereço IP: ?'), 'a missing address reads as unknown');
     assert.ok(sent!.text.includes('"Esqueceu sua senha?"'));
@@ -68,7 +66,7 @@ describe('auth emails', () => {
 
   it('escapes the password notice and leaves the link out without an app URL', async () => {
     config.APP_URL = '';
-    await sendPasswordChangedEmail({ to: 'ana@example.test', username: '<b>ana</b>', locale: 'en-US', how: 'change', ip: '203.0.113.7', userAgent: CHROME_WINDOWS, at: AT });
+    await sendPasswordChangedEmail({ to: 'ana@example.test', username: '<b>ana</b>', how: 'change', ip: '203.0.113.7', userAgent: CHROME_WINDOWS, at: AT });
     assert.ok(!sent!.html.includes('<b>ana</b>'));
     assert.ok(!sent!.html.includes('<a '));
   });

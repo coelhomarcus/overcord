@@ -70,7 +70,7 @@ export interface TestServer { serverId: string; textChannelId: string; voiceChan
  * straight into the table (oldest first), the way it would look after
  * invitations were accepted. */
 export async function makeServerWithMembers(ownerId: string, memberIds: string[], name = 'itest'): Promise<TestServer> {
-  const { serverId, firstTextChannelId } = await createServer(ownerId, name, 'pt-BR');
+  const { serverId, firstTextChannelId } = await createServer(ownerId, name);
   for (let i = 0; i < memberIds.length; i++) {
     await db.insert(serverMembers).values({ serverId, userId: memberIds[i]!, joinedAt: new Date(Date.now() + i * 1000) });
   }

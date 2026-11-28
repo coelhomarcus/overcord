@@ -1,5 +1,3 @@
-import type { Locale } from '../users/locale.js';
-import { localeText } from '../users/localeText.js';
 import { DEFAULT_EVERYONE_PERMISSIONS } from './permissions.js';
 
 export type ChannelType = 'text' | 'voice';
@@ -24,12 +22,12 @@ export interface ServerTemplate {
  * SQL; `bun run db:rehearse` fails if the two drift apart). The first text
  * channel is where a migrated group's history lands, the first voice channel
  * is where its call moved. */
-export function defaultServerTemplate(locale: Locale): ServerTemplate {
+export function defaultServerTemplate(): ServerTemplate {
   return {
     everyonePermissions: DEFAULT_EVERYONE_PERMISSIONS,
     categories: [
-      { name: localeText(locale, 'server.textCategory'), channels: [{ name: localeText(locale, 'server.textChannel'), type: 'text' }] },
-      { name: localeText(locale, 'server.voiceCategory'), channels: [{ name: localeText(locale, 'server.voiceChannel'), type: 'voice' }] },
+      { name: 'Canais de texto', channels: [{ name: 'geral', type: 'text' }] },
+      { name: 'Canais de voz', channels: [{ name: 'Geral', type: 'voice' }] },
     ],
   };
 }

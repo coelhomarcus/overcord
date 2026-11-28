@@ -276,7 +276,7 @@ describe('the export', () => {
     assert.equal(account.profile.bio, 'minha bio');
     assert.equal(account.profile.avatarFile, 'profile/avatar.jpeg');
     assert.deepEqual(entries.get('profile/avatar.jpeg'), avatarBytes);
-    assert.equal(account.settings.language, 'pt-BR');
+    assert.equal('language' in account.settings, false);
     assert.deepEqual(account.settings.activity.sessions.map((session: { key: string; startedAt: string; endedAt: string }) =>
       [session.key, session.startedAt, session.endedAt]), [['minecraft', startedAt.toISOString(), endedAt.toISOString()]]);
     const everything = [...entries.values()].map((b) => b.toString('latin1')).join('\n');

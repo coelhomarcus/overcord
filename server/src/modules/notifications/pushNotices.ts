@@ -1,5 +1,3 @@
-import type { Locale } from '../users/locale.js';
-import { localeText } from '../users/localeText.js';
 import { formatCallLength } from '../calls/callLength.js';
 import { customEmojisAsText } from '../emojis/customEmojiTokens.js';
 import { ROLE_MENTION_TOKEN } from '../link-preview/messageLinks.js';
@@ -46,9 +44,9 @@ const ROLE_MENTION_RE = new RegExp(ROLE_MENTION_TOKEN, 'g');
 
 /** The text as a notification shows it: server emojis as `:name:`, role
  * mentions as `@Role` (`roleName` returns undefined for a role that is gone). */
-export function previewText(text: string, roleName: (roleId: string) => string | undefined = () => undefined, locale: Locale = 'pt-BR'): string {
+export function previewText(text: string, roleName: (roleId: string) => string | undefined = () => undefined): string {
   return customEmojisAsText(text)
-    .replace(ROLE_MENTION_RE, (_token, roleId: string) => `@${roleName(roleId) ?? localeText(locale, 'push.deletedRole')}`)
+    .replace(ROLE_MENTION_RE, (_token, roleId: string) => `@${roleName(roleId) ?? 'cargo-excluído'}`)
     .replace(/\s+/g, ' ').trim().slice(0, 120);
 }
 
@@ -73,49 +71,46 @@ export interface ChatNoticeInput {
 }
 
 /** In a DM the title already names the sender, so the body never repeats it. */
-export function chatNoticeText(input: ChatNoticeInput, locale: Locale): { title: string; body: string } {
+export function chatNoticeText(input: ChatNoticeInput): { title: string; body: string } {
   const { direct, name } = input;
   const title = direct ? name : `#${input.channelTitle} · ${input.serverName}`;
   if (input.kind === 'dm_call') {
     return {
       title,
       body: input.callDurationSeconds == null
-        ? localeText(locale, 'push.dmCall')
-        : localeText(locale, 'push.dmCallLasted', { duration: formatCallLength(input.callDurationSeconds, locale) }),
+        ? 'Iniciou uma chamada'
+        : `Iniciou uma chamada · ${formatCallLength(input.callDurationSeconds)}`,
     };
   }
   if (input.kind === 'call_invite' && input.invitedChannel) {
-    const vars = { channel: input.invitedChannel.name, server: input.invitedChannel.serverName };
-    return { title, body: direct ? localeText(locale, 'push.callInviteBodyDirect', vars) : localeText(locale, 'push.callInviteBody', { name, ...vars }) };
+    const where = `o canal de voz ${input.invitedChannel.name} em ${input.invitedChannel.serverName}`;
+    return { title, body: direct ? `Chamou você para ${where}` : `${name} chamou você para ${where}` };
   }
-  if (input.sticker) return { title, body: localeText(locale, direct ? 'push.stickerBodyDirect' : 'push.stickerBody', { name }) };
-  if (!input.text) return { title, body: localeText(locale, direct ? 'push.chatEmptyBodyDirect' : 'push.chatEmptyBody', { name }) };
+  if (input.sticker) return { title, body: direct ? 'Enviou uma figurinha' : `${name} enviou uma figurinha` };
+  if (!input.text) return { title, body: direct ? 'Enviou uma mensagem' : `${name} enviou uma mensagem` };
   return { title, body: direct ? input.text : `${name}: ${input.text}` };
 }
 
 export function mentionNoticeText(
   input: { direct: boolean; name: string; text: string; channelTitle: string; serverName: string },
-  locale: Locale,
 ): { title: string; body: string } {
   return {
-    title: input.direct
-      ? localeText(locale, 'push.mentionDirectTitle', { name: input.name })
-      : localeText(locale, 'push.mentionChannelTitle', { name: input.name, channel: input.channelTitle, server: input.serverName }),
+    title: input.direct ? `${input.name} mencionou você` : `${input.name} em #${input.channelTitle} · ${input.serverName}`,
     body: input.text,
   };
 }
 
-export function friendRequestNoticeText(user: { username: string; displayName: string }, locale: Locale): { title: string; body: string } {
-  return { title: localeText(locale, 'push.friendRequestTitle', { name: user.displayName || user.username }), body: handleLine(user) };
+export function friendRequestNoticeText(user: { username: string; displayName: string }): { title: string; body: string } {
+  return { title: `${user.displayName || user.username} enviou um pedido de amizade`, body: handleLine(user) };
 }
 
-export function friendAcceptedNoticeText(user: { username: string; displayName: string }, locale: Locale): { title: string; body: string } {
-  return { title: localeText(locale, 'push.friendAcceptedTitle', { name: user.displayName || user.username }), body: '' };
+export function friendAcceptedNoticeText(user: { username: string; displayName: string }): { title: string; body: string } {
+  return { title: `${user.displayName || user.username} aceitou seu pedido de amizade`, body: '' };
 }
 
-export function serverInvitationNoticeText(input: { inviterName: string; serverName: string }, locale: Locale): { title: string; body: string } {
+export function serverInvitationNoticeText(input: { inviterName: string; serverName: string }): { title: string; body: string } {
   return {
-    title: localeText(locale, 'push.serverInvitationTitle', { server: input.serverName }),
-    body: localeText(locale, 'push.serverInvitationBody', { name: input.inviterName }),
+    title: `Convite para ${input.serverName}`,
+    body: `${input.inviterName} convidou você`,
   };
 }
