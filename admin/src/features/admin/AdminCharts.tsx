@@ -259,10 +259,12 @@ export function RadialGauge({ label, value, max, valueText, caption, size = 112 
   const track = circumference * sweep;
   const level = capacityLevel(max > 0 ? value / max : 0);
   const style = { '--gauge': LEVEL_COLOR[level] } as CSSProperties;
+  // the box ends where the arc does (its ends sit 45° below the centre), so the label below clears the ring
+  const height = Math.ceil(size / 2 + radius * Math.SQRT1_2 + stroke / 2);
   return (
     <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={bounded} aria-valuetext={valueText}
-      className="flex min-w-0 flex-col items-center gap-2 text-center" style={style}>
-      <div className="relative" style={{ width: size, height: size * 0.86 }}>
+      className="flex min-w-0 flex-col items-center gap-3 text-center" style={style}>
+      <div className="relative overflow-hidden" style={{ width: size, height }}>
         <svg aria-hidden viewBox={`0 0 ${size} ${size}`} className="block rotate-135" style={{ width: size, height: size }}>
           <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="var(--color-fill-hover)" strokeWidth={stroke} strokeLinecap="round"
             strokeDasharray={`${track} ${circumference}`} />
@@ -271,11 +273,12 @@ export function RadialGauge({ label, value, max, valueText, caption, size = 112 
               strokeDasharray={`${Math.max(0.01, track * ratio)} ${circumference}`} className="motion-safe:transition-[stroke-dasharray] motion-safe:duration-500" />
           )}
         </svg>
-        <span aria-hidden className="absolute inset-x-0 top-[38%] -translate-y-1/2 text-[1.375rem] leading-none font-bold tracking-tight text-text-strong tabular-nums">
+        {/* at the ring's own centre, not the box's: the box is cut below the arc */}
+        <span aria-hidden className="absolute inset-x-0 -translate-y-1/2 text-[1.375rem] leading-none font-bold tracking-tight text-text-strong tabular-nums" style={{ top: size / 2 }}>
           {new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 0 }).format(max > 0 ? value / max : 0)}
         </span>
       </div>
-      <div className="-mt-3 min-w-0">
+      <div className="min-w-0">
         <p className="text-label font-semibold text-text-primary">{label}</p>
         {caption && <p className="text-caption text-text-muted tabular-nums">{caption}</p>}
       </div>

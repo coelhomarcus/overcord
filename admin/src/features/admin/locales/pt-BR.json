@@ -264,6 +264,11 @@
     "notHeld": "Essa conta não tem mais essa insígnia. A página foi atualizada."
   },
   "actions": {
+    "account.authenticator_enable": "App autenticador ativado",
+    "account.authenticator_disable": "App autenticador desativado",
+    "account.authenticator_remove": "App autenticador removido pela linha de comando",
+    "account.recovery_code_login": "Entrada com código de recuperação",
+    "account.recovery_codes_reset": "Novos códigos de recuperação",
     "user.suspend": "Conta suspensa",
     "user.grant_admin": "Admin concedido",
     "user.revoke_admin": "Admin removido",

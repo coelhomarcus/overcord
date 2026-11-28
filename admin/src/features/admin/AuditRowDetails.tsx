@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { formatFileSize } from '@/shared/lib/formatBytes';
 import type { AuditRow } from './adminApi';
 import i18n from 'i18next';
-import { ACTION_LABELS, reportResolutionLabel } from './adminFormat';
+import { isKnownAction, reportResolutionLabel } from './adminFormat';
 import { AdminFieldRow, AdminFields } from './AdminSection';
 import { useLanguage } from '@/i18n/useLanguage';
 
@@ -62,7 +62,10 @@ export function AuditRowDetails({ row }: { row: AuditRow }) {
     <div className="flex flex-col gap-2">
       <AdminFields>
         <AdminFieldRow label={t('audit.reason')}>{row.reason || '-'}</AdminFieldRow>
-        <AdminFieldRow label={t('audit.actionCode')}><span className="font-mono text-caption">{row.action}</span>{ACTION_LABELS[row.action] ? '' : t('audit.unknownCode')}</AdminFieldRow>
+        <AdminFieldRow label={t('audit.actionCode')}>
+          <span className="font-mono text-caption">{row.action}</span>
+          {!isKnownAction(row.action) && <span className="ml-2 text-caption text-text-muted">({t('audit.unknownCode')})</span>}
+        </AdminFieldRow>
         <AdminFieldRow label={t('audit.targetId')}><span className="break-all font-mono text-caption">{row.targetId || '-'}</span></AdminFieldRow>
         <AdminFieldRow label={t('audit.requestId')}><span className="break-all font-mono text-caption">{row.requestId || '-'}</span></AdminFieldRow>
         {pairs.map((pair) => <AdminFieldRow key={pair.key} label={pair.label}>{pair.value}</AdminFieldRow>)}
