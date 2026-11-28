@@ -1,12 +1,12 @@
 # AGENTS.md
 
-Overcord has a React web app in `web/`, a separate React administration site in `admin/`, a Bun API in `server/` and an Electron client in `desktop/`. Each frontend owns its components, styles and translations and builds independently. See [README.md](README.md) for the product and [DEVELOPMENT.md](docs/DEVELOPMENT.md) for setup and commands.
+Overcord has a React web app in `web/`, a separate React administration site in `admin/`, a Bun API in `server/` and an Electron client in `desktop/`. Each frontend owns its components and styles and builds independently. See [README.md](README.md) for the product and [DEVELOPMENT.md](docs/DEVELOPMENT.md) for setup and commands.
 
 ## Workflow and organization
 
 - Work and commit on `develop`. Promote to `main` through a pull request from `develop`.
 - Group code by feature in `web/src/features/<domain>/` and `server/src/modules/<domain>/`. Keep feature-specific hooks, components and handlers with their owner. Put tests in the package's `tests/` directory, mirroring `src/`.
-- Write identifiers, comments, test titles, commit messages and docs in English. Comments explain decisions. UI strings are translated, and tests can quote the actual localized UI.
+- Write identifiers, comments, test titles, commit messages and docs in English. Comments explain decisions. UI text is Brazilian Portuguese, written where it is used, and tests quote it.
 - Make one logical change per commit. Use a lowercase, imperative subject such as `fix: revoke deleted invitations`. Use `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build` or `ci`, with an optional scope. Aim for under 60 characters, omit the final period and explain non-obvious motivation in the body.
 
 ## Frontend
@@ -19,7 +19,7 @@ Overcord has a React web app in `web/`, a separate React administration site in 
 
 ### React Compiler
 
-- Read reactive values during render. Use `useLanguage()`, `useTimeFormat()` and a subscription such as `useSyncExternalStore` for mutable caches. Avoid reading module caches, storage or the clock directly during render.
+- Read reactive values during render. Use `useTimeFormat()` and a subscription such as `useSyncExternalStore` for mutable caches. Avoid reading module caches, storage or the clock directly during render.
 - Let the compiler memoize components and hooks. Preserve manual memoization where identity is a contract, such as `RoomProvider` outputs, and in virtual lists using `useVirtualizer`.
 - Run `REACT_COMPILER_LOG=1 bun run build:web` when changing hot paths such as chat and call tiles.
 
@@ -31,11 +31,10 @@ Overcord has a React web app in `web/`, a separate React administration site in 
 - Use `text-red-text` for error text and destructive text labels, `text-red` for icons and fills, and `text-green` for success. Use `ErrorBanner` for boxed errors and the `danger-outline` or `destructive` variant for destructive buttons.
 - Use `useCopyToClipboard` with `CopyStatusIcon` and `CopyLabel` for buttons, or `copyToClipboard` for a menu item that closes. Both use the shared live region. Use `FloatingBar` as the sole confirmation for forms with an explicit Save action.
 
-### Internationalization
+### Text
 
-- Use one namespace per feature in `features/<domain>/locales/` and the `common` namespace for shared strings. Use descriptive nested keys. Brazilian Portuguese is the source for names and types. Register new namespaces in the frontend's `i18next.d.ts` and keep locale keys and variables in parity.
-- Translate when the text is produced. Use `useTranslation` in components, and pass the active language to plain helpers called during render. Keep translation keys in catalogs and use the active locale for dates and numbers. Preserve proper names.
-- When adding a language, update the [web](web/src/shared/i18n/languages.ts), [admin](admin/src/i18n/languages.ts) and [server](server/src/modules/users/locale.ts) language lists and every namespace.
+- Overcord serves Brazil only and has no i18n layer. Write each string in Portuguese where it is shown. Text chosen by a value goes in a typed map next to its owner, and text shared by several files goes in a text module of its feature, such as `features/servers/permissionText.ts`.
+- Format dates and numbers with `LOCALE` from `shared/lib/locale.ts` and counted phrases with `plural` from `shared/lib/plural.ts`, which applies pt-BR rules. Preserve proper names.
 
 ## Backend
 
