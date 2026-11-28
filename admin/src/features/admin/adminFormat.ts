@@ -1,4 +1,5 @@
 import i18n from 'i18next';
+import adminPtBR from './locales/pt-BR.json';
 
 export function formatUptime(seconds: number, language: string): string {
   const elapsed = Math.max(0, Math.floor(seconds));
@@ -37,21 +38,18 @@ export function chartDay(day: string, language: string): { axisLabel: string; fu
   };
 }
 
-export const ACTION_LABELS: Record<string, string> = {
-  'user.suspend': 'Conta suspensa', 'user.grant_admin': 'Admin concedido', 'user.revoke_admin': 'Admin removido', 'user.grant_badge': 'Insígnia concedida', 'user.revoke_badge': 'Insígnia removida', 'storage.sweep_orphans': 'Órfãos coletados', 'storage.orphan_delete': 'Falha ao apagar órfão', 'retention.sweep': 'Retenção aplicada', 'user.reactivate': 'Conta reativada', 'user.revoke_sessions': 'Sessões revogadas', 'user.delete': 'Conta excluída',
-  'user.delete.avatar_cleanup': 'Limpeza da foto', 'group.suspend': 'Grupo suspenso', 'group.reactivate': 'Grupo reativado',
-  'group.assign_owner': 'Dono atribuído', 'group.delete': 'Grupo excluído', 'group.owner_succession': 'Sucessão de dono',
-  'bot.suspend': 'Bot suspenso', 'bot.reactivate': 'Bot reativado', 'bot.assign_owner': 'Dono do bot atribuído', 'bot.delete': 'Bot excluído',
-  'bot.revoke_webhook': 'Webhook revogado', 'server.suspend': 'Servidor suspenso', 'server.reactivate': 'Servidor reativado',
-  'server.assign_owner': 'Dono atribuído', 'server.delete': 'Servidor excluído', 'server.owner_succession': 'Sucessão de dono', 'webhook.revoke': 'Webhook revogado',
-  'message.delete': 'Mensagem apagada', 'message.attachment.remove': 'Anexo removido', 'call.kick': 'Removido da chamada', 'call.move': 'Movido de canal de voz','report.view': 'Evidência aberta',
-  'report.claim': 'Denúncia assumida', 'report.resolve': 'Denúncia resolvida', 'report.dismiss': 'Denúncia dispensada',
-  'system.backup_download': 'Backup baixado',
-};
+/** Every action the audit log names, from the catalog: Portuguese is the source of its keys, and a test on the
+ * server checks that each action it records is there. */
+export const KNOWN_ACTIONS: readonly string[] = Object.keys(adminPtBR.actions);
+const knownActions = new Set(KNOWN_ACTIONS);
 
+export function isKnownAction(action: string): boolean {
+  return knownActions.has(action);
+}
+
+/** The action's name in `language`, or its code when the catalog has none (an action newer than this build). */
 export function actionLabel(action: string, language: string): string {
-  const fallback = ACTION_LABELS[action] ?? action;
-  return i18n.t(`admin:actions.${action}` as never, { defaultValue: fallback, lng: language });
+  return isKnownAction(action) ? i18n.t(`admin:actions.${action}` as never, { lng: language }) : action;
 }
 
 /** A local calendar day (`yyyy-mm-dd`, as a date input gives it), or null when it is not a real date. */

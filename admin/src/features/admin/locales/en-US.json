@@ -264,6 +264,11 @@
     "notHeld": "This account no longer has this badge. The page was refreshed."
   },
   "actions": {
+    "account.authenticator_enable": "Authenticator app turned on",
+    "account.authenticator_disable": "Authenticator app turned off",
+    "account.authenticator_remove": "Authenticator app removed from the command line",
+    "account.recovery_code_login": "Signed in with a recovery code",
+    "account.recovery_codes_reset": "New recovery codes",
     "user.suspend": "Account suspended",
     "user.grant_admin": "Admin granted",
     "user.revoke_admin": "Admin removed",

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useUrlSearch } from '@/shared/hooks/useUrlSearch';
 import { fetchAudit } from './adminApi';
 import type { AuditRow } from './adminApi';
-import { ACTION_LABELS, actionLabel, dayStartIso, formatWhenShort, nextDayStartIso, reportTargetLabel } from './adminFormat';
+import { KNOWN_ACTIONS, actionLabel, dayStartIso, formatWhenShort, isKnownAction, nextDayStartIso, reportTargetLabel } from './adminFormat';
 import { AdminDateRangeField, AdminListToolbar, AdminSelectField, AdminTextField } from './AdminListToolbar';
 import { AuditRowDetails } from './AuditRowDetails';
 import { AdminTable, AdminTd, AdminTh, AdminTr, AdminStackedList } from './AdminTable';
@@ -152,7 +152,7 @@ export function AuditPage() {
   const list = useAdminList(fetchPage, identity, (row) => row.id);
 
   // a code the labels don't know (a link, an older record) is kept, not silently reset
-  const actionOptions = [{ value: '', label: t('ui.allActions') }, ...(action && !ACTION_LABELS[action] ? [{ value: action, label: `${action} (${t('audit.unknownCode')})` }] : []), ...Object.keys(ACTION_LABELS).sort((a, b) => actionLabel(a, language).localeCompare(actionLabel(b, language), undefined, { sensitivity: 'base' })).map((value) => ({ value, label: actionLabel(value, language) }))];
+  const actionOptions = [{ value: '', label: t('ui.allActions') }, ...(action && !isKnownAction(action) ? [{ value: action, label: `${action} (${t('audit.unknownCode')})` }] : []), ...[...KNOWN_ACTIONS].sort((a, b) => actionLabel(a, language).localeCompare(actionLabel(b, language), undefined, { sensitivity: 'base' })).map((value) => ({ value, label: actionLabel(value, language) }))];
 
   return (
     <div className="flex flex-col gap-5 @[760px]:gap-6">
