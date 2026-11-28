@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { connectionView, isScreenFrame, isScreenUrl, parseConnectionAction, secondsUntil } from '../../src/main/connectionScreen.js';
 import { STRINGS } from '../../src/main/strings.js';
 
-const strings = STRINGS['en-US'];
+const strings = STRINGS;
 const context = { now: 10_000, titleBar: 'windows', maximized: false } as const;
 const SCREEN = 'file:///Applications/Overcord.app/Contents/Resources/app.asar/assets/connection.html';
 
 describe('connectionView', () => {
   it('shows a moving bar and nothing to press while it connects', () => {
     const view = connectionView({ kind: 'connecting' }, strings, context);
-    assert.equal(view.title, 'Connecting…');
+    assert.equal(view.title, 'Conectando…');
     assert.equal(view.busy, true);
     assert.equal(view.countdown, '');
     assert.deepEqual(view.actions, []);
@@ -19,8 +19,8 @@ describe('connectionView', () => {
   it('counts down to the next attempt and offers to try now', () => {
     const view = connectionView({ kind: 'waiting', retryAt: 14_200 }, strings, context);
     assert.equal(view.busy, false);
-    assert.equal(view.countdown, 'Trying again in 5 s');
-    assert.deepEqual(view.actions, [{ id: 'retry', label: 'Try now' }]);
+    assert.equal(view.countdown, 'Tentando de novo em 5 s');
+    assert.deepEqual(view.actions, [{ id: 'retry', label: 'Tentar agora' }]);
   });
 
   it('offers a reload once the page crashed too often', () => {
@@ -34,13 +34,13 @@ describe('connectionView', () => {
     assert.equal(connectionView({ kind: 'connecting' }, strings, { ...context, titleBar: 'mac' }).windowControls, null);
     const windows = connectionView({ kind: 'connecting' }, strings, context).windowControls;
     assert.equal(windows?.style, 'windows');
-    assert.equal(windows?.maximize, 'Maximize');
+    assert.equal(windows?.maximize, 'Maximizar');
     const maximized = connectionView({ kind: 'connecting' }, strings, { ...context, maximized: true }).windowControls;
-    assert.equal(maximized?.maximize, 'Restore');
+    assert.equal(maximized?.maximize, 'Restaurar');
   });
 
   it('speaks the system language', () => {
-    assert.equal(connectionView({ kind: 'waiting', retryAt: 12_000 }, STRINGS['pt-BR'], context).countdown, 'Tentando de novo em 2 s');
+    assert.equal(connectionView({ kind: 'waiting', retryAt: 12_000 }, STRINGS, context).countdown, 'Tentando de novo em 2 s');
   });
 });
 

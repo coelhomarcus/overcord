@@ -1,9 +1,7 @@
 // The few words the desktop app itself shows (tray, menu, update prompts,
-// the connecting screen).
-// It follows the system's language: the account's language lives in the
-// page, which the menu is built before. pt-BR is the source, as in web/.
+// the connecting screen), in Brazilian Portuguese like the web app.
 
-const PT_BR = {
+export const STRINGS = {
   open: 'Abrir o Overcord',
   version: 'Versão {{version}}',
   openInBrowser: 'Abrir no navegador',
@@ -57,68 +55,7 @@ const PT_BR = {
   unreadBadge: '{{count}} não lidas',
 };
 
-export type Strings = typeof PT_BR;
-
-const EN_US: Strings = {
-  open: 'Open Overcord',
-  version: 'Version {{version}}',
-  openInBrowser: 'Open in browser',
-  startAtLogin: 'Start at login',
-  checkForUpdates: 'Check for updates…',
-  restartToUpdate: 'Restart to update',
-  about: 'About Overcord',
-  quit: 'Quit Overcord',
-  file: 'File',
-  edit: 'Edit',
-  undo: 'Undo',
-  redo: 'Redo',
-  cut: 'Cut',
-  copy: 'Copy',
-  paste: 'Paste',
-  pasteAndMatchStyle: 'Paste and match style',
-  selectAll: 'Select all',
-  view: 'View',
-  reload: 'Reload',
-  actualSize: 'Actual size',
-  zoomIn: 'Zoom in',
-  zoomOut: 'Zoom out',
-  toggleFullScreen: 'Full screen',
-  developerTools: 'Developer tools',
-  minimize: 'Minimize',
-  help: 'Help',
-  crashedTitle: 'Overcord stopped working',
-  crashedBody: 'The page closed by itself several times in a row.',
-  connecting: 'Connecting…',
-  connectFailed: 'Could not connect',
-  connectFailedDetail: 'The Overcord server did not answer.',
-  connectRetryIn: 'Trying again in {{seconds}} s',
-  tryNow: 'Try now',
-  maximize: 'Maximize',
-  restore: 'Restore',
-  windowControls: 'Window controls',
-  updateChecking: 'Checking for updates…',
-  updateDownloading: 'Downloading update…',
-  updateDownloadingDetail: 'Version {{version}} · {{percent}}%',
-  updateInstalling: 'Installing update…',
-  updateInstallingDetail: 'Overcord will open again on its own.',
-  updateReady: 'Update ready',
-  updateReadyDetail: 'Version {{version}} will be installed when you restart.',
-  updateUpToDate: 'All up to date',
-  updateUpToDateDetail: 'You are on the latest version ({{version}}).',
-  updateFailed: 'Could not update',
-  updateFailedDetail: 'Check your connection and try again later.',
-  restartNow: 'Restart now',
-  later: 'Later',
-  close: 'Close',
-  unreadBadge: '{{count}} unread',
-};
-
-export const STRINGS = { 'pt-BR': PT_BR, 'en-US': EN_US } as const;
-
-/** pt-BR for any Portuguese system, English otherwise. */
-export function stringsFor(preferredLanguages: readonly string[]): Strings {
-  return preferredLanguages[0]?.toLowerCase().startsWith('pt') ? PT_BR : EN_US;
-}
+export type Strings = typeof STRINGS;
 
 export function format(text: string, values: Record<string, string>): string {
   return text.replace(/\{\{(\w+)\}\}/g, (match, name: string) => values[name] ?? match);

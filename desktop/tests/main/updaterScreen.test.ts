@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { STRINGS } from '../../src/main/strings.js';
 import { startScreen, updaterView } from '../../src/main/updaterScreen.js';
 
-const strings = STRINGS['en-US'];
+const strings = STRINGS;
 
 describe('updaterView', () => {
   it('shows a moving bar while it checks or installs', () => {
@@ -14,7 +14,7 @@ describe('updaterView', () => {
   it('fills the bar with the download and names the version', () => {
     const view = updaterView({ kind: 'downloading', version: '1.4.0', percent: 37 }, strings);
     assert.equal(view.progress, 37);
-    assert.equal(view.detail, 'Version 1.4.0 · 37%');
+    assert.equal(view.detail, 'Versão 1.4.0 · 37%');
     assert.deepEqual(view.actions, []);
   });
 
@@ -38,15 +38,15 @@ describe('updaterView', () => {
 describe('the start window while it connects', () => {
   it('shows a moving bar while it reaches the server', () => {
     const view = updaterView({ kind: 'connecting' }, strings);
-    assert.equal(view.title, 'Connecting…');
+    assert.equal(view.title, 'Conectando…');
     assert.equal(view.progress, null);
     assert.deepEqual(view.actions, []);
   });
 
   it('counts down to the next try, apart from what is read out, and offers to try now', () => {
     const view = updaterView({ kind: 'waiting', seconds: 4 }, strings);
-    assert.equal(view.title, 'Could not connect');
-    assert.equal(view.countdown, 'Trying again in 4 s');
+    assert.equal(view.title, 'Não foi possível conectar');
+    assert.equal(view.countdown, 'Tentando de novo em 4 s');
     assert.doesNotMatch(view.detail, /4/);
     assert.deepEqual(view.actions.map((action) => [action.id, action.primary]), [['retry', true]]);
   });
@@ -54,7 +54,7 @@ describe('the start window while it connects', () => {
   it('offers a reload once the page has crashed too often', () => {
     const view = updaterView({ kind: 'crashed' }, strings);
     assert.equal(view.tone, 'error');
-    assert.deepEqual(view.actions.map((action) => [action.id, action.label]), [['retry', 'Reload']]);
+    assert.deepEqual(view.actions.map((action) => [action.id, action.label]), [['retry', 'Recarregar']]);
   });
 
   it('turns the time of the next try into seconds left', () => {

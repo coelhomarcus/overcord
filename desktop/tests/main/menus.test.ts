@@ -4,7 +4,7 @@ import type { MenuItemConstructorOptions } from 'electron';
 import { appMenuTemplate, runTrayItem, trayMenuItems, trayMenuTemplate, type MenuActions, type MenuState } from '../../src/main/menus.js';
 import { STRINGS } from '../../src/main/strings.js';
 
-const strings = STRINGS['en-US'];
+const strings = STRINGS;
 
 function recorder() {
   const calls: string[] = [];

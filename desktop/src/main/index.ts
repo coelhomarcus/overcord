@@ -17,7 +17,7 @@ import { installScreenShare } from './screenShare.js';
 import { installPermissionHandlers } from './session.js';
 import { installSettingsBridge, loadPreferences, savePreferences, sendSettings, type DesktopSettings, type SettingsChange } from './settingsBridge.js';
 import { launchedAtLogin, startAtLogin } from './startAtLogin.js';
-import { format, stringsFor } from './strings.js';
+import { STRINGS as strings, format } from './strings.js';
 import { titleBarStyle } from './titleBar.js';
 import { createTray } from './tray.js';
 import { drawsTrayMenu } from './trayMenuLayout.js';
@@ -114,7 +114,6 @@ if (!resolved.ok) {
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 
   app.whenReady().then(() => {
-    const strings = stringsFor(app.getPreferredSystemLanguages());
     const loginItem = startAtLogin();
     const preferencesFile = path.join(app.getPath('userData'), 'preferences.json');
     let preferences = loadPreferences(preferencesFile);
