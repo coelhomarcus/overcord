@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@/i18n/useLanguage';
 import { categoryLabel } from '@/features/reports/reportCategories';
@@ -178,6 +178,7 @@ function CapacityPanel({ info }: { info?: SystemInfo }) {
 function ReportsPanel({ insights, reports }: { insights?: AdminInsights; reports: ReturnType<typeof useAdminDetail<Page<AdminReportRow>>> }) {
   const { t } = useTranslation('admin');
   const language = useLanguage();
+  const openReportsId = useId();
   return (
     <AdminSection title={t('overview.reportsTitle')} actions={<PanelLink to="/admin/reports">{t('overview.viewQueue')}</PanelLink>}>
       {insights && (
@@ -186,14 +187,15 @@ function ReportsPanel({ insights, reports }: { insights?: AdminInsights; reports
             key: status, label: t(`status.${status}`), value: insights.reports[status], color: REPORT_COLORS[status],
           }))} />
       )}
-      <div className={cn(insights && 'border-t border-border-divider pt-4')}>
-        <p className="mb-1 text-caption font-semibold tracking-[0.04em] text-text-muted uppercase">{t('overview.openReports')}</p>
+      {/* the queue itself, a region of its own under the chart */}
+      <section aria-labelledby={openReportsId} className={cn(insights && 'border-t border-border-divider pt-4')}>
+        <h3 id={openReportsId} className="mb-1 text-caption font-semibold tracking-[0.04em] text-text-muted uppercase">{t('overview.openReports')}</h3>
         {reports.status === 'ready' && reports.data
           ? <ReportPreview reports={reports.data.items} language={language} />
           : reports.status === 'loading'
             ? <SkeletonGroup label={t('chrome.loading')}><AuditListSkeleton rows={2} /></SkeletonGroup>
             : <p className="text-label text-text-muted">{t('chrome.loadFailed')}</p>}
-      </div>
+      </section>
     </AdminSection>
   );
 }
