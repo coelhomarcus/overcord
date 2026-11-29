@@ -15,7 +15,7 @@ import { removeAuthenticator } from './authenticators.js';
 // cancel the first one's, or whoever took the account could cancel the owner's undo by changing the email
 // again. Using a link cancels it and every later one, never an earlier one, for the same reason.
 
-export const EMAIL_CHANGE_UNDO_MS = 7 * 24 * 60 * 60 * 1000;
+const EMAIL_CHANGE_UNDO_MS = 7 * 24 * 60 * 60 * 1000;
 const PURPOSE = 'email_change_undo';
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 
