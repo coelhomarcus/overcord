@@ -1,7 +1,7 @@
 {
   "name": "overcord-desktop",
   "productName": "Overcord",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Overcord desktop app: an Electron window around the web app.",
   "author": "Overcord",
   "homepage": "https://github.com/coelhomarcus/overcord",
