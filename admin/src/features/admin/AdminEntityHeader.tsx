@@ -26,7 +26,9 @@ export function AdminEntityHeader({ avatar, square, title, subtitle, id, badges 
       </div>
       <div className="flex flex-wrap items-end justify-between gap-4 px-4 pb-4 @[38rem]:px-5">
         <div className="flex min-w-0 flex-1 basis-64 items-start gap-4">
-          <div className={cn('-mt-10 shrink-0 ring-4 ring-surface-panel', square ? 'rounded-[30%]' : 'rounded-full')}>{avatar}</div>
+          {/* positioned, so it paints over the band it overlaps: the band is positioned too, and a plain
+              block (a server's icon, unlike a person's avatar) would otherwise sit behind it */}
+          <div className={cn('relative -mt-10 shrink-0 ring-4 ring-surface-panel', square ? 'rounded-[30%]' : 'rounded-full')}>{avatar}</div>
           <div className="min-w-0 flex-1 pt-3">
             <h1 className="admin-page-heading">{title}</h1>
             {subtitle && <p className="mt-1 wrap-anywhere text-label text-text-muted">{subtitle}</p>}
