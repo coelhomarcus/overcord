@@ -1,4 +1,4 @@
-import { BellIcon, ChatCircleTextIcon, DesktopIcon, DownloadSimpleIcon, GameControllerIcon, IdentificationCardIcon, KeyIcon, LockIcon, MicrophoneIcon, PaintBrushIcon, PlugsConnectedIcon, TranslateIcon, type IconComponent } from '@/shared/ui/icons';
+import { BellIcon, ChatCircleTextIcon, DesktopIcon, DownloadSimpleIcon, GameControllerIcon, IdentificationCardIcon, KeyIcon, LockIcon, MicrophoneIcon, PaintBrushIcon, PlugsConnectedIcon, type IconComponent } from '@/shared/ui/icons';
 
 import type { SettingsTab } from '@/shared/lib/routes';
 
@@ -17,8 +17,7 @@ export interface SettingsGroup {
 
 // One catalog feeds the desktop sidebar and the compact index, so the two can't
 // drift apart. Ids are the public URLs (/settings/:id): labels can change,
-// ids can't (a retired id goes to LEGACY_SETTINGS_TABS), which is why the time
-// format page still answers at /settings/language.
+// ids can't (a retired id goes to LEGACY_SETTINGS_TABS).
 export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     label: 'Conta',
@@ -36,10 +35,9 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     ],
   },
   {
-    label: 'Aparência e hora',
+    label: 'Exibição',
     categories: [
       { id: 'appearance', label: 'Aparência', icon: PaintBrushIcon },
-      { id: 'language', label: 'Formato de tempo', icon: TranslateIcon },
     ],
   },
   {

@@ -5,7 +5,6 @@ import { renderWithRoom } from '@tests/fixtures/roomContextFixture';
 import { AppearanceSettings } from '@/features/settings/AppearanceSettings';
 import { followAppearance } from '@/features/settings/appearancePreferences';
 import { AudioVideoSettings } from '@/features/settings/AudioVideoSettings';
-import { TimeFormatSettings } from '@/features/settings/TimeFormatSettings';
 import { getAudioPreferences } from '@/features/calls/audioPreferences';
 import { getTimeFormat, setTimeFormat } from '@/shared/lib/timeFormat';
 
@@ -46,9 +45,9 @@ describe('AppearanceSettings', () => {
   });
 });
 
-describe('TimeFormatSettings', () => {
+describe('AppearanceSettings time format', () => {
   it('chooses the time format, with an example time under each choice', async () => {
-    renderWithRoom(<TimeFormatSettings />);
+    renderWithRoom(<AppearanceSettings />);
     expect(screen.getByRole('radio', { name: /Auto/ })).toBeChecked();
     expect(screen.getByText('14:30')).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('radio', { name: /12 horas/ }));

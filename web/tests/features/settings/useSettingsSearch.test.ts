@@ -25,12 +25,12 @@ describe('useSettingsSearch', () => {
     expect(titles(result.current.results)).toContain('Vídeo');
   });
 
-  it('"12 horas" finds the time format, under its own page', () => {
+  it('"12 horas" finds the time format, under Aparência', () => {
     const { result } = renderHook(() => useSettingsSearch());
     act(() => result.current.setQuery('12 horas'));
     const found = result.current.results.find((r) => r.title === 'Formato de tempo');
-    expect(found?.categoryLabel).toBe('Formato de tempo');
-    expect(found?.entry).toMatchObject({ categoryId: 'language', sectionId: 'time-format' });
+    expect(found?.categoryLabel).toBe('Aparência');
+    expect(found?.entry).toMatchObject({ categoryId: 'appearance', sectionId: 'time-format' });
   });
 
   it('"github" finds Conexões via synonym (no sectionId)', () => {

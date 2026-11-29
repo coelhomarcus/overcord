@@ -16,7 +16,6 @@ import { AudioVideoSettings } from './AudioVideoSettings';
 import { ChatSettings } from './ChatSettings';
 import { DesktopSettings } from './DesktopSettings';
 import { DownloadsSettings } from './DownloadsSettings';
-import { TimeFormatSettings } from './TimeFormatSettings';
 import { NotificationsSettings } from './NotificationsSettings';
 import { PrivacyTab } from './PrivacyTab';
 import { SecuritySettings } from './SecuritySettings';
@@ -41,7 +40,6 @@ function CategoryPage({ tab, onOpenProfile }: { tab: SettingsTab; onOpenProfile:
     case 'av': return <AudioVideoSettings />;
     case 'chat': return <ChatSettings />;
     case 'notifications': return <NotificationsSettings />;
-    case 'language': return <TimeFormatSettings />;
     case 'downloads': return <DownloadsSettings />;
     case 'desktop': return <DesktopSettings />;
   }

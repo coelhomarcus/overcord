@@ -4,7 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/
 import { cn } from '@/shared/lib/utils';
 import { SettingsRadioGroup, SettingsSection, SettingsSections, SettingsSubheading } from '@/shared/ui/settings-layout';
 import { Avatar } from '@/shared/Avatar';
-import { timeOptions, useTimeFormat } from '@/shared/lib/timeFormat';
+import { TIME_FORMATS, setTimeFormat, timeOptions, useTimeFormat, type TimeFormat } from '@/shared/lib/timeFormat';
 import { COLOR_THEME_IDS, COLOR_THEME_LABELS } from './useColorThemePreference';
 import type { ColorThemeId } from './useColorThemePreference';
 import { DENSITIES, FONTS, TEXT_SCALE, TEXT_SIZES, setDensity, setFont, setTextSize, useAppearance } from './appearancePreferences';
@@ -55,6 +55,7 @@ const THEME_SWATCH: Record<ColorThemeId, string> = {
 export function AppearanceSettings() {
   const { colorTheme, setColorTheme } = useRoom('colorTheme', 'setColorTheme');
   const { density, textSize, font } = useAppearance();
+  const timeFormat = useTimeFormat();
 
   return (
     <SettingsSections>
@@ -146,9 +147,28 @@ export function AppearanceSettings() {
           </div>
         </div>
       </SettingsSection>
+
+      <SettingsSection id="time-format" title="Formato de tempo">
+        <SettingsRadioGroup
+          label="Formato de tempo"
+          value={timeFormat}
+          onChange={setTimeFormat}
+          options={TIME_FORMATS.map((format) => ({
+            value: format,
+            label: TIME_FORMAT_LABEL[format],
+            description: format === 'auto' ? `Segue o padrão do Brasil (${timeExample(format)}).` : timeExample(format),
+          }))}
+        />
+      </SettingsSection>
     </SettingsSections>
   );
 }
+
+const TIME_FORMAT_LABEL: Record<TimeFormat, string> = { auto: 'Auto', '12h': '12 horas', '24h': '24 horas' };
+
+// an afternoon time, so 12 and 24 hours read differently
+const SAMPLE_TIME = new Date(2026, 0, 1, 14, 30);
+const timeExample = (format: TimeFormat) => SAMPLE_TIME.toLocaleTimeString(LOCALE, timeOptions(format));
 
 // only its clock is shown
 const PREVIEW_TIME = new Date(2026, 0, 15, 21, 4);
