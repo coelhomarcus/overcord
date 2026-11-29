@@ -19,9 +19,10 @@ describe('addressFor', () => {
     expect(addressFor('/')).toBe('/');
   });
 
-  it('keeps the pages meant to be linked: settings and invites', () => {
+  it('keeps the pages meant to be linked: settings, invites and the email change undo', () => {
     expect(addressFor('/settings/profile')).toBe('/settings/profile');
     expect(addressFor('/invite/abc')).toBe('/invite/abc');
+    expect(addressFor('/account/email/undo')).toBe('/account/email/undo');
   });
 });
 

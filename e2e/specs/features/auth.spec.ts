@@ -69,14 +69,17 @@ test.describe('auth', () => {
     await expect(page.getByRole('heading', { name: 'E-mail restaurado' })).toBeVisible();
     expect((await alice.api.get('/api/auth/me')).status()).toBe(401);
 
-    // the same link works once (a different page first: going to the same URL and fragment would not load it again)
-    await page.goto('/');
-    await page.goto(link);
-    await page.getByLabel('Nova senha').fill(`${newPassword}-2`);
-    await page.getByRole('button', { name: 'Desfazer troca', exact: true }).click();
-    await expect(page.getByText(/Este link expirou ou já foi usado/)).toBeVisible();
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page.getByLabel('Usuário')).toBeVisible();
 
-    await page.goto('/');
+    // the same link works once (in its own tab: the app shows every page at `/`, so a reload would reopen it)
+    const again = await context.newPage();
+    await again.goto(link);
+    await again.getByLabel('Nova senha').fill(`${newPassword}-2`);
+    await again.getByRole('button', { name: 'Desfazer troca', exact: true }).click();
+    await expect(again.getByText(/Este link expirou ou já foi usado/)).toBeVisible();
+    await again.close();
+
     await page.getByLabel('Usuário').fill(alice.username);
     await page.getByLabel('Senha', { exact: true }).fill(newPassword);
     const seenLogin = await emailCount(oldEmail);

@@ -12,6 +12,8 @@ const APP_ADDRESS = '/';
 export function addressFor(pathname: string): string {
   if (pathname === ROUTES.settings || pathname.startsWith(`${ROUTES.settings}/`)) return pathname;
   if (pathname.startsWith('/invite/')) return pathname;
+  // an email's link: masked to `/`, leaving it for `/` would be a reload that reopens it
+  if (pathname === ROUTES.emailUndo) return pathname;
   return APP_ADDRESS;
 }
 
