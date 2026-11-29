@@ -38,6 +38,15 @@ export interface AnchorRect {
   bottom: number;
 }
 
+export interface TileMenuTarget {
+  key: string;
+  participantId: string;
+  kind: TileKind;
+  rect: AnchorRect;
+  /** the tile's DOM as it was when the menu opened (features/calls/useTileMenu.ts) */
+  handle: TileDomHandle | null;
+}
+
 export interface OpenCallOptions {
   /** A participant whose screen share the stage opens focused on, once it is there. */
   watchScreenOf?: string;
@@ -128,7 +137,7 @@ export interface RoomContextValue {
   uploadProfileImage: (field: 'avatar' | 'banner', file: Blob, crop: CropRect, onProgress?: (fraction: number) => void) => Promise<string>;
   /** Same isolation as `uploadProfileImage`, for "remover foto/banner". */
   removeProfileImage: (field: 'avatar' | 'banner') => Promise<unknown>;
-  menuTarget: { key: string; participantId: string; kind: TileKind; rect: AnchorRect } | null;
+  menuTarget: TileMenuTarget | null;
   openTileMenu: (key: string, participantId: string, kind: TileKind, rect: AnchorRect) => void;
   closeTileMenu: () => boolean;
   soundEmojis: FloatingSoundEmoji[];

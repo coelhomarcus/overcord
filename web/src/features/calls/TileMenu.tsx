@@ -145,7 +145,9 @@ export function TileMenu({ onOpenProfile }: TileMenuProps) {
 
   if (!menuTarget || !key || !participantId) return null;
 
-  const handle = tileDomRegistry.current.get(key);
+  // Captured when the menu opened; actions read the registry again in case the tile remounted since.
+  const handle = menuTarget.handle;
+  const liveHandle = () => tileDomRegistry.current.get(key) ?? handle;
   const isFocused = state.focusedId === key;
   const isHiddenForMe = state.hiddenVideoKeys.has(key);
   const isSharePaused = media.screenPaused;
@@ -166,15 +168,17 @@ export function TileMenu({ onOpenProfile }: TileMenuProps) {
   }
   const isTileFullscreen = !!handle && fullscreenElement === handle.root;
   function toggleTileFullscreen() {
+    const root = liveHandle()?.root;
     if (isTileFullscreen) void exitFullscreen();
-    else if (handle) void enterFullscreen(handle.root);
+    else if (root?.isConnected) void enterFullscreen(root);
   }
   function togglePip() {
-    if (!handle?.video) return;
-    if (document.pictureInPictureElement === handle.video) {
+    const video = liveHandle()?.video;
+    if (!video) return;
+    if (document.pictureInPictureElement === video) {
       document.exitPictureInPicture().catch(() => {});
     } else {
-      handle.video.requestPictureInPicture().catch(() => {});
+      video.requestPictureInPicture().catch(() => {});
     }
   }
   function handleVolumeChange(value: number | readonly number[]) {

@@ -240,7 +240,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     dispatch, sendWs, myUserIdRef, setAllUsers: presence.setAllUsers, name: state.me.name, isConnected: isSocketConnected,
   });
 
-  const tileMenu = useTileMenu();
+  const tileMenu = useTileMenu(tileDomRegistry);
   const { ownStatus, setPresence, onSnapshot: onStatusSnapshot, onMyStatus, onResult: onPresenceResult } = useOwnStatus({ sendWs });
   const { onWelcome: onIdleWelcome } = useIdleReporter({ sendWs });
   const activitySettings = useActivitySettings({ sendWs });

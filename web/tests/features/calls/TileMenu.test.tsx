@@ -67,7 +67,7 @@ function fakeConversation(overrides: Partial<Conversation> = {}): Conversation {
   };
 }
 
-const menuTarget = { key: 'p-2:avatar', participantId: 'p-2', kind: 'avatar' as const, rect: { left: 0, top: 0, right: 0, bottom: 0 } };
+const menuTarget = { key: 'p-2:avatar', participantId: 'p-2', kind: 'avatar' as const, rect: { left: 0, top: 0, right: 0, bottom: 0 }, handle: null };
 // "Remover da chamada" only exists for GROUP calls (mirrors the server-side
 // restriction in modules/moderation.ts#handleCallKick).
 const groupCallContext = { activeCallConversationId: 'conv-1', conversations: [fakeConversation()] };
@@ -473,22 +473,36 @@ describe('TileMenu — watch/stop watching another person\'s screen', () => {
 });
 
 describe('TileMenu — tile fullscreen', () => {
-  function renderWithTileRoot(fullscreenElement: HTMLElement | null, root: HTMLDivElement) {
+  function renderWithTileRoot(fullscreenElement: HTMLElement | null, root: HTMLDivElement, liveRoot = root) {
     const participants = new Map([['p-2', fakeParticipant()]]);
     renderWithRoom(<TileMenu onOpenProfile={vi.fn()} />, {
       state: { ...initialRoomState, me: { ...initialRoomState.me, id: 'p-1' }, participants },
-      menuTarget,
+      menuTarget: { ...menuTarget, handle: { root, video: null } },
       fullscreenElement,
-      tileDomRegistry: { current: new Map([['p-2:avatar', { root, video: null }]]) },
+      tileDomRegistry: { current: new Map([['p-2:avatar', { root: liveRoot, video: null }]]) },
     });
   }
 
   it('offers "Tela cheia" and requests fullscreen on the tile when it is not fullscreen', () => {
-    const root = document.createElement('div');
+    const root = document.body.appendChild(document.createElement('div'));
     root.requestFullscreen = vi.fn().mockResolvedValue(undefined);
     renderWithTileRoot(null, root);
     fireEvent.click(screen.getByText('Tela cheia'));
     expect(root.requestFullscreen).toHaveBeenCalled();
+    root.remove();
+  });
+
+  it('requests fullscreen on the tile as it is now when it remounted after the menu opened', () => {
+    // Focusing a tile or going back to the grid renders it in another place, as a new element.
+    const opened = document.createElement('div');
+    opened.requestFullscreen = vi.fn().mockResolvedValue(undefined);
+    const remounted = document.body.appendChild(document.createElement('div'));
+    remounted.requestFullscreen = vi.fn().mockResolvedValue(undefined);
+    renderWithTileRoot(null, opened, remounted);
+    fireEvent.click(screen.getByText('Tela cheia'));
+    expect(remounted.requestFullscreen).toHaveBeenCalled();
+    expect(opened.requestFullscreen).not.toHaveBeenCalled();
+    remounted.remove();
   });
 
   it('offers "Sair da tela cheia" and exits fullscreen when this tile is the fullscreen element', () => {
