@@ -103,6 +103,7 @@ export const ERROR_REGISTRY = {
   same_email: { statuses: [400], channel: 'http' },
   weak_password: { statuses: [400], channel: 'http' },
   breached_password: { statuses: [400], channel: 'http' },
+  undo_link_invalid: { statuses: [400], channel: 'http' },
   password_mismatch: { statuses: [400], channel: 'http' },
   forbidden_origin: { statuses: [403], channel: 'both' },
 

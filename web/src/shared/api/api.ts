@@ -185,6 +185,11 @@ export function resetPassword(identifier: RecoveryIdentifier, code: string, pass
   return apiFetch('/api/auth/recovery/reset', { method: 'POST', body: JSON.stringify({ ...identifierPayload(identifier), code, password }) });
 }
 
+/** The old address's link after an email change: restores it, sets `password` and ends every session. */
+export function undoEmailChange(token: string, password: string): Promise<{ username: string }> {
+  return apiFetch('/api/auth/email/undo', { method: 'POST', body: JSON.stringify({ token, password }) });
+}
+
 export interface UsernameAvailability {
   username: string;
   /** free for this account: nobody else has it in any letter case (the account's own name is free) */

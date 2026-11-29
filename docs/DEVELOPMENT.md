@@ -229,7 +229,7 @@ Playwright runs on Bun and uses the installed Google Chrome. Its CLI scripts use
 
 | Spec | What it checks |
 | --- | --- |
-| `features/auth` | Sign-up with and without the code, a breached password refused at sign-up and in a password change, login, logout with a remembered browser, password recovery by email, two-step login on and off, ending another session. |
+| `features/auth` | Sign-up with and without the code, a breached password refused at sign-up and in a password change, undoing an email change from the old address's link, login, logout with a remembered browser, password recovery by email, two-step login on and off, ending another session. |
 | `features/account-data` | A data export asked for with the password, built, emailed and downloaded; deleting the account and cancelling it by signing in. |
 | `features/friends` | Friend requests, including acceptance from the row menu. Messaging from the friends menu, blocking, and unblocking. |
 | `features/legacy-app-paths` | Permanent redirects for old `/app` links, including the friends view selected by a query and the settings section selected by a fragment. |

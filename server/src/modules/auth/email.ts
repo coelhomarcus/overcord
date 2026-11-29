@@ -166,13 +166,15 @@ export async function sendLoginAlertEmail(
  * expiry: this is what tells the owner their account may have been taken, and that recovery takes it back. */
 export async function sendPasswordChangedEmail(
   { to, username, how, ip, userAgent, at }:
-  { to: string; username: string; how: 'change' | 'reset'; ip: string; userAgent: string; at: Date },
+  { to: string; username: string; how: 'change' | 'reset' | 'email_undo'; ip: string; userAgent: string; at: Date },
 ): Promise<void> {
   const subject = 'A senha da sua conta Overcord foi trocada';
   const title = 'Senha trocada';
   const intro = how === 'reset'
     ? `A senha da conta "${username}" foi redefinida com um código enviado para este e-mail. Todos os dispositivos foram desconectados.`
-    : `A senha da conta "${username}" foi trocada em Configurações → Segurança. Os outros dispositivos foram desconectados.`;
+    : how === 'email_undo'
+      ? `A troca de e-mail da conta "${username}" foi desfeita e a senha foi trocada pelo link enviado para este e-mail. Todos os dispositivos foram desconectados.`
+      : `A senha da conta "${username}" foi trocada em Configurações → Segurança. Os outros dispositivos foram desconectados.`;
   const details = signInDetails(ip, userAgent, at);
   const action = 'Se não foi você, recupere a conta agora: na tela de entrada, use "Esqueceu sua senha?" para receber um código neste e-mail e criar uma nova senha.';
   const link = config.APP_URL;
@@ -211,14 +213,15 @@ export async function sendAccountDeletionScheduledEmail(
 }
 
 /** Sent to the old address once an email change went through: that address is no longer the account's
- * second factor, so its owner must hear about it even when the change was not theirs. */
+ * second factor, so its owner must hear about it even when the change was not theirs. `undoLink` takes the
+ * account back (emailChangeUndo.ts). */
 export async function sendEmailChangedEmail(
-  { to, username, newEmail }: { to: string; username: string; newEmail: string },
+  { to, username, newEmail, undoLink }: { to: string; username: string; newEmail: string; undoLink: string },
 ): Promise<void> {
   await deliverNotice(to, 'O e-mail da sua conta Overcord foi trocado', 'E-mail trocado', [
-    `O e-mail da conta "${username}" agora é ${newEmail}. Este endereço não recebe mais códigos nem avisos dela.`,
-    'Se não foi você, entre em contato com o administrador do servidor o quanto antes.',
-  ]);
+    `O e-mail da conta "${username}" agora é ${newEmail}. Este endereço não recebe mais códigos nem avisos dela. Se não foi você, abra o link abaixo em até 7 dias para voltar a este e-mail, criar uma nova senha e desconectar todos os dispositivos:`,
+    'Se foi você, ignore este e-mail.',
+  ], undoLink);
 }
 
 export async function sendAccountDeletedEmail({ to, username }: { to: string; username: string }): Promise<void> {

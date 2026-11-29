@@ -55,6 +55,7 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 **Conta**
 - Login em duas etapas com um app autenticador (Microsoft Authenticator, Google Authenticator e outros, com códigos de recuperação de uso único) ou por e-mail, avisos de login e uma lista de sessões ativas que você pode encerrar.
 - Um navegador lembrado no login ainda consegue entrar ou recuperar a conta quando outras pessoas esgotaram o limite de tentativas da conta. [Limites contra força bruta](docs/DEVELOPMENT.md#brute-force-limits)
+- Troca de e-mail com aviso ao endereço antigo, que por 7 dias tem um link para desfazer a troca: a conta volta para ele, recebe uma senha nova e todos os dispositivos são desconectados.
 - Troca de nome de usuário e de senha (o e-mail da conta é avisado de toda troca ou redefinição de senha), exclusão da conta e download dos seus dados, protegido pela senha.
 - Senhas que já apareceram em vazamentos de dados são recusadas no cadastro, na troca e na redefinição de senha. A verificação usa o [Have I Been Pwned](docs/INTEGRATIONS.md#have-i-been-pwned) sem enviar a senha.
 - Temas, densidade, fontes, formato de hora e sons de notificação, sincronizados entre os seus dispositivos.

@@ -50,6 +50,8 @@ export const ROUTES = {
   /** a DM call's stage; a voice channel's call shows on its own channel URL */
   call: (id: string) => `/calls/${encodeURIComponent(id)}`,
   invite: (code: string) => `/invite/${encodeURIComponent(code)}`,
+  /** the link in the old address's "email changed" notice, signed in or not; the token is the fragment */
+  emailUndo: '/account/email/undo',
 } as const;
 
 /** Where a conversation lives: a DM under home, a channel under its server. */

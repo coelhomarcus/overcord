@@ -46,6 +46,7 @@ export const AUDIT_ACTION_NAMES: Record<string, string> = {
   'account.two_factor_disable': 'Verificação em duas etapas desativada',
   'account.login_alert_disable': 'Avisos de login desativados',
   'account.email_change': 'E-mail da conta alterado',
+  'account.email_change_undo': 'Troca de e-mail desfeita pelo e-mail antigo',
   'account.username_change': 'Nome de usuário alterado',
   'account.password_change': 'Senha alterada',
   'account.password_reset': 'Senha redefinida por e-mail',

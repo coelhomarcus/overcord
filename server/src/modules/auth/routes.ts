@@ -6,6 +6,7 @@ import { sendJson, sendError, jsonBody } from '../../http/respond.js';
 import { parseCookies, serializeCookie, clearCookie, isSecureRequest } from '../../http/cookies.js';
 import { hashPassword, verifyPassword, needsRehash, DUMMY_HASH } from './password.js';
 import { isBreachedPassword } from './breachedPasswords.js';
+import { hasLiveUndo, isUndoToken, issueEmailChangeUndo, undoEmailChange } from './emailChangeUndo.js';
 import {
   CODE_SEND_RULE, codeFailuresKey, confirmPassword, issueAndSendCode, maskEmail, purposeError, rateLimitedReply, secondFactorOf,
   sendSecondFactorChallenge, verifySecondFactor, type SecondFactor,
@@ -670,10 +671,53 @@ async function handleEmailChangeConfirm(request: FastifyRequest, reply: FastifyR
   });
   log.info('email changed', { userId: sess.userId, endedSessions: ended.length });
   if (sess.email && isEmailDeliveryConfigured()) {
-    await sendEmailChangedEmail({ to: sess.email, username: user.username, newEmail: maskEmail(email) })
+    const oldEmail = sess.email;
+    // in the fragment, so the token never reaches a server log or a Referer header
+    await issueEmailChangeUndo(sess.userId, oldEmail)
+      .then((token) => sendEmailChangedEmail({ to: oldEmail, username: user.username, newEmail: maskEmail(email), undoLink: `${config.APP_URL}${EMAIL_UNDO_PATH}#${token}` }))
       .catch((err) => log.warn('could not tell the old address about an email change', { userId: sess.userId, err }));
   }
   sendJson(reply, 200, { user: privateUser(user), endedSessions: ended.length });
+}
+
+// The web page that reads the undo link's token from its fragment (web/src/features/auth/EmailChangeUndoScreen.tsx).
+const EMAIL_UNDO_PATH = '/account/email/undo';
+
+/** The old address's link, with a new password: puts the address back, replaces the password and ends every
+ * session, this browser's included (emailChangeUndo.ts). Anyone holding the link can use it, so wrong links
+ * count against the address like wrong codes, and a link is checked before the password is hashed. */
+async function handleEmailChangeUndo(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+  const ipKey = `email-undo-ip:${rateLimitSubjectOf(request)}`;
+  const blocked = await ratelimit.checkBlocked(ipKey);
+  if (blocked) return rateLimitedReply(reply, blocked);
+  const body = jsonBody(request.body);
+  const token = String(body.token ?? '');
+  const password = String(body.password ?? '');
+  const invalidLink = async () => {
+    await ratelimit.recordFailure(ipKey);
+    sendError(reply, 400, 'undo_link_invalid', 'Este link expirou ou já foi usado.');
+  };
+  if (!isUndoToken(token) || !(await hasLiveUndo(token))) return invalidLink();
+  if (password.length < config.MIN_PASSWORD_LEN || password.length > config.MAX_PASSWORD_LEN) {
+    return sendError(reply, 400, 'weak_password', `Senha deve ter pelo menos ${config.MIN_PASSWORD_LEN} caracteres.`);
+  }
+  if (await refusedBreachedPassword(reply, password)) return;
+  const result = await undoEmailChange(token, await hashPassword(password));
+  if (!result.ok) {
+    if (result.reason === 'email_taken') return sendError(reply, 409, 'email_taken', 'Outra conta passou a usar o e-mail antigo. Fale com a administração.');
+    return invalidLink();
+  }
+  const { user, removedAuthenticator } = result;
+  const ended = await destroyOtherSessions(user.id, '');
+  dropSessionConnections(ended);
+  await recordAudit({
+    actor: { id: user.id, username: user.username }, action: 'account.email_change_undo', targetType: 'user', targetId: user.id, targetLabel: user.username,
+    detail: { endedSessions: ended.length, removedAuthenticator }, requestId: request.id,
+  });
+  log.info('email change undone', { userId: user.id, endedSessions: ended.length, removedAuthenticator });
+  await notifyPasswordChanged(request, user, 'email_undo');
+  reply.header('Set-Cookie', clearCookie(config.SESSION_COOKIE, { secure: isSecureRequest(request.raw) }));
+  sendJson(reply, 200, { username: user.username });
 }
 
 // ---- username: the login name, unique in any letter case (users_username_lower_key) ----
@@ -875,7 +919,7 @@ async function handlePasswordChange(request: FastifyRequest, reply: FastifyReply
 /** Emails the account that its password changed, from which browser and when: the other sessions just ended,
  * and alone that reads like an ordinary expiry. Best-effort: the password has already changed, so a failure
  * is only logged. */
-async function notifyPasswordChanged(request: FastifyRequest, user: User, how: 'change' | 'reset'): Promise<void> {
+async function notifyPasswordChanged(request: FastifyRequest, user: User, how: 'change' | 'reset' | 'email_undo'): Promise<void> {
   if (!user.email || !isEmailDeliveryConfigured()) return;
   const { ip, userAgent } = sessionOriginOf(request);
   await sendPasswordChangedEmail({ to: user.email, username: user.username, how, ip, userAgent, at: new Date() })
@@ -978,6 +1022,7 @@ export function registerAuthRoutes(fastify: FastifyInstance): void {
   fastify.post('/api/auth/email/change/request', handleEmailChangeRequest);
   fastify.post('/api/auth/email/change/verify-current', handleEmailChangeVerifyCurrent);
   fastify.post('/api/auth/email/change/confirm', handleEmailChangeConfirm);
+  fastify.post('/api/auth/email/undo', handleEmailChangeUndo);
   fastify.get<{ Querystring: { username?: string } }>('/api/auth/username/availability', handleUsernameAvailability);
   fastify.post('/api/auth/username', handleUsernameChange);
   fastify.get('/api/auth/security', handleSecurityStatus);

@@ -1,5 +1,5 @@
 import { test, expect } from '../../fixtures/test';
-import { BASE_URL, emailCount, registrationCode, waitForEmailCode } from '../../stack/stack';
+import { BASE_URL, emailCount, registrationCode, waitForEmailCode, waitForEmailLink } from '../../stack/stack';
 import { appCode, rememberAuthenticator } from '../../fixtures/totp';
 
 test.describe('auth', () => {
@@ -46,6 +46,44 @@ test.describe('auth', () => {
     expect(change.status()).toBe(400);
     expect((await change.json()).error.code).toBe('breached_password');
     expect((await alice.api.post('/api/auth/login', { data: { username: alice.username, password: alice.password } })).ok()).toBe(true);
+  });
+
+  test('the old address undoes an email change: its email back, a new password, every session ended', async ({ users, browser }) => {
+    const alice = await users.create('alice');
+    const oldEmail = `${alice.username}@example.test`;
+    const newEmail = `moved-${alice.username}@example.test`;
+    const seenNew = await emailCount(newEmail);
+    expect((await alice.api.post('/api/auth/email/change/request', { data: { email: newEmail, password: alice.password } })).ok()).toBe(true);
+    const code = await waitForEmailCode(newEmail, seenNew);
+    const seenOld = await emailCount(oldEmail);
+    expect((await alice.api.post('/api/auth/email/change/confirm', { data: { email: newEmail, code } })).ok()).toBe(true);
+    const link = await waitForEmailLink(oldEmail, seenOld, /http:\/\/localhost:8080\/account\/email\/undo#[A-Za-z0-9_-]{43}/);
+
+    const context = await browser.newContext({ baseURL: BASE_URL, locale: 'pt-BR' });
+    const page = await context.newPage();
+    await page.goto(link);
+    await expect(page.getByRole('heading', { name: 'Desfazer troca de e-mail' })).toBeVisible();
+    const newPassword = `${alice.password}-de-volta`;
+    await page.getByLabel('Nova senha').fill(newPassword);
+    await page.getByRole('button', { name: 'Desfazer troca', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'E-mail restaurado' })).toBeVisible();
+    expect((await alice.api.get('/api/auth/me')).status()).toBe(401);
+
+    // the same link works once (a different page first: going to the same URL and fragment would not load it again)
+    await page.goto('/');
+    await page.goto(link);
+    await page.getByLabel('Nova senha').fill(`${newPassword}-2`);
+    await page.getByRole('button', { name: 'Desfazer troca', exact: true }).click();
+    await expect(page.getByText(/Este link expirou ou já foi usado/)).toBeVisible();
+
+    await page.goto('/');
+    await page.getByLabel('Usuário').fill(alice.username);
+    await page.getByLabel('Senha', { exact: true }).fill(newPassword);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page.getByText(alice.username).first()).toBeVisible();
+    expect((await context.request.get('/api/auth/me')).ok()).toBe(true);
+    expect((await (await context.request.get('/api/auth/me')).json()).user.email).toBe(oldEmail);
+    await context.close();
   });
 
   test('logging in through the form, and a wrong password is refused', async ({ users, browser }) => {
