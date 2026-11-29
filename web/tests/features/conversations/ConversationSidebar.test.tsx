@@ -92,6 +92,14 @@ describe('ConversationSidebar — home', () => {
     expect(screen.queryByText('geral')).not.toBeInTheDocument();
   });
 
+  it('opens the Turbo page from under Friends, and marks it as the page shown', async () => {
+    renderSidebar();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Turbo' }));
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/turbo');
+    expect(screen.getByRole('button', { name: 'Turbo' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: /Amigos/ })).not.toHaveAttribute('aria-current');
+  });
+
   it('opens a DM at its home URL', async () => {
     renderSidebar();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Bea' }));

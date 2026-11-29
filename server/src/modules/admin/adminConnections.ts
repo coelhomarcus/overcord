@@ -3,7 +3,7 @@ import { config } from '../../config/env.js';
 import { db } from '../../db/client.js';
 import { connectionSyncLimits, externalApiUsage, profileConnections, profileWallWidgets, users } from '../../db/schema.js';
 import { EXTERNAL_SERVICES } from '../../integrations/externalUsage.js';
-import { listUserBadges } from '../badges/badgesRepository.js';
+import { profileBadges } from '../turbo/turboBadge.js';
 import { readPublicSteamConnection, readWall, removeConnectionAsAdmin, resyncConnectionAsAdmin, type AdminConnectionChange } from '../connections/connections.js';
 import { configuredProviders, GITHUB_SYNC_INTERVAL_MS, MAX_CONNECTIONS, PROVIDER_REQUEST_INTERVAL_MS, SYNC_INTERVAL_MS } from '../connections/policy.js';
 import type { ConnectionProvider } from '../connections/types.js';
@@ -61,7 +61,7 @@ export async function getAdminUserProfile(userId: string) {
   if (!user) return null;
   const links = Array.isArray(user.profileLinks) ? user.profileLinks : [];
   const [badges, steamConnection, wall, connections] = await Promise.all([
-    listUserBadges(userId),
+    profileBadges(userId),
     readPublicSteamConnection(userId, links),
     readWall(userId, false, true),
     listAdminConnections(userId),
@@ -77,7 +77,7 @@ export async function getAdminUserProfile(userId: string) {
       profileLinks: links, memberSince: user.createdAt.toISOString(),
       online: listOnlineUserIds().includes(user.id), presence: user.presenceStatus, customStatus,
     },
-    badges: badges.map(({ id, grantedAt }) => ({ id, grantedAt })),
+    badges,
     ...(steamConnection && { steamConnection }),
     wall,
     connections,

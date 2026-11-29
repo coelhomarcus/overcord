@@ -1,3 +1,4 @@
+import { canUseForeignExpressions } from '../turbo/turboLimits.js';
 import fs from 'node:fs/promises';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { and, asc, count, eq, inArray } from 'drizzle-orm';
@@ -72,11 +73,11 @@ async function findEmoji(serverId: string, emojiId: string): Promise<ServerEmoji
 }
 
 /** Emojis whose id is in `ids` and whose server `userId` is an active member
- * of: what that account may put in a message or a reaction. */
-export async function usableEmojis(userId: string, ids: string[]): Promise<Map<string, EmojiSummary>> {
+ * of, with that server: what the account could use with Turbo. */
+async function memberEmojis(userId: string, ids: string[]): Promise<Map<string, EmojiSummary & { serverId: string }>> {
   const unique = [...new Set(ids)];
   if (!unique.length) return new Map();
-  const rows = await db.select({ id: serverEmojis.id, name: serverEmojis.name, animated: serverEmojis.animated })
+  const rows = await db.select({ id: serverEmojis.id, name: serverEmojis.name, animated: serverEmojis.animated, serverId: serverEmojis.serverId })
     .from(serverEmojis)
     .innerJoin(servers, eq(servers.id, serverEmojis.serverId))
     .innerJoin(serverMembers, and(eq(serverMembers.serverId, serverEmojis.serverId), eq(serverMembers.userId, userId)))
@@ -84,12 +85,32 @@ export async function usableEmojis(userId: string, ids: string[]): Promise<Map<s
   return new Map(rows.map((row) => [row.id, row]));
 }
 
-/** The text as it should be stored when `userId` sends it: the server
- * emojis they may use kept as tokens, any other as its `:name:`. */
-export async function sanitizeCustomEmojis(text: string, userId: string): Promise<string> {
+/** What `userId` may put in a message or a reaction of a conversation of `conversationServerId` (null
+ * for a DM): emojis of the servers they are in, but without Turbo only those of the conversation's own
+ * server, and none in a DM. `outsidePlan` lists the ones only Turbo would allow. */
+export async function emojiAccess(userId: string, ids: string[], conversationServerId: string | null): Promise<{
+  usable: Map<string, EmojiSummary>;
+  outsidePlan: Set<string>;
+}> {
+  const member = await memberEmojis(userId, ids);
+  const usable = new Map<string, EmojiSummary>();
+  const outsidePlan = new Set<string>();
+  if (!member.size) return { usable, outsidePlan };
+  const turbo = await canUseForeignExpressions(userId);
+  for (const [id, { serverId, ...emoji }] of member) {
+    if (turbo || serverId === conversationServerId) usable.set(id, emoji);
+    else outsidePlan.add(id);
+  }
+  return { usable, outsidePlan };
+}
+
+/** The text as it should be stored when `userId` sends it in a conversation of `conversationServerId`:
+ * the server emojis they may use there kept as tokens, any other as its `:name:`. Runs again on every
+ * edit, so a message edited after its author lost Turbo keeps only what they may use now. */
+export async function sanitizeCustomEmojis(text: string, userId: string, conversationServerId: string | null): Promise<string> {
   const ids = customEmojiIds(text);
   if (!ids.length) return text;
-  return rewriteCustomEmojis(text, await usableEmojis(userId, ids));
+  return rewriteCustomEmojis(text, (await emojiAccess(userId, ids, conversationServerId)).usable);
 }
 
 type ServerParams = { Params: { serverId: string } };

@@ -14,7 +14,9 @@ import { useMediaDevices } from '@/features/settings/useMediaDevices';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import { logger } from '@/shared/lib/logger';
 import { useParticipantMedia } from './useLiveKitTrack';
-import { SHARE_QUALITY_PRESETS } from './shareQualityPresets';
+import { FREE_SHARE_QUALITIES, TURBO_SHARE_QUALITIES, effectiveShareQuality } from './shareQualityPresets';
+import { TurboMenuGroup, TurboMenuItem } from '@/features/turbo/TurboMenuGroup';
+import { useHasTurbo } from '@/features/turbo/useTurbo';
 import type { ShareQualityId } from './shareQualityPresets';
 import { ShareQualityIcon } from './ShareQualityIcon';
 import { setAudioPreference, useAudioPreferences } from './audioPreferences';
@@ -236,6 +238,7 @@ export function ScreenShareQuickMenu({ className }: { className?: string }) {
   const state = useRoomState('me');
   const sharing = state.me.sharing;
   const myMedia = useParticipantMedia(state.me.id ?? '');
+  const turbo = useHasTurbo();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger aria-label="Configurações de compartilhamento de tela" className={cn(CORNER_TRIGGER, className)}>
@@ -244,12 +247,19 @@ export function ScreenShareQuickMenu({ className }: { className?: string }) {
       <DropdownMenuContent side="top" align="start" container={fullscreenElement ?? undefined} className={MENU_CONTENT}>
         <DropdownMenuGroup>
           <DropdownMenuLabel className={MENU_LABEL}>Qualidade</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={shareQuality} onValueChange={(v) => { if (v) setShareQuality(v as ShareQualityId); }}>
-            {(Object.keys(SHARE_QUALITY_PRESETS) as ShareQualityId[]).map((id) => (
+          <DropdownMenuRadioGroup value={effectiveShareQuality(shareQuality, turbo)} onValueChange={(v) => { if (v) setShareQuality(v as ShareQualityId); }}>
+            {(turbo ? [...FREE_SHARE_QUALITIES, ...TURBO_SHARE_QUALITIES] : FREE_SHARE_QUALITIES).map((id) => (
               <DropdownMenuOptionItem key={id} value={id}><span className="flex items-center gap-1.5"><ShareQualityIcon id={id} />{SHARE_QUALITY_LABEL[id]}</span></DropdownMenuOptionItem>
             ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
+        {!turbo && (
+          <TurboMenuGroup>
+            {TURBO_SHARE_QUALITIES.map((id) => (
+              <TurboMenuItem key={id} feature="streamQuality" label={SHARE_QUALITY_LABEL[id]} icon={<ShareQualityIcon id={id} />} />
+            ))}
+          </TurboMenuGroup>
+        )}
         {sharing && (
           <>
             <DropdownMenuSeparator className={SEPARATOR} />

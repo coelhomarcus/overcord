@@ -19,6 +19,8 @@ interface ReactionEmojiPickerProps {
   /** closes the menu around it: on a touch screen "more" opens a sheet instead */
   onClose?: () => void;
   quickRowClassName?: string;
+  /** the message's conversation's server, null in a DM: other servers' emojis are locked there without Turbo */
+  serverId: string | null;
 }
 
 /** The quick-reaction row that escalates to the full emoji picker on "mais"
@@ -30,19 +32,19 @@ interface ReactionEmojiPickerProps {
  * across opens: the enclosing Popover/ContextMenu's own `keepMounted` only
  * stops IT from unmounting the content on close. On a touch screen the full
  * picker is a bottom sheet instead (ReactionSheetHost). */
-export function ReactionEmojiPicker({ fullPickerOpen, warmed, onPick, onMore, onClose, quickRowClassName }: ReactionEmojiPickerProps) {
+export function ReactionEmojiPicker({ fullPickerOpen, warmed, onPick, onMore, onClose, quickRowClassName, serverId }: ReactionEmojiPickerProps) {
   const touchFirst = useMediaQuery(TOUCH_FIRST_QUERY);
   function more() {
     if (!touchFirst) { onMore(); return; }
     onClose?.();
-    openReactionSheet(onPick);
+    openReactionSheet(onPick, serverId);
   }
   return (
     <>
       {!fullPickerOpen && <QuickReactionRow className={quickRowClassName} onPick={onPick} onMore={more} />}
       {warmed && (
         <div hidden={!fullPickerOpen}>
-          <EmojiPicker className="h-96" onPick={(pick) => onPick(pick.key)} autoFocus={fullPickerOpen} />
+          <EmojiPicker className="h-96" onPick={(pick) => onPick(pick.key)} autoFocus={fullPickerOpen} serverId={serverId} />
         </div>
       )}
     </>

@@ -1,3 +1,4 @@
+import { useExpressionLock } from '@/features/turbo/useExpressionLock';
 import { useCallback, useId, useMemo, useState } from 'react';
 
 import { useEmojiData } from '@/features/emoji/emojiData';
@@ -34,7 +35,11 @@ export function useEmojiAutocomplete({ accountId, serverId, serverName }: EmojiA
   // loaded with the composer, not with the list: a ":name:" typed in full
   // must already know what it is when the message goes out
   const myEmojis = useMyEmojis(accountId);
-  const byName = useMemo(() => emojisByName(myEmojis.servers, serverId), [myEmojis.servers, serverId]);
+  // without Turbo, only this conversation's server's emojis are offered, and only they turn a typed
+  // :name: into the emoji: another server's would reach the server as text anyway
+  const lockedServer = useExpressionLock(serverId);
+  const usableGroups = myEmojis.servers.filter((group) => !lockedServer(group.serverId));
+  const byName = useMemo(() => emojisByName(usableGroups, serverId), [usableGroups, serverId]);
 
   const items = useMemo<EmojiSuggestionItem[]>(() => {
     if (!query) return [];

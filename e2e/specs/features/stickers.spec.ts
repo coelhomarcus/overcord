@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures/test';
 import { befriend, createServer } from '../../fixtures/api';
+import { giveTurbo } from '../../fixtures/turbo';
 import { threeFrameGif } from '../../fixtures/images';
 
 test('an admin uploads a sticker from the server settings, with its emoji, name and description', async ({ users }) => {
@@ -34,9 +35,11 @@ test('an admin uploads a sticker from the server settings, with its emoji, name 
   await expect(settings.getByText('29 espaços livres de 30')).toBeVisible();
 });
 
-test('a sticker goes into a DM with someone outside its server, who sees it and can reply, until it is deleted', async ({ users }) => {
+test('with Turbo, a sticker goes into a DM with someone outside its server, who sees it and can reply, until it is deleted', async ({ users }) => {
   const alice = await users.create('alice');
   const bob = await users.create('bob');
+  // a server's stickers go into DMs only with Turbo
+  await giveTurbo(users, alice);
   const server = await createServer(alice.api, 'E2E stickers');
   const uploaded = await alice.api.post(`/api/servers/${server.id}/stickers?${new URLSearchParams({ name: 'cores', emoji: '🎨', description: 'Três cores' })}`, {
     headers: { 'Content-Type': 'image/gif' }, data: threeFrameGif().buffer,
@@ -59,7 +62,7 @@ test('a sticker goes into a DM with someone outside its server, who sees it and 
   await expect(a.page.locator('[data-message-id]').getByRole('img', { name: 'Três cores' })).toBeVisible();
   // a member is told which of their servers it is from
   await a.page.getByRole('button', { name: 'Figurinha cores' }).click();
-  await expect(a.page.getByText('Esta figurinha é de um dos seus servidores. Você pode usá-la em qualquer lugar.')).toBeVisible();
+  await expect(a.page.getByText('Esta figurinha é de um dos seus servidores. Você pode usá-la lá, e em qualquer lugar com o Turbo.')).toBeVisible();
   await expect(a.page.getByRole('dialog').getByText('E2E stickers')).toBeVisible();
   await a.page.keyboard.press('Escape');
 

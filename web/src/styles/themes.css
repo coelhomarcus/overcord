@@ -321,6 +321,8 @@ html[data-theme="mocha"] {
    palette's tones under white labels. The call stage stays light: tiles draw
    their own dark plates over video. */
 html[data-theme="latte"] {
+  /* on a light surface the Turbo word colour must be dark to clear 4.5:1 */
+  --color-turbo-text: oklch(47% 0.2 300);
   --color-surface-rail: #dce0e8;
   --color-surface-000: #e6e9ef;
   --color-surface-100: #eff1f5;

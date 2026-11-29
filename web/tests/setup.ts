@@ -3,12 +3,15 @@ import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { clearResourceCaches } from '@/shared/lib/resourceCache';
 import { forgetAccountPreferences } from '@/shared/preferences/accountPreferences';
+import { closeTurboUpsell } from '@/features/turbo/turboUpsell';
 
 afterEach(() => {
   // profiles and relationships are cached per module, and would leak into the next test
   clearResourceCaches();
   // the account sync is per module too: nothing a test queued may be sent in the next one
   forgetAccountPreferences();
+  // the one upsell is a module too: a test that opened it must not leave the next one behind a modal
+  closeTurboUpsell();
   if (typeof document === 'undefined') return;
   cleanup();
   // the live region lives on <body>, outside what cleanup unmounts, and outlasts a test

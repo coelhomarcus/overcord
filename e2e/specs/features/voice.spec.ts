@@ -98,7 +98,7 @@ test.describe('voice channels', () => {
 
     // Applying a new publisher quality with the next source requires republishing.
     await openSettings.click();
-    const quality = settings.getByRole('menuitemradio', { name: 'Tela (1080p, 30 fps)' });
+    const quality = settings.getByRole('menuitemradio', { name: 'Tela (720p, 30 fps)' });
     await quality.click();
     await expect(quality).toHaveAttribute('aria-checked', 'true');
     await changeSource.click();

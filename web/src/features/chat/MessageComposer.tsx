@@ -40,6 +40,11 @@ import { EmojiText } from '@/features/emoji/Emoji';
 import { MessageField, type MessageFieldHandle } from './messageField/MessageField';
 import { useTypingSignal } from './useTypingSignal';
 import { plural } from '@/shared/lib/plural';
+import { isCompressibleImage } from '@/shared/lib/compressImageFile';
+import { useAttachmentLimit } from '@/features/turbo/useAttachmentLimit';
+import { TurboBadge } from '@/features/turbo/TurboBadge';
+import { openTurboUpsell } from '@/features/turbo/turboUpsell';
+import { useHasTurbo } from '@/features/turbo/useTurbo';
 
 const MAX_MENTION_RESULTS = 8;
 // mirrors the server's MAX_CHAT_LEN; the counter only shows near the end so
@@ -60,18 +65,26 @@ function getMentionQuery(text: string, cursor: number): { start: number; query: 
   return { start: atIndex, query: match[1] ?? '' };
 }
 
+const tooLargeText = (file: File, maxBytes: number) => `"${file.name}" é grande demais (máximo ${formatSizeLimit(maxBytes)}).`;
+/** Turbo would take the file: the error offers it. */
+const fitsTurbo = (file: File, turboBytes: number | null) => turboBytes !== null && file.size <= turboBytes;
+
 export interface MessageComposerHandle {
   addFiles: (files: File[]) => void;
 }
 
 export const MessageComposer = forwardRef<MessageComposerHandle, { conversationId: string }>(function MessageComposer({ conversationId }, ref) {
-  const { allUsers, conversations, servers, serverMemberRevision, sendChatMessage, sendSticker: sendStickerMessage, queueMessageWithFiles, sendTyping, replyingTo, setReplyingTo, compressImagesDefault, setCompressImagesDefault, maxAttachmentBytes, activeCallConversationId, callElsewhere } = useRoom('allUsers', 'conversations', 'servers', 'serverMemberRevision', 'sendChatMessage', 'sendSticker', 'queueMessageWithFiles', 'sendTyping', 'replyingTo', 'setReplyingTo', 'compressImagesDefault', 'setCompressImagesDefault', 'maxAttachmentBytes', 'activeCallConversationId', 'callElsewhere');
+  const { allUsers, conversations, servers, serverMemberRevision, sendChatMessage, sendSticker: sendStickerMessage, queueMessageWithFiles, sendTyping, replyingTo, setReplyingTo, compressImagesDefault, setCompressImagesDefault, activeCallConversationId, callElsewhere } = useRoom('allUsers', 'conversations', 'servers', 'serverMemberRevision', 'sendChatMessage', 'sendSticker', 'queueMessageWithFiles', 'sendTyping', 'replyingTo', 'setReplyingTo', 'compressImagesDefault', 'setCompressImagesDefault', 'activeCallConversationId', 'callElsewhere');
+  const { maxBytes: maxAttachmentBytes, turboBytes } = useAttachmentLimit();
   const state = useRoomState('me', 'joined');
   const accountId = state.me.userId ?? '';
   const [draft, updateDraft] = useConversationDraft(accountId, conversationId);
-  const { text, pendingFiles, attachError, voice: voiceTake } = draft;
+  const { text, pendingFiles, attachError, attachErrorTurbo, voice: voiceTake } = draft;
   const setText = (next: string) => updateDraft(() => ({ text: next }));
-  const [compressImages, setCompressImages] = useState(compressImagesDefault);
+  const [compressImagesChoice, setCompressImages] = useState(compressImagesDefault);
+  // without Turbo, photos always go compressed (the server re-encodes them too); the choice comes back with it
+  const hasTurbo = useHasTurbo();
+  const compressImages = hasTurbo ? compressImagesChoice : true;
   // which of the composer's buttons (GIF, sticker, emoji) has the expressions
   // open; each opens on its own tab, and any can switch. On a phone they
   // open in a sheet instead.
@@ -134,14 +147,16 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
   // goes out on its own, like a GIF: the text being typed stays in the field
   const sendVoiceTake = useCallback((take: VoiceTake, recordedIn: string) => {
     if (take.file.size > maxAttachmentBytes) {
-      updateConversationDraft(accountId, recordedIn, () => ({ voice: take, attachError: `"${take.file.name}" é grande demais (máximo ${formatSizeLimit(maxAttachmentBytes)}).` }));
+      updateConversationDraft(accountId, recordedIn, () => ({
+        voice: take, attachError: tooLargeText(take.file, maxAttachmentBytes), attachErrorTurbo: fitsTurbo(take.file, turboBytes),
+      }));
       return;
     }
     const here = conversationIdRef.current === recordedIn;
     queueMessageWithFiles(recordedIn, '', here ? replyingTo?.msgId : undefined, [{ file: take.file, compress: false, voice: { durationMs: take.durationMs, waveform: take.waveform } }]);
-    updateConversationDraft(accountId, recordedIn, (d) => ({ voice: d.voice === take ? null : d.voice, attachError: null }));
+    updateConversationDraft(accountId, recordedIn, (d) => ({ voice: d.voice === take ? null : d.voice, attachError: null, attachErrorTurbo: false }));
     if (here) setReplyingTo(null);
-  }, [accountId, maxAttachmentBytes, queueMessageWithFiles, replyingTo, setReplyingTo]);
+  }, [accountId, maxAttachmentBytes, turboBytes, queueMessageWithFiles, replyingTo, setReplyingTo]);
   const voice = useComposerVoice({ conversationId, inCall: !!activeCallConversationId, saveTake: saveVoiceTake, sendTake: sendVoiceTake });
   // another tab or device of this account is in a call: recording works, but
   // that call may hear it (this tab can't tell whether it's the same computer)
@@ -273,13 +288,17 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
     const remainingSlots = MAX_ATTACHMENTS_PER_MESSAGE - readDraft(accountId, conversationId).pendingFiles.length;
     const accepted: PendingAttachment[] = [];
     let error: string | null = null;
+    let offerTurbo = false;
     for (const file of files) {
       if (accepted.length >= remainingSlots) {
         error = plural(MAX_ATTACHMENTS_PER_MESSAGE, `Máximo de ${MAX_ATTACHMENTS_PER_MESSAGE} anexo por mensagem.`, `Máximo de ${MAX_ATTACHMENTS_PER_MESSAGE} anexos por mensagem.`);
+        offerTurbo = false;
         break;
       }
-      if (file.size > maxAttachmentBytes) {
-        error = `"${file.name}" é grande demais (máximo ${formatSizeLimit(maxAttachmentBytes)}).`;
+      // a photo that will be compressed is judged by what it becomes: the upload checks it then
+      if (file.size > maxAttachmentBytes && !(compressImages && isCompressibleImage(file))) {
+        error = tooLargeText(file, maxAttachmentBytes);
+        offerTurbo = fitsTurbo(file, turboBytes);
         continue;
       }
       accepted.push({
@@ -288,7 +307,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
         previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : null,
       });
     }
-    updateDraft((d) => ({ pendingFiles: accepted.length ? [...d.pendingFiles, ...accepted] : d.pendingFiles, attachError: error }));
+    updateDraft((d) => ({ pendingFiles: accepted.length ? [...d.pendingFiles, ...accepted] : d.pendingFiles, attachError: error, attachErrorTurbo: offerTurbo }));
   }
 
   useImperativeHandle(ref, () => ({ addFiles }));
@@ -483,7 +502,17 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
 
         <ComposerAttachmentTray files={pendingFiles} onRemove={removeFile} onFocusFallback={focusFieldElement} />
 
-        {attachError && <p role="alert" className="mx-2 mt-2 rounded-md border border-red/20 bg-red/10 px-3 py-2 text-label wrap-anywhere text-red-text">{attachError}</p>}
+        {attachError && (
+          <p role="alert" className="mx-2 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-red/20 bg-red/10 px-3 py-2 text-label wrap-anywhere text-red-text">
+            {attachError}
+            {attachErrorTurbo && turboBytes && (
+              <button type="button" onClick={() => openTurboUpsell('uploads')} className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm font-medium text-turbo-text hover:underline focus-ring">
+                <TurboBadge />
+                {`Envie até ${formatSizeLimit(turboBytes)}`}
+              </button>
+            )}
+          </p>
+        )}
         {voice.noticeText && <VoiceNoticeBanner text={voice.noticeText} onDismiss={voice.dismissNotice} />}
 
         <div className="flex items-end gap-1 px-2 py-[9px]">
@@ -523,9 +552,15 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
                 {canAttach && (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuCheckboxItem checked={compressImages} onCheckedChange={toggleCompress}>
-                      <ArrowsInSimpleIcon size={16} />Compactar imagens (WebP)
-                    </DropdownMenuCheckboxItem>
+                    {hasTurbo ? (
+                      <DropdownMenuCheckboxItem checked={compressImages} onCheckedChange={toggleCompress}>
+                        <ArrowsInSimpleIcon size={16} />Compactar imagens (WebP)
+                      </DropdownMenuCheckboxItem>
+                    ) : (
+                      <DropdownMenuItem aria-label="Compactar imagens (WebP): sempre ligado sem o Turbo" onClick={() => openTurboUpsell('uncompressed')}>
+                        <ArrowsInSimpleIcon size={16} /><span className="flex-1">Compactar imagens (WebP)</span><TurboBadge />
+                      </DropdownMenuItem>
+                    )}
                   </>
                 )}
               </DropdownMenuContent>
@@ -577,7 +612,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
                 </PopoverTrigger>
                 <PopoverContent className="w-[28rem] max-w-[calc(100vw-1.5rem)] rounded-[12px] border-border-default bg-bg-modal p-0" side="top" align="end" sideOffset={12}>
                   {expressions === 'gifs' && (
-                    <ExpressionPicker tab={gifPopoverTab} onTabChange={setGifPopoverTab} gifConfig={gifConfig} onGif={sendGif} onSticker={sendSticker} onEmoji={insertEmoji} />
+                    <ExpressionPicker tab={gifPopoverTab} onTabChange={setGifPopoverTab} gifConfig={gifConfig} onGif={sendGif} onSticker={sendSticker} onEmoji={insertEmoji} serverId={serverId} />
                   )}
                 </PopoverContent>
               </Popover>
@@ -592,7 +627,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
               </PopoverTrigger>
               <PopoverContent className="w-[28rem] max-w-[calc(100vw-1.5rem)] rounded-[12px] border-border-default bg-bg-modal p-0" side="top" align="end" sideOffset={12}>
                 {expressions === 'stickers' && (
-                  <ExpressionPicker tab={stickerPopoverTab} onTabChange={setStickerPopoverTab} gifConfig={gifConfig} onGif={sendGif} onSticker={sendSticker} onEmoji={insertEmoji} />
+                  <ExpressionPicker tab={stickerPopoverTab} onTabChange={setStickerPopoverTab} gifConfig={gifConfig} onGif={sendGif} onSticker={sendSticker} onEmoji={insertEmoji} serverId={serverId} />
                 )}
               </PopoverContent>
             </Popover>
@@ -606,7 +641,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
               </PopoverTrigger>
               <PopoverContent keepMounted={emojiPopoverWarmed} className="w-[28rem] max-w-[calc(100vw-1.5rem)] rounded-[12px] border-border-default bg-bg-modal p-0" side="top" align="end" sideOffset={12}>
                 {emojiPopoverWarmed && (
-                  <ExpressionPicker tab={emojiPopoverTab} onTabChange={setEmojiPopoverTab} gifConfig={gifConfig} onGif={sendGif} onSticker={sendSticker} onEmoji={insertEmoji} />
+                  <ExpressionPicker tab={emojiPopoverTab} onTabChange={setEmojiPopoverTab} gifConfig={gifConfig} onGif={sendGif} onSticker={sendSticker} onEmoji={insertEmoji} serverId={serverId} />
                 )}
               </PopoverContent>
             </Popover>
@@ -633,7 +668,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
       </div>
       <Sheet open={mobileExpressions} onOpenChange={setMobileExpressions} side="bottom" ariaLabel={mobileTab === 'gifs' ? 'Enviar GIF' : mobileTab === 'stickers' ? 'Enviar figurinha' : 'Inserir emoji'} className="bg-bg-modal md:hidden">
         {mobileExpressionsWarmed && (
-          <ExpressionPicker tab={mobileTab} onTabChange={setMobileTab} gifConfig={gifConfig} onGif={sendGif} onSticker={sendSticker} onEmoji={insertEmoji} autoFocus={false} className="[&_[data-slot=emoji-picker]]:h-[min(26rem,65dvh)] [&_[data-slot=sticker-picker]]:h-[min(26rem,65dvh)]" />
+          <ExpressionPicker tab={mobileTab} onTabChange={setMobileTab} gifConfig={gifConfig} onGif={sendGif} onSticker={sendSticker} onEmoji={insertEmoji} serverId={serverId} autoFocus={false} className="[&_[data-slot=emoji-picker]]:h-[min(26rem,65dvh)] [&_[data-slot=sticker-picker]]:h-[min(26rem,65dvh)]" />
         )}
       </Sheet>
     </div>

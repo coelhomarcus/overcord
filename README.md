@@ -24,14 +24,14 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 - Mensagens fixadas por canal e por DM, e mensagens salvas privadas.
 - Anexos, mensagens de voz e cartões de link com players do YouTube e da Twitch.
 - Um player de vídeo com atalhos de teclado e picture-in-picture, e um visualizador de mídia com zoom e uma faixa de miniaturas.
-- Emojis, GIFs e figurinhas, além de emojis e figurinhas próprios de cada servidor.
+- Emojis, GIFs e figurinhas, além de emojis e figurinhas próprios de cada servidor. Os de um servidor vão nas conversas dele; com o Turbo, em qualquer conversa e nas DMs. Mensagens antigas continuam mostrando o que foi enviado, mas ao editar uma delas, o que você não pode mais usar vira texto.
 - Marcadores de não lidas sincronizados entre abas e dispositivos.
 
 **Voz e vídeo**
 - Canais de voz e chamadas por DM entre duas pessoas, com câmera e compartilhamento de tela.
 - Escolha **Assistir** (o ícone de olho) no centro do bloco ou da miniatura de um compartilhamento de tela para começar o vídeo e o áudio compartilhado. Até lá o bloco mostra uma imagem escurecida e desfocada do compartilhamento, atualizada a cada poucos segundos. Quem assiste continua assistindo quando quem apresenta troca de fonte. Microfones e câmeras chegam automaticamente. O vídeo da tela se adapta ao layout e à conexão de quem assiste, inclusive em tela cheia e picture-in-picture. Ele pausa quando sai da vista, e o áudio compartilhado continua tocando.
 - Uma chamada por conta: toda aba e todo dispositivo mostram a chamada em que você está, e podem assumi-la depois de perguntar.
-- Um soundboard por servidor, usável em qualquer chamada.
+- Um soundboard por servidor, usável nas chamadas dele. Com o Turbo, os sons dos seus servidores tocam em qualquer chamada, inclusive por DM.
 
 **Servidores**
 - Cargos, permissões por canal, links de convite, expulsões e banimentos.
@@ -47,6 +47,10 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 - Atividade: o app desktop mostra no seu perfil, nas listas de membros e no Ativo agora dos seus amigos o que você está jogando ou usando, inclusive o que os jogos mandam pelo Rich Presence do Discord. Dá para desligar ou limitar por jogo.
 - Um perfil com contas conectadas e um Mural de widgets: MyAnimeList, GitHub, jogos do IGDB, Steam, Twitch e o seu próprio tempo de jogo.
 - Insígnias de Desenvolvedor e Apoiador para quem contribuiu ou ajudou a manter o projeto, concedidas pelo painel de administração. Clicar numa insígnia lista todas as insígnias da conta.
+
+**Turbo**
+- O Turbo é o plano pago do Overcord, que ajuda a pagar os servidores, o armazenamento e as chamadas. Ele libera arquivos de até 256 MB, transmissão de tela em até 1440p a 60 fps, emojis, figurinhas e sons dos seus servidores em qualquer conversa, imagens sem compactar e uma insígnia Turbo no perfil, que aparece enquanto a assinatura durar, por R$ 14,90/mês.
+- A página Turbo fica logo abaixo de Amigos, na lista de mensagens diretas, e compara o plano grátis com o Turbo. Onde algo só existe com o Turbo, o Overcord marca com o selo Turbo e explica o que ele libera. A assinatura por cartão e Pix ainda vai abrir; por enquanto, a equipe concede o Turbo pelo painel de administração.
 
 **Notificações**
 - Web Push para mensagens, menções, pedidos de amizade e convites, além de um contador de não lidas no ícone do app.
@@ -65,7 +69,7 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 - O web app abre na raiz do domínio. Links antigos com `/app` redirecionam para os endereços novos.
 
 **Administração**
-- Um painel de administração num endereço próprio, com login em duas etapas obrigatório por app autenticador, para gerenciar usuários e suas insígnias, servidores, webhooks, denúncias, histórico de auditoria e uploads. Cada conta tem uma prévia do perfil igual à que as pessoas veem no Overcord e a lista das suas conexões, que o painel pode sincronizar de novo ou remover. A página de conexões mostra quanto o servidor busca de Steam, Twitch, GitHub e dos outros serviços.
+- Um painel de administração num endereço próprio, com login em duas etapas obrigatório por app autenticador, para gerenciar usuários, suas insígnias e o Turbo de cada conta (por 1 dia, 1 semana, 1 mês ou até uma data), servidores, webhooks, denúncias, histórico de auditoria e uploads. Cada conta tem uma prévia do perfil igual à que as pessoas veem no Overcord e a lista das suas conexões, que o painel pode sincronizar de novo ou remover. A página de conexões mostra quanto o servidor busca de Steam, Twitch, GitHub e dos outros serviços.
 - O painel abre com cartões de contas, contas online, chamadas ativas e servidores, com tendências de 30 dias. Os gráficos mostram contas novas por dia em 30 dias, medidores de capacidade de conexões e de armazenamento, os picos de chamadas da semana e a fila de denúncias por situação, ao lado da atividade recente de auditoria e da saúde dos serviços. A página Sistema acrescenta medidores de capacidade e contas por situação. Todo gráfico mostra o valor de um dia ao passar o mouse e lista seus valores para leitores de tela. O painel usa um tema escuro com destaque azul e estados por cor. A barra lateral mostra a foto de perfil da conta conectada e vira um menu de navegação em telas menores.
 - **Chamadas e transmissões** mostra totais ao vivo de chamadas ativas, contas em chamadas e telas transmitindo vídeo. Vídeo pausado sai do total. Dois gráficos de linha mostram os maiores números observados em cada dia nos últimos sete dias, no fuso de Belém. Lacunas indicam dias sem observações. A aba Sistema mostra a capacidade de conexões e de armazenamento, notificações pendentes e com falha, e o tempo no ar do servidor.
 - Backups completos baixados pelo painel como um único ZIP do banco de dados e de todos os arquivos guardados, nunca mantido no servidor.

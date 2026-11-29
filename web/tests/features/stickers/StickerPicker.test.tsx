@@ -9,13 +9,14 @@ import { registerStickerEditorOpener } from '@/features/stickers/stickerEditorRe
 import { PERMISSIONS } from '@/features/servers/permissionBits';
 import { type RoomContextValue } from '@/state/RoomContext';
 import { RoomStoreProvider } from '@/state/RoomStoreProvider';
+import { useTurboUpsell } from '@/features/turbo/turboUpsell';
 
 const hug = { id: 'a'.repeat(32), name: 'abraço', description: 'dois gatos', emoji: '🤗', animated: false, serverId: 's1' };
 const wave = { id: 'b'.repeat(32), name: 'tchau', description: '', emoji: '👋', animated: true, serverId: 's1' };
 
-function inRoom(children: ReactNode, permissions = 0) {
+function inRoom(children: ReactNode, permissions = 0, turboUntil: string | null = null) {
   const servers = [{ id: 's1', name: 'Equipe', icon: '', permissions }] as unknown as RoomContextValue['servers'];
-  return <RoomStoreProvider value={{ state: { me: { userId: 'me' } }, servers } as unknown as RoomContextValue}>{children}</RoomStoreProvider>;
+  return <RoomStoreProvider value={{ state: { me: { userId: 'me' } }, servers, turboUntil } as unknown as RoomContextValue}>{children}</RoomStoreProvider>;
 }
 
 beforeEach(() => {
@@ -34,6 +35,36 @@ afterEach(() => {
 });
 
 const search = () => screen.getByRole('searchbox', { name: 'Buscar figurinha' });
+
+describe('StickerPicker — Turbo', () => {
+  function UpsellProbe() {
+    const { open, feature } = useTurboUpsell();
+    return <output aria-label="upsell">{open ? feature : 'closed'}</output>;
+  }
+
+  it('in its own server a sticker sends; elsewhere without Turbo it is locked and opens the upsell', async () => {
+    const onPick = vi.fn();
+    const { unmount } = render(inRoom(<StickerPicker onPick={onPick} serverId="s1" />));
+    await userEvent.click(screen.getByRole('gridcell', { name: 'tchau' }));
+    expect(onPick).toHaveBeenCalledWith(wave);
+    unmount();
+
+    onPick.mockClear();
+    render(inRoom(<><StickerPicker onPick={onPick} serverId={null} /><UpsellProbe /></>));
+    expect(screen.getByText('Turbo')).toBeInTheDocument();
+    // listed once under frequently used too, once picked above
+    await userEvent.click(screen.getAllByRole('gridcell', { name: 'tchau, disponível com o turbo' })[0]!);
+    expect(onPick).not.toHaveBeenCalled();
+    expect(screen.getByRole('status', { name: 'upsell' })).toHaveTextContent('expressions');
+  });
+
+  it('with Turbo, sends anywhere', async () => {
+    const onPick = vi.fn();
+    render(inRoom(<StickerPicker onPick={onPick} serverId={null} />, 0, '2099-01-01T00:00:00.000Z'));
+    await userEvent.click(screen.getByRole('gridcell', { name: 'tchau' }));
+    expect(onPick).toHaveBeenCalledWith(wave);
+  });
+});
 
 describe('StickerPicker', () => {
   it("lists the account's stickers under their server and sends the one clicked", async () => {

@@ -1,12 +1,18 @@
 import Code from 'kubai-icons-react/icons/code';
 import Heart from 'kubai-icons-react/icons/heart';
+import Zap from 'kubai-icons-react/icons/zap';
 import type { KubaiIconComponent, KubaiIconProps } from 'kubai-icons-react';
 
 // The profile badges there are, in the order a profile shows them. Keep in step with the server
 // catalog (server/src/modules/badges/badgeCatalog.ts). Each icon is imported on its own, so the
-// apps carry only these two of the Kubai set.
+// apps carry only these few of the Kubai set. `turbo` is never stored: the server adds it to a profile
+// while the account holds Turbo, so it is not one an admin grants.
 
-export const BADGES = [
+const BADGES = [
+  {
+    id: 'turbo', icon: Zap, color: '#A35BFF',
+    name: 'Turbo', description: 'Assina o Turbo e ajuda a manter o Overcord no ar.',
+  },
   {
     id: 'developer', icon: Code, color: '#5B8CFF',
     name: 'Desenvolvedor', description: 'Faz parte do desenvolvimento oficial do Overcord ou contribuiu com o projeto.',
@@ -18,6 +24,9 @@ export const BADGES = [
 ] as const satisfies readonly { id: string; icon: KubaiIconComponent; color: string; name: string; description: string }[];
 
 export type BadgeId = (typeof BADGES)[number]['id'];
+
+/** The badges an admin gives and takes by hand: all but Turbo's, which follows the account's Turbo. */
+export const GRANTABLE_BADGES = BADGES.filter((badge) => badge.id !== 'turbo');
 
 /** A badge an account holds, as the server sends it. */
 export interface HeldBadge { id: BadgeId; grantedAt: string }

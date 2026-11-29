@@ -1,3 +1,4 @@
+import { canUseForeignExpressions } from '../turbo/turboLimits.js';
 import fs from 'node:fs/promises';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
@@ -119,16 +120,20 @@ function isNameTaken(err: unknown): boolean {
   return (err as { cause?: { code?: string } }).cause?.code === '23505';
 }
 
-/** The sticker `userId` may send, if `stickerId` is one of an active server
- * they are a member of. */
-export async function usableSticker(userId: string, stickerId: string): Promise<StickerCard | null> {
-  const [row] = await db.select({ id: serverStickers.id, name: serverStickers.name, description: serverStickers.description, animated: serverStickers.animated })
+/** Whether `userId` may send `stickerId` in a conversation of `conversationServerId` (null for a DM):
+ * it must be a sticker of an active server they are a member of, and without Turbo that server must be
+ * the conversation's own. 'outside_plan' when only Turbo would allow it. */
+export async function usableSticker(userId: string, stickerId: string, conversationServerId: string | null): Promise<StickerCard | 'unavailable' | 'outside_plan'> {
+  const [row] = await db.select({ id: serverStickers.id, name: serverStickers.name, description: serverStickers.description, animated: serverStickers.animated, serverId: serverStickers.serverId })
     .from(serverStickers)
     .innerJoin(servers, eq(servers.id, serverStickers.serverId))
     .innerJoin(serverMembers, and(eq(serverMembers.serverId, serverStickers.serverId), eq(serverMembers.userId, userId)))
     .where(and(eq(serverStickers.id, stickerId), eq(servers.status, 'active')))
     .limit(1);
-  return row ?? null;
+  if (!row) return 'unavailable';
+  const { serverId, ...card } = row;
+  if (serverId !== conversationServerId && !(await canUseForeignExpressions(userId))) return 'outside_plan';
+  return card;
 }
 
 /** The cards of the stickers that still exist, for a page of messages. */

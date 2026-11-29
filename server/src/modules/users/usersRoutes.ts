@@ -10,7 +10,7 @@ import { friendsSince, listMutualFriends } from '../friendships/friendshipsRepos
 import { canViewProfile } from './profileAccess.js';
 import { listSharedServers } from '../servers/serversRepository.js';
 import { readPublicSteamConnection } from '../connections/connections.js';
-import { listUserBadges } from '../badges/badgesRepository.js';
+import { profileBadges } from '../turbo/turboBadge.js';
 
 type Params = { userId: string };
 
@@ -59,14 +59,14 @@ async function handleGetProfileDetails(request: FastifyRequest<{ Params: Params 
     self ? NONE : listMutualFriends(sess.userId, target.id, MUTUAL_LIST_LIMIT),
     self ? NONE : listSharedServers(sess.userId, target.id, MUTUAL_LIST_LIMIT),
     readPublicSteamConnection(target.id, target.profileLinks),
-    listUserBadges(target.id),
+    profileBadges(target.id),
   ]);
   sendJson(reply, 200, {
     memberSince: target.createdAt.toISOString(),
     friendsSince: since ? since.toISOString() : null,
     mutualFriends,
     mutualServers,
-    badges: badges.map(({ id, grantedAt }) => ({ id, grantedAt })),
+    badges,
     ...(steamConnection && { steamConnection }),
   });
 }

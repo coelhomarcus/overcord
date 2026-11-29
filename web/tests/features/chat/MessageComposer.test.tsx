@@ -11,6 +11,8 @@ import { fileName } from '@tests/fixtures/fileNameMatcher';
 import * as serversApi from '@/features/servers/serversApi';
 import { PERMISSIONS } from '@/features/servers/permissionBits';
 import { typeInField, fieldValue, setFieldText } from '@tests/fixtures/messageFieldFixture';
+import { TurboUpsellHost } from '@/features/turbo/TurboUpsellHost';
+import { MemoryRouter } from 'react-router';
 
 vi.mock('@/features/servers/serversApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/servers/serversApi')>()),
@@ -23,6 +25,8 @@ const joinedState = { ...initialRoomState, joined: true };
 // drafts live in a module-level store keyed by conversation, so every test
 // here would otherwise inherit the previous one's text and files
 afterEach(() => clearAllDrafts());
+
+const TURBO_UNTIL = '2099-01-01T00:00:00.000Z';
 
 function fakeFile(name: string, type: string): File {
   return new File(['content'], name, { type });
@@ -157,24 +161,43 @@ describe('MessageComposer', () => {
     clickSpy.mockRestore();
   });
 
-  it.each([true, false])('the compress option in the menu reflects the preference (%s)', async (preference) => {
+  it.each([true, false])('with Turbo, the compress option in the menu reflects the preference (%s)', async (preference) => {
     const user = userEvent.setup();
-    renderWithRoom(<MessageComposer conversationId="conv-1" />, { state: joinedState, compressImagesDefault: preference });
+    renderWithRoom(<MessageComposer conversationId="conv-1" />, { state: joinedState, compressImagesDefault: preference, turboUntil: TURBO_UNTIL });
 
     await user.click(screen.getByRole('button', { name: 'Adicionar' }));
 
     expect(await screen.findByRole('menuitemcheckbox', { name: 'Compactar imagens (WebP)' })).toHaveAttribute('aria-checked', String(preference));
   });
 
-  it('checking the compress option updates the persisted preference', async () => {
+  it('with Turbo, checking the compress option updates the persisted preference', async () => {
     const user = userEvent.setup();
     const setCompressImagesDefault = vi.fn();
-    renderWithRoom(<MessageComposer conversationId="conv-1" />, { state: joinedState, compressImagesDefault: true, setCompressImagesDefault });
+    renderWithRoom(<MessageComposer conversationId="conv-1" />, { state: joinedState, compressImagesDefault: true, setCompressImagesDefault, turboUntil: TURBO_UNTIL });
 
     await user.click(screen.getByRole('button', { name: 'Adicionar' }));
     await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Compactar imagens (WebP)' }));
 
     expect(setCompressImagesDefault).toHaveBeenCalledWith(false);
+  });
+
+  it('without Turbo, photos always go compressed and the locked option offers Turbo', async () => {
+    const user = userEvent.setup();
+    const queueMessageWithFiles = vi.fn();
+    const setCompressImagesDefault = vi.fn();
+    const { container } = renderWithRoom(<MemoryRouter><MessageComposer conversationId="conv-1" /><TurboUpsellHost /></MemoryRouter>, {
+      state: joinedState, compressImagesDefault: false, setCompressImagesDefault, queueMessageWithFiles, turboUntil: null,
+    });
+    const original = fakeFile('foto.jpg', 'image/jpeg');
+    await user.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, original);
+    await user.click(screen.getByRole('button', { name: 'Enviar mensagem' }));
+    expect(queueMessageWithFiles).toHaveBeenCalledWith('conv-1', '', undefined, [{ file: original, compress: true }]);
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }));
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'Compactar imagens (WebP)' })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('menuitem', { name: 'Compactar imagens (WebP): sempre ligado sem o Turbo' }));
+    expect(await screen.findByRole('dialog', { name: 'Envie imagens na qualidade original' })).toBeInTheDocument();
+    expect(setCompressImagesDefault).not.toHaveBeenCalled();
   });
 
   it('near the limit shows the counter; above it blocks sending without cutting the text', async () => {
@@ -227,11 +250,61 @@ describe('MessageComposer', () => {
     expect(queueMessageWithFiles).toHaveBeenCalledWith('conv-1', '', undefined, [expect.objectContaining({ file: atLimit })]);
   });
 
-  it('with the toggle off, the batch goes to the outbox without marking compression', async () => {
+  it('without Turbo, a file over the free limit offers Turbo when Turbo would take it', async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithRoom(<MemoryRouter><MessageComposer conversationId="conv-1" /><TurboUpsellHost /></MemoryRouter>, {
+      state: joinedState, maxAttachmentBytes: 10, attachmentLimits: { free: 10, turbo: 100 }, turboUntil: null,
+    });
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await user.upload(input, new File(['x'.repeat(11)], 'grande.bin', { type: 'application/octet-stream' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/"grande.bin" é grande demais/);
+    await user.click(screen.getByRole('button', { name: /Envie até/ }));
+    expect(await screen.findByRole('dialog', { name: /^Envie arquivos de até/ })).toBeInTheDocument();
+  });
+
+  it('a file Turbo would not take either gets no offer', async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithRoom(<MessageComposer conversationId="conv-1" />, {
+      state: joinedState, maxAttachmentBytes: 10, attachmentLimits: { free: 10, turbo: 100 }, turboUntil: null,
+    });
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await user.upload(input, new File(['x'.repeat(101)], 'enorme.bin', { type: 'application/octet-stream' }));
+    expect(await screen.findByText(/"enorme.bin" é grande demais/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Envie até/ })).not.toBeInTheDocument();
+  });
+
+  it('with Turbo, the limit is Turbo\'s', async () => {
     const user = userEvent.setup();
     const queueMessageWithFiles = vi.fn();
     const { container } = renderWithRoom(<MessageComposer conversationId="conv-1" />, {
-      state: joinedState, compressImagesDefault: false, queueMessageWithFiles,
+      state: joinedState, maxAttachmentBytes: 10, attachmentLimits: { free: 10, turbo: 100 }, turboUntil: '2099-01-01T00:00:00.000Z', queueMessageWithFiles,
+    });
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const big = new File(['x'.repeat(50)], 'grande.bin', { type: 'application/octet-stream' });
+    await user.upload(input, big);
+    await user.click(screen.getByRole('button', { name: 'Enviar mensagem' }));
+    expect(queueMessageWithFiles).toHaveBeenCalledWith('conv-1', '', undefined, [expect.objectContaining({ file: big })]);
+  });
+
+  it('a photo over the limit that will be compressed is judged after compression, at upload', async () => {
+    const user = userEvent.setup();
+    const queueMessageWithFiles = vi.fn();
+    const { container } = renderWithRoom(<MessageComposer conversationId="conv-1" />, {
+      state: joinedState, maxAttachmentBytes: 10, attachmentLimits: { free: 10, turbo: 100 }, turboUntil: null, queueMessageWithFiles,
+    });
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const photo = new File(['x'.repeat(50)], 'foto.png', { type: 'image/png' });
+    await user.upload(input, photo);
+    expect(screen.queryByText(/é grande demais/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Enviar mensagem' }));
+    expect(queueMessageWithFiles).toHaveBeenCalledWith('conv-1', '', undefined, [{ file: photo, compress: true }]);
+  });
+
+  it('with Turbo and the toggle off, the batch goes to the outbox without marking compression', async () => {
+    const user = userEvent.setup();
+    const queueMessageWithFiles = vi.fn();
+    const { container } = renderWithRoom(<MessageComposer conversationId="conv-1" />, {
+      state: joinedState, compressImagesDefault: false, queueMessageWithFiles, turboUntil: TURBO_UNTIL,
     });
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
     const original = fakeFile('foto.jpg', 'image/jpeg');

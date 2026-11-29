@@ -33,6 +33,8 @@ import { parseCookies } from '../http/cookies.js';
 import { resolveSession } from '../modules/auth/session.js';
 import { isSocketOriginAllowed } from '../http/originGuard.js';
 import { isClientCompatible, PROTOCOL_VERSION } from './protocolVersion.js';
+import { turboPayload, turboUntil } from '../modules/turbo/turboRepository.js';
+import { attachmentLimits, maxAttachmentBytesFor } from '../modules/turbo/turboLimits.js';
 import type { AppSocket, HandlerTable } from '../types.js';
 import { logger } from '../lib/logger.js';
 
@@ -218,8 +220,13 @@ async function handleJoin(socket: AppSocket, msg: JoinMessage): Promise<void> {
     activitySettings: presenceStatus.activitySettingsPayload(p.userId),
     // the settings that follow the account (protocol 28), kept current by `my-preferences`; null until a device seeds them
     preferences: await getPreferences(p.userId),
-    // the largest file this server takes, so the composer refuses a bigger one before uploading it
-    maxAttachmentBytes: config.MAX_ATTACHMENT_BYTES,
+    // the largest file this account may send now, so the composer refuses a bigger one before uploading
+    // it, and both plans' limits (protocol 40), so it can say what Turbo allows and follow its expiry
+    maxAttachmentBytes: await maxAttachmentBytesFor(p.userId),
+    attachmentLimits: attachmentLimits(),
+    // until when the account holds Turbo, null without it (protocol 40), kept current by `my-turbo`.
+    // The page only uses it to show what is locked; the server checks every limit on its own.
+    turbo: turboPayload(await turboUntil(p.userId)),
     // tabs from protocol 37 offer to create a playground unless this says no; there are none any more
     playgroundEnabled: false,
     // tabs from before accounts lost their storage quota (protocol 7) read this; nothing counts it any more

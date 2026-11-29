@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures/test';
 import { PERMISSIONS, acceptInvite, createInvite, createServer, grantEveryone } from '../../fixtures/api';
+import { giveTurbo } from '../../fixtures/turbo';
 
 /** One second of a 440 Hz tone as a 16-bit mono WAV: a real, short, valid sound. */
 function toneWav(seconds = 1, sampleRate = 22_050): Buffer {
@@ -72,9 +73,11 @@ test('a member adds a sound from the call when @everyone may, and only then', as
   await expect(b.page.getByRole('button', { name: 'Tocar apito' })).toBeVisible();
 });
 
-test('a member of another server plays its sound in this call, and someone outside that server hears it', async ({ users }) => {
+test('with Turbo, a member of another server plays its sound in this call, and someone outside that server hears it', async ({ users }) => {
   const alice = await users.create('alice');
   const carol = await users.create('carol');
+  // another server's sounds play here only with Turbo
+  await giveTurbo(users, alice);
   // alice's own server holds the sound; the call is in a server carol shares with her
   const home = await createServer(alice.api, 'E2E home sounds');
   const call = await createServer(alice.api, 'E2E call');

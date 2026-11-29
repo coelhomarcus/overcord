@@ -57,9 +57,23 @@ export interface AdminUserDetail {
   servers: { id: string; name: string; status: string; isOwner: boolean }[];
   /** missing from a server older than badges */
   badges?: (HeldBadge & { source: 'admin' | 'automatic' })[];
+  /** missing from a server older than Turbo */
+  turbo?: AdminTurbo;
   storage: { bytes: number; files: number };
   history: AuditRow[];
 }
+
+/** One period of Turbo the account was given, by hand or by a payment. */
+export interface TurboGrant {
+  id: string; source: 'admin' | 'payment';
+  /** where it stands on the server's clock when the page read it */
+  state: 'active' | 'scheduled' | 'ended' | 'revoked';
+  startsAt: string; endsAt: string; revokedAt: string | null;
+  grantedBy: string | null; grantedByUsername: string | null; reason: string; createdAt: string;
+}
+/** The account's Turbo: until when it lasts (null without it) and every grant, newest first. */
+export interface AdminTurbo { until: string | null; grants: TurboGrant[] }
+export type TurboDuration = '1d' | '7d' | '30d';
 
 /** What a confirmed action asks after the password: a code sent to the admin's email, or (`method: 'authenticator'`)
  * one their authenticator app shows. A server older than authenticator apps sends no `method`. */
@@ -82,6 +96,12 @@ export const revokeUserSessions = (id: string, reason: string) => post(`/api/adm
 export const grantBadge = (id: string, badge: BadgeId, reason: string) => post(`/api/admin/users/${encodeURIComponent(id)}/badges/${badge}`, { reason });
 export const revokeBadge = (id: string, badge: BadgeId, reason: string) =>
   adminFetch<{ ok: true }>(`/api/admin/users/${encodeURIComponent(id)}/badges/${badge}`, { method: 'DELETE', body: JSON.stringify({ reason }) });
+/** Adds Turbo after what the account holds: a preset length, or until a moment (ISO) within 12 months. */
+export const grantTurbo = (id: string, period: { duration: TurboDuration } | { until: string }, reason: string) =>
+  post(`/api/admin/users/${encodeURIComponent(id)}/turbo`, { ...period, reason });
+/** Ends the account's Turbo now, time not yet started included. */
+export const revokeTurbo = (id: string, reason: string) =>
+  adminFetch<{ ok: true }>(`/api/admin/users/${encodeURIComponent(id)}/turbo`, { method: 'DELETE', body: JSON.stringify({ reason }) });
 export const deleteUser = (id: string, reason: string, confirm: string, code?: string) =>
   adminFetch<{ ok: true }>(`/api/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE', body: JSON.stringify({ reason, confirm, code }) });
 

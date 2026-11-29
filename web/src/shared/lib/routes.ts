@@ -36,6 +36,8 @@ export const ROUTES = {
   /** the friends page on its own — what a phone opens from the DM list */
   friends: '/friends',
   notifications: '/notifications',
+  /** what Turbo, the paid tier, gives and costs: opened from the DM list, under Friends */
+  turbo: '/turbo',
   /** where the system share sheet lands: choose the conversation for what was shared */
   share: '/share',
   profile: '/profile',
@@ -102,9 +104,9 @@ export function callConversationIdFromPath(pathname: string): string | null {
   return match ? decode(match[1]) : null;
 }
 
-/** Home: the friends page and the DMs. */
+/** Home: the friends page, the Turbo page and the DMs. */
 export function isHomePath(pathname: string): boolean {
-  return pathname === ROUTES.home || pathname.startsWith(`${ROUTES.home}/`) || pathname === ROUTES.friends;
+  return pathname === ROUTES.home || pathname.startsWith(`${ROUTES.home}/`) || pathname === ROUTES.friends || pathname === ROUTES.turbo;
 }
 
 export function isChannelsPath(pathname: string): boolean {

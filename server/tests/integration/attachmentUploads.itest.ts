@@ -17,6 +17,7 @@ import { expireIdleUploads, getReservedBytes } from '../../src/modules/attachmen
 import { handlers as chatHandlers } from '../../src/modules/messages/messages.js';
 import { registerAttachmentRoutes } from '../../src/modules/attachments/attachments.js';
 import { createSession } from '../../src/modules/auth/session.js';
+import { grantTurbo, revokeTurbo, turboChanged } from '../../src/modules/turbo/turboRepository.js';
 import { cleanupParticipant, db, joinNew, makeServerWithMembers, makeUser, pool } from './helpers.js';
 
 const app = Fastify();
@@ -31,6 +32,11 @@ after(async () => {
 // Big enough that attachmentThumbnails.ts actually generates a thumbnail row
 // (it skips images already within its max dimension).
 const bigPng = await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#3366ff' } }).png().toBuffer();
+
+async function giveTurbo(userId: string): Promise<void> {
+  await db.transaction((tx) => grantTurbo(tx, { userId, period: { durationMs: 24 * 60 * 60 * 1000 }, source: 'admin', grantedBy: null, reason: 'teste' }));
+  await turboChanged(userId);
+}
 
 async function sessionFor(userId: string): Promise<string> {
   const { rawToken } = await createSession(userId);
@@ -52,9 +58,10 @@ describe('staged upload and batch publishing (real Postgres)', () => {
     return (complete.json() as { staged: { id: string } }).staged.id;
   }
 
-  async function member() {
+  async function member({ turbo = false } = {}) {
     const owner = await makeUser('st');
     const { serverId, textChannelId: conversationId } = await makeServerWithMembers(owner.id, []);
+    if (turbo) await giveTurbo(owner.id);
     return { owner, serverId, conversationId, cookie: await sessionFor(owner.id) };
   }
 
@@ -69,7 +76,8 @@ describe('staged upload and batch publishing (real Postgres)', () => {
   };
 
   it('staging does not publish anything, does not serve the file to anyone, and counts toward the storage ceiling', async () => {
-    const { conversationId, cookie } = await member();
+    // with Turbo, so the picture is stored as sent and its size is the one to count
+    const { conversationId, cookie } = await member({ turbo: true });
     const before = await getUsage();
     const id = await stage(cookie, conversationId);
 
@@ -154,22 +162,61 @@ describe('staged upload and batch publishing (real Postgres)', () => {
     for (const id of ids) await app.inject({ method: 'DELETE', url: `/api/attachments/${id}`, headers: { cookie } });
   };
 
-  it('takes a file up to the configured size and refuses one byte more', async () => {
-    const { conversationId, cookie } = await member();
-    assert.equal(config.MAX_ATTACHMENT_BYTES, 512 * 1024 * 1024);
-    const tooBig = await initAs(cookie, conversationId, config.MAX_ATTACHMENT_BYTES + 1);
-    assert.equal(tooBig.statusCode, 400); assert.equal(tooBig.json().error.code, 'invalid_size');
-    const accepted = await initAs(cookie, conversationId, config.MAX_ATTACHMENT_BYTES);
+  it('takes a file up to the plan\'s size and refuses one byte more, whatever the client says', async () => {
+    assert.equal(config.FREE_MAX_ATTACHMENT_BYTES, 8 * 1024 * 1024);
+    assert.equal(config.TURBO_MAX_ATTACHMENT_BYTES, 256 * 1024 * 1024);
+    for (const [turbo, limit] of [[false, config.FREE_MAX_ATTACHMENT_BYTES], [true, config.TURBO_MAX_ATTACHMENT_BYTES]] as const) {
+      const { conversationId, cookie } = await member({ turbo });
+      const tooBig = await initAs(cookie, conversationId, limit + 1);
+      assert.equal(tooBig.statusCode, 413);
+      assert.equal(tooBig.json().error.code, 'file_too_large');
+      assert.equal(tooBig.json().error.maxBytes, limit);
+      assert.deepEqual(tooBig.json().error.limits, { free: config.FREE_MAX_ATTACHMENT_BYTES, turbo: config.TURBO_MAX_ATTACHMENT_BYTES });
+      const accepted = await initAs(cookie, conversationId, limit);
+      assert.equal(accepted.statusCode, 201, accepted.body);
+      await cancelAll(cookie, [(accepted.json() as { uploadId: string }).uploadId]);
+    }
+  });
+
+  it('without Turbo a still picture is stored compressed, whatever the page sent; with Turbo it stays as sent', async () => {
+    const noisy = await sharp(crypto.randomBytes(600 * 400 * 3), { raw: { width: 600, height: 400, channels: 3 } }).png().toBuffer();
+    for (const turbo of [false, true]) {
+      const { owner, conversationId, cookie } = await member({ turbo });
+      const id = await stage(cookie, conversationId, noisy, 'tela.png');
+      const [row] = await db.select().from(stagedAttachments).where(eq(stagedAttachments.id, id));
+      assert.ok(row && row.ownerId === owner.id);
+      const stored = fs.readFileSync(path.join(uploadDir, id));
+      if (turbo) {
+        assert.deepEqual([row.mimeType, row.fileName, row.size], ['image/png', 'tela.png', noisy.length]);
+        assert.equal((await sharp(stored).metadata()).format, 'png');
+      } else {
+        assert.deepEqual([row.mimeType, row.fileName], ['image/webp', 'tela.webp']);
+        assert.ok(row.size < noisy.length);
+        assert.equal(row.size, stored.length);
+        assert.equal((await sharp(stored).metadata()).format, 'webp');
+        assert.deepEqual([row.width, row.height], [600, 400]);
+      }
+    }
+  });
+
+  it('a Turbo that ended takes the account back to the free limit', async () => {
+    const { owner, conversationId, cookie } = await member({ turbo: true });
+    const accepted = await initAs(cookie, conversationId, config.FREE_MAX_ATTACHMENT_BYTES + 1);
     assert.equal(accepted.statusCode, 201, accepted.body);
     await cancelAll(cookie, [(accepted.json() as { uploadId: string }).uploadId]);
+    await db.transaction((tx) => revokeTurbo(tx, owner.id));
+    await turboChanged(owner.id);
+    const refused = await initAs(cookie, conversationId, config.FREE_MAX_ATTACHMENT_BYTES + 1);
+    assert.equal(refused.statusCode, 413);
+    assert.equal((await initAs(cookie, conversationId, 0)).json().error.code, 'invalid_size');
   });
 
   it('one account reserves at most one message of the largest files before sending them, and others are not affected', async () => {
-    const hoarder = await member();
+    const hoarder = await member({ turbo: true });
     const other = await member();
     const ids: string[] = [];
     for (let i = 0; i < config.MAX_ATTACHMENTS_PER_MESSAGE; i++) {
-      const accepted = await initAs(hoarder.cookie, hoarder.conversationId, config.MAX_ATTACHMENT_BYTES);
+      const accepted = await initAs(hoarder.cookie, hoarder.conversationId, config.TURBO_MAX_ATTACHMENT_BYTES);
       assert.equal(accepted.statusCode, 201, accepted.body);
       ids.push((accepted.json() as { uploadId: string }).uploadId);
     }
@@ -182,14 +229,14 @@ describe('staged upload and batch publishing (real Postgres)', () => {
 
     // cancelling gives the room back
     await cancelAll(hoarder.cookie, ids.splice(0, 1));
-    const again = await initAs(hoarder.cookie, hoarder.conversationId, config.MAX_ATTACHMENT_BYTES);
+    const again = await initAs(hoarder.cookie, hoarder.conversationId, config.TURBO_MAX_ATTACHMENT_BYTES);
     assert.equal(again.statusCode, 201, again.body);
     ids.push((again.json() as { uploadId: string }).uploadId);
     await cancelAll(hoarder.cookie, ids);
   });
 
   it('staged files count toward what an account has not sent yet', async () => {
-    const { owner, conversationId, cookie } = await member();
+    const { owner, conversationId, cookie } = await member({ turbo: true });
     await stage(cookie, conversationId);
     // the thumbnail is on disk too, so it counts
     const stagedTotal = (await db.select().from(stagedAttachments).where(eq(stagedAttachments.ownerId, owner.id)))
@@ -197,11 +244,11 @@ describe('staged upload and batch publishing (real Postgres)', () => {
     assert.ok(stagedTotal > bigPng.length, 'the test only proves something if a thumbnail was staged');
     const ids: string[] = [];
     for (let i = 0; i < config.MAX_ATTACHMENTS_PER_MESSAGE - 1; i++) {
-      ids.push((((await initAs(cookie, conversationId, config.MAX_ATTACHMENT_BYTES)).json()) as { uploadId: string }).uploadId);
+      ids.push((((await initAs(cookie, conversationId, config.TURBO_MAX_ATTACHMENT_BYTES)).json()) as { uploadId: string }).uploadId);
     }
-    const over = await initAs(cookie, conversationId, config.MAX_ATTACHMENT_BYTES - stagedTotal + 1);
+    const over = await initAs(cookie, conversationId, config.TURBO_MAX_ATTACHMENT_BYTES - stagedTotal + 1);
     assert.equal(over.statusCode, 409, over.body);
-    const fits = await initAs(cookie, conversationId, config.MAX_ATTACHMENT_BYTES - stagedTotal);
+    const fits = await initAs(cookie, conversationId, config.TURBO_MAX_ATTACHMENT_BYTES - stagedTotal);
     assert.equal(fits.statusCode, 201, fits.body);
     ids.push((fits.json() as { uploadId: string }).uploadId);
     await cancelAll(cookie, ids);
@@ -222,11 +269,11 @@ describe('staged upload and batch publishing (real Postgres)', () => {
 
   it('a reservation that never receives a chunk is given back after the idle window', async () => {
     const { conversationId, cookie } = await member();
-    const { uploadId } = (await initAs(cookie, conversationId, config.MAX_ATTACHMENT_BYTES)).json() as { uploadId: string };
-    assert.ok(getReservedBytes() >= config.MAX_ATTACHMENT_BYTES);
+    const { uploadId } = (await initAs(cookie, conversationId, config.FREE_MAX_ATTACHMENT_BYTES)).json() as { uploadId: string };
+    assert.ok(getReservedBytes() >= config.FREE_MAX_ATTACHMENT_BYTES);
     const before = getReservedBytes();
     assert.equal(await expireIdleUploads(Date.now() + config.UPLOAD_IDLE_TTL_MS + 1000), 1);
-    assert.equal(getReservedBytes(), before - config.MAX_ATTACHMENT_BYTES);
+    assert.equal(getReservedBytes(), before - config.FREE_MAX_ATTACHMENT_BYTES);
     const chunk = await app.inject({ method: 'POST', url: `/api/attachments/${uploadId}/chunk/0`, headers: { cookie, 'content-type': 'application/octet-stream' }, payload: Buffer.alloc(config.UPLOAD_CHUNK_BYTES) });
     assert.equal(chunk.statusCode, 404);
   });
@@ -240,7 +287,8 @@ describe('staged upload and batch publishing (real Postgres)', () => {
   });
 
   it('sending publishes the whole batch in the chosen order, in a single message, without duplicating thumbnails', async () => {
-    const { owner, conversationId, cookie } = await member();
+    // with Turbo, so the names stay as sent (without it, pictures become .webp)
+    const { owner, conversationId, cookie } = await member({ turbo: true });
     const small = await sharp({ create: { width: 40, height: 40, channels: 3, background: '#00ff00' } }).png().toBuffer();
     // finished out of order on purpose: the order sent is what counts
     const [c, a, b] = [await stage(cookie, conversationId, small, 'c.png'), await stage(cookie, conversationId, bigPng, 'a.png'), await stage(cookie, conversationId, small, 'b.png')];

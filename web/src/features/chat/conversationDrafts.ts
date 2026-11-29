@@ -11,6 +11,8 @@ export interface ConversationDraft {
   text: string;
   pendingFiles: PendingAttachment[];
   attachError: string | null;
+  /** the error is a file over the free plan's limit, which Turbo would take: the composer offers it */
+  attachErrorTurbo?: boolean;
   /** A recorded voice message waiting for review; it goes out on its own. */
   voice: VoiceTake | null;
 }

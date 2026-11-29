@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { Dispatch, MutableRefObject } from 'react';
 import type { Room } from 'livekit-client';
-import type { ActivitySettings, ChatMessage, ClientMessage, Conversation, OwnStatus, PublicUser, ReactionEmoji, ServerSummary, StickerCard, VisiblePresence } from '@/shared/types/protocol';
+import type { ActivitySettings, AttachmentLimits, ChatMessage, ClientMessage, Conversation, OwnStatus, PublicUser, ReactionEmoji, ServerSummary, StickerCard, VisiblePresence } from '@/shared/types/protocol';
 import type { PresencePatch } from '@/features/status/useOwnStatus';
 import type { DmCallNotice } from '@/features/calls/useDmCall';
 import type { CallElsewhere } from '@/features/calls/callElsewhere';
@@ -287,6 +287,10 @@ export interface RoomContextValue {
   closeMessageSearch: () => void;
   /** the largest file the server takes, from `welcome` */
   maxAttachmentBytes: number;
+  /** until when the account holds Turbo (ISO date), null without it; read through useTurbo() */
+  turboUntil: string | null;
+  /** each plan's largest attachment, from `welcome`; null from a server before Turbo. Read through useAttachmentLimit() */
+  attachmentLimits: AttachmentLimits | null;
 }
 
 /**

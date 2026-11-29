@@ -93,6 +93,11 @@
   --color-red-hover: oklch(52.00% 0.1973 27.69);
   --color-red-text: oklch(74.00% 0.1400 27.69);
   --color-yellow: oklch(82.03% 0.1392 79.40);
+  /* Turbo, the paid tier: violet into pink. -from and -to paint its gradient (dark enough for white
+     labels on it), -text is its word colour on the theme's surfaces */
+  --color-turbo-from: oklch(55% 0.22 292);
+  --color-turbo-to: oklch(58% 0.22 345);
+  --color-turbo-text: oklch(78% 0.13 312);
 
   /* one lightness and chroma, only the hue moves, so no colour shouts over
      another and white initials clear 4.5:1 on all of them (chroma is capped

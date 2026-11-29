@@ -28,8 +28,15 @@ export type ReactionEmoji = string;
 
 /** Wire protocol version this build speaks; the server refuses older ones
  * (client_outdated). Keep in sync with server/src/realtime/protocolVersion.ts
- * — version 39 moves the app to the root: a `notice`'s `path` no longer starts with `/app`. */
-export const PROTOCOL_VERSION = 39;
+ * — version 40 adds Turbo: `welcome.turbo` and `my-turbo`. */
+export const PROTOCOL_VERSION = 40;
+
+/** Turbo, the paid tier: until when the account holds it (ISO date), null without it. Only for showing
+ * what is locked; the server checks every limit on its own. */
+interface TurboStatus { until: string | null }
+
+/** The largest attachment each plan takes, in bytes. */
+export interface AttachmentLimits { free: number; turbo: number }
 
 export interface LiveNotice {
   kind: 'friend_request' | 'friend_accepted' | 'server_invitation';
@@ -481,6 +488,10 @@ export type ServerMessage =
       mentionsByConversation?: Record<string, number>;
       // the largest file this server takes; absent from servers before protocol 8
       maxAttachmentBytes?: number;
+      // until when the account holds Turbo, null without it; absent from servers before protocol 40
+      turbo?: TurboStatus;
+      // the largest attachment without Turbo and with it (protocol 40); maxAttachmentBytes is then the account's own
+      attachmentLimits?: AttachmentLimits;
       livekitUrl: string;
       // the call this connection is in server-side; absent from servers that predate it
       callConversationId?: string | null;
@@ -578,6 +589,10 @@ export type ServerMessage =
   | ({ t: 'my-activity-settings' } & ActivitySettings)
   // a change to the account's preferences from any of its tabs (protocol 28); null puts a key back to its default
   | { t: 'my-preferences'; changes: Record<string, unknown> }
+  // the account gained or lost Turbo (protocol 40), in this tab or from the administration site
+  | ({ t: 'my-turbo' } & TurboStatus)
+  // a sound of another server played without Turbo (protocol 40): only the one who played it hears this
+  | { t: 'soundboard-refused'; soundId: string; code: 'turbo_required'; message: string }
   | { t: 'activity-settings-result'; requestId: string; ok: boolean }
   | { t: 'user-online'; userId: string }
   | { t: 'user-offline'; userId: string; lastSeenAt?: string | null }

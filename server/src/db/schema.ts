@@ -600,7 +600,7 @@ export const attachments = pgTable('attachments', {
   uploaderId: text('uploader_id').references(() => users.id, { onDelete: 'set null' }),
   fileName: text('file_name').notNull(),
   mimeType: text('mime_type').notNull(),
-  // bigint (not integer): the attachment cap is configurable (MAX_ATTACHMENT_BYTES)
+  // bigint (not integer): the attachment cap is configurable (TURBO_MAX_ATTACHMENT_BYTES)
   // and may be set past Postgres's int4 (max 2,147,483,647). mode:
   // 'number' is safe here — a real file size never gets close to
   // Number.MAX_SAFE_INTEGER.
@@ -1164,4 +1164,28 @@ export const userBadges = pgTable('user_badges', {
   primaryKey({ columns: [t.userId, t.badge] }),
   check('user_badges_badge_check', sql`${t.badge} IN ('developer','supporter')`),
   check('user_badges_source_check', sql`${t.source} IN ('admin','automatic')`),
+]);
+
+/** Turbo, the paid tier, as periods of time an account holds it (modules/turbo/). Each row is one
+ * grant: an admin's by hand (`source` 'admin', `grantedBy` the admin) or, later, a payment's
+ * (`source` 'payment', `externalRef` the provider's id, unique so a resent notification never grants
+ * twice). A new grant starts when the account's current Turbo ends, so time adds up. Nothing expires a
+ * row: every check compares `endsAt` with the clock, and `revokedAt` takes one back early. Rows stay as
+ * the account's history and go with the account. */
+export const turboGrants = pgTable('turbo_grants', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  source: varchar('source', { length: 16 }).$type<'admin' | 'payment'>().notNull(),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  grantedBy: text('granted_by').references(() => users.id, { onDelete: 'set null' }),
+  reason: text('reason').notNull().default(''),
+  externalRef: varchar('external_ref', { length: 128 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('turbo_grants_user_ends_idx').on(t.userId, t.endsAt),
+  uniqueIndex('turbo_grants_external_ref_key').on(t.externalRef).where(sql`${t.externalRef} IS NOT NULL`),
+  check('turbo_grants_source_check', sql`${t.source} IN ('admin','payment')`),
+  check('turbo_grants_period_check', sql`${t.endsAt} > ${t.startsAt}`),
 ]);

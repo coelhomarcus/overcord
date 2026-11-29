@@ -15,6 +15,7 @@ export const SHARE_QUALITY_LABEL = {
   screen1440: 'Tela (1440p, 30 fps)',
   game1080: 'Jogo (1080p, 60 fps)',
   screen1080: 'Tela (1080p, 30 fps)',
+  screen720: 'Tela (720p, 30 fps)',
 } as const;
 
 /** Why the microphone is not on, as its button reads. */

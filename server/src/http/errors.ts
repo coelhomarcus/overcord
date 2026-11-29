@@ -56,6 +56,8 @@ export const ERROR_REGISTRY = {
   image_unavailable: { statuses: [502], channel: 'http' },
   not_an_image: { statuses: [415], channel: 'http' },
   image_too_large: { statuses: [413], channel: 'http' },
+  // an attachment over the account's plan limit (Turbo lifts it)
+  file_too_large: { statuses: [413], channel: 'http' },
   invalid_variant: { statuses: [400], channel: 'http' },
   video_unavailable: { statuses: [502], channel: 'http' },
   not_a_video: { statuses: [415], channel: 'http' },
@@ -192,6 +194,8 @@ export const ERROR_REGISTRY = {
   message_deleted: { statuses: [], channel: 'socket' },
   attachments_unavailable: { statuses: [], channel: 'socket' },
   sticker_unavailable: { statuses: [], channel: 'socket' },
+  // an emoji, sticker or sound of another server (or any in a DM), which only Turbo allows
+  turbo_required: { statuses: [], channel: 'socket' },
   // a conversation at its pin limit, an account at its saved-messages limit (protocol 25)
   pins_full: { statuses: [], channel: 'socket' },
   saved_full: { statuses: [], channel: 'socket' },

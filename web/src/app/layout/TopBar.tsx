@@ -9,6 +9,8 @@ import type { ServerSummary } from '@/shared/types/protocol';
 import { useTitleBarHost } from '@/app/layout/titleBar';
 import { WindowControls } from '@/app/layout/WindowControls';
 import { OvercordMark } from '@/shared/ui/OvercordMark';
+import { TurboIcon } from '@/features/turbo/TurboIcon';
+import { TURBO_NAME } from '@/features/turbo/turboText';
 
 /**
  * Discord's window title strip: where you are, centred, and the inbox on the
@@ -19,11 +21,12 @@ export function TopBar({ className, title, server }: { className?: string; title
   const host = useTitleBarHost();
   const { pathname } = useContentLocation();
   const onFriends = pathname === ROUTES.home || pathname === ROUTES.friends;
-  const label = server ? server.name : onFriends ? 'Amigos' : isHomePath(pathname) ? 'Mensagens diretas' : title ?? 'Overcord';
+  const onTurbo = pathname === ROUTES.turbo;
+  const label = server ? server.name : onFriends ? 'Amigos' : onTurbo ? TURBO_NAME : isHomePath(pathname) ? 'Mensagens diretas' : title ?? 'Overcord';
   return (
     <header className={cn('relative h-titlebar flex-none items-center justify-center bg-surface-rail px-3', host && 'app-drag', className)}>
       <span className="flex min-w-0 items-center gap-2 text-label font-medium text-text-primary">
-        {server ? <ServerIcon id={server.id} name={server.name} icon={server.icon} size={18} /> : onFriends ? <UsersIcon size={18} weight="fill" /> : <OvercordMark className="size-4 text-logo" />}
+        {server ? <ServerIcon id={server.id} name={server.name} icon={server.icon} size={18} /> : onFriends ? <UsersIcon size={18} weight="fill" /> : onTurbo ? <TurboIcon size={18} gradient /> : <OvercordMark className="size-4 text-logo" />}
         <span className="truncate">{label}</span>
       </span>
       <span className={cn('absolute inset-y-0 right-0 flex items-center', !host && 'pr-2')}>

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Room } from 'livekit-client';
 import type { Room as LKRoom } from 'livekit-client';
@@ -9,6 +9,13 @@ import { initialRoomState } from '@/state/roomReducer';
 import { CameraQuickMenu, MicQuickMenu, ScreenShareQuickMenu, SpeakerQuickMenu } from '@/features/calls/CallDeviceMenus';
 import { getAudioPreferences } from '@/features/calls/audioPreferences';
 import { LOCAL_STORAGE_KEYS, localStorageStore } from '@/shared/lib/localStorage';
+import { useTurboUpsell } from '@/features/turbo/turboUpsell';
+
+// react-router is mocked here, so the upsell's own modal is left out: this says what it would open on
+function UpsellProbe() {
+  const { open, feature } = useTurboUpsell();
+  return <output aria-label="upsell">{open ? feature : 'closed'}</output>;
+}
 
 const navigate = vi.fn();
 vi.mock('react-router', () => ({ useNavigate: () => navigate }));
@@ -178,7 +185,7 @@ function fakeLivekitRoomForShare(screenPub?: { isMuted: boolean; track: object }
 }
 
 describe('ScreenShareQuickMenu', () => {
-  it('lists the quality options and switches the preference when picking another', async () => {
+  it('with Turbo, lists every quality and switches the preference when picking another', async () => {
     const user = userEvent.setup();
     const setShareQuality = vi.fn();
     renderWithRoom(<ScreenShareQuickMenu />, {
@@ -186,15 +193,40 @@ describe('ScreenShareQuickMenu', () => {
       livekitRoom: fakeLivekitRoomForShare(),
       shareQuality: 'screen1080',
       setShareQuality,
+      turboUntil: '2099-01-01T00:00:00.000Z',
     });
 
     await user.click(screen.getByRole('button', { name: 'Configurações de compartilhamento de tela' }));
-    for (const label of ['Jogo (1440p, 60 fps)', 'Tela (1440p, 30 fps)', 'Jogo (1080p, 60 fps)', 'Tela (1080p, 30 fps)']) {
-      expect(await screen.findByText(label)).toBeInTheDocument();
+    for (const label of ['Tela (720p, 30 fps)', 'Tela (1080p, 30 fps)', 'Jogo (1080p, 60 fps)', 'Tela (1440p, 30 fps)', 'Jogo (1440p, 60 fps)']) {
+      expect(await screen.findByRole('menuitemradio', { name: label })).toBeInTheDocument();
     }
+    expect(screen.queryByRole('group', { name: 'Turbo' })).not.toBeInTheDocument();
     await user.click(screen.getByText('Jogo (1080p, 60 fps)'));
 
     expect(setShareQuality).toHaveBeenCalledWith('game1080');
+  });
+
+  it('without Turbo, the Turbo qualities sit locked in their own group and open the upsell', async () => {
+    const user = userEvent.setup();
+    const setShareQuality = vi.fn();
+    renderWithRoom(<><ScreenShareQuickMenu /><UpsellProbe /></>, {
+      state: { ...initialRoomState, me: { ...initialRoomState.me, id: 'p-1' } },
+      livekitRoom: fakeLivekitRoomForShare(),
+      // chosen while the account had Turbo: shown, and used, as the best free one
+      shareQuality: 'game1440',
+      setShareQuality,
+      turboUntil: null,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Configurações de compartilhamento de tela' }));
+    expect(await screen.findByRole('menuitemradio', { name: 'Tela (1080p, 30 fps)' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('menuitemradio', { name: 'Tela (720p, 30 fps)' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitemradio', { name: 'Jogo (1440p, 60 fps)' })).not.toBeInTheDocument();
+    const locked = screen.getByRole('group', { name: 'Turbo' });
+    await user.click(within(locked).getByRole('menuitem', { name: 'Jogo (1440p, 60 fps), disponível com o turbo' }));
+
+    expect(setShareQuality).not.toHaveBeenCalled();
+    expect(screen.getByRole('status', { name: 'upsell' })).toHaveTextContent('streamQuality');
   });
 
   it('with no active share, does not show change source or pause preview', async () => {

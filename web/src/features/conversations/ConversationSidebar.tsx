@@ -17,6 +17,8 @@ import { CountBadge } from '@/shared/CountBadge';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import type { Conversation } from '@/shared/types/protocol';
 import { ROUTES, conversationIdFromPath, isHomePath, serverIdFromPath } from '@/shared/lib/routes';
+import { TurboIcon } from '@/features/turbo/TurboIcon';
+import { TURBO_NAME } from '@/features/turbo/turboText';
 import { useFriends } from '@/features/friends/FriendsContext';
 import { ServerRail } from '@/features/servers/ServerRail';
 import { ChannelList } from '@/features/servers/ChannelList';
@@ -121,6 +123,7 @@ function DirectList({ onNavigate, onOpenProfile }: { onNavigate: () => void; onO
     [conversations, query, state.me.userId, allUsers],
   );
   const onFriends = pathname === ROUTES.home || pathname === ROUTES.friends;
+  const onTurbo = pathname === ROUTES.turbo;
 
   function select(conversationId: string) {
     // the phone's Voltar returns to this exact entry (see ConversationPanel)
@@ -147,6 +150,12 @@ function DirectList({ onNavigate, onOpenProfile }: { onNavigate: () => void; onO
             <UsersIcon size={20} weight="fill" />
             <span className="flex-1">Amigos</span>
             {pendingIncomingCount > 0 && <CountBadge className="h-4 min-w-4 px-1 text-micro">{pendingIncomingCount}</CountBadge>}
+          </button>
+          <button type="button" onClick={() => { navigate(ROUTES.turbo); onNavigate(); }} aria-current={onTurbo ? 'page' : undefined}
+            className={cn('relative isolate mt-0.5 flex h-[38px] w-full items-center gap-3 rounded-lg px-2 text-left text-body font-medium focus-ring', onTurbo ? 'text-text-primary' : 'text-text-muted hover:bg-nav-hover hover:text-text-primary')}>
+            {onTurbo && <ActiveFill />}
+            <TurboIcon size={20} gradient />
+            <span className="flex-1">{TURBO_NAME}</span>
           </button>
         </div>
         <div aria-hidden className="mx-2 my-2 h-px bg-border-subtle" />

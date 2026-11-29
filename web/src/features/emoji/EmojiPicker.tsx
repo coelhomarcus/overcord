@@ -1,4 +1,4 @@
-import { AirplaneIcon, BasketballIcon, CaretDownIcon, CircleNotchIcon, ClockIcon, FlagIcon, HamburgerIcon, HeartIcon, LeafIcon, LightbulbIcon, MagnifyingGlassIcon, PlusIcon, SmileyIcon, type IconComponent } from '@/shared/ui/icons';
+import { AirplaneIcon, BasketballIcon, CaretDownIcon, CircleNotchIcon, ClockIcon, FlagIcon, HamburgerIcon, HeartIcon, LeafIcon, LightbulbIcon, LockSimpleIcon, MagnifyingGlassIcon, PlusIcon, SmileyIcon, type IconComponent } from '@/shared/ui/icons';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
@@ -18,6 +18,10 @@ import { emojiImageUrl } from './serverEmojisApi';
 import { requestEmojiUpload } from './emojiUploadRequest';
 import { buildRows, buildSections, searchItems, type EmojiCategoryKey, type PickerItem, type PickerRow, type PickerSection } from './emojiPickerModel';
 import { Emoji } from './Emoji';
+import { TurboBadge } from '@/features/turbo/TurboBadge';
+import { openTurboUpsell } from '@/features/turbo/turboUpsell';
+import { useExpressionLock } from '@/features/turbo/useExpressionLock';
+import { TURBO_LOCKED_LABEL } from '@/features/turbo/turboText';
 
 const PICKER_CATEGORIES = {
   people: 'Pessoas',
@@ -57,6 +61,9 @@ interface EmojiPickerProps {
   allowCustom?: boolean;
   className?: string;
   autoFocus?: boolean;
+  /** the conversation's server (null in a DM): without Turbo, other servers' emojis show locked and
+   * picking one opens the upsell. Left out where no conversation applies. */
+  serverId?: string | null;
 }
 
 interface Cell { row: number; col: number }
@@ -72,7 +79,7 @@ function toPick(item: PickerItem): EmojiPick {
  * categories), collapsible sections, a preview of what's under the pointer
  * or the keyboard, and the skin tone. Only the rows on screen are drawn. The
  * search field keeps focus: arrows move through the emojis, Enter picks. */
-export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus = true }: EmojiPickerProps) {
+export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus = true, serverId }: EmojiPickerProps) {
   const pickerId = useId();
   const accountId = useOptionalRoomSelector((room) => room.state.me.userId) ?? null;
   const roomServers = useOptionalRoomSelector((room) => room.servers);
@@ -88,6 +95,8 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
   const [columns, setColumns] = useState(9);
   const listRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
+  const lockedServer = useExpressionLock(serverId);
+  const isLocked = (item: PickerItem) => !!item.custom && lockedServer(item.custom.serverId);
 
   const addable = useMemo(() => new Set(servers
     .filter((server) => can(server, PERMISSIONS.CREATE_EXPRESSIONS) || can(server, PERMISSIONS.MANAGE_EXPRESSIONS))
@@ -140,6 +149,8 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
   const preview = hovered ?? activeItem;
 
   function pick(item: PickerItem) {
+    // another server's emoji, without Turbo: it would arrive as its :name:, so say why instead
+    if (isLocked(item)) { openTurboUpsell('expressions'); return; }
     noteExpressionUse('emojis', [item.key]);
     onPick(toPick(item));
   }
@@ -307,6 +318,7 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
                       >
                         <SectionIcon section={row.section} server={row.section.kind === 'server' ? serverById.get(row.section.serverId) : undefined} small />
                         <span className="min-w-0 truncate">{label}</span>
+                        {row.section.kind === 'server' && lockedServer(row.section.serverId) && <TurboBadge className="flex-none" />}
                         <CaretDownIcon size={12} weight="fill" aria-hidden className={cn('flex-none transition-transform duration-100 motion-reduce:transition-none', row.collapsed && '-rotate-90')} />
                       </button>
                     </div>
@@ -318,6 +330,8 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
                   {row.items.map((item, col) => {
                     const cell = { row: virtualRow.index, col };
                     const isActive = active?.row === cell.row && active.col === col;
+                    const locked = isLocked(item);
+                    const label = item.custom ? item.label : `${item.emoji} ${item.label}`;
                     return (
                       <button
                         key={item.key}
@@ -325,20 +339,21 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
                         type="button"
                         role="gridcell"
                         tabIndex={-1}
-                        aria-label={item.custom ? item.label : `${item.emoji} ${item.label}`}
+                        aria-label={locked ? `${label}, ${TURBO_LOCKED_LABEL.toLowerCase()}` : label}
                         aria-selected={isActive}
                         onClick={() => pick(item)}
                         onPointerEnter={() => setHovered(item)}
                         className={cn(
                           // off-scale: an emoji glyph, sized to its box, not type
-                          'grid flex-none place-items-center rounded-md text-[26px] leading-none hover:bg-fill-hover',
+                          'relative grid flex-none place-items-center rounded-md text-[26px] leading-none hover:bg-fill-hover',
                           isActive && 'bg-fill-hover ring-2 ring-ring/60',
                         )}
                         style={{ width: CELL, height: CELL }}
                       >
                         {item.custom
-                          ? <img src={emojiImageUrl(item.custom.id)} alt="" loading="lazy" draggable={false} className="size-8 object-contain" />
+                          ? <img src={emojiImageUrl(item.custom.id)} alt="" loading="lazy" draggable={false} className={cn('size-8 object-contain', locked && 'opacity-40 grayscale')} />
                           : <Emoji emoji={item.emoji!} className="size-8" />}
+                        {locked && <LockSimpleIcon aria-hidden size={12} weight="fill" className="absolute right-0.5 bottom-0.5 text-turbo-text" />}
                       </button>
                     );
                   })}
@@ -376,6 +391,7 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
               : <span aria-hidden className="text-[26px] leading-none"><Emoji emoji={preview.emoji!} /></span>}
             <span className="min-w-0 truncate text-label font-semibold text-text-primary">:{preview.shortcode}:</span>
             {preview.custom && <span className="min-w-0 truncate text-caption text-text-muted">{serverById.get(preview.custom.serverId)?.name}</span>}
+            {isLocked(preview) && <span className="ml-auto flex-none truncate text-caption font-medium text-turbo-text">{TURBO_LOCKED_LABEL}</span>}
           </>
         ) : (
           <span className="truncate text-caption text-text-muted">Passe o cursor sobre um emoji para ver o nome</span>

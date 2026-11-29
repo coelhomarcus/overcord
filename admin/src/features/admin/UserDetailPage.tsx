@@ -10,6 +10,7 @@ import { AdminEntityHeader } from './AdminEntityHeader';
 import { AdminActionRow, AdminFieldRow, AdminFields, AdminSection } from './AdminSection';
 import { ReasonDialog } from './ReasonDialog';
 import { UserProfileSections } from './UserProfileSections';
+import { UserTurboSection } from './UserTurboSection';
 import { formatWhen } from './adminFormat';
 import { AdminTextLink, AuditList, Badge, DetailStatusView, ListChrome, RefreshFailedNotice, AdminBackLink } from './adminUi';
 import { RESTORE_LIST, useAdminBack } from './useAdminBack';
@@ -20,11 +21,11 @@ import { AppLink } from '@/shared/ui/app-link';
 import { AuditListSkeleton } from './AdminSkeletons';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { reportAdminSessionEnded } from './adminAccess';
-import { BADGES, BadgeIcon, badgeDescription, badgeName, knownBadges, type BadgeId } from '@/features/badges/badgeCatalog';
+import { GRANTABLE_BADGES, BadgeIcon, badgeDescription, badgeName, knownBadges, type BadgeId } from '@/features/badges/badgeCatalog';
 
 type Dialog = 'suspend' | 'reactivate' | 'revoke' | 'delete' | 'grant-admin' | 'revoke-admin' | { badge: BadgeId; action: 'grant' | 'revoke' } | null;
 
-const TABS = ['overview', 'preview', 'connections', 'servers', 'badges', 'moderation', 'history'] as const;
+const TABS = ['overview', 'preview', 'connections', 'servers', 'badges', 'turbo', 'moderation', 'history'] as const;
 type Tab = (typeof TABS)[number];
 const QUERY: QuerySchema<'tab'> = { tab: { default: 'overview', allowed: TABS } };
 
@@ -58,7 +59,7 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
   if (deleted) return <p className="py-8 text-center text-label text-text-muted">Conta excluída. <AdminTextLink to={back}>Voltar à lista</AdminTextLink></p>;
   if (!detail) return <DetailStatusView status={status} missing="Conta não encontrada." failed="Não foi possível carregar a conta." backTo={back} backLabel="Voltar" onRetry={reload} />;
 
-  const { user, servers, storage } = detail;
+  const { user, servers, storage, turbo } = detail;
   const isSelf = user.id === viewerId;
   const suspended = user.status === 'suspended';
   const isAdmin = user.role === 'admin';
@@ -100,6 +101,7 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
           { id: 'connections', label: 'Conexões' },
           { id: 'servers', label: `Servidores (${servers.length})` },
           { id: 'badges', label: `Insígnias (${badges.length})` },
+          ...(turbo ? [{ id: 'turbo' as const, label: 'Turbo' }] : []),
           { id: 'moderation', label: 'Moderação' },
           { id: 'history', label: 'Histórico' },
         ]}
@@ -125,6 +127,14 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
                 <AdminTextLink to={{ search: '?tab=badges' }}>Gerenciar insígnias</AdminTextLink>
               </span>
             </AdminFieldRow>
+            {turbo && (
+              <AdminFieldRow label="Turbo">
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  {turbo.until ? `Ativo até ${formatWhen(turbo.until)}` : 'Sem Turbo'}
+                  <AdminTextLink to={{ search: '?tab=turbo' }}>Gerenciar Turbo</AdminTextLink>
+                </span>
+              </AdminFieldRow>
+            )}
             <AdminFieldRow label="Perfil"><AdminTextLink to={{ search: '?tab=preview' }}>Ver o perfil como os outros veem</AdminTextLink></AdminFieldRow>
             <AdminFieldRow label="Conexões"><AdminTextLink to={{ search: '?tab=connections' }}>Ver conexões e sincronizações</AdminTextLink></AdminFieldRow>
             <AdminFieldRow label="Histórico"><AdminTextLink to={{ search: '?tab=history' }}>Ver ações registradas sobre esta conta</AdminTextLink></AdminFieldRow>
@@ -153,7 +163,7 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
       {tab === 'badges' && (
         <AdminSection title="Insígnias" description="As insígnias aparecem no perfil da conta. Conceder ou remover fica registrado no histórico.">
           <div className="flex flex-col divide-y divide-border-divider">
-            {BADGES.map(({ id: badgeId }) => {
+            {GRANTABLE_BADGES.map(({ id: badgeId }) => {
               const held = badges.find((badge) => badge.id === badgeId);
               return (
                 <AdminActionRow
@@ -174,6 +184,8 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
           </div>
         </AdminSection>
       )}
+
+      {tab === 'turbo' && turbo && <UserTurboSection userId={user.id} username={user.username} turbo={turbo} mutate={mutate} />}
 
       {tab === 'moderation' && (
         <>

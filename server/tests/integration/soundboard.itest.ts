@@ -17,6 +17,12 @@ import { handlers, MAX_SOUNDS_PER_SERVER } from '../../src/modules/soundboard/so
 import { silentWav } from '../modules/soundboard/wavFixture.js';
 import { befriend, cleanupParticipant, db, joinNew, makeServerWithMembers, makeUser, pool } from './helpers.js';
 import { getOrCreateDirect } from '../../src/modules/conversations/conversationsRepository.js';
+import { grantTurbo, turboChanged } from '../../src/modules/turbo/turboRepository.js';
+
+async function giveTurbo(userId: string): Promise<void> {
+  await db.transaction((tx) => grantTurbo(tx, { userId, period: { durationMs: 24 * 60 * 60 * 1000 }, source: 'admin', grantedBy: null, reason: 'teste' }));
+  await turboChanged(userId);
+}
 
 let app: FastifyInstance;
 before(async () => { app = createApp(); await app.ready(); });
@@ -161,7 +167,7 @@ describe('server soundboard', () => {
     }
   });
 
-  it('a member of another server plays its sounds here; listeners outside it fetch the file with the play\'s token', async () => {
+  it('with Turbo, a member of another server plays its sounds here; listeners outside it fetch the file with the play\'s token', async () => {
     const { owner, member, serverId: home } = await world();
     const { body } = await upload(member, home, 'from home');
     // a second server where the member is, with someone who is not in the first
@@ -172,6 +178,15 @@ describe('server soundboard', () => {
     try {
       setCallConversationId(a.participant, away.voiceChannelId);
       setCallConversationId(g.participant, away.voiceChannelId);
+      // without Turbo, another server's sound stays there: only the caller hears why
+      await handlers['soundboard-play']!(a.socket, { conversationId: away.voiceChannelId, serverId: home, soundId: body.sound.id });
+      assert.equal(g.sent.filter((m) => m.event === 'soundboard-play').length, 0);
+      assert.deepEqual(a.sent.find((m) => m.event === 'soundboard-refused')?.payload, {
+        t: 'soundboard-refused', soundId: body.sound.id, code: 'turbo_required', message: 'Use sons de outros servidores com o Turbo.',
+      });
+      assert.equal(g.sent.filter((m) => m.event === 'soundboard-refused').length, 0);
+
+      await giveTurbo(member.id);
       await handlers['soundboard-play']!(a.socket, { conversationId: away.voiceChannelId, serverId: home, soundId: body.sound.id });
       const play = g.sent.find((m) => m.event === 'soundboard-play')?.payload;
       assert.equal(play?.serverId, home);
@@ -190,7 +205,7 @@ describe('server soundboard', () => {
     }
   });
 
-  it('plays in a DM call too', async () => {
+  it('plays in a DM call too, with Turbo', async () => {
     const { owner, member, serverId } = await world();
     const { body } = await upload(member, serverId, 'dm');
     await befriend(member.id, owner.id);
@@ -200,6 +215,11 @@ describe('server soundboard', () => {
     try {
       setCallConversationId(a.participant, dm.id);
       setCallConversationId(b.participant, dm.id);
+      // a DM call has no server of its own: every sound is another server's
+      await handlers['soundboard-play']!(a.socket, { conversationId: dm.id, serverId, soundId: body.sound.id });
+      assert.equal(b.sent.filter((m) => m.event === 'soundboard-play').length, 0);
+      assert.equal(a.sent.filter((m) => m.event === 'soundboard-refused').length, 1);
+      await giveTurbo(member.id);
       await handlers['soundboard-play']!(a.socket, { conversationId: dm.id, serverId, soundId: body.sound.id });
       assert.equal(b.sent.filter((m) => m.event === 'soundboard-play').length, 1);
       // without saying whose sound, a DM call has no server to take it from

@@ -7,6 +7,7 @@ import type { ServerSound, SoundboardServer } from '@/features/soundboard/soundb
 import type { ServerSummary } from '@/shared/types/protocol';
 import { resetMySounds } from '@/features/soundboard/useMySounds';
 import { resetFrequentExpressions } from '@/features/emoji/frequentExpressions';
+import { useTurboUpsell } from '@/features/turbo/turboUpsell';
 
 const sound = (id: string, name: string, emoji = ''): ServerSound => ({ id, name, emoji, volume: 80, durationMs: 900, createdAt: 1, uploader: null });
 const home: SoundboardServer = { serverId: 'home', canAdd: false, sounds: [sound('s1', 'airhorn', '📯')] };
@@ -36,13 +37,42 @@ const servers = [
 ] as unknown as ServerSummary[];
 const state = { ...initialRoomState, me: { ...initialRoomState.me, userId: 'me' } };
 
-function renderButton(callServerId: string | null, sendWs = vi.fn(), frequent: { key: string; count: number }[] = []) {
+// with Turbo unless a test says otherwise: these are about the board, and Turbo lets every server's sounds play
+const TURBO = '2099-01-01T00:00:00.000Z';
+
+function renderButton(callServerId: string | null, sendWs = vi.fn(), frequent: { key: string; count: number }[] = [], turboUntil: string | null = TURBO) {
   // the frequent-use list is asked for when the picker opens
   vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ emojis: [], sounds: frequent }), { headers: { 'Content-Type': 'application/json' } }));
-  renderWithRoom(<SoundboardButton conversationId="v1" callServerId={callServerId} className="" activeClassName="" iconClassName="" />, { sendWs, state, servers });
+  renderWithRoom(<SoundboardButton conversationId="v1" callServerId={callServerId} className="" activeClassName="" iconClassName="" />, { sendWs, state, servers, turboUntil });
   fireEvent.click(screen.getByLabelText('Efeitos sonoros'));
   return sendWs;
 }
+
+describe('SoundboardButton — Turbo', () => {
+  function UpsellProbe() {
+    const { open, feature } = useTurboUpsell();
+    return <output aria-label="upsell">{open ? feature : 'closed'}</output>;
+  }
+
+  it('without Turbo, another server\'s sounds show locked and open the upsell instead of playing', async () => {
+    const sendWs = vi.fn();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ emojis: [], sounds: [] }), { headers: { 'Content-Type': 'application/json' } }));
+    renderWithRoom(<><SoundboardButton conversationId="v1" callServerId="away" className="" activeClassName="" iconClassName="" /><UpsellProbe /></>, { sendWs, state, servers, turboUntil: null });
+    fireEvent.click(screen.getByLabelText('Efeitos sonoros'));
+    fireEvent.click(await screen.findByLabelText('Tocar ba dum tss'));
+    expect(sendWs).toHaveBeenCalledWith({ t: 'soundboard-play', conversationId: 'v1', serverId: 'away', soundId: 's2' });
+    sendWs.mockClear();
+    fireEvent.click(screen.getByLabelText('Tocar airhorn, disponível com o turbo'));
+    expect(sendWs).not.toHaveBeenCalled();
+    expect(screen.getByRole('status', { name: 'upsell' })).toHaveTextContent('expressions');
+  });
+
+  it('in a DM call without Turbo, every sound is locked', async () => {
+    renderButton(null, vi.fn(), [], null);
+    expect(await screen.findByLabelText('Tocar airhorn, disponível com o turbo')).toBeInTheDocument();
+    expect(screen.getByLabelText('Tocar ba dum tss, disponível com o turbo')).toBeInTheDocument();
+  });
+});
 
 describe('SoundboardButton', () => {
   it('lists the sounds of every server, the call\'s own first, and plays one with its server', async () => {

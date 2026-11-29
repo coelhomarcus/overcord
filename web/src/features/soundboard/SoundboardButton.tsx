@@ -1,4 +1,4 @@
-import { CaretDownIcon, ClockIcon, MagnifyingGlassIcon, MusicNotesIcon, PlusIcon, SpeakerHighIcon, SpeakerLowIcon, SpeakerSlashIcon } from '@/shared/ui/icons';
+import { CaretDownIcon, ClockIcon, LockSimpleIcon, MagnifyingGlassIcon, MusicNotesIcon, PlusIcon, SpeakerHighIcon, SpeakerLowIcon, SpeakerSlashIcon } from '@/shared/ui/icons';
 import { useMemo, useRef, useState } from 'react';
 
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/primitives/popover';
@@ -13,6 +13,10 @@ import { SoundEditorDialog } from './SoundEditorDialog';
 import { loadSoundBuffer, loadSoundboardVolume, saveSoundboardVolume } from './soundPlayback';
 import type { ServerSound } from './soundboardApi';
 import { Emoji } from '@/features/emoji/Emoji';
+import { TurboBadge } from '@/features/turbo/TurboBadge';
+import { openTurboUpsell } from '@/features/turbo/turboUpsell';
+import { useExpressionLock } from '@/features/turbo/useExpressionLock';
+import { TURBO_LOCKED_LABEL } from '@/features/turbo/turboText';
 
 const MAX_FREQUENT = 6;
 
@@ -53,6 +57,8 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
   const [volume, setVolume] = useState(() => Math.round(loadSoundboardVolume() * 100));
   const sectionRefs = useRef(new Map<string, HTMLElement>());
   const serverById = useMemo(() => new Map(servers.map((server) => [server.id, server])), [servers]);
+  // without Turbo, only the call's own server's sounds play here (none in a DM call)
+  const lockedServer = useExpressionLock(callServerId);
 
   const sections = useMemo<Section[]>(() => {
     const q = query.trim().toLocaleLowerCase();
@@ -89,6 +95,7 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
   }
 
   function play(sound: ServerSound, serverId: string) {
+    if (lockedServer(serverId)) { setOpen(false); openTurboUpsell('expressions'); return; }
     noteExpressionUse('sounds', [sound.id]);
     sendWs({ t: 'soundboard-play', conversationId, serverId, soundId: sound.id });
   }
@@ -173,24 +180,32 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
                   >
                     {server ? <ServerIcon id={server.id} name={server.name} icon={server.icon} size={16} /> : <ClockIcon size={14} weight="fill" aria-hidden />}
                     <span className="min-w-0 truncate">{label(section)}</span>
+                    {section.serverId && lockedServer(section.serverId) && <TurboBadge className="flex-none" />}
                     <CaretDownIcon size={12} weight="fill" aria-hidden className={cn('flex-none transition-transform duration-100 motion-reduce:transition-none', isCollapsed && '-rotate-90')} />
                   </button>
                   {!isCollapsed && (
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      {section.sounds.map(({ sound, serverId }) => (
-                        <button
-                          key={`${section.key}:${sound.id}`}
-                          type="button"
-                          onClick={() => play(sound, serverId)}
-                          onPointerEnter={() => void loadSoundBuffer(serverId, sound.id).catch(() => {})}
-                          aria-label={`Tocar ${sound.name}`}
-                          className="flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-lg bg-fill-subtle px-2.5 py-2 text-label font-medium text-text-primary transition-colors hover:bg-fill-hover focus-ring active:translate-y-px motion-reduce:active:translate-y-0"
-                        >
-                          {/* off-scale: an emoji glyph, sized like the icon it stands in for */}
-                          {sound.emoji ? <span className="flex-none text-[20px] leading-none"><Emoji emoji={sound.emoji} /></span> : <SpeakerHighIcon size={18} className="flex-none text-text-muted" />}
-                          <span title={sound.name} className="min-w-0 truncate text-left leading-tight">{sound.name}</span>
-                        </button>
-                      ))}
+                      {section.sounds.map(({ sound, serverId }) => {
+                        const locked = lockedServer(serverId);
+                        return (
+                          <button
+                            key={`${section.key}:${sound.id}`}
+                            type="button"
+                            onClick={() => play(sound, serverId)}
+                            onPointerEnter={() => { if (!locked) void loadSoundBuffer(serverId, sound.id).catch(() => {}); }}
+                            aria-label={locked ? `Tocar ${sound.name}, ${TURBO_LOCKED_LABEL.toLowerCase()}` : `Tocar ${sound.name}`}
+                            className={cn(
+                              'flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-lg bg-fill-subtle px-2.5 py-2 text-label font-medium text-text-primary transition-colors hover:bg-fill-hover focus-ring active:translate-y-px motion-reduce:active:translate-y-0',
+                              locked && 'text-text-muted',
+                            )}
+                          >
+                            {/* off-scale: an emoji glyph, sized like the icon it stands in for */}
+                            {sound.emoji ? <span className={cn('flex-none text-[20px] leading-none', locked && 'opacity-40 grayscale')}><Emoji emoji={sound.emoji} /></span> : <SpeakerHighIcon size={18} className="flex-none text-text-muted" />}
+                            <span title={sound.name} className="min-w-0 truncate text-left leading-tight">{sound.name}</span>
+                            {locked && <LockSimpleIcon aria-hidden size={12} weight="fill" className="flex-none text-turbo-text" />}
+                          </button>
+                        );
+                      })}
                       {section.canAdd && section.serverId && (
                         <Tooltip>
                           <TooltipTrigger

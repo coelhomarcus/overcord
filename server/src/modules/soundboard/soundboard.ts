@@ -1,3 +1,4 @@
+import { canUseForeignExpressions } from '../turbo/turboLimits.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -322,8 +323,10 @@ async function handleFile(request: FastifyRequest<SoundParams & { Querystring: {
 /** Plays a sound for everyone in the caller's call: a voice channel (with
  * USE_SOUNDBOARD there) or a DM call. The sound may come from any server the
  * caller is in and may use the soundboard of (`serverId`; without it, an
- * older client's, the call's own server). Each client fetches and plays the
- * file itself — nothing is mixed into anyone's microphone. */
+ * older client's, the call's own server), but without Turbo only from the
+ * call's own server, so none in a DM call: then the caller alone hears
+ * `soundboard-refused`. Each client fetches and plays the file itself —
+ * nothing is mixed into anyone's microphone. */
 async function handlePlay(socket: AppSocket, msg: { conversationId?: string; serverId?: string; soundId?: string }): Promise<void> {
   const p = participants.get(socket.participantId ?? '');
   if (!p || p.socket !== socket) return;
@@ -339,10 +342,14 @@ async function handlePlay(socket: AppSocket, msg: { conversationId?: string; ser
   }
   const soundServerId = typeof msg.serverId === 'string' && msg.serverId ? msg.serverId : call.serverId;
   if (!soundServerId) return;
-  // a sound from elsewhere takes the soundboard of its own server too
+  // a sound from elsewhere takes the soundboard of its own server too, and Turbo
   if (soundServerId !== call.serverId) {
     const access = await soundboardAccess(soundServerId, p.userId);
     if (!access || !hasPermission(access.permissions, PERMISSIONS.USE_SOUNDBOARD)) return;
+    if (!(await canUseForeignExpressions(p.userId))) {
+      send(socket, { t: 'soundboard-refused', soundId, code: 'turbo_required', message: 'Use sons de outros servidores com o Turbo.' });
+      return;
+    }
   }
   const sound = await findSound(soundServerId, soundId);
   if (!sound) return;

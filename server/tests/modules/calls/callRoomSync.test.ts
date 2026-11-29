@@ -24,9 +24,12 @@ function connect(userId: string): Participant {
 
 function fakeSfu(rooms: Record<string, string[]>) {
   const removed: string[] = [];
+  const muted: string[] = [];
   return {
     removed,
+    muted,
     api: {
+      mutePublishedTrack: async (room: string, identity: string, trackSid: string) => { muted.push(`${room}/${identity}/${trackSid}`); },
       listRooms: async () => Object.keys(rooms).map((name) => ({ name })),
       listParticipants: async (room: string) => (rooms[room] ?? []).map((identity) => ({ identity })),
       removeParticipant: async (room: string, identity: string) => {

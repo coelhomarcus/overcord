@@ -1,3 +1,4 @@
+import { ApiError } from '@/shared/api/transport';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { discardStagedFile, stageFileInChunks, type StagedFile } from '@/shared/lib/chunkedUpload';
 import { compressImageFile } from '@/shared/lib/compressImageFile';
@@ -177,12 +178,14 @@ export function useMessageOutbox({ sendWs, onConfirmed, stageFile = stageFileInC
     const { conversationId } = tracked.entry;
     const missing = tracked.entry.attachments.filter((a) => !tracked.files.get(a.localId)!.stagedId);
     let failures = 0;
+    // the server's own words for a file over the plan's limit, which a retry cannot fix
+    let tooLarge: string | null = null;
     let remaining = missing.length;
     const finishOne = () => {
       remaining -= 1;
       if (remaining > 0 || !trackingRef.current.has(clientMessageId)) return;
       if (failures) {
-        update(clientMessageId, { state: 'failed', error: plural(failures, 'Um anexo não foi enviado.', `${failures} anexos não foram enviados.`) });
+        update(clientMessageId, { state: 'failed', error: tooLarge && failures === 1 ? tooLarge : plural(failures, 'Um anexo não foi enviado.', `${failures} anexos não foram enviados.`) });
       } else {
         update(clientMessageId, { state: 'sending' });
       }
@@ -207,9 +210,10 @@ export function useMessageOutbox({ sendWs, onConfirmed, stageFile = stageFileInC
         if (!trackingRef.current.has(clientMessageId)) { discardStaged(staged.id); return; }
         trackedFile.stagedId = staged.id;
         updateAttachment(clientMessageId, attachment.localId, { progress: 1 });
-      }, () => {
+      }, (err: unknown) => {
         if (abort.signal.aborted) return;
         failures += 1;
+        if (err instanceof ApiError && err.code === 'file_too_large') tooLarge = err.message;
         updateAttachment(clientMessageId, attachment.localId, { failed: true });
       }).finally(() => {
         trackedFile.abort = undefined;

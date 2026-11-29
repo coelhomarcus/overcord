@@ -72,7 +72,7 @@ function BotQuickReactions({ reacted, onPick }: { reacted: (emoji: string) => bo
   );
 }
 
-function ReactionButton({ onPick }: { onPick: (emoji: string) => void }) {
+function ReactionButton({ onPick, serverId }: { onPick: (emoji: string) => void; serverId: string | null }) {
   const [open, setOpen] = useState(false);
   const [fullPickerOpen, setFullPickerOpen] = useState(false);
   const warmed = useKeepPopoverWarm(fullPickerOpen);
@@ -103,7 +103,7 @@ function ReactionButton({ onPick }: { onPick: (emoji: string) => void }) {
         side="top"
         align="center"
       >
-        <ReactionEmojiPicker fullPickerOpen={fullPickerOpen} warmed={warmed} onPick={pick} onMore={() => setFullPickerOpen(true)} onClose={() => setOpen(false)} />
+        <ReactionEmojiPicker fullPickerOpen={fullPickerOpen} warmed={warmed} onPick={pick} onMore={() => setFullPickerOpen(true)} onClose={() => setOpen(false)} serverId={serverId} />
       </PopoverContent>
     </Popover>
   );
@@ -456,7 +456,7 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
             onPick={(emoji) => reactToChatMessage(message.msgId, emoji)}
           />
         )}
-        {can.react && <ReactionButton onPick={(emoji) => reactToChatMessage(message.msgId, emoji)} />}
+        {can.react && <ReactionButton onPick={(emoji) => reactToChatMessage(message.msgId, emoji)} serverId={conversation?.serverId ?? null} />}
         {can.reply && (
           <Button type="button" variant="ghost" size="icon-sm" aria-label="Responder" onClick={onReply}>
             <ArrowBendUpLeftIcon size={18} />
@@ -486,7 +486,7 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
 
       {/* Keyboard focus and selected text expose a tap target; touch hold uses the global context menu. */}
       {!pending && <div className={cn('absolute right-3 top-1 flex items-center md:hidden', !mobileSelected && 'pointer-events-none opacity-0 group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100')}>
-        {can.react && <ReactionButton onPick={(emoji) => reactToChatMessage(message.msgId, emoji)} />}
+        {can.react && <ReactionButton onPick={(emoji) => reactToChatMessage(message.msgId, emoji)} serverId={conversation?.serverId ?? null} />}
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" aria-label="Ações da mensagem" />}>
             <DotsThreeIcon size={18} />

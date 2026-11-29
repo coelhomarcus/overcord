@@ -16,6 +16,7 @@ import { invalidateAllServers } from '../../src/modules/servers/serverAccess.js'
 import { handlers } from '../../src/modules/messages/messages.js';
 import { getOrCreateDirect } from '../../src/modules/conversations/conversationsRepository.js';
 import { sanitizeCustomEmojis } from '../../src/modules/emojis/serverEmojis.js';
+import { grantTurbo, revokeTurbo, turboChanged } from '../../src/modules/turbo/turboRepository.js';
 import { befriend, cleanupParticipant, db, joinNew, makeServerWithMembers, makeUser, pool } from './helpers.js';
 
 let app: FastifyInstance;
@@ -46,6 +47,47 @@ async function world() {
   const [owner, member, stranger] = await Promise.all(['eown', 'emem', 'estr'].map(actor)) as [Actor, Actor, Actor];
   const { serverId, textChannelId } = await makeServerWithMembers(owner.id, [member.id], 'emojis');
   return { owner, member, stranger, serverId, textChannelId };
+}
+
+async function giveTurbo(userId: string): Promise<void> {
+  await db.transaction((tx) => grantTurbo(tx, { userId, period: { durationMs: 24 * 60 * 60 * 1000 }, source: 'admin', grantedBy: null, reason: 'teste' }));
+  await turboChanged(userId);
+}
+
+async function endTurbo(userId: string): Promise<void> {
+  await db.transaction((tx) => revokeTurbo(tx, userId));
+  await turboChanged(userId);
+}
+
+/** Sends each [conversation, text] as `as` and returns what each was stored as, in order. */
+async function send(as: Actor, items: [string, string][]): Promise<string[]> {
+  const { socket, sent, participant } = joinNew(as);
+  const out: string[] = [];
+  try {
+    for (const [conversationId, text] of items) {
+      const requestId = crypto.randomUUID();
+      await handlers.chat!(socket, { conversationId, text, requestId, clientMessageId: crypto.randomUUID() });
+      const result = sent.find((s) => s.event === 'chat-send-result' && s.payload.requestId === requestId)?.payload;
+      out.push(result?.message?.text ?? `(not sent: ${result?.error?.code})`);
+    }
+  } finally {
+    cleanupParticipant(participant);
+  }
+  return out;
+}
+
+/** Adds the reaction as `as`: null when it went through, or the failure the server answered. */
+async function react(as: Actor, msgId: number, emoji: string): Promise<{ code: string; message: string } | null> {
+  const { socket, sent, participant } = joinNew(as);
+  try {
+    const requestId = crypto.randomUUID();
+    await handlers['chat-react']!(socket, { msgId, emoji, present: true, requestId });
+    const answer = sent.find((s) => s.event === 'chat-action-result' && s.payload.requestId === requestId)?.payload;
+    assert.ok(answer, 'the reaction is answered');
+    return answer.error ?? null;
+  } finally {
+    cleanupParticipant(participant);
+  }
 }
 
 describe('server emojis (real Postgres)', () => {
@@ -97,29 +139,97 @@ describe('server emojis (real Postgres)', () => {
     assert.ok(JSON.parse(audit.body).items.some((entry: { targetLabel: string }) => entry.targetLabel === 'renamed'));
   });
 
-  it('a member may send the server\'s emojis anywhere; anyone else\'s token becomes :name:', async () => {
-    const { owner, stranger, serverId } = await world();
+  it('without Turbo a member uses a server\'s emojis only in its conversations; with Turbo anywhere', async () => {
+    const { owner, stranger, serverId, textChannelId } = await world();
     const id = (await upload(owner, serverId, 'wave')).body.emoji.id as string;
+    const { textChannelId: elsewhere } = await makeServerWithMembers(owner.id, [], 'outro');
     const text = `oi <:old_name:${id}>`;
-    assert.equal(await sanitizeCustomEmojis(text, owner.id), `oi <:wave:${id}>`);
-    assert.equal(await sanitizeCustomEmojis(text, stranger.id), 'oi :old_name:');
+    assert.equal(await sanitizeCustomEmojis(text, owner.id, serverId), `oi <:wave:${id}>`);
+    assert.equal(await sanitizeCustomEmojis(text, owner.id, 'another-server'), 'oi :old_name:');
+    assert.equal(await sanitizeCustomEmojis(text, owner.id, null), 'oi :old_name:');
+    assert.equal(await sanitizeCustomEmojis(text, stranger.id, serverId), 'oi :old_name:');
 
-    // used in a DM with someone outside the server, it is stored as the token
     await befriend(owner.id, stranger.id);
     const { conversation: dm } = await getOrCreateDirect(owner.id, stranger.id, owner.id);
-    const { socket, participant } = joinNew(owner);
-    try {
-      await handlers.chat!(socket, { conversationId: dm.id, text: `<:wave:${id}>`, requestId: 'r1', clientMessageId: crypto.randomUUID() });
-    } finally {
-      cleanupParticipant(participant);
-    }
-    const [row] = await db.select({ text: messages.text }).from(messages).where(eq(messages.conversationId, dm.id));
-    assert.equal(row?.text, `<:wave:${id}>`);
+    const sent = await send(owner, [[textChannelId, `<:wave:${id}>`], [elsewhere, `<:wave:${id}>`], [dm.id, `<:wave:${id}>`]]);
+    assert.deepEqual(sent, [`<:wave:${id}>`, ':wave:', ':wave:']);
+
+    await giveTurbo(owner.id);
+    assert.deepEqual(await send(owner, [[elsewhere, `<:wave:${id}>`], [dm.id, `<:wave:${id}>`]]), [`<:wave:${id}>`, `<:wave:${id}>`]);
+    // a stranger's tokens never count, Turbo or not
+    assert.equal(await sanitizeCustomEmojis(text, stranger.id, null), 'oi :old_name:');
 
     const mine = await app.inject({ method: 'GET', url: '/api/me/emojis', headers: cookie(owner) });
     assert.deepEqual(JSON.parse(mine.body).servers.find((s: { serverId: string }) => s.serverId === serverId).emojis.map((e: { name: string }) => e.name), ['wave']);
     const meta = await app.inject({ method: 'GET', url: `/api/emojis/meta?ids=${id}`, headers: cookie(stranger) });
     assert.deepEqual(JSON.parse(meta.body).emojis, [{ id, name: 'wave', animated: false }]);
+  });
+
+  it('a message sent with Turbo keeps its emoji after Turbo ends, until it is edited', async () => {
+    const { owner, stranger, serverId } = await world();
+    const id = (await upload(owner, serverId, 'party')).body.emoji.id as string;
+    await befriend(owner.id, stranger.id);
+    const { conversation: dm } = await getOrCreateDirect(owner.id, stranger.id, owner.id);
+    await giveTurbo(owner.id);
+    await send(owner, [[dm.id, `festa <:party:${id}>`]]);
+    const [stored] = await db.select({ id: messages.id, text: messages.text }).from(messages).where(eq(messages.conversationId, dm.id));
+    assert.equal(stored?.text, `festa <:party:${id}>`);
+
+    await endTurbo(owner.id);
+    // still shown as sent: nothing rewrites stored messages, and the file serves any signed-in account
+    const [still] = await db.select({ text: messages.text }).from(messages).where(eq(messages.id, stored!.id));
+    assert.equal(still?.text, `festa <:party:${id}>`);
+    assert.equal((await app.inject({ method: 'GET', url: `/api/emojis/${id}`, headers: cookie(stranger) })).statusCode, 200);
+
+    const { socket, participant } = joinNew(owner);
+    try {
+      await handlers['chat-edit']!(socket, { msgId: stored!.id, text: `festa! <:party:${id}>`, requestId: crypto.randomUUID() });
+    } finally {
+      cleanupParticipant(participant);
+    }
+    const [edited] = await db.select({ text: messages.text }).from(messages).where(eq(messages.id, stored!.id));
+    assert.equal(edited?.text, 'festa! :party:');
+  });
+
+  it('reacting with another server\'s emoji takes Turbo, and says so', async () => {
+    const { owner, serverId, textChannelId } = await world();
+    const id = (await upload(owner, serverId, 'heart_eyes')).body.emoji.id as string;
+    const { textChannelId: elsewhere } = await makeServerWithMembers(owner.id, [], 'reacao');
+    await send(owner, [[textChannelId, 'aqui'], [elsewhere, 'lá']]);
+    const [inHome] = await db.select({ id: messages.id }).from(messages).where(eq(messages.conversationId, textChannelId));
+    const [inOther] = await db.select({ id: messages.id }).from(messages).where(eq(messages.conversationId, elsewhere));
+    assert.equal(await react(owner, inHome!.id, `custom:${id}`), null);
+    assert.deepEqual(await react(owner, inOther!.id, `custom:${id}`), { code: 'turbo_required', message: 'Use emojis de outros servidores com o Turbo.' });
+    await giveTurbo(owner.id);
+    assert.equal(await react(owner, inOther!.id, `custom:${id}`), null);
+  });
+
+  it('a sticker of another server takes Turbo, and the refusal says so', async () => {
+    const { owner, serverId, textChannelId } = await world();
+    const created = await app.inject({
+      method: 'POST',
+      url: `/api/servers/${serverId}/stickers?${new URLSearchParams({ name: 'aceno', emoji: '👋' })}`,
+      payload: await png(),
+      headers: { ...cookie(owner), 'content-type': 'image/png' },
+    });
+    assert.equal(created.statusCode, 201, created.body);
+    const stickerId: string = JSON.parse(created.body).sticker.id;
+    const { textChannelId: elsewhere } = await makeServerWithMembers(owner.id, [], 'figurinhas');
+    const sendSticker = async (conversationId: string) => {
+      const { socket, sent, participant } = joinNew(owner);
+      try {
+        const requestId = crypto.randomUUID();
+        await handlers.chat!(socket, { conversationId, stickerId, requestId, clientMessageId: crypto.randomUUID() });
+        const result = sent.find((m) => m.event === 'chat-send-result' && m.payload.requestId === requestId)?.payload;
+        return result?.error?.code ?? result?.message?.sticker?.id;
+      } finally {
+        cleanupParticipant(participant);
+      }
+    };
+    assert.equal(await sendSticker(textChannelId), stickerId);
+    assert.equal(await sendSticker(elsewhere), 'turbo_required');
+    await giveTurbo(owner.id);
+    assert.equal(await sendSticker(elsewhere), stickerId);
   });
 
   it('any signed-in account learns which server an emoji or sticker is from, unless it is suspended', async () => {

@@ -101,9 +101,12 @@ describe('MessageComposer — server emojis', () => {
   beforeEach(() => setMyEmojisForTests('me', [{ serverId: 's1', emojis: [party] }]));
   afterEach(() => resetMyEmojis());
 
-  it('suggests them as :name: and sends them as their token', async () => {
+  // conv-1 is in no server the room knows, which reads as a DM: there, a server's emojis take Turbo
+  const TURBO = '2099-01-01T00:00:00.000Z';
+
+  it('with Turbo, suggests them as :name: and sends them as their token', async () => {
     const sendChatMessage = vi.fn(() => true);
-    renderWithRoom(<MessageComposer conversationId="conv-1" />, { state: meState, sendChatMessage });
+    renderWithRoom(<MessageComposer conversationId="conv-1" />, { state: meState, sendChatMessage, turboUntil: TURBO });
     const field = screen.getByPlaceholderText('Mensagem');
 
     await typeInField(field, 'olha :party');
@@ -116,9 +119,9 @@ describe('MessageComposer — server emojis', () => {
     expect(sendChatMessage).toHaveBeenCalledWith('conv-1', 'olha <a:party_cat:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa>', undefined);
   });
 
-  it('a :name: typed in full shows as its picture in the field, and is sent as its token', async () => {
+  it('with Turbo, a :name: typed in full shows as its picture in the field, and is sent as its token', async () => {
     const sendChatMessage = vi.fn(() => true);
-    renderWithRoom(<MessageComposer conversationId="conv-1" />, { state: meState, sendChatMessage });
+    renderWithRoom(<MessageComposer conversationId="conv-1" />, { state: meState, sendChatMessage, turboUntil: TURBO });
     const field = screen.getByPlaceholderText('Mensagem');
 
     await typeInField(field, ':party_cat:');
@@ -126,5 +129,16 @@ describe('MessageComposer — server emojis', () => {
     expect(await screen.findByRole('img', { name: ':party_cat:' })).toHaveAttribute('src', '/api/emojis/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
     await typeInField(field, '{Escape}{Enter}');
     expect(sendChatMessage).toHaveBeenCalledWith('conv-1', '<a:party_cat:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa>', undefined);
+  });
+
+  it('without Turbo, in a DM another server\'s emoji is neither suggested nor encoded', async () => {
+    const sendChatMessage = vi.fn(() => true);
+    renderWithRoom(<MessageComposer conversationId="conv-1" />, { state: meState, sendChatMessage, turboUntil: null });
+    const field = screen.getByPlaceholderText('Mensagem');
+
+    await typeInField(field, 'olha :party');
+    expect(screen.queryByRole('option', { name: /:party_cat:/ })).not.toBeInTheDocument();
+    await typeInField(field, '_cat:{Enter}');
+    expect(sendChatMessage).toHaveBeenCalledWith('conv-1', 'olha :party_cat:', undefined);
   });
 });

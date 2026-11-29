@@ -1,38 +1,8 @@
-import { deflateSync } from 'node:zlib';
 import { test, expect } from '../../fixtures/test';
 import { acceptInvite, befriend, createInvite, createServer, grantEveryone, PERMISSIONS } from '../../fixtures/api';
+import { giveTurbo } from '../../fixtures/turbo';
+import { squarePng } from '../../fixtures/images';
 
-/** A solid square PNG, built by hand: a real image for the server to convert. */
-function squarePng(size = 64): Buffer {
-  const crcTable = Array.from({ length: 256 }, (_, n) => {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    return c >>> 0;
-  });
-  const crc = (buf: Buffer) => {
-    let c = 0xffffffff;
-    for (const byte of buf) c = crcTable[(c ^ byte) & 0xff]! ^ (c >>> 8);
-    return (c ^ 0xffffffff) >>> 0;
-  };
-  const chunk = (type: string, data: Buffer) => {
-    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-    const out = Buffer.alloc(8 + data.length + 4);
-    out.writeUInt32BE(data.length, 0);
-    body.copy(out, 4);
-    out.writeUInt32BE(crc(body), 8 + data.length);
-    return out;
-  };
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(size, 0); header.writeUInt32BE(size, 4);
-  header[8] = 8; header[9] = 6; // 8-bit RGBA
-  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(size * 4, 0)]);
-  for (let x = 0; x < size; x++) row.set([255, 170, 0, 255], 1 + x * 4);
-  const pixels = Buffer.concat(Array.from({ length: size }, () => row));
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', header), chunk('IDAT', deflateSync(pixels)), chunk('IEND', Buffer.alloc(0)),
-  ]);
-}
 
 test(':shortcode: suggestions insert an emoji, and a full shortcode turns into one', async ({ users }) => {
   const alice = await users.create('alice');
@@ -53,10 +23,12 @@ test(':shortcode: suggestions insert an emoji, and a full shortcode turns into o
   await a.expectMessage('rindo 😆 e 😂');
 });
 
-test('a server emoji goes into a DM with someone outside the server, who sees the picture', async ({ users }) => {
+test('with Turbo, a server emoji goes into a DM with someone outside the server, who sees the picture', async ({ users }) => {
   const alice = await users.create('alice');
   const bob = await users.create('bob');
   const carol = await users.create('carol');
+  // a server's emojis go elsewhere, and into DMs, only with Turbo
+  await giveTurbo(users, alice);
   const server = await createServer(alice.api, 'E2E emojis');
   const uploaded = await alice.api.post(`/api/servers/${server.id}/emojis?name=e2e_sun`, { headers: { 'Content-Type': 'image/png' }, data: squarePng() });
   expect(uploaded.ok(), await uploaded.text()).toBe(true);
@@ -99,7 +71,7 @@ test('a server emoji goes into a DM with someone outside the server, who sees th
   await expect(c.page.locator('[data-message-id]').getByRole('img', { name: ':e2e_sun:' })).toBeVisible();
   // its author is told which of their servers it is from
   await a.page.locator('[data-message-id]').filter({ hasText: 'bom dia' }).getByRole('button', { name: ':e2e_sun:' }).click();
-  await expect(a.page.getByText('Este emoji é de um dos seus servidores. Você pode usá-lo em qualquer lugar.')).toBeVisible();
+  await expect(a.page.getByText('Este emoji é de um dos seus servidores. Você pode usá-lo lá, e em qualquer lugar com o Turbo.')).toBeVisible();
   await expect(a.page.getByRole('dialog').getByText('E2E emojis')).toBeVisible();
 });
 
@@ -138,6 +110,8 @@ test('an admin uploads and crops an emoji from the server settings', async ({ us
 test('the message box draws emojis as they are typed and edits them as one character', async ({ users }) => {
   const alice = await users.create('alice');
   const bob = await users.create('bob');
+  // a server emoji in a DM, which takes Turbo
+  await giveTurbo(users, alice);
   const server = await createServer(alice.api, 'E2E emoji field');
   const uploaded = await alice.api.post(`/api/servers/${server.id}/emojis?name=e2e_moon`, { headers: { 'Content-Type': 'image/png' }, data: squarePng() });
   expect(uploaded.ok(), await uploaded.text()).toBe(true);
@@ -170,6 +144,8 @@ test('the message box draws emojis as they are typed and edits them as one chara
 test('on a touch phone, the message box takes typing with emojis and sends it', async ({ users }) => {
   const alice = await users.create('alice', { device: 'phone' });
   const bob = await users.create('bob');
+  // the server emoji goes into a DM, which takes Turbo
+  await giveTurbo(users, alice);
   const server = await createServer(alice.api, 'E2E emoji phone');
   const uploaded = await alice.api.post(`/api/servers/${server.id}/emojis?name=e2e_star`, { headers: { 'Content-Type': 'image/png' }, data: squarePng() });
   expect(uploaded.ok(), await uploaded.text()).toBe(true);

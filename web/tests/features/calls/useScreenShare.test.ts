@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { ConnectionState, Track } from 'livekit-client';
 import type { LocalTrack, Room } from 'livekit-client';
-import { useScreenShare } from '@/features/calls/useScreenShare';
+import { TURBO_SHARE_ENDED, useScreenShare } from '@/features/calls/useScreenShare';
 import { saveShareQuality } from '@/features/settings/useShareQualityPreference';
 import { SHARE_QUALITY_PRESETS } from '@/features/calls/shareQualityPresets';
 import { answerDesktopSource, useDesktopSourceRequest } from '@/features/calls/desktopCapture';
@@ -93,15 +93,15 @@ afterEach(() => {
 });
 
 describe('useScreenShare — quality applied to the capture', () => {
-  it('without a saved preference, captures and publishes with the 1080p60 preset', async () => {
+  it('without a saved preference, captures and publishes with the 1080p30 preset', async () => {
     const video = fakeTrack('video', { displaySurface: 'window' });
     const getDisplayMedia = stubDisplayMedia(fakeStream(video));
     const { room, publishTrack } = fakeRoom();
-    const { result } = renderHook(() => useScreenShare(room, vi.fn()));
+    const { result } = renderHook(() => useScreenShare(room, vi.fn(), true));
 
     await result.current.startSharing();
 
-    const preset = SHARE_QUALITY_PRESETS.game1080;
+    const preset = SHARE_QUALITY_PRESETS.screen1080;
     expect(getDisplayMedia).toHaveBeenCalledWith(expect.objectContaining({
       video: { width: { ideal: preset.resolution.width }, height: { ideal: preset.resolution.height }, frameRate: preset.resolution.frameRate },
     }));
@@ -115,15 +115,15 @@ describe('useScreenShare — quality applied to the capture', () => {
     expect(publishedTracks(publishTrack).map((t) => t.source)).toEqual([Track.Source.ScreenShare]);
   });
 
-  it('with a saved quality preference, the next capture uses the chosen preset', async () => {
-    saveShareQuality('screen1080');
+  it('with Turbo and a saved quality preference, the next capture uses the chosen preset', async () => {
+    saveShareQuality('game1080');
     const getDisplayMedia = stubDisplayMedia(fakeStream(fakeTrack('video')));
     const { room, publishTrack } = fakeRoom();
-    const { result } = renderHook(() => useScreenShare(room, vi.fn()));
+    const { result } = renderHook(() => useScreenShare(room, vi.fn(), true));
 
     await result.current.startSharing();
 
-    const preset = SHARE_QUALITY_PRESETS.screen1080;
+    const preset = SHARE_QUALITY_PRESETS.game1080;
     expect(getDisplayMedia).toHaveBeenCalledWith(expect.objectContaining({
       video: expect.objectContaining({ frameRate: preset.resolution.frameRate, width: { ideal: preset.resolution.width } }),
     }));
@@ -134,7 +134,7 @@ describe('useScreenShare — quality applied to the capture', () => {
     localStorage.setItem('ss-share-quality', 'game');
     const getDisplayMedia = stubDisplayMedia(fakeStream(fakeTrack('video')));
     const { room } = fakeRoom();
-    const { result } = renderHook(() => useScreenShare(room, vi.fn()));
+    const { result } = renderHook(() => useScreenShare(room, vi.fn(), true));
 
     await result.current.startSharing();
 
@@ -143,15 +143,30 @@ describe('useScreenShare — quality applied to the capture', () => {
     }));
   });
 
+  it('without Turbo, a Turbo quality saved earlier captures at the best free one', async () => {
+    saveShareQuality('game1440');
+    const getDisplayMedia = stubDisplayMedia(fakeStream(fakeTrack('video')));
+    const { room, publishTrack } = fakeRoom();
+    const { result } = renderHook(() => useScreenShare(room, vi.fn(), false));
+
+    await result.current.startSharing();
+
+    const preset = SHARE_QUALITY_PRESETS.screen1080;
+    expect(getDisplayMedia).toHaveBeenCalledWith(expect.objectContaining({
+      video: expect.objectContaining({ frameRate: 30, width: { ideal: 1920 } }),
+    }));
+    expect(publishTrack).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ screenShareEncoding: preset.encoding }));
+  });
+
   it('on Safari, caps the size instead of hinting it, as Safari captures the full display otherwise', async () => {
     useUserAgent(SAFARI_UA);
     const getDisplayMedia = stubDisplayMedia(fakeStream(fakeTrack('video')));
     const { room } = fakeRoom();
-    const { result } = renderHook(() => useScreenShare(room, vi.fn()));
+    const { result } = renderHook(() => useScreenShare(room, vi.fn(), true));
 
     await result.current.startSharing();
 
-    const { width, height, frameRate } = SHARE_QUALITY_PRESETS.game1080.resolution;
+    const { width, height, frameRate } = SHARE_QUALITY_PRESETS.screen1080.resolution;
     expect(getDisplayMedia).toHaveBeenCalledWith(expect.objectContaining({
       video: { width: { max: width }, height: { max: height }, frameRate },
     }));
@@ -160,7 +175,7 @@ describe('useScreenShare — quality applied to the capture', () => {
   it('asks for the window\'s own audio and for system audio without this tab, and hides this tab', async () => {
     const getDisplayMedia = stubDisplayMedia(fakeStream(fakeTrack('video')));
     const { room } = fakeRoom();
-    const { result } = renderHook(() => useScreenShare(room, vi.fn()));
+    const { result } = renderHook(() => useScreenShare(room, vi.fn(), true));
 
     await result.current.startSharing();
 
@@ -177,7 +192,7 @@ describe('useScreenShare — starting', () => {
     stubDisplayMedia(async () => { throw Object.assign(new Error('cancelled'), { name: 'NotAllowedError' }); });
     const { room, publishTrack } = fakeRoom();
     const dispatch = vi.fn();
-    const { result } = renderHook(() => useScreenShare(room, dispatch));
+    const { result } = renderHook(() => useScreenShare(room, dispatch, true));
 
     await result.current.startSharing();
 
@@ -191,7 +206,7 @@ describe('useScreenShare — starting', () => {
     stubDisplayMedia(fakeStream(video, audio));
     const { room, unpublishTrack } = fakeRoom({ publishTrack: vi.fn(async () => { throw new Error('signal lost'); }) });
     const dispatch = vi.fn();
-    const { result } = renderHook(() => useScreenShare(room, dispatch));
+    const { result } = renderHook(() => useScreenShare(room, dispatch, true));
 
     await result.current.startSharing();
 
@@ -206,7 +221,7 @@ describe('useScreenShare — starting', () => {
     let resolve!: (stream: MediaStream) => void;
     const getDisplayMedia = stubDisplayMedia(() => new Promise<MediaStream>((r) => { resolve = r; }));
     const { room } = fakeRoom();
-    const { result } = renderHook(() => useScreenShare(room, vi.fn()));
+    const { result } = renderHook(() => useScreenShare(room, vi.fn(), true));
 
     const first = result.current.startSharing();
     await result.current.startSharing();
@@ -221,7 +236,7 @@ describe('useScreenShare — starting', () => {
     stubDisplayMedia(() => new Promise<MediaStream>((r) => { resolve = r; }));
     const { room, publishTrack } = fakeRoom();
     Object.assign(room.localParticipant, { sid: 'first-room' });
-    const { result } = renderHook(() => useScreenShare(room, vi.fn()));
+    const { result } = renderHook(() => useScreenShare(room, vi.fn(), true));
     const pending = result.current.startSharing();
     Object.assign(room.localParticipant, { sid: 'second-room' });
     const oldSource = fakeTrack('video');
@@ -244,7 +259,7 @@ describe('useScreenShare — changing source', () => {
       return {};
     });
     const { room, unpublishTrack } = fakeRoom({ publishTrack, getTrackPublication: vi.fn((source: Track.Source) => publications.get(source)) });
-    const { result } = renderHook(() => useScreenShare(room, dispatch));
+    const { result } = renderHook(() => useScreenShare(room, dispatch, true));
     await result.current.startSharing();
     const video = publications.get(Track.Source.ScreenShare)!.track;
     const replaceVideo = vi.spyOn(video, 'replaceTrack').mockResolvedValue(video);
@@ -323,12 +338,73 @@ describe('useScreenShare — changing source', () => {
   });
 });
 
+describe('useScreenShare — Turbo ending mid-share', () => {
+  it('a share at a Turbo quality goes on with the same capture at 1080p30, without asking for the screen again', async () => {
+    saveShareQuality('game1440');
+    const first = fakeTrack('video');
+    const getDisplayMedia = stubDisplayMedia(fakeStream(first));
+    const dispatch = vi.fn();
+    const publications = new Map<Track.Source, { track: LocalTrack; trackName: string }>();
+    const publishTrack = vi.fn(async (track: LocalTrack, options: { name: string }) => {
+      publications.set(track.source, { track, trackName: options.name });
+      return {};
+    });
+    const { room, unpublishTrack } = fakeRoom({ publishTrack, getTrackPublication: vi.fn((source: Track.Source) => publications.get(source)) });
+    const { result } = renderHook(() => useScreenShare(room, dispatch, true));
+    await result.current.startSharing();
+    const name = publications.get(Track.Source.ScreenShare)!.trackName;
+    publishTrack.mockClear();
+
+    await result.current.lowerToFreePlan();
+
+    expect(getDisplayMedia).toHaveBeenCalledTimes(1);
+    expect(first.applyConstraints).toHaveBeenCalledWith({ width: { max: 1920 }, height: { max: 1080 }, frameRate: { max: 30 } });
+    expect(first.stop).not.toHaveBeenCalled();
+    expect(unpublishTrack).toHaveBeenCalledWith(expect.anything(), false);
+    expect(publishTrack).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ screenShareEncoding: SHARE_QUALITY_PRESETS.screen1080.encoding, name }));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'SET_SHARE_ERROR', message: TURBO_SHARE_ENDED });
+
+    // already at a free quality: nothing to do
+    publishTrack.mockClear();
+    await result.current.lowerToFreePlan();
+    expect(publishTrack).not.toHaveBeenCalled();
+  });
+});
+
+describe('useScreenShare — Turbo ending while the screen is picked', () => {
+  it('a capture picked at a Turbo quality after Turbo ended is lowered once it is in', async () => {
+    saveShareQuality('game1440');
+    const first = fakeTrack('video');
+    let pick!: (stream: MediaStream) => void;
+    stubDisplayMedia(() => new Promise<MediaStream>((resolve) => { pick = resolve; }));
+    const dispatch = vi.fn();
+    const publications = new Map<Track.Source, { track: LocalTrack; trackName: string }>();
+    const publishTrack = vi.fn(async (track: LocalTrack, options: { name: string }) => {
+      publications.set(track.source, { track, trackName: options.name });
+      return {};
+    });
+    const { room } = fakeRoom({ publishTrack, getTrackPublication: vi.fn((source: Track.Source) => publications.get(source)) });
+    const { result, rerender } = renderHook(({ turbo }) => useScreenShare(room, dispatch, turbo), { initialProps: { turbo: true } });
+    const sharing = result.current.startSharing();
+    // the picker is still open when the Turbo ends
+    rerender({ turbo: false });
+    await result.current.lowerToFreePlan();
+    await waitFor(() => expect(pick).toBeDefined());
+    pick(fakeStream(first));
+    await sharing;
+
+    const encodings = () => publishTrack.mock.calls.map(([, options]) => (options as { screenShareEncoding?: unknown }).screenShareEncoding).filter(Boolean);
+    await waitFor(() => expect(encodings()).toEqual([SHARE_QUALITY_PRESETS.game1440.encoding, SHARE_QUALITY_PRESETS.screen1080.encoding]));
+    await waitFor(() => expect(dispatch).toHaveBeenCalledWith({ type: 'SET_SHARE_ERROR', message: TURBO_SHARE_ENDED }));
+  });
+});
+
 describe('useScreenShare — pause/resume own preview', () => {
   it('pausing calls mute() on the existing publication, without ending the share', async () => {
     const mute = vi.fn(async () => undefined);
     const { room } = fakeRoom({ getTrackPublication: vi.fn(() => ({ mute, unmute: vi.fn() })) });
     const dispatch = vi.fn();
-    const { result } = renderHook(() => useScreenShare(room, dispatch));
+    const { result } = renderHook(() => useScreenShare(room, dispatch, true));
 
     await result.current.pauseSharePreview();
 
@@ -339,7 +415,7 @@ describe('useScreenShare — pause/resume own preview', () => {
   it('resuming calls unmute() on the existing publication', async () => {
     const unmute = vi.fn(async () => undefined);
     const { room } = fakeRoom({ getTrackPublication: vi.fn(() => ({ mute: vi.fn(), unmute })) });
-    const { result } = renderHook(() => useScreenShare(room, vi.fn()));
+    const { result } = renderHook(() => useScreenShare(room, vi.fn(), true));
 
     await result.current.resumeSharePreview();
 
@@ -348,7 +424,7 @@ describe('useScreenShare — pause/resume own preview', () => {
 
   it('without a screen publication (not sharing), pause/resume do nothing and do not break', async () => {
     const { room } = fakeRoom({ getTrackPublication: vi.fn(() => undefined) });
-    const { result } = renderHook(() => useScreenShare(room, vi.fn()));
+    const { result } = renderHook(() => useScreenShare(room, vi.fn(), true));
 
     await expect(result.current.pauseSharePreview()).resolves.toBeUndefined();
     await expect(result.current.resumeSharePreview()).resolves.toBeUndefined();
@@ -358,7 +434,7 @@ describe('useScreenShare — pause/resume own preview', () => {
     const mute = vi.fn(async () => { throw new Error('boom'); });
     const { room } = fakeRoom({ getTrackPublication: vi.fn(() => ({ mute, unmute: vi.fn() })) });
     const dispatch = vi.fn();
-    const { result } = renderHook(() => useScreenShare(room, dispatch));
+    const { result } = renderHook(() => useScreenShare(room, dispatch, true));
 
     await result.current.pauseSharePreview();
 
@@ -372,7 +448,7 @@ describe('useScreenShare — the call\'s audio never reaches the share', () => {
     stubDisplayMedia(fakeStream(fakeTrack('video', { displaySurface }), audio));
     const { room, publishTrack } = fakeRoom();
     const dispatch = vi.fn();
-    const { result } = renderHook(() => useScreenShare(room, dispatch));
+    const { result } = renderHook(() => useScreenShare(room, dispatch, true));
     await result.current.startSharing();
     return { audio, dispatch, sources: publishedTracks(publishTrack).map((t) => t.source) };
   }
@@ -430,7 +506,7 @@ describe('useScreenShare — in the desktop app', () => {
     const { select } = stubDesktop('app');
     const getDisplayMedia = stubDisplayMedia(fakeStream(fakeTrack('video')));
     const { room, publishTrack } = fakeRoom();
-    const { result } = renderHook(() => useScreenShare(room, vi.fn()));
+    const { result } = renderHook(() => useScreenShare(room, vi.fn(), true));
 
     const sharing = result.current.startSharing();
     await pickerOpen();
@@ -448,7 +524,7 @@ describe('useScreenShare — in the desktop app', () => {
     const getDisplayMedia = stubDisplayMedia(fakeStream(fakeTrack('video')));
     const dispatch = vi.fn();
     const { room } = fakeRoom();
-    const { result } = renderHook(() => useScreenShare(room, dispatch));
+    const { result } = renderHook(() => useScreenShare(room, dispatch, true));
 
     const sharing = result.current.startSharing();
     await pickerOpen();
@@ -464,7 +540,7 @@ describe('useScreenShare — in the desktop app', () => {
     const getDisplayMedia = stubDisplayMedia(fakeStream(fakeTrack('video')));
     const dispatch = vi.fn();
     const { room } = fakeRoom();
-    const { result } = renderHook(() => useScreenShare(room, dispatch));
+    const { result } = renderHook(() => useScreenShare(room, dispatch, true));
 
     const sharing = result.current.startSharing();
     await pickerOpen();
@@ -479,7 +555,7 @@ describe('useScreenShare — in the desktop app', () => {
     const { listSources } = stubDesktop('system');
     const getDisplayMedia = stubDisplayMedia(fakeStream(fakeTrack('video')));
     const { room } = fakeRoom();
-    const { result } = renderHook(() => useScreenShare(room, vi.fn()));
+    const { result } = renderHook(() => useScreenShare(room, vi.fn(), true));
 
     await result.current.startSharing();
 

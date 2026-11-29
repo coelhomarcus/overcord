@@ -11,6 +11,7 @@ import { PERMISSIONS } from '@/features/servers/permissionBits';
 import { type RoomContextValue } from '@/state/RoomContext';
 import { RoomStoreProvider } from '@/state/RoomStoreProvider';
 import { primeTestEmojiData } from '@tests/fixtures/emojiDataFixture';
+import { useTurboUpsell } from '@/features/turbo/turboUpsell';
 
 const party = { id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', name: 'party_cat', animated: true, serverId: 's1' };
 
@@ -22,9 +23,9 @@ function frequentResponse(emojis: { key: string; count: number }[]) {
   ));
 }
 
-function inRoom(children: ReactNode, permissions = 0) {
+function inRoom(children: ReactNode, permissions = 0, turboUntil: string | null = null) {
   const servers = [{ id: 's1', name: 'Equipe', icon: '', permissions }] as unknown as RoomContextValue['servers'];
-  return <RoomStoreProvider value={{ state: { me: { userId: 'me' } }, servers } as unknown as RoomContextValue}>{children}</RoomStoreProvider>;
+  return <RoomStoreProvider value={{ state: { me: { userId: 'me' } }, servers, turboUntil } as unknown as RoomContextValue}>{children}</RoomStoreProvider>;
 }
 
 // jsdom has no layout: give elements the size the virtualizer reads
@@ -54,6 +55,40 @@ afterEach(() => {
 
 const grid = () => screen.getByRole('grid', { name: 'Emojis' });
 const search = () => screen.getByRole('searchbox', { name: 'Buscar emoji' });
+
+describe('EmojiPicker — Turbo', () => {
+  function UpsellProbe() {
+    const { open, feature } = useTurboUpsell();
+    return <output aria-label="upsell">{open ? feature : 'closed'}</output>;
+  }
+
+  it('in its own server, a server\'s emojis pick as usual', async () => {
+    setMyEmojisForTests('me', [{ serverId: 's1', emojis: [party] }]);
+    const onPick = vi.fn();
+    render(inRoom(<EmojiPicker onPick={onPick} serverId="s1" />));
+    await userEvent.setup().click(screen.getByRole('gridcell', { name: ':party_cat:' }));
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ key: `custom:${party.id}` }));
+  });
+
+  it.each([['another server', 's2'], ['a DM', null]] as const)('in %s, without Turbo, they show locked and open the upsell instead', async (_where, serverId) => {
+    setMyEmojisForTests('me', [{ serverId: 's1', emojis: [party] }]);
+    const onPick = vi.fn();
+    render(inRoom(<><EmojiPicker onPick={onPick} serverId={serverId} /><UpsellProbe /></>));
+    const locked = screen.getByRole('gridcell', { name: ':party_cat:, disponível com o turbo' });
+    expect(within(grid()).getByText('Turbo')).toBeInTheDocument();
+    await userEvent.setup().click(locked);
+    expect(onPick).not.toHaveBeenCalled();
+    expect(screen.getByRole('status', { name: 'upsell' })).toHaveTextContent('expressions');
+  });
+
+  it('with Turbo, another server\'s emojis pick anywhere', async () => {
+    setMyEmojisForTests('me', [{ serverId: 's1', emojis: [party] }]);
+    const onPick = vi.fn();
+    render(inRoom(<EmojiPicker onPick={onPick} serverId={null} />, 0, '2099-01-01T00:00:00.000Z'));
+    await userEvent.setup().click(screen.getByRole('gridcell', { name: ':party_cat:' }));
+    expect(onPick).toHaveBeenCalled();
+  });
+});
 
 describe('EmojiPicker', () => {
   it('lays the emojis out by category, with a button per section to jump to it', () => {
