@@ -361,7 +361,7 @@ The page policy lives in `server/src/http/pageSecurityPolicy.ts`. Fastify builds
 
 ## Single-instance assumption
 
-The server is written for one process, and [DEPLOY.md](DEPLOY.md#one-instance-only) tells operators to run one. This is the inventory for whoever decides to change that; nothing here is planned.
+The server is written for one process, and production runs one ([DEPLOY.md](DEPLOY.md#one-instance-only)). This is the inventory for whoever decides to change that; nothing here is planned.
 
 | State | Where | What a second instance gets wrong |
 | --- | --- | --- |

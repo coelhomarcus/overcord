@@ -1,7 +1,7 @@
 {
   "name": "overcord",
   "version": "1.0.0",
-  "description": "Self-hosted chat app with messaging, voice/video calls & screen sharing.",
+  "description": "Overcord, the chat app at overcord.app: messaging, voice and video calls and screen sharing.",
   "type": "module",
   "main": "server/dist/index.js",
   "scripts": {

@@ -1,12 +1,12 @@
 # AGENTS.md
 
-Overcord has a React web app in `web/`, a separate React administration site in `admin/`, a Bun API in `server/` and an Electron client in `desktop/`. Each frontend owns its components and styles and builds independently. See [README.md](README.md) for the product and [DEVELOPMENT.md](docs/DEVELOPMENT.md) for setup and commands.
+Overcord is the platform at [overcord.app](https://overcord.app). The code is open source, but it serves that platform: it needs no upgrade path or settings for other people's installations. It has a React web app in `web/`, a separate React administration site in `admin/`, a Bun API in `server/` and an Electron client in `desktop/`. Each frontend owns its components and styles and builds independently. See [README.md](README.md) for the product and [DEVELOPMENT.md](docs/DEVELOPMENT.md) for setup and commands.
 
 ## Workflow and organization
 
 - Work and commit on `develop`. Promote to `main` through a pull request from `develop`.
 - Group code by feature in `web/src/features/<domain>/` and `server/src/modules/<domain>/`. Keep feature-specific hooks, components and handlers with their owner. Put tests in the package's `tests/` directory, mirroring `src/`.
-- Write identifiers, comments, test titles, commit messages and docs in English. Comments explain decisions. UI text is Brazilian Portuguese, written where it is used, and tests quote it.
+- Write identifiers, comments, test titles, commit messages and docs in English, except README.md, which is in Portuguese for the people who use the platform. Comments explain decisions. UI text is Brazilian Portuguese, written where it is used, and tests quote it.
 - Make one logical change per commit. Use a lowercase, imperative subject such as `fix: revoke deleted invitations`. Use `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build` or `ci`, with an optional scope. Aim for under 60 characters, omit the final period and explain non-obvious motivation in the body.
 
 ## Frontend

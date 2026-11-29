@@ -1,6 +1,8 @@
 # Deployment
 
-How to run Overcord in production, what the container expects from the host, and what to look at when something breaks. For running it on your own machine, see [DEVELOPMENT.md](DEVELOPMENT.md).
+How Overcord runs in production at [overcord.app](https://overcord.app): what the container expects from the host, and what to look at when something breaks. For running it on your own machine, see [DEVELOPMENT.md](DEVELOPMENT.md).
+
+This is the guide for the official platform, not a product. The code is open source and anyone may follow it to run another instance, but that is unsupported: migrations, settings and the realtime protocol change with each release, and nothing here promises a path for installations other than overcord.app.
 
 ## What gets deployed
 
@@ -21,12 +23,12 @@ To roll back a runtime upgrade, redeploy the previous image with the same Postgr
 - **LiveKit** for voice, video and screen sharing: LiveKit Cloud or a self-hosted server ([INTEGRATIONS.md](INTEGRATIONS.md#livekit)).
 - **A domain with HTTPS.** Web Push, the `Secure` cookie, `Strict-Transport-Security` and Chrome's CSP reports all need it.
 
-Start with [`.env.example`](../.env.example) and set the values for your production instance.
+Start with [`.env.example`](../.env.example) and set the values production uses.
 
 | Variable | What to put there |
 | --- | --- |
 | `DATABASE_URL` | The database the app owns. `DATABASE_SSL=1` when it is reached over TLS. `DATABASE_POOL_MAX` (default 10) is how many connections it keeps open; keep it below the server's `max_connections`. |
-| `APP_URL` | The public origin, `https://chat.example.com`, no trailing slash. Used in emails, push, the origin check and the Content-Security-Policy. |
+| `APP_URL` | The public origin, `https://overcord.app` in production, no trailing slash. Used in emails, push, the origin check and the Content-Security-Policy. |
 | `ADMIN_URL` | Optional. The [administration site](#administration-site)'s own HTTPS origin, such as `https://admin.example.com`. Unset, the admin site and its API are off. |
 | `REGISTRATION_CODE` | Empty means nobody can sign up. Set a code and share it with the people you invite. |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | The URL browsers really use to reach LiveKit (`wss://…`). The CSP only lets the browser connect there. |
@@ -241,7 +243,7 @@ The app ships for Windows only; there are no macOS or Linux builds.
 
 ```bash
 npm install --prefix desktop
-OVERCORD_URL=https://chat.example.com npm run package --prefix desktop
+OVERCORD_URL=https://overcord.app npm run package --prefix desktop
 ```
 
 The installer lands in `desktop/release/` as `Overcord-<version>-win-x64.exe` (the version is `desktop/package.json`'s). It installs for the current user, with no administrator prompt, and registers `overcord://` links (`HKCU\Software\Classes\overcord`, from `desktop/resources/installer.nsh`); uninstalling removes them. What the links open is in [DEVELOPMENT.md](DEVELOPMENT.md#desktop-app).
