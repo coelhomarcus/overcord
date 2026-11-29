@@ -5,6 +5,7 @@ import { config } from '../../config/env.js';
 import { sendJson, sendError, jsonBody } from '../../http/respond.js';
 import { parseCookies, serializeCookie, clearCookie, isSecureRequest } from '../../http/cookies.js';
 import { hashPassword, verifyPassword, needsRehash, DUMMY_HASH } from './password.js';
+import { isBreachedPassword } from './breachedPasswords.js';
 import {
   CODE_SEND_RULE, codeFailuresKey, confirmPassword, issueAndSendCode, maskEmail, purposeError, rateLimitedReply, secondFactorOf,
   sendSecondFactorChallenge, verifySecondFactor, type SecondFactor,
@@ -83,6 +84,13 @@ function safeCompare(a: unknown, b: unknown): boolean {
     return false;
   }
   return crypto.timingSafeEqual(bufA, bufB);
+}
+
+/** Answers the request when a new password is in a known breach (Have I Been Pwned), and says whether it did. */
+async function refusedBreachedPassword(reply: FastifyReply, password: string): Promise<boolean> {
+  if (!(await isBreachedPassword(password))) return false;
+  sendError(reply, 400, 'breached_password', 'Essa senha apareceu em vazamentos de dados de outros sites. Escolha uma senha diferente.');
+  return true;
 }
 
 function secureAuthCookie(request: FastifyRequest, scope: SessionScope): boolean {
@@ -171,6 +179,8 @@ async function handleRegister(request: FastifyRequest, reply: FastifyReply): Pro
     reply.header('Retry-After', '3600');
     return sendError(reply, 429, 'rate_limited', 'Muitos cadastros deste endereço. Tente novamente mais tarde.');
   }
+
+  if (await refusedBreachedPassword(reply, password)) return;
 
   const passwordHash = await hashPassword(password);
   // never 'admin' from a sign-up: administrators are provisioned explicitly
@@ -544,6 +554,8 @@ async function handleRecoveryReset(request: FastifyRequest, reply: FastifyReply)
   const accountBlocked = await ratelimit.checkBlocked(accountKey);
   const accountBlockedHere = accountBlocked && !(await isKnownBrowser(user?.id ?? NO_USER_ID, 'app', deviceCookieOf(request, 'app')));
   if (accountBlockedHere) return rateLimitedReply(reply, accountBlocked);
+  // Before the code, so a refused password does not spend it.
+  if (await refusedBreachedPassword(reply, password)) return;
 
   const result = user?.email ? await verifyAuthCode(user.id, 'password_reset', user.email, code) : null;
   if (!user || !result?.ok) {
@@ -845,6 +857,7 @@ async function handlePasswordChange(request: FastifyRequest, reply: FastifyReply
     return sendError(reply, 400, 'weak_password', `Senha deve ter pelo menos ${config.MIN_PASSWORD_LEN} caracteres.`);
   }
   if (!(await confirmPassword(reply, sess, String(body.currentPassword == null ? '' : body.currentPassword)))) return;
+  if (await refusedBreachedPassword(reply, newPassword)) return;
   await updatePassword(sess.userId, await hashPassword(newPassword));
   // this device stays signed in; every other one learns the password changed by being signed out
   const ended = await destroyOtherSessions(sess.userId, sess.tokenHash);

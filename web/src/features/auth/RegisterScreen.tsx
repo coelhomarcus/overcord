@@ -22,7 +22,7 @@ interface RegisterFieldErrors {
 function fieldOfError(code: string): keyof RegisterFieldErrors | null {
   if (code === ERROR_CODES.username_taken || code === ERROR_CODES.invalid_username) return 'username';
   if (code === ERROR_CODES.email_taken || code === ERROR_CODES.invalid_email) return 'email';
-  if (code === ERROR_CODES.weak_password || code === ERROR_CODES.password_mismatch) return 'password';
+  if (code === ERROR_CODES.weak_password || code === ERROR_CODES.breached_password || code === ERROR_CODES.password_mismatch) return 'password';
   if (code === ERROR_CODES.invalid_code) return 'code';
   return null;
 }

@@ -13,6 +13,7 @@ const ERROR_TEXT: Partial<Record<string, string>> = {
   too_many_attempts: 'Limite de tentativas atingido. Solicite um novo código.',
   invalid_email: 'Informe um e-mail válido.',
   weak_password: 'A senha não atende aos requisitos mínimos.',
+  breached_password: 'Essa senha apareceu em vazamentos de dados de outros sites. Escolha uma senha diferente.',
   password_mismatch: 'As senhas não coincidem.',
   username_taken: 'Esse nome de usuário ou e-mail já está em uso.',
   email_taken: 'Esse e-mail já está em uso.',

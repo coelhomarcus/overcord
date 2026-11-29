@@ -8,6 +8,7 @@ Every external service Overcord talks to, including where its calls originate, w
 | --- | --- | --- | --- | --- |
 | [LiveKit](#livekit) | Voice, video and screen sharing | Server (SDK) and browser | `LIVEKIT_*` | For calls |
 | [Resend](#resend) | Codes for recovery, email changes, two-step login and security changes; sign-in alerts and account notices; data export links | Server | `RESEND_*` | For email flows and two-step login |
+| [Have I Been Pwned](#have-i-been-pwned) | Refusing breached passwords | Server (on sign-up, password change and reset) | None | No |
 | [Web Push](#web-push) | Browser push notifications | Server | `PUSH_VAPID_*` | No |
 | [KLIPY](#klipy) | GIF picker | Browser | `KLIPY_API_KEY` | No |
 | [MyAnimeList](#myanimelist) | Wall widget | Server (background) | `MAL_CLIENT_ID` | No |
@@ -58,6 +59,15 @@ Transactional email: one `POST https://api.resend.com/emails` per message (`serv
 - **When missing:** code requests fail with `email_not_configured` and two-step login cannot be turned on; alerts and notices are skipped, and an older account without an email stays on the "link your email" screen. A rejected send fails the request with `503 email_delivery_failed`; notices only log a failure.
 - **Two-step login depends on it:** an account with two-step login on cannot finish a login while email is unavailable (`503 email_unavailable`), so removing the `RESEND_*` variables locks those accounts out.
 - **Data sent:** the recipient, the code or notice, the username and `APP_URL`; for a sign-in alert or a password change also the browser, system, IP address and time.
+
+## Have I Been Pwned
+
+Refuses a new password found in a known breach, at sign-up, password change and password reset (`server/src/modules/auth/breachedPasswords.ts`), through the [Pwned Passwords range API](https://haveibeenpwned.com/API/v3#PwnedPasswords).
+
+- **Data sent:** the first five hex characters of the password's SHA-1, nothing else about the person or the request (k-anonymity). The answer lists every breached suffix under that prefix, compared on the server, and is padded (`Add-Padding`) so its size says nothing either.
+- **Refusal:** `400 breached_password`, shown under the password field. Logging in with an existing breached password still works.
+- **When it fails:** an error, or no answer within 2 seconds, lets the password through and logs a warning, so an outage never blocks sign-ups or password changes.
+- **Configuration:** none needed. `PWNED_PASSWORDS_URL` (default `https://api.pwnedpasswords.com`) points at the stand-in in the end-to-end stack; empty turns the check off. Integration tests run with it off.
 
 ## Web Push
 

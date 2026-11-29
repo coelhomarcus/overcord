@@ -1,5 +1,5 @@
 import { test, expect } from '../../fixtures/test';
-import { BASE_URL, emailCount, waitForEmailCode } from '../../stack/stack';
+import { BASE_URL, emailCount, registrationCode, waitForEmailCode } from '../../stack/stack';
 import { appCode, rememberAuthenticator } from '../../fixtures/totp';
 
 test.describe('auth', () => {
@@ -19,6 +19,33 @@ test.describe('auth', () => {
     expect(response.status()).toBe(403);
     expect((await response.json()).error.code).toBe('invalid_code');
     await api.dispose();
+  });
+
+  test('a password from a known breach is refused at sign-up and in Settings', async ({ users, browser }) => {
+    // the stack's stand-in for Have I Been Pwned lists this one password (e2e/docker/mailsink.mjs)
+    const breached = 'senha-vazada-e2e';
+    const refusal = 'Essa senha apareceu em vazamentos de dados de outros sites. Escolha uma senha diferente.';
+    const context = await browser.newContext({ baseURL: BASE_URL, locale: 'pt-BR' });
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Registre-se' }).click();
+    const username = `pwned${Date.now() % 100000}`;
+    await page.getByLabel('E-mail').fill(`${username}@example.test`);
+    await page.getByLabel('Nome de usuário').fill(username);
+    await page.getByLabel('Senha', { exact: true }).fill(breached);
+    await page.getByLabel('Código de convite').fill(registrationCode());
+    await page.getByRole('button', { name: 'Criar conta', exact: true }).click();
+    await expect(page.getByText(refusal)).toBeVisible();
+    await page.getByLabel('Senha', { exact: true }).fill(`${breached}-nao`);
+    await page.getByRole('button', { name: 'Criar conta', exact: true }).click();
+    await expect(page.getByText(username).first()).toBeVisible();
+    await context.close();
+
+    const alice = await users.create('alice');
+    const change = await alice.api.post('/api/auth/password', { data: { currentPassword: alice.password, newPassword: breached } });
+    expect(change.status()).toBe(400);
+    expect((await change.json()).error.code).toBe('breached_password');
+    expect((await alice.api.post('/api/auth/login', { data: { username: alice.username, password: alice.password } })).ok()).toBe(true);
   });
 
   test('logging in through the form, and a wrong password is refused', async ({ users, browser }) => {

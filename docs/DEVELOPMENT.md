@@ -202,7 +202,7 @@ The scripts behind `db:*`, `admin:*`, `backup*`, `restore` and `test:integration
 
 ## End-to-end tests
 
-`e2e/` drives the real app in Chrome with several accounts at once. The Docker stack runs the app behind Traefik alongside a LiveKit dev server, a disposable in-memory Postgres and a mail sink. Chrome connects to LiveKit through a published port, while the backend reaches the room management API on the Compose network. Stop `overcord-dev-livekit` and `overcord-dev-mailsink` before the tests if they are running, since those ports overlap. The app answers `http://localhost:8080` and, as the admin site, `http://127.0.0.1:8080`.
+`e2e/` drives the real app in Chrome with several accounts at once. The Docker stack runs the app behind Traefik alongside a LiveKit dev server, a disposable in-memory Postgres and a mail sink, which also stands in for Have I Been Pwned with one breached password, `senha-vazada-e2e`. Chrome connects to LiveKit through a published port, while the backend reaches the room management API on the Compose network. Stop `overcord-dev-livekit` and `overcord-dev-mailsink` before the tests if they are running, since those ports overlap. The app answers `http://localhost:8080` and, as the admin site, `http://127.0.0.1:8080`.
 
 ```bash
 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 bun install --frozen-lockfile --cwd e2e   # once; uses the installed Chrome
@@ -229,7 +229,7 @@ Playwright runs on Bun and uses the installed Google Chrome. Its CLI scripts use
 
 | Spec | What it checks |
 | --- | --- |
-| `features/auth` | Sign-up with and without the code, login, logout with a remembered browser, password recovery by email, two-step login on and off, ending another session. |
+| `features/auth` | Sign-up with and without the code, a breached password refused at sign-up and in a password change, login, logout with a remembered browser, password recovery by email, two-step login on and off, ending another session. |
 | `features/account-data` | A data export asked for with the password, built, emailed and downloaded; deleting the account and cancelling it by signing in. |
 | `features/friends` | Friend requests, including acceptance from the row menu. Messaging from the friends menu, blocking, and unblocking. |
 | `features/legacy-app-paths` | Permanent redirects for old `/app` links, including the friends view selected by a query and the settings section selected by a fragment. |

@@ -1,9 +1,10 @@
 import { CheckCircleIcon, CircleNotchIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { requestPasswordRecovery, resetPassword } from '@/shared/api/api';
+import { ApiError, requestPasswordRecovery, resetPassword } from '@/shared/api/api';
 import { ErrorBanner } from '@/shared/ErrorBanner';
 import { describeApiError } from '@/shared/api/errorText';
+import { ERROR_CODES } from '@/shared/api/errorCodes';
 import { Button } from '@/shared/ui/primitives/button';
 import { OTPInput, type OTPStatus } from '@/shared/ui/motion/otp-input';
 import { AuthField } from './AuthField';
@@ -64,8 +65,12 @@ export function RecoveryScreen({ onBack }: { onBack: () => void }) {
       await resetPassword(identifier, nextCode, password);
       setStep('done');
     } catch (err) {
-      setStatus('error');
-      setMessage(describeApiError(err, 'Não foi possível redefinir a senha.'));
+      // the code is still good, so the refusal goes under the password
+      if (err instanceof ApiError && err.code === ERROR_CODES.breached_password) setPasswordError(describeApiError(err));
+      else {
+        setStatus('error');
+        setMessage(describeApiError(err, 'Não foi possível redefinir a senha.'));
+      }
     }
     setPending(false);
   }
