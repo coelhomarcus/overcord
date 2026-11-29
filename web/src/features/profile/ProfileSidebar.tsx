@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { Avatar } from '@/shared/Avatar';
 import { Button } from '@/shared/ui/primitives/button';
@@ -19,9 +18,8 @@ const ROW = 'flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left tra
 
 /** Says how much of a capped list is shown, when it is not all of it. */
 function Truncated({ shown, total }: { shown: number; total: number }) {
-  const { t } = useTranslation('profile');
   if (total <= shown) return null;
-  return <p className="px-2.5 pt-2 text-caption text-text-muted">{t('mutuals.showing', { shown, total })}</p>;
+  return <p className="px-2.5 pt-2 text-caption text-text-muted">{`Mostrando ${shown} de ${total}.`}</p>;
 }
 
 /** Keeps the Wall and mutual relationships beside the profile card. */
@@ -43,8 +41,6 @@ export function ProfileSidebar({ userId, name, owner, accent, initialTab = 'wall
   onLeave: (go: () => void) => void;
   onWallDraftChange?: (draft: WallDraft | null) => void;
 }) {
-  const { t } = useTranslation('profile');
-  const { t: tActivity } = useTranslation('activity');
   const { onlineUserIds } = useRoom('onlineUserIds');
   const [tab, setTab] = useState<ProfileTab>(initialTab);
   const friends = details?.mutualFriends;
@@ -54,8 +50,8 @@ export function ProfileSidebar({ userId, name, owner, accent, initialTab = 'wall
   if (status === 'error') {
     mutualsFallback = (
       <div className="flex flex-col items-center gap-3 py-10 text-center">
-        <p className="text-label text-text-muted">{t('mutuals.loadFailed')}</p>
-        <Button type="button" variant="secondary" size="sm" onClick={onRetry}>{t('mutuals.retry')}</Button>
+        <p className="text-label text-text-muted">Não foi possível carregar o que vocês têm em comum.</p>
+        <Button type="button" variant="secondary" size="sm" onClick={onRetry}>Tentar de novo</Button>
       </div>
     );
   } else if (!details) {
@@ -81,11 +77,11 @@ export function ProfileSidebar({ userId, name, owner, accent, initialTab = 'wall
       {/* underlined text tabs over a full-width rule drawn as an inset shadow, so the
           active bar stays inside the box and cannot make the list scroll vertically;
           kept clear of the dialog's close button in the corner */}
-      <TabsList aria-label={t('wall.profileTabs')} className="scrollbar-none flex h-auto min-w-0 w-full flex-none justify-start gap-4 overflow-x-auto overflow-y-hidden rounded-none border-0 bg-transparent p-0 shadow-[inset_0_-1px_0_var(--color-border)] whitespace-nowrap">
+      <TabsList aria-label="Abas do perfil" className="scrollbar-none flex h-auto min-w-0 w-full flex-none justify-start gap-4 overflow-x-auto overflow-y-hidden rounded-none border-0 bg-transparent p-0 shadow-[inset_0_-1px_0_var(--color-border)] whitespace-nowrap">
         <TabsIndicator className="top-auto bottom-0 h-0.5 rounded-full bg-text-primary" />
-        <TabsTrigger value="wall" className={TAB}>{t('wall.title')}</TabsTrigger>
-        <TabsTrigger value="activity" className={TAB}>{tActivity('profile.tab')}</TabsTrigger>
-        {!owner && <TabsTrigger value="common" className={TAB}>{t('mutuals.title')}</TabsTrigger>}
+        <TabsTrigger value="wall" className={TAB}>Mural</TabsTrigger>
+        <TabsTrigger value="activity" className={TAB}>Atividade</TabsTrigger>
+        {!owner && <TabsTrigger value="common" className={TAB}>Em comum</TabsTrigger>}
       </TabsList>
 
       {/* the scroll box reaches the column's edges (content stays where it was), so the Wall's controls that
@@ -104,9 +100,9 @@ export function ProfileSidebar({ userId, name, owner, accent, initialTab = 'wall
             {mutualsFallback ?? (
               <div className="flex flex-col gap-5">
                 <section className="flex flex-col gap-0.5">
-                  <h3 className="px-2.5 pb-1 text-caption font-semibold text-text-muted">{t('mutuals.serversTitle')}</h3>
+                  <h3 className="px-2.5 pb-1 text-caption font-semibold text-text-muted">Servidores em comum</h3>
                   {servers!.items.length === 0 ? (
-                    <p className="px-2.5 py-2 text-label text-text-muted">{t('mutuals.noneServers')}</p>
+                    <p className="px-2.5 py-2 text-label text-text-muted">Nenhum servidor em comum.</p>
                   ) : (
                     <ul className="flex flex-col gap-0.5">
                       {servers!.items.map((server) => (
@@ -115,7 +111,7 @@ export function ProfileSidebar({ userId, name, owner, accent, initialTab = 'wall
                             <ServerIcon id={server.id} name={server.name} icon={server.icon} size={40} active />
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-label font-semibold text-text-primary">{server.name}</span>
-                              <span className="block truncate text-caption text-text-muted">{t(server.memberCount === 1 ? 'mutuals.members_one' : 'mutuals.members_other', { count: server.memberCount })}</span>
+                              <span className="block truncate text-caption text-text-muted">{server.memberCount === 1 ? `${server.memberCount} membro` : `${server.memberCount} membros`}</span>
                             </span>
                           </button>
                         </li>
@@ -125,9 +121,9 @@ export function ProfileSidebar({ userId, name, owner, accent, initialTab = 'wall
                   <Truncated shown={servers!.items.length} total={servers!.total} />
                 </section>
                 <section className="flex flex-col gap-0.5">
-                  <h3 className="px-2.5 pb-1 text-caption font-semibold text-text-muted">{t('mutuals.friendsTitle')}</h3>
+                  <h3 className="px-2.5 pb-1 text-caption font-semibold text-text-muted">Amigos mútuos</h3>
                   {friends!.items.length === 0 ? (
-                    <p className="px-2.5 py-2 text-label text-text-muted">{t('mutuals.noneFriends')}</p>
+                    <p className="px-2.5 py-2 text-label text-text-muted">Nenhum amigo mútuo.</p>
                   ) : (
                     <ul className="flex flex-col gap-0.5">
                       {friends!.items.map((friend) => {
@@ -141,7 +137,7 @@ export function ProfileSidebar({ userId, name, owner, accent, initialTab = 'wall
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate text-label font-semibold text-text-primary">{friend.displayName}</span>
-                                <span className="block truncate text-caption text-text-muted">@{friend.username}{online ? t('mutuals.online') : ''}</span>
+                                <span className="block truncate text-caption text-text-muted">@{friend.username}{online ? ' · online' : ''}</span>
                               </span>
                             </button>
                           </li>

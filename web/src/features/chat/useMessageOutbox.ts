@@ -1,9 +1,9 @@
-import { i18n } from '@/shared/i18n/init';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { discardStagedFile, stageFileInChunks, type StagedFile } from '@/shared/lib/chunkedUpload';
 import { compressImageFile } from '@/shared/lib/compressImageFile';
 import type { ChatMessage, ChatReplyRef, ClientMessage, ServerMessage, StickerCard, VoiceMeta } from '@/shared/types/protocol';
 import { markArrival } from './arrivals';
+import { plural } from '@/shared/lib/plural';
 
 /** `uploading`: files still being staged; the message itself waits. */
 type OutboxState = 'uploading' | 'sending' | 'unknown' | 'failed';
@@ -138,7 +138,7 @@ export function useMessageOutbox({ sendWs, onConfirmed, stageFile = stageFileInC
       tracked.timer = null;
       tracked.requestId = null;
       if (tracked.attempts >= MAX_AUTO_ATTEMPTS) {
-        update(entry.clientMessageId, { state: 'failed', error: i18n.t('chat:errors.unconfirmed') });
+        update(entry.clientMessageId, { state: 'failed', error: 'Não foi possível confirmar o envio.' });
       } else {
         update(entry.clientMessageId, { state: 'unknown' });
       }
@@ -182,7 +182,7 @@ export function useMessageOutbox({ sendWs, onConfirmed, stageFile = stageFileInC
       remaining -= 1;
       if (remaining > 0 || !trackingRef.current.has(clientMessageId)) return;
       if (failures) {
-        update(clientMessageId, { state: 'failed', error: i18n.t('chat:errors.attachmentFailed', { count: failures }) });
+        update(clientMessageId, { state: 'failed', error: plural(failures, 'Um anexo não foi enviado.', `${failures} anexos não foram enviados.`) });
       } else {
         update(clientMessageId, { state: 'sending' });
       }

@@ -1,6 +1,4 @@
 import { config } from '../../config/env.js';
-import type { Locale } from '../users/locale.js';
-import { localeText } from '../users/localeText.js';
 import type { AuthCodePurpose } from './codes.js';
 import { describeUserAgent } from './describeUserAgent.js';
 
@@ -14,40 +12,101 @@ export function isEmailDeliveryConfigured(): boolean {
   return Boolean(config.RESEND_API_KEY && config.RESEND_FROM_EMAIL);
 }
 
-const COPY = {
-  password_reset: { subject: 'email.recoverySubject', title: 'email.recoveryTitle', intro: 'email.recoveryIntro', expires: 'email.expires' },
-  email_change: { subject: 'email.changeSubject', title: 'email.changeTitle', intro: 'email.changeIntro', expires: 'email.expires' },
-  admin_email_change: { subject: 'email.changeSubject', title: 'email.changeTitle', intro: 'email.changeIntro', expires: 'email.expires' },
-  two_factor_setup: { subject: 'email.twoFactorSetupSubject', title: 'email.twoFactorSetupTitle', intro: 'email.twoFactorSetupIntro', expires: 'email.expires' },
-  login: { subject: 'email.loginSubject', title: 'email.loginTitle', intro: 'email.loginIntro', expires: 'email.loginExpires' },
-  account_deletion: { subject: 'email.deletionCodeSubject', title: 'email.deletionCodeTitle', intro: 'email.deletionCodeIntro', expires: 'email.expires' },
-  email_change_current: { subject: 'email.changeCurrentSubject', title: 'email.changeCurrentTitle', intro: 'email.changeCurrentIntro', expires: 'email.expires' },
-  two_factor_disable: { subject: 'email.twoFactorDisableSubject', title: 'email.twoFactorDisableTitle', intro: 'email.twoFactorDisableIntro', expires: 'email.expires' },
-  login_alert_disable: { subject: 'email.loginAlertDisableSubject', title: 'email.loginAlertDisableTitle', intro: 'email.loginAlertDisableIntro', expires: 'email.expires' },
-  data_export: { subject: 'email.exportCodeSubject', title: 'email.exportCodeTitle', intro: 'email.exportCodeIntro', expires: 'email.expires' },
-  admin_role_change: { subject: 'email.adminRoleSubject', title: 'email.adminRoleTitle', intro: 'email.adminRoleIntro', expires: 'email.expires' },
-  admin_backup: { subject: 'email.adminBackupSubject', title: 'email.adminBackupTitle', intro: 'email.adminBackupIntro', expires: 'email.expires' },
-  admin_account_action: { subject: 'email.adminAccountSubject', title: 'email.adminAccountTitle', intro: 'email.adminAccountIntro', expires: 'email.expires' },
-  authenticator_setup: { subject: 'email.authenticatorSetupSubject', title: 'email.authenticatorSetupTitle', intro: 'email.authenticatorSetupIntro', expires: 'email.expires' },
-} as const satisfies Record<AuthCodePurpose, Record<string, Parameters<typeof localeText>[1]>>;
+interface CodeCopy { subject: string; title: string; intro: (username: string) => string; expires: string }
+
+const EXPIRES = 'O código expira em 30 minutos. Se você não solicitou isso, ignore este e-mail.';
+const EMAIL_CHANGE: CodeCopy = {
+  subject: 'Confirme seu novo e-mail no Overcord', title: 'Confirmação de e-mail',
+  intro: () => 'Use este código para confirmar o novo e-mail da sua conta Overcord:', expires: EXPIRES,
+};
+
+const COPY: Record<AuthCodePurpose, CodeCopy> = {
+  password_reset: {
+    subject: 'Código para recuperar sua conta Overcord', title: 'Recuperação de conta',
+    intro: () => 'Use este código para redefinir a senha da sua conta Overcord:', expires: EXPIRES,
+  },
+  email_change: EMAIL_CHANGE,
+  admin_email_change: EMAIL_CHANGE,
+  two_factor_setup: {
+    subject: 'Ative a verificação em duas etapas no Overcord', title: 'Verificação em duas etapas',
+    intro: () => 'Use este código para ativar a verificação em duas etapas da sua conta Overcord:', expires: EXPIRES,
+  },
+  login: {
+    subject: 'Seu código de login no Overcord', title: 'Verificação em duas etapas',
+    intro: (username) => `Alguém entrou com a senha da conta "${username}". Use este código para concluir o login:`,
+    expires: 'O código expira em 10 minutos. Se não foi você, troque sua senha agora: quem tentou entrar sabe a senha atual.',
+  },
+  account_deletion: {
+    subject: 'Confirme a exclusão da sua conta Overcord', title: 'Exclusão de conta',
+    intro: (username) => `Use este código para confirmar a exclusão da conta "${username}":`, expires: EXPIRES,
+  },
+  email_change_current: {
+    subject: 'Confirme a troca de e-mail da sua conta Overcord', title: 'Troca de e-mail',
+    intro: (username) => `Alguém pediu para trocar o e-mail da conta "${username}". Use este código para confirmar que foi você. Se não foi, troque sua senha agora:`,
+    expires: EXPIRES,
+  },
+  two_factor_disable: {
+    subject: 'Confirme a desativação da verificação em duas etapas', title: 'Verificação em duas etapas',
+    intro: (username) => `Use este código para desativar a verificação em duas etapas da conta "${username}". Se não foi você, troque sua senha agora:`,
+    expires: EXPIRES,
+  },
+  login_alert_disable: {
+    subject: 'Confirme a desativação dos avisos de login', title: 'Avisos de login',
+    intro: (username) => `Use este código para desativar os avisos de login da conta "${username}". Se não foi você, troque sua senha agora:`,
+    expires: EXPIRES,
+  },
+  data_export: {
+    subject: 'Confirme o pedido de cópia dos seus dados', title: 'Cópia dos seus dados',
+    intro: (username) => `Use este código para pedir uma cópia dos dados da conta "${username}". Se não foi você, troque sua senha agora:`,
+    expires: EXPIRES,
+  },
+  admin_role_change: {
+    subject: 'Confirme a alteração de acesso administrativo', title: 'Alteração de acesso administrativo',
+    intro: (username) => `Use este código no painel para confirmar a concessão ou remoção de acesso solicitada por "${username}". Se não foi você, troque sua senha agora:`,
+    expires: EXPIRES,
+  },
+  admin_backup: {
+    subject: 'Confirme o download do backup completo', title: 'Backup completo da instância',
+    intro: (username) => `Use este código no painel para confirmar o download do backup completo (banco de dados e arquivos) pedido por "${username}". Se não foi você, troque sua senha agora:`,
+    expires: EXPIRES,
+  },
+  admin_account_action: {
+    subject: 'Confirme a ação sobre outro administrador', title: 'Ação sobre um administrador',
+    intro: (username) => `Use este código no painel para confirmar a suspensão ou exclusão de outro administrador pedida por "${username}". Se não foi você, troque sua senha agora:`,
+    expires: EXPIRES,
+  },
+  authenticator_setup: {
+    subject: 'Confirme o app autenticador da sua conta', title: 'App autenticador',
+    intro: (username) => `Use este código para cadastrar um app autenticador na conta "${username}". Depois disso, o login pedirá o código do app em vez deste e-mail. Se não foi você, troque sua senha agora:`,
+    expires: EXPIRES,
+  },
+};
+
+// A login from a browser the account has not used lately, on an account without two-step login.
+const NEW_BROWSER_LOGIN: CodeCopy = {
+  subject: 'Confirme o login em um novo navegador', title: 'Login em um novo navegador',
+  intro: (username) => `Alguém entrou com a senha da conta "${username}" em um navegador que ela não usava. Use este código para concluir o login:`,
+  expires: COPY.login.expires,
+};
 
 // Every text that goes into an email's HTML is escaped: a username or an address is never markup.
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export async function sendAuthCodeEmail(
-  { to, code, purpose, username, locale }: { to: string; code: string; purpose: AuthCodePurpose; username: string; locale: Locale },
+  { to, code, purpose, username, newBrowser }:
+  { to: string; code: string; purpose: AuthCodePurpose; username: string; newBrowser?: { ip: string; userAgent: string } },
 ): Promise<void> {
-  const copy = COPY[purpose];
-  const subject = localeText(locale, copy.subject);
-  const title = localeText(locale, copy.title);
-  const intro = localeText(locale, copy.intro, { username });
+  const copy = purpose === 'login' && newBrowser ? NEW_BROWSER_LOGIN : COPY[purpose];
+  const { subject, title } = copy;
+  const intro = copy.intro(username);
   // Always repeats username + account email — if the person forgot which of
   // the two they used (or has more than one account), the email itself gives the answer.
+  // A new browser's code names that browser, so a stranger's attempt is recognized as one.
   const accountLine = purpose === 'password_reset'
-    ? localeText(locale, 'email.recoveryAccountLine', { username, email: to })
-    : '';
-  const appLine = config.APP_URL ? localeText(locale, 'email.appLine', { url: config.APP_URL }) : '';
-  const expires = localeText(locale, copy.expires);
+    ? `Esse código é para a conta de usuário "${username}", associada a este e-mail (${to}).`
+    : newBrowser ? signInDetails(newBrowser.ip, newBrowser.userAgent, new Date()).join(' · ') : '';
+  const appLine = config.APP_URL ? `Você também pode acessar ${config.APP_URL}.` : '';
+  const { expires } = copy;
 
   await deliverEmail({
     to,
@@ -79,29 +138,29 @@ async function deliverEmail({ to, subject, text, html }: { to: string; subject: 
 }
 
 /** The browser and system of a user agent, named like the session list does. */
-function deviceName(locale: Locale, userAgent: string): string {
+function deviceName(userAgent: string): string {
   const device = describeUserAgent(userAgent);
-  if (device.automated) return localeText(locale, 'email.deviceAutomated');
-  if (device.browser && device.os) return localeText(locale, 'email.deviceBrowserOn', { browser: device.browser, os: device.os });
-  return device.browser ?? (device.os ? localeText(locale, 'email.deviceUnknownBrowserOn', { os: device.os }) : localeText(locale, 'email.deviceUnknown'));
+  if (device.automated) return 'Aplicativo ou script';
+  if (device.browser && device.os) return `${device.browser} em ${device.os}`;
+  return device.browser ?? (device.os ? `Desconhecido no ${device.os}` : 'Navegador desconhecido');
+}
+
+/** Which browser signed in, from where and when, as the security notices list them. */
+function signInDetails(ip: string, userAgent: string, at: Date): string[] {
+  return [`Navegador: ${deviceName(userAgent)}`, `Endereço IP: ${ip || '?'}`, `Horário: ${emailDate(at)}`];
 }
 
 /** Tells an account that a browser it has not used lately just signed in, with where to end that session. */
 export async function sendLoginAlertEmail(
-  { to, username, locale, ip, userAgent, at }: { to: string; username: string; locale: Locale; ip: string; userAgent: string; at: Date },
+  { to, username, ip, userAgent, at }: { to: string; username: string; ip: string; userAgent: string; at: Date },
 ): Promise<void> {
-  const subject = localeText(locale, 'email.loginAlertSubject');
-  const title = localeText(locale, 'email.loginAlertTitle');
-  const intro = localeText(locale, 'email.loginAlertIntro', { username });
-  const time = emailDate(locale, at);
-  const details = [
-    localeText(locale, 'email.loginAlertDevice', { device: deviceName(locale, userAgent) }),
-    localeText(locale, 'email.loginAlertIp', { ip: ip || '?' }),
-    localeText(locale, 'email.loginAlertTime', { time }),
-  ];
-  const action = localeText(locale, 'email.loginAlertAction');
+  const subject = 'Novo login na sua conta Overcord';
+  const title = 'Novo login na sua conta';
+  const intro = `Um navegador que não usava sua conta "${username}" há um tempo acabou de entrar nela.`;
+  const details = signInDetails(ip, userAgent, at);
+  const action = 'Se não foi você, encerre essa sessão e troque sua senha em Configurações → Segurança:';
   const link = config.APP_URL ? `${config.APP_URL}/settings/security#sessions` : '';
-  const optOut = localeText(locale, 'email.loginAlertOptOut');
+  const optOut = 'Você pode desativar este aviso em Configurações → Segurança.';
 
   await deliverEmail({
     to,
@@ -115,18 +174,18 @@ export async function sendLoginAlertEmail(
  * by which browser and when. The other sessions were just ended, which on its own reads like an ordinary
  * expiry: this is what tells the owner their account may have been taken, and that recovery takes it back. */
 export async function sendPasswordChangedEmail(
-  { to, username, locale, how, ip, userAgent, at }:
-  { to: string; username: string; locale: Locale; how: 'change' | 'reset'; ip: string; userAgent: string; at: Date },
+  { to, username, how, ip, userAgent, at }:
+  { to: string; username: string; how: 'change' | 'reset' | 'email_undo'; ip: string; userAgent: string; at: Date },
 ): Promise<void> {
-  const subject = localeText(locale, 'email.passwordChangedSubject');
-  const title = localeText(locale, 'email.passwordChangedTitle');
-  const intro = localeText(locale, how === 'reset' ? 'email.passwordResetIntro' : 'email.passwordChangedIntro', { username });
-  const details = [
-    localeText(locale, 'email.loginAlertDevice', { device: deviceName(locale, userAgent) }),
-    localeText(locale, 'email.loginAlertIp', { ip: ip || '?' }),
-    localeText(locale, 'email.loginAlertTime', { time: emailDate(locale, at) }),
-  ];
-  const action = localeText(locale, 'email.passwordChangedAction');
+  const subject = 'A senha da sua conta Overcord foi trocada';
+  const title = 'Senha trocada';
+  const intro = how === 'reset'
+    ? `A senha da conta "${username}" foi redefinida com um código enviado para este e-mail. Todos os dispositivos foram desconectados.`
+    : how === 'email_undo'
+      ? `A troca de e-mail da conta "${username}" foi desfeita e a senha foi trocada pelo link enviado para este e-mail. Todos os dispositivos foram desconectados.`
+      : `A senha da conta "${username}" foi trocada em Configurações → Segurança. Os outros dispositivos foram desconectados.`;
+  const details = signInDetails(ip, userAgent, at);
+  const action = 'Se não foi você, recupere a conta agora: na tela de entrada, use "Esqueceu sua senha?" para receber um código neste e-mail e criar uma nova senha.';
   const link = config.APP_URL;
 
   await deliverEmail({
@@ -138,8 +197,8 @@ export async function sendPasswordChangedEmail(
 }
 
 /** A date for an email, in UTC with its name spelled out: the server does not know the reader's time zone. */
-function emailDate(locale: Locale, at: Date): string {
-  return `${new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }).format(at)} UTC`;
+function emailDate(at: Date): string {
+  return `${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }).format(at)} UTC`;
 }
 
 /** A plain notice: a title, its paragraphs and an optional link, the same in text and HTML. */
@@ -154,36 +213,37 @@ async function deliverNotice(to: string, subject: string, title: string, paragra
 }
 
 export async function sendAccountDeletionScheduledEmail(
-  { to, username, locale, dueAt }: { to: string; username: string; locale: Locale; dueAt: Date },
+  { to, username, dueAt }: { to: string; username: string; dueAt: Date },
 ): Promise<void> {
-  await deliverNotice(to, localeText(locale, 'email.deletionScheduledSubject'), localeText(locale, 'email.deletionScheduledTitle'), [
-    localeText(locale, 'email.deletionScheduledIntro', { username, date: emailDate(locale, dueAt) }),
-    localeText(locale, 'email.deletionScheduledCancel'),
+  await deliverNotice(to, 'Sua conta Overcord será excluída', 'Exclusão de conta agendada', [
+    `A conta "${username}" será excluída em ${emailDate(dueAt)}, com seu perfil, amizades e arquivos. Os servidores que você criou passam para o membro mais antigo.`,
+    'Mudou de ideia? Entre na sua conta antes dessa data e a exclusão é cancelada. Se não foi você, entre agora e troque sua senha.',
   ], config.APP_URL);
 }
 
 /** Sent to the old address once an email change went through: that address is no longer the account's
- * second factor, so its owner must hear about it even when the change was not theirs. */
+ * second factor, so its owner must hear about it even when the change was not theirs. `undoLink` takes the
+ * account back (emailChangeUndo.ts). */
 export async function sendEmailChangedEmail(
-  { to, username, locale, newEmail }: { to: string; username: string; locale: Locale; newEmail: string },
+  { to, username, newEmail, undoLink }: { to: string; username: string; newEmail: string; undoLink: string },
 ): Promise<void> {
-  await deliverNotice(to, localeText(locale, 'email.changedSubject'), localeText(locale, 'email.changedTitle'), [
-    localeText(locale, 'email.changedIntro', { username, email: newEmail }),
-    localeText(locale, 'email.changedWarning'),
-  ]);
+  await deliverNotice(to, 'O e-mail da sua conta Overcord foi trocado', 'E-mail trocado', [
+    `O e-mail da conta "${username}" agora é ${newEmail}. Este endereço não recebe mais códigos nem avisos dela. Se não foi você, abra o link abaixo em até 7 dias para voltar a este e-mail, criar uma nova senha e desconectar todos os dispositivos:`,
+    'Se foi você, ignore este e-mail.',
+  ], undoLink);
 }
 
-export async function sendAccountDeletedEmail({ to, username, locale }: { to: string; username: string; locale: Locale }): Promise<void> {
-  await deliverNotice(to, localeText(locale, 'email.deletionDoneSubject'), localeText(locale, 'email.deletionDoneTitle'), [
-    localeText(locale, 'email.deletionDoneIntro', { username }),
+export async function sendAccountDeletedEmail({ to, username }: { to: string; username: string }): Promise<void> {
+  await deliverNotice(to, 'Sua conta Overcord foi excluída', 'Conta excluída', [
+    `A conta "${username}" foi excluída, como você pediu. Este é o último e-mail que enviamos para ela.`,
   ]);
 }
 
 export async function sendDataExportReadyEmail(
-  { to, username, locale, link, expiresAt }: { to: string; username: string; locale: Locale; link: string; expiresAt: Date },
+  { to, username, link, expiresAt }: { to: string; username: string; link: string; expiresAt: Date },
 ): Promise<void> {
-  await deliverNotice(to, localeText(locale, 'email.exportReadySubject'), localeText(locale, 'email.exportReadyTitle'), [
-    localeText(locale, 'email.exportReadyIntro', { username }),
-    localeText(locale, 'email.exportReadyExpires', { date: emailDate(locale, expiresAt) }),
+  await deliverNotice(to, 'Seus dados do Overcord estão prontos', 'Cópia dos seus dados', [
+    `A cópia dos dados da conta "${username}" que você pediu está pronta. Baixe-a com a conta conectada:`,
+    `O link vale até ${emailDate(expiresAt)}. Depois disso, peça uma nova cópia em Configurações → Dados e privacidade.`,
   ], link);
 }

@@ -6,7 +6,6 @@ import type { DragEndEvent, Modifier } from '@dnd-kit/core';
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useNavigate } from 'react-router';
-import { useTranslation } from 'react-i18next';
 import { RowMenu, RowMenuButton } from '@/shared/RowMenu';
 import { useRowMenu } from '@/shared/hooks/useRowMenu';
 import { DropdownMenuItem } from '@/shared/ui/primitives/dropdown-menu';
@@ -29,6 +28,7 @@ import { liveCallIds, serverHasLiveCall, serverUnread } from './serverUtils';
 import { railDirects } from './railDirects';
 import { saveServerOrder } from './serversApi';
 import { ServerActionDialog, ServerMenuItems, type ServerMenuAction } from './ServerMenu';
+import { plural } from '@/shared/lib/plural';
 
 // the rail is one column: a dragged server only travels up and down it
 const alongRail: Modifier = ({ transform }) => ({ ...transform, x: 0 });
@@ -152,7 +152,6 @@ function SortableServerItem({ id, suppressClick, reorderDisabled, ...item }: Omi
  * account is in, then creating or joining one. Servers are dragged to reorder
  * them, as in Discord's rail; the order is the account's own. */
 export function ServerRail({ className, onOpenProfile }: { className?: string; onOpenProfile?: (userId: string) => void }) {
-  const { t } = useTranslation('servers');
   const navigate = useNavigate();
   const { pathname } = useContentLocation();
   const { servers, conversations, badgeByConversation, reorderServers, activeCallConversationId, allUsers, dmCall, closeConversation } = useRoom('servers', 'conversations', 'badgeByConversation', 'reorderServers', 'activeCallConversationId', 'allUsers', 'dmCall', 'closeConversation');
@@ -183,7 +182,7 @@ export function ServerRail({ className, onOpenProfile }: { className?: string; o
       reorderServers(after);
     } catch {
       reorderServers(before);
-      announce(t('menu.orderFailed'));
+      announce('Não foi possível salvar a ordem dos servidores.');
     }
     orderPending.current = false;
     setSavingOrder(false);
@@ -208,17 +207,17 @@ export function ServerRail({ className, onOpenProfile }: { className?: string; o
   const openConversationId = conversationIdFromPath(pathname) ?? callConversationIdFromPath(pathname);
 
   return (
-    <nav aria-label={t('rail.label')} className={cn('flex w-[72px] flex-none flex-col items-center gap-3 overflow-y-auto bg-surface-rail pb-[max(0.75rem,var(--dock-clearance,0px))] [scrollbar-width:none] max-md:pt-3', className)}>
+    <nav aria-label="Servidores" className={cn('flex w-[72px] flex-none flex-col items-center gap-3 overflow-y-auto bg-surface-rail pb-[max(0.75rem,var(--dock-clearance,0px))] [scrollbar-width:none] max-md:pt-3', className)}>
       {drawer && (
         <Tooltip>
-          <TooltipTrigger onClick={toggleSidebar} aria-label={t('rail.showList')} aria-expanded={openMobile}
+          <TooltipTrigger onClick={toggleSidebar} aria-label="Mostrar canais e conversas" aria-expanded={openMobile}
             className={cn('grid size-10 flex-none place-items-center rounded-[12px] text-text-secondary transition-colors duration-100 focus-ring hover:bg-surface-400 hover:text-text-primary', openMobile ? 'bg-surface-400 text-text-primary' : 'bg-surface-300')}>
             <SidebarSimpleIcon size={24} aria-hidden />
           </TooltipTrigger>
-          <TooltipContent side="right">{t('rail.showList')}</TooltipContent>
+          <TooltipContent side="right">Mostrar canais e conversas</TooltipContent>
         </Tooltip>
       )}
-      <RailItem label={t('rail.home')} active={home} unread={false} badge={pendingIncomingCount} onClick={() => go(ROUTES.home)}>
+      <RailItem label="Mensagens diretas" active={home} unread={false} badge={pendingIncomingCount} onClick={() => go(ROUTES.home)}>
         {/* The home tile fills with the accent while it is open or hovered, and
             the mark takes the accent's label colour on it. Its eyes are holes,
             so the tile shows through them. */}
@@ -236,9 +235,9 @@ export function ServerRail({ className, onOpenProfile }: { className?: string; o
             active={openConversationId === row.conversationId}
             unread={row.unread > 0}
             badge={row.unread}
-            badgeLabel={row.unread > 0 ? t('rail.unread', { count: row.unread }) : undefined}
+            badgeLabel={row.unread > 0 ? plural(row.unread, `${row.unread} mensagem não lida`, `${row.unread} mensagens não lidas`) : undefined}
             badgeClassName="bg-red text-white"
-            liveCall={row.inCall ? t('rail.liveCall') : undefined}
+            liveCall={row.inCall ? 'Chamada de voz em andamento' : undefined}
             conversationId={row.conversationId}
             onClick={() => go(ROUTES.direct(row.conversationId))}
             menuItems={<DirectMenuItems id={row.conversationId}
@@ -268,10 +267,10 @@ export function ServerRail({ className, onOpenProfile }: { className?: string; o
                   orderActions={servers.length > 1 && (
                     <>
                       <DropdownMenuItem disabled={savingOrder || index === 0} onClick={() => void moveServer(server.id, index - 1)}>
-                        <ArrowUpIcon size={16} />{t('menu.moveUp')}
+                        <ArrowUpIcon size={16} />Mover para cima
                       </DropdownMenuItem>
                       <DropdownMenuItem disabled={savingOrder || index === servers.length - 1} onClick={() => void moveServer(server.id, index + 1)}>
-                        <ArrowDownIcon size={16} />{t('menu.moveDown')}
+                        <ArrowDownIcon size={16} />Mover para baixo
                       </DropdownMenuItem>
                     </>
                   )} />}
@@ -279,9 +278,9 @@ export function ServerRail({ className, onOpenProfile }: { className?: string; o
                 active={server.id === currentServerId}
                 unread={unread > 0}
                 badge={unread}
-                badgeLabel={t('rail.unread', { count: unread })}
+                badgeLabel={plural(unread, `${unread} mensagem não lida`, `${unread} mensagens não lidas`)}
                 badgeClassName="bg-red text-white"
-                liveCall={serverHasLiveCall(server, callIds) ? t('rail.liveCall') : undefined}
+                liveCall={serverHasLiveCall(server, callIds) ? 'Chamada de voz em andamento' : undefined}
                 onClick={() => go(ROUTES.server(server.id))}
               >
                 <ServerIcon id={server.id} name={server.name} icon={server.icon} size={40} className={server.status === 'suspended' ? 'opacity-40 grayscale' : undefined} />
@@ -290,7 +289,7 @@ export function ServerRail({ className, onOpenProfile }: { className?: string; o
           })}
         </SortableContext>
       </DndContext>
-      <RailItem label={t('rail.add')} active={false} unread={false} onClick={() => setCreateOpen(true)}>
+      <RailItem label="Adicionar um servidor" active={false} unread={false} onClick={() => setCreateOpen(true)}>
         <span className="grid size-10 place-items-center rounded-[12px] bg-surface-300 text-text-primary transition-colors duration-150 group-hover/server:bg-accent-primary group-hover/server:text-primary-foreground">
           <PlusIcon size={20} weight="fill" />
         </span>

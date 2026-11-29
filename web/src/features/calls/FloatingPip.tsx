@@ -2,7 +2,6 @@ import { CaretLeftIcon, CaretRightIcon } from '@/shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { useTranslation } from 'react-i18next';
 
 import { useRoomState } from '../../state/RoomContext';
 import { useCallTiles } from './useCallTiles';
@@ -24,7 +23,6 @@ interface FloatingPipProps {
 }
 
 export function FloatingPip({ allIds, onExpand, hideOnMobile = false }: FloatingPipProps) {
-  const { t } = useTranslation('calls');
   const state = useRoomState('focusedId', 'reconnecting', 'me');
   const { isMobile } = useSidebar();
   const descriptors = useCallTiles(allIds).filter((d) => d.kind === 'camera' || d.watching);
@@ -150,7 +148,7 @@ export function FloatingPip({ allIds, onExpand, hideOnMobile = false }: Floating
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label={t('controls.previousStream')}
+            aria-label="Transmissão anterior"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => {
               const i = descriptors.findIndex((d) => d.key === current.key);
@@ -164,7 +162,7 @@ export function FloatingPip({ allIds, onExpand, hideOnMobile = false }: Floating
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label={t('controls.nextStream')}
+            aria-label="Próxima transmissão"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => {
               const i = descriptors.findIndex((d) => d.key === current.key);

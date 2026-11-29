@@ -1,5 +1,4 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
-import { i18n } from '@/shared/i18n/init';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import { cn } from '@/shared/lib/utils';
 import { connectionStrength } from './connectionStrength';
@@ -34,7 +33,7 @@ export function CallPingIndicator() {
   const quality = useConnectionQuality(state.me.id ?? '');
   const strength = connectionStrength(ping, quality, reconnecting);
   const pingText = ping === null ? '—' : `${ping} ms`;
-  const pingLabel = i18n.t('calls:connection.ping', { value: pingText });
+  const pingLabel = `Ping: ${pingText}`;
   return (
     <Tooltip>
       <TooltipTrigger
@@ -49,7 +48,7 @@ export function CallPingIndicator() {
       <TooltipContent side="top" className="flex-col items-start gap-0.5">
         <span className={cn('font-semibold', TONE_TEXT[strength.tone])}>{strength.label}</span>
         <span>{pingLabel}</span>
-        <span className="text-caption font-normal text-text-muted">{i18n.t('calls:connection.roundTrip')}</span>
+        <span className="text-caption font-normal text-text-muted">Tempo de ida e volta até o servidor de voz.</span>
         {strength.note && <span className="text-caption font-normal text-text-muted">{strength.note}</span>}
       </TooltipContent>
     </Tooltip>

@@ -3,7 +3,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
-import { useTranslation } from 'react-i18next';
 
 import { CloseButton } from '@/shared/ui/primitives/close-button';
 import { Button } from '@/shared/ui/primitives/button';
@@ -218,11 +217,10 @@ function VolumeSlider({ muted, volume, onChange, className }: {
   onChange: (value: number | readonly number[]) => void;
   className?: string;
 }) {
-  const { t } = useTranslation('media');
   return (
     <div className={cn('w-14 flex-none', className)}>
       <Slider
-        aria-label={t('player.volume')}
+        aria-label="Volume"
         value={[muted ? 0 : Math.round(volume * 100)]}
         min={0}
         max={100}
@@ -240,11 +238,10 @@ function Timeline({ currentTime, duration, onSeek, className }: {
   onSeek: (value: number | readonly number[]) => void;
   className?: string;
 }) {
-  const { t } = useTranslation('media');
   return (
     <Slider
-      aria-label={t('player.seek')}
-      aria-valuetext={t('player.timeValue', { current: formatMediaTime(currentTime), total: formatMediaTime(duration) })}
+      aria-label="Posição de reprodução"
+      aria-valuetext={`${formatMediaTime(currentTime)} de ${formatMediaTime(duration)}`}
       value={[duration ? currentTime : 0]}
       min={0}
       max={duration || 1}
@@ -310,7 +307,6 @@ function VideoChrome({
   variant, portalHostRef, rootRef, controls, pip, onToggleExpanded, poster, placeholder, showPoster, aspectRatio,
   src, title, className, style,
 }: VideoChromeProps) {
-  const { t } = useTranslation('media');
   const { state: { currentTime, duration, playing, muted, volume, rate }, waiting } = controls;
   const [menuOpen, setMenuOpen] = useState(false);
   const { visible, reveal, bind } = useControlsVisibility({
@@ -340,7 +336,7 @@ function VideoChrome({
     <div
       ref={rootRef}
       role="group"
-      aria-label={title || t('player.videoPlayer')}
+      aria-label={title || 'Player de vídeo'}
       aria-keyshortcuts={MEDIA_KEY_SHORTCUTS}
       tabIndex={0}
       onKeyDown={(event) => handleMediaKeyDown(event, run)}
@@ -389,7 +385,7 @@ function VideoChrome({
       {!playing && (
         <button
           type="button"
-          aria-label={t('player.playVideo')}
+          aria-label="Reproduzir vídeo"
           onClick={() => void controls.togglePlay()}
           className="absolute left-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white shadow-popover transition-colors hover:bg-primary hover:text-primary-foreground focus-ring"
         >
@@ -408,7 +404,7 @@ function VideoChrome({
           <Timeline currentTime={currentTime} duration={duration} onSeek={controls.seek} className="[&_[data-slot=slider-track]]:bg-white/25" />
         </SeekPreview>
         <div className="flex min-w-0 items-center gap-0.5 text-text-secondary [&_button:hover]:bg-white/10 [&_button:hover]:text-white">
-          <MediaButton label={playing ? t('player.pause') : t('player.play')} onClick={() => void controls.togglePlay()}>
+          <MediaButton label={playing ? 'Pausar' : 'Reproduzir'} onClick={() => void controls.togglePlay()}>
             {playing ? <PauseIcon size={15} fill="currentColor" /> : <PlayIcon size={15} fill="currentColor" />}
           </MediaButton>
           <span className="ml-1 hidden flex-none select-none text-caption tabular-nums text-text-muted @[15rem]/player:block">
@@ -416,7 +412,7 @@ function VideoChrome({
           </span>
           <div className="ml-auto flex flex-none items-center gap-0.5">
             <PlaybackRateMenu rate={rate} onRateChange={controls.setPlaybackRate} onOpenChange={setMenuOpen} className="hidden @[17rem]/player:flex" />
-            <MediaButton label={silent ? t('player.unmute') : t('player.mute')} onClick={controls.toggleMute}>
+            <MediaButton label={silent ? 'Desmutar' : 'Mutar'} onClick={controls.toggleMute}>
               {silent ? <SpeakerSlashIcon size={15} /> : <SpeakerHighIcon size={15} />}
             </MediaButton>
             <VolumeSlider
@@ -427,7 +423,7 @@ function VideoChrome({
             />
             {pip.supported && (
               <MediaButton
-                label={pip.active ? t('player.exitPictureInPicture') : t('player.pictureInPicture')}
+                label={pip.active ? 'Sair do picture-in-picture' : 'Picture-in-picture'}
                 pressed={pip.active}
                 onClick={pip.toggle}
                 className="hidden @[13rem]/player:inline-flex"
@@ -435,11 +431,11 @@ function VideoChrome({
                 <PictureInPictureIcon size={15} weight={pip.active ? 'fill' : 'regular'} />
               </MediaButton>
             )}
-            <MediaButton label={t('player.download')} onClick={() => downloadFile(src, title || t('player.video'))}>
+            <MediaButton label="Baixar" onClick={() => downloadFile(src, title || 'vídeo')}>
               <DownloadSimpleIcon size={15} />
             </MediaButton>
             {onToggleExpanded && (
-              <MediaButton label={variant === 'mini' ? t('player.fullscreen') : t('player.exitFullscreen')} onClick={onToggleExpanded}>
+              <MediaButton label={variant === 'mini' ? 'Tela cheia' : 'Sair da tela cheia'} onClick={onToggleExpanded}>
                 {variant === 'mini' ? <ArrowsOutIcon size={15} /> : <ArrowsInIcon size={15} />}
               </MediaButton>
             )}
@@ -474,7 +470,6 @@ export function __resetLearnedVideoSizesForTests(): void {
 // which reset playback to 0:00 — so the target has to stay the same object
 // forever and the actual move has to happen outside React's reconciliation.
 function VideoPlayerImpl({ src, poster, placeholder, width, height, title, className, onError, onExpand, fit, startAt, autoPlay }: VideoPlayerProps) {
-  const { t } = useTranslation('media');
   const controls = useMediaControls<HTMLVideoElement>();
   const { ref: videoRef, sync, setWaiting } = controls;
   const pip = usePictureInPicture(videoRef);
@@ -605,11 +600,11 @@ function VideoPlayerImpl({ src, poster, placeholder, width, height, title, class
             className="fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:pl-[max(2rem,env(safe-area-inset-left))] sm:pr-[max(2rem,env(safe-area-inset-right))] sm:pt-[max(2rem,env(safe-area-inset-top))] sm:pb-[max(2rem,env(safe-area-inset-bottom))] outline-none duration-150 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0"
             onClick={() => setLightboxOpen(false)}
           >
-            <DialogPrimitive.Title className="sr-only">{title || t('fileTypes.video')}</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="sr-only">{title || 'Vídeo'}</DialogPrimitive.Title>
             <div
               className="max-w-6xl cursor-default"
               data-download-url={src}
-              data-download-name={title || t('player.video')}
+              data-download-name={title || 'vídeo'}
               onClick={(event) => event.stopPropagation()}
             >
               <VideoChrome
@@ -642,7 +637,6 @@ export function AudioPlayer({ src, title, className, onError }: AudioPlayerProps
 }
 
 function AudioPlayerInner({ src, title, className, onError }: AudioPlayerProps) {
-  const { t } = useTranslation('media');
   const {
     ref,
     state: { currentTime, duration, playing, muted, volume },
@@ -687,7 +681,7 @@ function AudioPlayerInner({ src, title, className, onError }: AudioPlayerProps) 
       <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"
-          aria-label={playing ? t('player.pause') : t('player.play')}
+          aria-label={playing ? 'Pausar' : 'Reproduzir'}
           onClick={togglePlay}
           className="flex size-8 flex-none items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-ring"
         >
@@ -698,7 +692,7 @@ function AudioPlayerInner({ src, title, className, onError }: AudioPlayerProps) 
 
         <div className="flex flex-none items-center gap-0.5">
           <MediaButton
-            label={muted || volume === 0 ? t('player.unmute') : t('player.mute')}
+            label={muted || volume === 0 ? 'Desmutar' : 'Mutar'}
             onClick={toggleMute}
             className="text-text-muted hover:text-text-primary"
           >
@@ -711,8 +705,8 @@ function AudioPlayerInner({ src, title, className, onError }: AudioPlayerProps) 
             className="hidden @[19rem]/audio:block [&_[data-slot=slider-range]]:bg-text-muted [&_[data-slot=slider-track]]:bg-bg-hover"
           />
           <MediaButton
-            label={t('player.download')}
-            onClick={() => downloadFile(src, title || t('player.audio'))}
+            label="Baixar"
+            onClick={() => downloadFile(src, title || 'áudio')}
             className="text-text-muted hover:text-text-primary"
           >
             <DownloadSimpleIcon size={15} />

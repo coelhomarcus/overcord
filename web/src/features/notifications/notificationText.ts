@@ -1,33 +1,22 @@
-import { i18n } from '@/shared/i18n/init';
 import type { NotificationEntry } from '@/shared/api/api';
 import { ROUTES, friendsSection } from '@/shared/lib/routes';
+import { LOCALE } from '@/shared/lib/locale';
 
-type NotificationTextKey =
-  | 'unknownActor'
-  | 'friendRequest'
-  | 'friendAccepted'
-  | 'serverInvitationNamed'
-  | 'serverInvitationUnnamed'
-  | 'mentionBot'
-  | 'mentionDirect'
-  | 'mentionChannel';
-
-export function describeNotification(entry: NotificationEntry, language: string): string {
-  const text = (key: NotificationTextKey, options?: Record<string, string>) => i18n.t(`notifications:text.${key}`, { ...options, lng: language });
-  const who = entry.actor?.displayName ?? text('unknownActor');
+export function describeNotification(entry: NotificationEntry): string {
+  const who = entry.actor?.displayName ?? 'Alguém';
   switch (entry.kind) {
-    case 'friend_request': return text('friendRequest', { name: who });
-    case 'friend_accepted': return text('friendAccepted', { name: who });
+    case 'friend_request': return `${who} enviou uma solicitação de amizade`;
+    case 'friend_accepted': return `${who} aceitou sua solicitação de amizade`;
     case 'server_invitation': return entry.server
-      ? text('serverInvitationNamed', { name: who, server: entry.server.name })
-      : text('serverInvitationUnnamed', { name: who });
+      ? `${who} convidou você para o servidor ${entry.server.name}`
+      : `${who} convidou você para um servidor`;
     case 'mention': {
       const conversation = entry.mention?.conversation;
-      if (!conversation || conversation.type === 'direct') return text('mentionDirect', { name: who });
+      if (!conversation || conversation.type === 'direct') return `${who} mencionou você em uma conversa`;
       const where = `#${conversation.name} · ${conversation.serverName}`;
       // a webhook has no account behind it: the channel is who mentioned you
-      if (!entry.actor) return text('mentionBot', { name: where });
-      return text('mentionChannel', { name: who, channel: where });
+      if (!entry.actor) return `Você foi mencionado em ${where}`;
+      return `${who} mencionou você em ${where}`;
     }
   }
 }
@@ -42,15 +31,15 @@ export function notificationTarget(entry: NotificationEntry): string {
   }
 }
 
-export function formatRelativeTime(iso: string, language: string, now = Date.now()): string {
+export function formatRelativeTime(iso: string, now = Date.now()): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return '';
   const minutes = Math.floor((now - then) / 60_000);
-  if (minutes < 1) return i18n.t('notifications:relative.now', { lng: language });
-  if (minutes < 60) return i18n.t('notifications:relative.minutes', { count: minutes, lng: language });
+  if (minutes < 1) return 'agora';
+  if (minutes < 60) return `há ${minutes} min`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return i18n.t('notifications:relative.hours', { count: hours, lng: language });
+  if (hours < 24) return `há ${hours} h`;
   const days = Math.floor(hours / 24);
-  if (days < 7) return i18n.t('notifications:relative.days', { count: days, lng: language });
-  return new Date(then).toLocaleDateString(language, { day: '2-digit', month: 'short' });
+  if (days < 7) return `há ${days} d`;
+  return new Date(then).toLocaleDateString(LOCALE, { day: '2-digit', month: 'short' });
 }

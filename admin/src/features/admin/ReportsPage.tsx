@@ -1,5 +1,4 @@
 import { useCallback } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 import { categoryLabel } from '@/features/reports/reportCategories';
 import { fetchAdminReports } from './adminApi';
@@ -16,7 +15,7 @@ import type { QuerySchema } from './useAdminQuery';
 import { AppLink } from '@/shared/ui/app-link';
 import { AdminStackedSkeleton, AdminTableSkeleton } from './AdminSkeletons';
 import { AdminPageTitle } from './AdminSection';
-import { useLanguage } from '@/i18n/useLanguage';
+import { plural } from '@/shared/lib/plural';
 
 type Queue = 'open' | 'reviewing' | 'closed';
 type TargetFilter = 'all' | 'user' | 'server' | 'message';
@@ -27,11 +26,10 @@ const QUERY: QuerySchema<'status' | 'targetType'> = {
 };
 
 function ReportLink({ report, from }: { report: AdminReportRow; from: { from: string } }) {
-  const language = useLanguage();
   return (
     <AppLink to={`/admin/reports/${report.id}`} state={from} className="block min-w-0 rounded-md focus-ring">
       <span className="block truncate text-body font-medium text-text-primary">{report.targetLabel || report.targetId}</span>
-      <span className="block truncate text-caption text-text-muted">{reportTargetLabel(report.targetType, language)}</span>
+      <span className="block truncate text-caption text-text-muted">{reportTargetLabel(report.targetType)}</span>
     </AppLink>
   );
 }
@@ -39,8 +37,6 @@ function ReportLink({ report, from }: { report: AdminReportRow; from: { from: st
 const assignee = (report: AdminReportRow) => (report.assignee ? `@${report.assignee}` : '-');
 
 export function ReportsPage() {
-  const language = useLanguage();
-  const { t } = useTranslation('admin');
   const { filters, update, clear, active, identity } = useAdminQuery(QUERY);
   const { pathname, search } = useLocation();
   const tableFits = useAdminTableFits(720);
@@ -54,26 +50,26 @@ export function ReportsPage() {
 
   return (
     <div className="flex flex-col gap-5 @[760px]:gap-6">
-      <AdminPageTitle title={t('nav.reports')} description={t('pages.reports')} />
+      <AdminPageTitle title="Denúncias" description="O que as pessoas denunciaram. Abra uma denúncia para assumir, ver a evidência e decidir." />
       <AdminListToolbar
         filters={(
           <>
-            <AdminSelectField<Queue> label={t('ui.queue')} value={queue} onChange={(next) => update({ status: next })}
-              options={[{ value: 'open', label: t('ui.open') }, { value: 'reviewing', label: t('ui.inReview') }, { value: 'closed', label: t('ui.closed') }]} />
-            <AdminSelectField<TargetFilter> label={t('ui.targetType')} value={target} onChange={(next) => update({ targetType: next })}
-              options={[{ value: 'all', label: t('ui.all') }, { value: 'user', label: t('ui.accountsPlural') }, { value: 'server', label: t('ui.servers') }, { value: 'message', label: t('ui.messagesPlural') }]} />
+            <AdminSelectField<Queue> label="Fila" value={queue} onChange={(next) => update({ status: next })}
+              options={[{ value: 'open', label: 'Abertas' }, { value: 'reviewing', label: 'Em análise' }, { value: 'closed', label: 'Encerradas' }]} />
+            <AdminSelectField<TargetFilter> label="Tipo de alvo" value={target} onChange={(next) => update({ targetType: next })}
+              options={[{ value: 'all', label: 'Todos' }, { value: 'user', label: 'Contas' }, { value: 'server', label: 'Servidores' }, { value: 'message', label: 'Mensagens' }]} />
           </>
         )}
         loading={list.status === 'loading'}
-        summary={list.status === 'ready' && list.items.length > 0 ? `${list.items.length} ${t('ui.report', { count: list.items.length })}${list.hasMore ? t('ui.moreResults') : ''}` : undefined}
+        summary={list.status === 'ready' && list.items.length > 0 ? `${list.items.length} ${plural(list.items.length, 'denúncia carregada', 'denúncias carregadas')}${list.hasMore ? ' (há mais resultados)' : ''}` : undefined}
         onClear={active ? clear : undefined}
       />
-      <ListChrome list={list} empty={{ title: t('emptyList.reports.title'), description: t('emptyList.reports.text') }} onClearFilters={active ? clear : undefined} skeleton={tableFits ? <AdminTableSkeleton columns={5} /> : <AdminStackedSkeleton />}>
+      <ListChrome list={list} empty={{ title: 'Nenhuma denúncia aberta', description: 'Tudo em dia. Novas denúncias aparecem aqui.' }} onClearFilters={active ? clear : undefined} skeleton={tableFits ? <AdminTableSkeleton columns={5} /> : <AdminStackedSkeleton />}>
         {tableFits ? (
-          <AdminTable caption={t('ui.reports')}>
+          <AdminTable caption="Denúncias">
             <thead>
               <tr>
-                <AdminTh className="min-w-52">{t('audit.target')}</AdminTh><AdminTh>{t('common.category')}</AdminTh><AdminTh>{t('ui.status')}</AdminTh><AdminTh>{t('ui.responsible')}</AdminTh><AdminTh>{t('ui.receivedAt')}</AdminTh>
+                <AdminTh className="min-w-52">Alvo</AdminTh><AdminTh>Categoria</AdminTh><AdminTh>Situação</AdminTh><AdminTh>Responsável</AdminTh><AdminTh>Recebida em</AdminTh>
               </tr>
             </thead>
             <tbody>
@@ -83,7 +79,7 @@ export function ReportsPage() {
                   <AdminTd>{categoryLabel(r.category)}</AdminTd>
                   <AdminTd><Badge value={r.status} /></AdminTd>
                   <AdminTd className="max-w-40 truncate">{assignee(r)}</AdminTd>
-                  <AdminTd className="whitespace-nowrap">{formatWhenShort(r.createdAt, language)}</AdminTd>
+                  <AdminTd className="whitespace-nowrap">{formatWhenShort(r.createdAt)}</AdminTd>
                 </AdminTr>
               ))}
             </tbody>
@@ -96,8 +92,8 @@ export function ReportsPage() {
                 <div className="flex flex-wrap items-center gap-2 text-caption text-text-muted">
                   <Badge value={r.status} />
                   <span>{categoryLabel(r.category)}</span>
-                  <span>{t('ui.responsiblePrefix', { value: assignee(r) })}</span>
-                  <span>{formatWhen(r.createdAt, language)}</span>
+                  <span>{`responsável: ${assignee(r)}`}</span>
+                  <span>{formatWhen(r.createdAt)}</span>
                 </div>
               </li>
             ))}

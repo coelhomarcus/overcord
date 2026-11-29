@@ -46,7 +46,7 @@ async function lockAdminsAndTarget(tx: Parameters<Parameters<typeof db.transacti
     from users u left join user_authenticators a on a.user_id = u.id
     where u.role = 'admin' order by u.id for update of u`)).rows as { id: string; status: string; has_authenticator: boolean }[];
   const [target] = (await tx.execute(sql`
-    select id, username, role, status, avatar, avatar_poster, banner, banner_poster, email, locale, deletion_due_at
+    select id, username, role, status, avatar, avatar_poster, banner, banner_poster, email, deletion_due_at
     from users where id = ${targetId} for update`)).rows as unknown as LockedTarget[];
   // The actor was checked as an admin BEFORE this transaction; a concurrent
   // demotion or suspension may have landed since, so it is re-checked under the
@@ -165,12 +165,12 @@ export async function setUserBadge(ctx: Ctx, targetId: string, badge: BadgeId, a
 interface LockedTarget {
   id: string; username: string; role: string; status: string;
   avatar: string; avatar_poster: string; banner: string; banner_poster: string;
-  email: string | null; locale: string; deletion_due_at: Date | null;
+  email: string | null; deletion_due_at: Date | null;
 }
 
 type PurgeCheck = (locked: { target: LockedTarget; activeAdminCount: number; actorStillAdmin: boolean }) => UserActionResult['code'];
 
-export interface PurgedAccount { username: string; email: string | null; locale: string; servers: number; successions: number }
+export interface PurgedAccount { username: string; email: string | null; servers: number; successions: number }
 
 /** Deletes an account (§7.4/§7.5), for an admin or for the deletion the person asked for
  * (auth/accountDeletion.ts). `check` decides, under the row locks, whether it may go on. Every server
@@ -249,7 +249,7 @@ export async function purgeUserAccount(ctx: PurgeCtx, targetId: string, check: P
   ));
   return {
     code: 'ok',
-    account: { username: target.username, email: target.email, locale: target.locale, servers: outcome.serverIds.length, successions: outcome.successions.length },
+    account: { username: target.username, email: target.email, servers: outcome.serverIds.length, successions: outcome.successions.length },
   };
 }
 

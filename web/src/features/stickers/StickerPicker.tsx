@@ -1,7 +1,6 @@
 import { CircleNotchIcon, ClockIcon, MagnifyingGlassIcon, PlusIcon, StickerIcon } from '@/shared/ui/icons';
 import { useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/shared/lib/utils';
 import { useOptionalRoomSelector } from '@/state/RoomContext';
@@ -32,7 +31,6 @@ type Cell = { section: number; index: number };
  * what is under the pointer or the keyboard. The search field keeps focus:
  * arrows move through the stickers, Enter sends. */
 export function StickerPicker({ onPick, className, autoFocus = true }: StickerPickerProps) {
-  const { t } = useTranslation('stickers');
   const pickerId = useId();
   const accountId = useOptionalRoomSelector((room) => room.state.me.userId) ?? null;
   const roomServers = useOptionalRoomSelector((room) => room.servers);
@@ -57,8 +55,8 @@ export function StickerPicker({ onPick, className, autoFocus = true }: StickerPi
   const searching = query.trim().length > 0;
 
   const sectionLabel = (section: StickerSection): string => {
-    if (section.kind === 'frequent') return t('picker.frequent');
-    if (section.kind === 'results') return t('picker.results');
+    if (section.kind === 'frequent') return 'Utilizadas com frequência';
+    if (section.kind === 'results') return 'Resultados';
     return serverById.get(section.serverId)?.name ?? '';
   };
   const cellCount = (section: StickerSection) => section.stickers.length + (section.withAdd ? 1 : 0);
@@ -171,8 +169,8 @@ export function StickerPicker({ onPick, className, autoFocus = true }: StickerPi
             value={query}
             onChange={(event) => { setQuery(event.target.value); setActive(event.target.value.trim() ? { section: 0, index: 0 } : null); }}
             onKeyDown={handleKeyDown}
-            placeholder={t('picker.search')}
-            aria-label={t('picker.searchLabel')}
+            placeholder="Encontre a figurinha perfeita"
+            aria-label="Buscar figurinha"
             aria-controls={`${pickerId}-grid`}
             aria-activedescendant={active && sections[active.section] && active.index < cellCount(sections[active.section]!) ? cellId(active) : undefined}
             className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-text-faint [&::-webkit-search-cancel-button]:hidden"
@@ -182,7 +180,7 @@ export function StickerPicker({ onPick, className, autoFocus = true }: StickerPi
 
       <div className="flex min-h-0 flex-1 border-t border-border-divider">
         {navSections.length > 0 && (
-          <nav aria-label={t('picker.sections')} className="flex w-12 flex-none flex-col items-center gap-1 overflow-y-auto overscroll-contain border-r border-border-divider bg-bg-secondary/40 py-2 [scrollbar-width:none]">
+          <nav aria-label="Seções de figurinhas" className="flex w-12 flex-none flex-col items-center gap-1 overflow-y-auto overscroll-contain border-r border-border-divider bg-bg-secondary/40 py-2 [scrollbar-width:none]">
             {navSections.map((section, index) => {
               const key = stickerSectionKey(section);
               const isActive = key === highlighted;
@@ -214,15 +212,15 @@ export function StickerPicker({ onPick, className, autoFocus = true }: StickerPi
           onPointerLeave={() => setHovered(null)}
           className="relative min-w-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2"
         >
-          {loading && <div className="absolute inset-0 grid place-items-center text-text-muted"><CircleNotchIcon size={18} className="animate-spin" aria-label={t('picker.loading')} /></div>}
-          {!loading && myStickers.status === 'error' && <p className="p-6 text-center text-label text-text-muted">{t('picker.loadFailed')}</p>}
+          {loading && <div className="absolute inset-0 grid place-items-center text-text-muted"><CircleNotchIcon size={18} className="animate-spin" aria-label="Carregando figurinhas…" /></div>}
+          {!loading && myStickers.status === 'error' && <p className="p-6 text-center text-label text-text-muted">Não foi possível carregar as figurinhas.</p>}
           {!loading && myStickers.status === 'ready' && sections.length === 0 && (
             <div className="flex flex-col items-center gap-2 p-6 text-center">
               <StickerIcon size={32} className="text-text-faint" aria-hidden />
-              <p className="text-label text-text-muted">{searching ? t('picker.noResults') : t('picker.empty')}</p>
+              <p className="text-label text-text-muted">{searching ? 'Nenhuma figurinha encontrada.' : 'Nenhuma figurinha ainda. Elas são adicionadas nas configurações de um servidor.'}</p>
             </div>
           )}
-          <div id={`${pickerId}-grid`} role="grid" aria-label={t('picker.grid')}>
+          <div id={`${pickerId}-grid`} role="grid" aria-label="Figurinhas">
             {sections.map((section, sectionIndex) => {
               const key = stickerSectionKey(section);
               const label = sectionLabel(section);
@@ -265,7 +263,7 @@ export function StickerPicker({ onPick, className, autoFocus = true }: StickerPi
                         role="gridcell"
                         tabIndex={-1}
                         aria-selected={active?.section === sectionIndex && active.index === section.stickers.length}
-                        aria-label={t('picker.add', { server: label })}
+                        aria-label={`Adicionar figurinha em ${label}`}
                         onClick={() => addTo(section.serverId)}
                         className={cn(
                           'm-1.5 grid aspect-square place-items-center rounded-lg border border-dashed border-border-strong text-text-muted transition-colors duration-100 hover:border-text-secondary hover:text-text-primary',
@@ -289,13 +287,13 @@ export function StickerPicker({ onPick, className, autoFocus = true }: StickerPi
             <img src={stickerImageUrl(preview.id)} alt="" className="size-9 flex-none object-contain" />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-label font-semibold text-text-primary">{preview.name}</span>
-              <span className="truncate text-caption text-text-muted">{t('from', { server: serverById.get(preview.serverId)?.name ?? '' })}</span>
+              <span className="truncate text-caption text-text-muted">{`De ${serverById.get(preview.serverId)?.name ?? ''}`}</span>
             </div>
             {/* off-scale: an emoji glyph, sized to its box, not type */}
             <span aria-hidden className="flex-none text-[22px] leading-none"><Emoji emoji={preview.emoji} /></span>
           </>
         ) : (
-          <span className="truncate text-caption text-text-muted">{t('picker.hint')}</span>
+          <span className="truncate text-caption text-text-muted">Passe o cursor sobre uma figurinha para ver o nome</span>
         )}
       </div>
     </div>

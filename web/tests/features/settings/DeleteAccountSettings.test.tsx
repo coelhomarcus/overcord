@@ -5,7 +5,6 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '@/shared/api/api';
 import { DeleteAccountSettings } from '@/features/settings/DeleteAccountSettings';
-import { useLanguageForTests } from '@tests/fixtures/i18nFixture';
 
 const requestAccountDeletion = vi.fn();
 const confirmAccountDeletion = vi.fn();
@@ -109,15 +108,5 @@ describe('DeleteAccountSettings', () => {
     render(<DeleteAccountSettings />);
     await openAndTypePassword(user);
     expect(await screen.findByRole('alert')).toHaveTextContent('Você é o único administrador.');
-  });
-});
-
-describe('DeleteAccountSettings in English', () => {
-  useLanguageForTests('en-US');
-
-  it('translates the row', () => {
-    render(<DeleteAccountSettings />);
-    expect(screen.getByRole('button', { name: 'Delete account' })).toBeInTheDocument();
-    expect(screen.getByText('The account is deleted 14 days after you ask. Signing in again before then cancels it.')).toBeInTheDocument();
   });
 });

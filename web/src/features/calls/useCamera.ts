@@ -5,7 +5,6 @@ import type { Room } from 'livekit-client';
 import type { RoomAction } from '../../state/roomReducer';
 import { loadDevicePreference } from '../settings/useDevicePreference';
 import { applyCameraContentHint, cameraCaptureOptions, cameraPublishOptions } from './videoPublish';
-import { i18n } from '@/shared/i18n/init';
 import { mayPublish } from './publishRights';
 
 interface CameraApi {
@@ -25,15 +24,15 @@ export function useCamera(room: Room, dispatch: Dispatch<RoomAction>): CameraApi
 
   const startCamera = useCallback(() => run(async () => {
     if (room.state !== ConnectionState.Connected) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.videoConnecting') });
+      dispatch({ type: 'SET_SHARE_ERROR', message: 'Ainda conectando ao servidor de vídeo, tente de novo em instantes.' });
       return;
     }
     if (!mayPublish(room.localParticipant.permissions, Track.Source.Camera)) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.noStreamPermission') });
+      dispatch({ type: 'SET_SHARE_ERROR', message: 'Você não tem permissão para vídeo e tela neste canal' });
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.cameraUnsupported') });
+      dispatch({ type: 'SET_SHARE_ERROR', message: 'Seu navegador não suporta acesso à câmera.' });
       return;
     }
 
@@ -51,7 +50,7 @@ export function useCamera(room: Room, dispatch: Dispatch<RoomAction>): CameraApi
     } catch (err) {
       const name = (err as DOMException)?.name;
       const denied = name === 'NotAllowedError' || name === 'NotFoundError' || name === 'AbortError';
-      if (!denied) dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.cameraAccess', { error: (err as Error)?.message }) });
+      if (!denied) dispatch({ type: 'SET_SHARE_ERROR', message: `Não foi possível acessar a câmera: ${(err as Error)?.message}` });
       return;
     }
 
@@ -66,7 +65,7 @@ export function useCamera(room: Room, dispatch: Dispatch<RoomAction>): CameraApi
     try {
       await room.localParticipant.setCameraEnabled(false);
     } catch (err) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: i18n.t('calls:errors.cameraStop', { error: (err as Error)?.message }) });
+      dispatch({ type: 'SET_SHARE_ERROR', message: `Não foi possível desligar a câmera: ${(err as Error)?.message}` });
       return;
     }
     dispatch({ type: 'SET_LOCAL_CAMERA', on: false });

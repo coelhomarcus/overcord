@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { ArrowsDownUpIcon, CaretLeftIcon, CaretRightIcon, HashIcon, SlidersHorizontalIcon, SpeakerHighIcon, XIcon } from '@/shared/ui/icons';
 
 import { Button } from '@/shared/ui/primitives/button';
@@ -10,6 +9,13 @@ import { useRoom } from '@/state/RoomContext';
 import type { ChatMessage } from '@/shared/types/protocol';
 import { SEARCH_PAGE_SIZE, activeFilterCount, type SearchSort } from './searchQuery';
 import { highlightWords } from './searchMatches';
+import { plural } from '@/shared/lib/plural';
+
+const RESULTS_SORTS = {
+  newest: 'Mais novos',
+  oldest: 'Mais antigos',
+  relevant: 'Mais relevantes',
+} as const;
 
 // the server stops at page 40: past a thousand results nobody pages, they narrow the search
 const MAX_PAGES = 40;
@@ -22,7 +28,6 @@ export function SearchResultsPanel({ onOpenFilters, onOpenProfile, className }: 
   onOpenProfile: (userId: string) => void;
   className?: string;
 }) {
-  const { t } = useTranslation('search');
   const { messageSearch: search, setMessageSearchSort, setMessageSearchPage, closeMessageSearch, jumpToMessage, conversations } = useRoom(
     'messageSearch', 'setMessageSearchSort', 'setMessageSearchPage', 'closeMessageSearch', 'jumpToMessage', 'conversations',
   );
@@ -31,31 +36,31 @@ export function SearchResultsPanel({ onOpenFilters, onOpenProfile, className }: 
   const pages = search.total ? Math.min(MAX_PAGES, Math.ceil(search.total / SEARCH_PAGE_SIZE)) : 0;
   const words = highlightWords(search.query.text);
   const groups = groupByConversation(search.messages);
-  const countLabel = search.total === null ? t('results.searching')
-    : search.total > MAX_PAGES * SEARCH_PAGE_SIZE ? t('results.many') : t('results.count', { count: search.total });
+  const countLabel = search.total === null ? 'Buscando…'
+    : search.total > MAX_PAGES * SEARCH_PAGE_SIZE ? 'Mais de 1.000 resultados' : plural(search.total, `${search.total} resultado`, `${search.total} resultados`, `${search.total} resultados`);
 
   return (
-    <aside aria-label={t('field')} className={cn('flex min-h-0 w-full flex-col bg-surface-panel', className)}>
+    <aside aria-label="Buscar mensagens" className={cn('flex min-h-0 w-full flex-col bg-surface-panel', className)}>
       {/* a phone keeps the count whole and lets the buttons go to icons */}
       <div className="flex flex-none items-center gap-2 border-b border-border-subtle px-4 py-3">
         {/* read out as it changes: the answer to what was just searched */}
         <h2 aria-live="polite" className="min-w-0 flex-1 truncate text-heading font-semibold text-text-strong">{countLabel}</h2>
-        <Button type="button" variant="secondary" size="sm" onClick={onOpenFilters} aria-label={filters ? t('results.filtersCount', { count: filters }) : t('results.filters')}>
+        <Button type="button" variant="secondary" size="sm" onClick={onOpenFilters} aria-label={filters ? `Filtros (${filters})` : 'Filtros'}>
           <SlidersHorizontalIcon size={16} />
-          <span className="max-[400px]:hidden">{filters ? t('results.filtersCount', { count: filters }) : t('results.filters')}</span>
+          <span className="max-[400px]:hidden">{filters ? `Filtros (${filters})` : 'Filtros'}</span>
           {filters > 0 && <span className="min-[401px]:hidden">{filters}</span>}
         </Button>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button type="button" variant="secondary" size="sm" aria-label={t('results.sort')} />}>
-            <ArrowsDownUpIcon size={16} /><span className="max-[400px]:hidden">{t('results.sort')}</span>
+          <DropdownMenuTrigger render={<Button type="button" variant="secondary" size="sm" aria-label="Ordenar" />}>
+            <ArrowsDownUpIcon size={16} /><span className="max-[400px]:hidden">Ordenar</span>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuRadioGroup value={search.sort} onValueChange={(value) => setMessageSearchSort(value as SearchSort)}>
-              {SORTS.map((sort) => <DropdownMenuRadioItem key={sort} value={sort}>{t(`results.sorts.${sort}`)}</DropdownMenuRadioItem>)}
+              {SORTS.map((sort) => <DropdownMenuRadioItem key={sort} value={sort}>{RESULTS_SORTS[sort]}</DropdownMenuRadioItem>)}
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('results.close')} onClick={closeMessageSearch}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label="Fechar busca" onClick={closeMessageSearch}>
           <XIcon size={18} />
         </Button>
       </div>
@@ -63,7 +68,7 @@ export function SearchResultsPanel({ onOpenFilters, onOpenProfile, className }: 
       <div aria-busy={search.loading} className={cn('flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 transition-opacity', search.loading && search.messages.length > 0 && 'opacity-60')}>
         {search.error && <p role="alert" className="text-label text-red-text">{search.error}</p>}
         {search.total === 0 && !search.loading && (
-          <EmptyState size="compact" illustration="search" title={t('results.empty.title')} description={t('results.empty.description')} />
+          <EmptyState size="compact" illustration="search" title="Nenhum resultado" description="Tente outras palavras ou tire algum filtro." />
         )}
         {groups.map((group) => {
           const conversation = conversations.find((c) => c.id === group.conversationId);
@@ -84,7 +89,7 @@ export function SearchResultsPanel({ onOpenFilters, onOpenProfile, className }: 
                   onOpenProfile={onOpenProfile}
                   onActivate={() => jumpToMessage(message.conversationId, message.msgId)}
                   // under a finger the card itself jumps: the button would only cover its time
-                  actions={<Button type="button" variant="secondary" size="xs" className="touch-first:hidden" onClick={() => jumpToMessage(message.conversationId, message.msgId)}>{t('results.jump')}</Button>}
+                  actions={<Button type="button" variant="secondary" size="xs" className="touch-first:hidden" onClick={() => jumpToMessage(message.conversationId, message.msgId)}>Ir para mensagem</Button>}
                 />
               ))}
             </section>
@@ -120,20 +125,19 @@ function pageWindow(page: number, pages: number): (number | 'gap')[] {
 }
 
 function Pagination({ page, pages, onPage }: { page: number; pages: number; onPage: (page: number) => void }) {
-  const { t } = useTranslation('search');
   return (
-    <nav aria-label={t('results.pages')} className="flex flex-none items-center justify-center gap-1 pt-2">
-      <Button type="button" variant="ghost" size="icon-sm" aria-label={t('results.previous')} disabled={page <= 1} onClick={() => onPage(page - 1)}>
+    <nav aria-label="Páginas de resultados" className="flex flex-none items-center justify-center gap-1 pt-2">
+      <Button type="button" variant="ghost" size="icon-sm" aria-label="Página anterior" disabled={page <= 1} onClick={() => onPage(page - 1)}>
         <CaretLeftIcon size={16} />
       </Button>
       {pageWindow(page, pages).map((p, i) => (p === 'gap'
         ? <span key={`gap-${i}`} aria-hidden className="px-1 text-text-muted">…</span>
         : (
-          <Button key={p} type="button" variant={p === page ? 'default' : 'ghost'} size="icon-sm" aria-label={t('results.page', { page: p })} aria-current={p === page ? 'page' : undefined} onClick={() => onPage(p)}>
+          <Button key={p} type="button" variant={p === page ? 'default' : 'ghost'} size="icon-sm" aria-label={`Página ${p}`} aria-current={p === page ? 'page' : undefined} onClick={() => onPage(p)}>
             {p}
           </Button>
         )))}
-      <Button type="button" variant="ghost" size="icon-sm" aria-label={t('results.next')} disabled={page >= pages} onClick={() => onPage(page + 1)}>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label="Próxima página" disabled={page >= pages} onClick={() => onPage(page + 1)}>
         <CaretRightIcon size={16} />
       </Button>
     </nav>

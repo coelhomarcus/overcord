@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { highlightCode } from '@/shared/lib/highlightCode';
@@ -55,9 +54,8 @@ function GroupMention({ name, ctx }: { name: string; ctx: RenderContext }) {
 /** A role, in its colour, whether or not it notified anyone (Discord's way):
  * which role is meant is part of what was said. */
 function RoleMention({ roleId, ctx }: { roleId: string; ctx: RenderContext }) {
-  const { t } = useTranslation('chat');
   const role = ctx.roles?.find((r) => r.id === roleId);
-  if (!role) return <>@{t('mentions.deletedRole')}</>;
+  if (!role) return <>@cargo-excluído</>;
   return (
     <span
       data-role-mention={role.id}
@@ -120,14 +118,13 @@ function renderInline(nodes: Inline[], ctx: RenderContext): ReactNode[] {
  * then the text with a faint background. While hidden, what is inside can't
  * be read, focused or clicked (`invisible`, `inert`): a link in it stays shut. */
 function Spoiler({ children }: { children: ReactNode }) {
-  const { t } = useTranslation('chat');
   const [revealed, setRevealed] = useState(false);
   if (revealed) return <span className="rounded-sm bg-fill-subtle">{children}</span>;
   return (
     <span
       role="button"
       tabIndex={0}
-      aria-label={t('media.spoiler')}
+      aria-label="Spoiler, toque para revelar"
       data-spoiler="hidden"
       onClick={(event) => { event.stopPropagation(); setRevealed(true); }}
       onKeyDown={(event) => {
@@ -169,20 +166,19 @@ const MAX_HIGHLIGHTS = 100;
 /** Copies the block's source as sent — never the highlighted markup. Shown on
  * hover or focus; a touch screen has no hover, so there it always shows. */
 function CopyCodeButton({ code }: { code: string }) {
-  const { t } = useTranslation('chat');
   const { copied, copy } = useCopyToClipboard();
   return (
     <button
       type="button"
       onClick={() => void copy(code)}
-      aria-label={t('code.copy')}
+      aria-label="Copiar código"
       className={cn(
         'absolute right-2 top-2 flex items-center gap-1 rounded-md border border-border bg-surface-overlay px-2 py-1 text-caption font-medium text-text-secondary transition-opacity hover:text-text-primary focus-visible:opacity-100 focus-ring [@media(hover:none)]:opacity-100',
         copied ? 'opacity-100' : 'opacity-0 group-hover/code:opacity-100',
       )}
     >
       <CopyStatusIcon copied={copied} size={14} />
-      <CopyLabel copied={copied}>{t('code.copyLabel')}</CopyLabel>
+      <CopyLabel copied={copied}>Copiar</CopyLabel>
     </button>
   );
 }

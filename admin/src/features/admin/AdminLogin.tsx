@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 import { AuthField } from '@/features/auth/AuthField';
 import { PasswordToggle } from '@/features/auth/AuthControls';
 import { TwoFactorStep } from '@/features/auth/TwoFactorStep';
@@ -11,7 +10,6 @@ import { loginAdmin, resendAdminCode, verifyAdminCode, type AdminIdentity } from
 import { AdminBrand } from './AdminBrand';
 
 export function AdminLogin({ onSignedIn, notice }: { onSignedIn: (user: AdminIdentity) => void; notice: string | null }) {
-  const { t } = useTranslation(['admin', 'auth']);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -29,7 +27,7 @@ export function AdminLogin({ onSignedIn, notice }: { onSignedIn: (user: AdminIde
       setPassword('');
       setChallenge(result.twoFactor);
     } catch (err) {
-      setError(describeApiError(err, 'auth:login.failed'));
+      setError(describeApiError(err, 'Não foi possível entrar.'));
     } finally {
       setPending(false);
     }
@@ -46,18 +44,18 @@ export function AdminLogin({ onSignedIn, notice }: { onSignedIn: (user: AdminIde
             resendLoginCode={resendAdminCode}
             onBack={(expired) => {
               setChallenge(null);
-              setError(expired ? t('auth:twoFactor.expired') : null);
+              setError(expired ? 'O login expirou. Entre com sua senha de novo.' : null);
             }}
           />
         ) : (
           <>
-            <h1 className="admin-page-heading">{t('layout.title')}</h1>
-            <p className="mt-2 mb-6 text-label text-text-secondary">{t('site.signInSubtitle')}</p>
+            <h1 className="admin-page-heading">Administração</h1>
+            <p className="mt-2 mb-6 text-label text-text-secondary">Entre com sua conta de administrador do Overcord. Você vai precisar de um código enviado por e-mail.</p>
             <form onSubmit={submit} className="flex flex-col gap-4">
-              <AuthField id="admin-username" label={t('auth:fields.username')} autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus value={username} onChange={setUsername} />
-              <AuthField id="admin-password" label={t('auth:fields.password')} autoComplete="current-password" required value={password} onChange={setPassword} type={showPassword ? 'text' : 'password'} rightSlot={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((value) => !value)} />} />
+              <AuthField id="admin-username" label="Nome de usuário" autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus value={username} onChange={setUsername} />
+              <AuthField id="admin-password" label="Senha" autoComplete="current-password" required value={password} onChange={setPassword} type={showPassword ? 'text' : 'password'} rightSlot={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((value) => !value)} />} />
               {(error || notice) && <div role="alert"><ErrorBanner>{error ?? notice}</ErrorBanner></div>}
-              <Button type="submit" size="lg" className="mt-1 h-11" disabled={pending}>{t(pending ? 'auth:login.pending' : 'auth:login.submit')}</Button>
+              <Button type="submit" size="lg" className="mt-1 h-11" disabled={pending}>{pending ? 'Entrando…' : 'Entrar'}</Button>
             </form>
           </>
         )}

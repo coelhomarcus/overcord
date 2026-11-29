@@ -1,64 +1,58 @@
-import type { ParseKeys } from 'i18next';
-import { BellIcon, ChatCircleTextIcon, DesktopIcon, DownloadSimpleIcon, GameControllerIcon, IdentificationCardIcon, KeyIcon, LockIcon, MicrophoneIcon, PaintBrushIcon, PlugsConnectedIcon, TranslateIcon, type IconComponent } from '@/shared/ui/icons';
+import { BellIcon, ChatCircleTextIcon, DesktopIcon, DownloadSimpleIcon, GameControllerIcon, IdentificationCardIcon, KeyIcon, LockIcon, MicrophoneIcon, PaintBrushIcon, PlugsConnectedIcon, type IconComponent } from '@/shared/ui/icons';
 
 import type { SettingsTab } from '@/shared/lib/routes';
 
-/** An i18n key of the `settings` namespace. */
-type SettingsKey = ParseKeys<'settings'>;
-
 export interface SettingsCategory {
   id: SettingsTab;
-  labelKey: SettingsKey;
+  label: string;
   icon: IconComponent;
   /** only inside the desktop app, which has settings of its own */
   desktopOnly?: boolean;
 }
 
 export interface SettingsGroup {
-  labelKey: SettingsKey;
+  label: string;
   categories: SettingsCategory[];
 }
 
 // One catalog feeds the desktop sidebar and the compact index, so the two can't
 // drift apart. Ids are the public URLs (/settings/:id): labels can change,
-// ids can't (a retired id goes to LEGACY_SETTINGS_TABS). Labels are i18n keys,
-// resolved where they are rendered so a language switch needs no reload.
+// ids can't (a retired id goes to LEGACY_SETTINGS_TABS).
 export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
-    labelKey: 'catalog.groups.account',
+    label: 'Conta',
     categories: [
-      { id: 'account', labelKey: 'catalog.categories.account', icon: IdentificationCardIcon },
-      { id: 'security', labelKey: 'catalog.categories.security', icon: KeyIcon },
-      { id: 'privacy', labelKey: 'catalog.categories.privacy', icon: LockIcon },
+      { id: 'account', label: 'Minha conta', icon: IdentificationCardIcon },
+      { id: 'security', label: 'Segurança', icon: KeyIcon },
+      { id: 'privacy', label: 'Dados e privacidade', icon: LockIcon },
     ],
   },
   {
-    labelKey: 'catalog.groups.social',
+    label: 'Perfil e social',
     categories: [
-      { id: 'connections', labelKey: 'catalog.categories.connections', icon: PlugsConnectedIcon },
-      { id: 'activity', labelKey: 'catalog.categories.activity', icon: GameControllerIcon },
+      { id: 'connections', label: 'Conexões', icon: PlugsConnectedIcon },
+      { id: 'activity', label: 'Atividade', icon: GameControllerIcon },
     ],
   },
   {
-    labelKey: 'catalog.groups.display',
+    label: 'Exibição',
     categories: [
-      { id: 'appearance', labelKey: 'catalog.categories.appearance', icon: PaintBrushIcon },
-      { id: 'language', labelKey: 'catalog.categories.language', icon: TranslateIcon },
+      { id: 'appearance', label: 'Aparência', icon: PaintBrushIcon },
     ],
   },
   {
-    labelKey: 'catalog.groups.communication',
+    label: 'Voz, vídeo e chat',
     categories: [
-      { id: 'av', labelKey: 'catalog.categories.av', icon: MicrophoneIcon },
-      { id: 'chat', labelKey: 'catalog.categories.chat', icon: ChatCircleTextIcon },
-      { id: 'notifications', labelKey: 'catalog.categories.notifications', icon: BellIcon },
+      { id: 'av', label: 'Voz e vídeo', icon: MicrophoneIcon },
+      { id: 'chat', label: 'Chat', icon: ChatCircleTextIcon },
+      { id: 'notifications', label: 'Notificações', icon: BellIcon },
     ],
   },
   {
-    labelKey: 'catalog.groups.app',
+    label: 'Aplicativo',
     categories: [
-      { id: 'desktop', labelKey: 'catalog.categories.desktop', icon: DesktopIcon, desktopOnly: true },
-      { id: 'downloads', labelKey: 'catalog.categories.downloads', icon: DownloadSimpleIcon },
+      { id: 'desktop', label: 'Aplicativo', icon: DesktopIcon, desktopOnly: true },
+      { id: 'downloads', label: 'Baixar o app', icon: DownloadSimpleIcon },
     ],
   },
 ];

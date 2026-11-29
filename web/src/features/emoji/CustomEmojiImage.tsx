@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/primitives/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
@@ -9,6 +8,13 @@ import { ExpressionDetails } from './ExpressionPopover';
 import { EXPRESSION_POPOVER_CLASS, useExpressionOrigin } from './expressionOrigin';
 import { useKnownCustomEmoji, useMyEmojis } from './myEmojis';
 import { emojiImageUrl } from './serverEmojisApi';
+
+const ORIGIN_DETAILS = {
+  here: 'Este emoji é deste servidor. Você pode usá-lo em qualquer lugar.',
+  mine: 'Este emoji é de um dos seus servidores. Você pode usá-lo em qualquer lugar.',
+  elsewhere: 'Este emoji é de um servidor em que você não está. Só os membros dele podem usá-lo.',
+  source: 'Este emoji é de',
+} as const;
 
 const SIZES = {
   // the line's own height, sitting on the text like a glyph
@@ -76,7 +82,6 @@ export function CustomEmojiImage({ id, name, size = 'inline', tooltip = true, de
 /** Mounted only while the popover is open: that is when the account's
  * emoji list has to be read, if nothing else has asked for it yet. */
 function CustomEmojiDetails({ id, label }: { id: string; label: string }) {
-  const { t } = useTranslation('emoji');
   const mine = useMyEmojis(useOptionalRoomSelector((room) => room.state.me.userId) ?? null);
   const known = useKnownCustomEmoji(id);
   const origin = useExpressionOrigin('emojis', id, known?.serverId, mine.status === 'ready');
@@ -84,8 +89,8 @@ function CustomEmojiDetails({ id, label }: { id: string; label: string }) {
     <ExpressionDetails
       picture={<img src={emojiImageUrl(id)} alt="" draggable={false} className="size-12 object-contain" />}
       name={label}
-      description={origin ? t(`details.custom.${origin.kind}`) : undefined}
-      sourceLabel={t('details.custom.source')}
+      description={origin ? ORIGIN_DETAILS[origin.kind] : undefined}
+      sourceLabel="Este emoji é de"
       server={origin?.server}
     />
   );

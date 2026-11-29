@@ -8,7 +8,7 @@ import { ApiError } from '@/shared/api/transport';
 vi.mock('@/features/admin/adminSessionApi');
 const mocked = vi.mocked(session);
 
-const IDENTITY = { id: 'u1', username: 'ana', locale: 'pt-BR', avatar: '', avatarColor: '' } as session.AdminIdentity;
+const IDENTITY = { id: 'u1', username: 'ana', avatar: '', avatarColor: '' } as session.AdminIdentity;
 const CHALLENGE = { challenge: 'c'.repeat(43), method: 'authenticator' as const };
 
 async function signIn(user: ReturnType<typeof userEvent.setup>) {

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes } from 'react-router';
 import { ADMIN_PATH } from '@/features/admin/adminCatalog';
 import { AdminLogin } from '@/features/admin/AdminLogin';
@@ -10,13 +9,11 @@ import { clearAdminResources } from '@/features/admin/adminResources';
 import { fetchAdminSession, logoutAdmin, type AdminIdentity } from '@/features/admin/adminSessionApi';
 import { ApiError } from '@/shared/api/transport';
 import { ErrorBanner } from '@/shared/ErrorBanner';
-import { applyLanguage } from '@/i18n/applyLanguage';
 import { Button } from '@/shared/ui/primitives/button';
 
 type AccessNotice = 'access' | 'session' | null;
 
 export function AdminApp() {
-  const { t } = useTranslation('admin');
   const [user, setUser] = useState<AdminIdentity | null>(null);
   const [notice, setNotice] = useState<AccessNotice>(null);
   const [checking, setChecking] = useState(true);
@@ -30,7 +27,6 @@ export function AdminApp() {
     setUser(account);
     setNotice(null);
     setSignOutFailed(false);
-    void applyLanguage(account.locale);
   }, []);
 
   const clearSession = useCallback((nextNotice: AccessNotice) => {
@@ -65,14 +61,14 @@ export function AdminApp() {
     }
   }
 
-  if (checking) return <p role="status" className="grid h-full place-items-center text-text-muted">{t('chrome.loading')}</p>;
+  if (checking) return <p role="status" className="grid h-full place-items-center text-text-muted">Carregando…</p>;
   if (checkFailed) return (
     <main className="grid h-full place-content-center gap-3 p-4">
-      <ErrorBanner>{t('chrome.loadFailed')}</ErrorBanner>
-      <Button onClick={() => { setChecking(true); setCheckFailed(false); checkSession(); }}>{t('chrome.retry')}</Button>
+      <ErrorBanner>Não foi possível carregar.</ErrorBanner>
+      <Button onClick={() => { setChecking(true); setCheckFailed(false); checkSession(); }}>Tentar de novo</Button>
     </main>
   );
-  if (!user) return <AdminLogin onSignedIn={signIn} notice={notice && t(notice === 'access' ? 'layout.accessLostTitle' : 'layout.sessionEndedTitle')} />;
+  if (!user) return <AdminLogin onSignedIn={signIn} notice={notice && (notice === 'access' ? 'Você não tem mais acesso à administração' : 'Sua sessão terminou')} />;
 
   return (
     <Routes>

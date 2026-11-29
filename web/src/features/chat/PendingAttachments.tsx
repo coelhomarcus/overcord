@@ -1,4 +1,3 @@
-import { i18n } from '@/shared/i18n/init';
 import { WarningCircleIcon } from '@/shared/ui/icons';
 
 import { DocumentAttachmentCard } from '@/features/media/DocumentAttachmentCard';
@@ -10,10 +9,10 @@ import { VoiceMessagePlayer } from '@/features/voiceMessages/VoiceMessagePlayer'
 
 // Keep drafts available when an upload fails so the user can retry.
 function statusLabel(attachment: OutboxAttachment): string {
-  if (attachment.failed) return i18n.t('chat:pending.attachmentFailed');
-  if (attachment.progress >= 1) return i18n.t('chat:pending.attachmentDone');
-  if (attachment.progress <= 0) return i18n.t('chat:pending.attachmentPreparing');
-  return i18n.t('chat:pending.attachmentUploading', { percent: Math.round(attachment.progress * 100) });
+  if (attachment.failed) return 'Falhou';
+  if (attachment.progress >= 1) return 'Arquivo carregado';
+  if (attachment.progress <= 0) return 'Preparando envio…';
+  return `Enviando arquivo… ${Math.round(attachment.progress * 100)}%`;
 }
 
 /** The files of a send still in the outbox: local previews while the server
@@ -46,7 +45,7 @@ export function PendingAttachments({ attachments }: { attachments: OutboxAttachm
             >
               <img src={attachment.previewUrl} alt={attachment.name} className={cn('size-full object-cover', !done && 'opacity-60')} />
               {attachment.failed ? (
-                <span className="absolute right-1.5 top-1.5 rounded-full bg-bg-primary/80 p-0.5 text-red" aria-label={i18n.t('chat:pending.attachmentFailed')}>
+                <span className="absolute right-1.5 top-1.5 rounded-full bg-bg-primary/80 p-0.5 text-red" aria-label="Falhou">
                   <WarningCircleIcon size={16} />
                 </span>
               ) : !done && (

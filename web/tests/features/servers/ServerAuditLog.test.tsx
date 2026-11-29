@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRoom } from '@tests/fixtures/roomContextFixture';
-import { useLanguageForTests } from '@tests/fixtures/i18nFixture';
 import { ServerAuditLog } from '@/features/servers/ServerAuditLog';
 import { PERMISSIONS } from '@/features/servers/permissionBits';
 import * as serversApi from '@/features/servers/serversApi';
@@ -96,14 +95,5 @@ describe('ServerAuditLog', () => {
     mocked.fetchServerAuditLog.mockResolvedValue({ items: [entry({ actor: null, actorLabel: 'olduser' })], nextCursor: null });
     renderWithRoom(<ServerAuditLog server={server} />);
     expect(await screen.findByRole('listitem')).toHaveTextContent('olduser expulsou Bob');
-  });
-
-  describe('in English', () => {
-    useLanguageForTests('en-US');
-    it('reads in the viewer language', async () => {
-      mocked.fetchServerAuditLog.mockResolvedValue({ items: [entry({})], nextCursor: null });
-      renderWithRoom(<ServerAuditLog server={server} />);
-      expect(await screen.findByRole('listitem')).toHaveTextContent('Alice kicked Bob');
-    });
   });
 });

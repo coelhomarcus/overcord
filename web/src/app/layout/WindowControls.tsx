@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 import type { DesktopWindowControls, DesktopWindowState } from '@/shared/desktop';
 import { titleBarStyle, useDesktopWindowState } from '@/app/layout/titleBar';
@@ -56,21 +55,20 @@ function WindowsButtons({ buttons, state }: { buttons: ButtonSpec[]; state: Desk
  * lights (the desktop app places them in this bar), so it gets nothing here.
  */
 export function WindowControls({ controls, platform, className }: { controls: DesktopWindowControls; platform: string; className?: string }) {
-  const { t } = useTranslation('common');
   const state = useDesktopWindowState(controls);
   const style = titleBarStyle(platform, controls);
   if (style === 'mac') return null;
 
   const buttons: ButtonSpec[] = [
-    { kind: 'minimize', label: t('layout.window.minimize'), onClick: () => { void controls.minimize(); } },
-    { kind: 'maximize', label: state.maximized ? t('layout.window.restore') : t('layout.window.maximize'), onClick: () => { void controls.toggleMaximize(); } },
-    { kind: 'close', label: t('layout.window.close'), onClick: () => { void controls.close(); } },
+    { kind: 'minimize', label: 'Minimizar', onClick: () => { void controls.minimize(); } },
+    { kind: 'maximize', label: state.maximized ? 'Restaurar' : 'Maximizar', onClick: () => { void controls.toggleMaximize(); } },
+    { kind: 'close', label: 'Fechar', onClick: () => { void controls.close(); } },
   ];
 
   return (
     <div
       role="group"
-      aria-label={t('layout.window.controls')}
+      aria-label="Controles da janela"
       data-title-bar-style={style}
       className={cn('app-no-drag flex flex-none items-stretch self-stretch', className)}
     >

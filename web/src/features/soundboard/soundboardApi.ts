@@ -2,7 +2,13 @@ import { apiFetch, ApiError } from '@/shared/api/api';
 import type { SocialUser } from '@/shared/api/api';
 import { describeApiError } from '@/shared/api/errorText';
 import { uploadWithProgress } from '@/shared/lib/uploadWithProgress';
-import { i18n } from '@/shared/i18n/init';
+
+/** The feature's own refusals, by API code. */
+const SOUND_ERROR_TEXT: Partial<Record<string, string>> = {
+  invalid_sound: 'Não foi possível ler esse áudio.',
+  sound_too_long: 'O som pode ter no máximo 5 segundos.',
+  soundboard_full: 'O servidor já usou todos os espaços de som.',
+};
 
 // Mirrors server/src/modules/soundboard/soundboard.ts.
 export const MAX_SOUND_DURATION_MS = 5000;
@@ -72,13 +78,9 @@ export function deleteServerSound(serverId: string, soundId: string): Promise<vo
   return apiFetch(`${base(serverId)}/${encodeURIComponent(soundId)}`, { method: 'DELETE' });
 }
 
-const SOUNDBOARD_ERROR_CODES = new Set(['invalid_sound', 'sound_too_long', 'soundboard_full']);
 
-/** The soundboard's own refusals read from this feature's strings; anything
+/** The soundboard's own refusals in its words; anything
  * else goes through the shared error copy. */
-export function describeSoundboardError(error: unknown, fallbackKey: string): string {
-  if (error instanceof ApiError && SOUNDBOARD_ERROR_CODES.has(error.code)) {
-    return i18n.t(`soundboard:errors.${error.code}` as never);
-  }
-  return describeApiError(error, fallbackKey);
+export function describeSoundboardError(error: unknown, fallback: string): string {
+  return (error instanceof ApiError && SOUND_ERROR_TEXT[error.code]) || describeApiError(error, fallback);
 }

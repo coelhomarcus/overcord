@@ -8,7 +8,6 @@ import { dataExports, users } from '../../db/schema.js';
 import { logger } from '../../lib/logger.js';
 import { recordAudit, recordAuditFailure, type AuditActor } from '../admin/auditLog.js';
 import { isEmailDeliveryConfigured, sendDataExportReadyEmail } from '../auth/email.js';
-import { resolveLocale } from '../users/locale.js';
 import { writeExportArchive } from './exportArchive.js';
 import { deleteExportFiles, ensureExportDir, exportFilePath, exportIdOfFile } from './exportStorage.js';
 
@@ -170,10 +169,10 @@ async function buildNextExport(now = () => new Date()): Promise<boolean> {
 }
 
 async function notifyReady(userId: string, exportId: string, expiresAt: Date): Promise<void> {
-  const [user] = await db.select({ username: users.username, email: users.email, locale: users.locale }).from(users).where(eq(users.id, userId)).limit(1);
+  const [user] = await db.select({ username: users.username, email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
   if (!user?.email || !isEmailDeliveryConfigured() || !config.APP_URL) return;
   await sendDataExportReadyEmail({
-    to: user.email, username: user.username, locale: resolveLocale(user.locale), link: `${config.APP_URL}${downloadPath(exportId)}`, expiresAt,
+    to: user.email, username: user.username, link: `${config.APP_URL}${downloadPath(exportId)}`, expiresAt,
   }).catch((err) => log.warn('could not email the export link', { userId, exportId, err }));
 }
 

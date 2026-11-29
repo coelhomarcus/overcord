@@ -36,6 +36,8 @@ export const ERROR_CODES = {
   email_taken: 'email_taken',
   invalid_email: 'invalid_email',
   weak_password: 'weak_password',
+  breached_password: 'breached_password',
+  undo_link_invalid: 'undo_link_invalid',
   password_mismatch: 'password_mismatch',
   invalid_code: 'invalid_code',
   login_expired: 'login_expired',

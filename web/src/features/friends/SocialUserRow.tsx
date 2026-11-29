@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { UserIcon } from '@/shared/ui/icons';
 import { RowMenu, RowMenuButton } from '@/shared/RowMenu';
 import { useRowMenu } from '@/shared/hooks/useRowMenu';
@@ -24,7 +23,6 @@ export function SocialUserRow({ user, online, subtitle, onOpenProfile, actions, 
   pending?: boolean;
   children?: ReactNode;
 }) {
-  const { t } = useTranslation('friends');
   const menu = useRowMenu();
   const openProfile = () => { rememberProfilePreview(user); onOpenProfile(); };
   const customStatus = useCustomStatus(online !== undefined ? user.id : null);
@@ -36,7 +34,7 @@ export function SocialUserRow({ user, online, subtitle, onOpenProfile, actions, 
         type="button"
         // the row already knows the name and avatar: the profile opens with them while the rest is read
         onClick={openProfile}
-        aria-label={t('row.viewProfile', { name: user.displayName })}
+        aria-label={`Ver perfil de ${user.displayName}`}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-ring"
       >
         <div className="relative flex-none">
@@ -55,7 +53,7 @@ export function SocialUserRow({ user, online, subtitle, onOpenProfile, actions, 
               {subtitle ? ` · ${subtitle}` : ''}
             </p>
           )}
-          {online !== undefined && <span className="sr-only">{online ? t('row.online') : t('row.offline')}</span>}
+          {online !== undefined && <span className="sr-only">{online ? ', online' : ', offline'}</span>}
         </div>
       </button>
       <div className="flex flex-none items-center gap-2.5">
@@ -63,7 +61,7 @@ export function SocialUserRow({ user, online, subtitle, onOpenProfile, actions, 
         {actions && <RowMenuButton menu={menu} name={user.displayName} className={menuButtonClassName ?? 'size-8'} disabled={pending} />}
       </div>
       {actions && <RowMenu menu={menu}>
-        <DropdownMenuItem onClick={openProfile}><UserIcon size={16} />{t('list.viewProfile')}</DropdownMenuItem>
+        <DropdownMenuItem onClick={openProfile}><UserIcon size={16} />Ver perfil</DropdownMenuItem>
         {actions}
       </RowMenu>}
     </div>

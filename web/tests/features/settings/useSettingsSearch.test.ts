@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { normalizeSearchText, useSettingsSearch } from '@/features/settings/useSettingsSearch';
-import { useLanguageForTests } from '@tests/fixtures/i18nFixture';
 
 function titles(results: ReturnType<typeof useSettingsSearch>['results']): string[] {
   return results.map((r) => r.title);
@@ -26,12 +25,12 @@ describe('useSettingsSearch', () => {
     expect(titles(result.current.results)).toContain('Vídeo');
   });
 
-  it('"12 horas" finds the time format, under Idioma e hora', () => {
+  it('"12 horas" finds the time format, under Aparência', () => {
     const { result } = renderHook(() => useSettingsSearch());
     act(() => result.current.setQuery('12 horas'));
     const found = result.current.results.find((r) => r.title === 'Formato de tempo');
-    expect(found?.categoryLabel).toBe('Idioma e hora');
-    expect(found?.entry).toMatchObject({ categoryId: 'language', sectionId: 'time-format' });
+    expect(found?.categoryLabel).toBe('Aparência');
+    expect(found?.entry).toMatchObject({ categoryId: 'appearance', sectionId: 'time-format' });
   });
 
   it('"github" finds Conexões via synonym (no sectionId)', () => {
@@ -69,17 +68,5 @@ describe('useSettingsSearch downloads', () => {
 
     act(() => result.current.setQuery('windows'));
     expect(result.current.results.find((r) => r.title === 'App para Windows')?.entry).toMatchObject({ categoryId: 'downloads', sectionId: 'windows-app' });
-  });
-});
-
-describe('useSettingsSearch in English', () => {
-  useLanguageForTests('en-US');
-
-  it('searches the English titles and synonyms', () => {
-    const { result } = renderHook(() => useSettingsSearch());
-    act(() => result.current.setQuery('webcam'));
-    expect(titles(result.current.results)).toContain('Video');
-    act(() => result.current.setQuery('alto-falante'));
-    expect(result.current.results).toEqual([]);
   });
 });

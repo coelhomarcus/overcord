@@ -8,7 +8,6 @@ import { clearAllDrafts } from '@/features/chat/conversationDrafts';
 import { clearPendingShares } from '@/features/chat/pendingShare';
 import { disablePush, restorePush } from '@/shared/pushNotifications';
 import { clearAppBadge } from '@/features/notifications/appBadge';
-import { applyLanguage } from '@/shared/i18n/applyLanguage';
 import { saveNotificationsEnabled, setNotificationsModuleEnabled } from '@/shared/notifications';
 import { forgetAccountPreferences, syncAccountPreferences } from '@/shared/preferences/accountPreferences';
 
@@ -67,13 +66,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (status === 'anon') void clearAppBadge();
   }, [status]);
-
-  // The account's language wins over whatever this browser last used, so a
-  // choice made on another device shows up here on the next load.
-  const accountLanguage = user?.locale;
-  useEffect(() => {
-    if (accountLanguage) void applyLanguage(accountLanguage);
-  }, [accountLanguage]);
 
   useEffect(() => {
     if (status !== 'authed' || !user) return;

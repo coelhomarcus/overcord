@@ -1,6 +1,6 @@
-import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 import type { DisplayStatus } from './statusDisplay';
+import { STATUS_LABEL } from './statusText';
 
 const FILL: Record<DisplayStatus | 'reconnecting', string> = {
   online: 'bg-green',
@@ -21,8 +21,7 @@ export function StatusDot({ status, className, labelled = false }: {
   /** announces the status (an image with a name) instead of hiding the dot from assistive tech */
   labelled?: boolean;
 }) {
-  const { t } = useTranslation('status');
-  const label = status === 'reconnecting' ? undefined : t(`statuses.${status}`);
+  const label = status === 'reconnecting' ? undefined : STATUS_LABEL[status];
   return (
     <span
       data-status={status}

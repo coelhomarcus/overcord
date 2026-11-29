@@ -1,12 +1,11 @@
 import type { Conversation, Participant, PublicUser } from '@/shared/types/protocol';
-import { i18n } from '@/shared/i18n/init';
 
 export function conversationTitle(conversation: Conversation | null | undefined, meUserId: string | null, users: Map<string, PublicUser>): string {
-  if (!conversation) return i18n.t('conversations:fallback.conversation');
+  if (!conversation) return 'Conversa';
   if (conversation.type !== 'direct') return conversation.title;
   const otherId = conversation.memberIds.find((id) => id !== meUserId) ?? conversation.memberIds[0];
   const other = otherId ? users.get(otherId) : undefined;
-  return other?.displayName || other?.username || i18n.t('conversations:fallback.direct');
+  return other?.displayName || other?.username || 'Conversa direta';
 }
 
 export const APP_TITLE = 'Overcord';

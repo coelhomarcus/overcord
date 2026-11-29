@@ -7,8 +7,7 @@ import * as floodControl from '../../realtime/floodControl.js';
 import { isUploadedImage, sanitizeAvatar } from '../profile/sanitize.js';
 import { deleteAvatarFile, isOwnedProfileImage } from '../attachments/attachmentCleanup.js';
 import { serverCreationBlockedBy } from '../limits/limits.js';
-import { findById, toSocialUser } from '../users/users.js';
-import { resolveLocale } from '../users/locale.js';
+import { toSocialUser } from '../users/users.js';
 import { PERMISSIONS } from './permissions.js';
 import { invalidateServer, loadServerSnapshot } from './serverAccess.js';
 import { createServer, sanitizeServerName } from './serversRepository.js';
@@ -47,8 +46,7 @@ async function handleCreate(request: FastifyRequest, reply: FastifyReply): Promi
   if (await serverCreationBlockedBy(sess.userId)) {
     return sendError(reply, 409, 'quota_exceeded', 'Você atingiu o limite de servidores. Saia ou apague algum antes de criar outro.');
   }
-  const owner = await findById(sess.userId);
-  const { serverId, firstTextChannelId } = await createServer(sess.userId, name, resolveLocale(owner?.locale));
+  const { serverId, firstTextChannelId } = await createServer(sess.userId, name);
   await sendServerUpdateToMembers(serverId, 'server-created');
   let results: InviteResult[] = [];
   if (ids.length) {

@@ -560,7 +560,7 @@ export type ServerMessage =
   // itself only ever travels over the authorized HTTP endpoints
   | { t: 'social-changed' }
   // what the account's push shows for a friend request, an accepted request or a server invitation
-  // (protocol 29), in the account's language; `path` is where a click takes it
+  // (protocol 29); `path` is where a click takes it
   | { t: 'notice'; notice: LiveNotice }
   // the account changed a setting in some tab (this one included); null is back to the default
   | { t: 'notification-settings'; scope: 'server' | 'conversation'; id: string; setting: NotificationSetting | null }

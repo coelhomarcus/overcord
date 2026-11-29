@@ -1,5 +1,4 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { ArrowBendUpLeftIcon } from '@/shared/ui/icons';
 
 import { Avatar } from '@/shared/Avatar';
@@ -15,7 +14,6 @@ import { memberColor } from '@/features/servers/serverUtils';
 import { buildMentionLookup } from '@/shared/lib/mentions';
 import { formatTime } from '@/shared/lib/formatChatTime';
 import { useTimeFormat } from '@/shared/lib/timeFormat';
-import { useLanguage } from '@/shared/i18n/useLanguage';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import { cn } from '@/shared/lib/utils';
 import type { ChatMessage } from '@/shared/types/protocol';
@@ -37,8 +35,6 @@ export function MessageCard({ message, actions, onOpenProfile, highlight, onActi
     if (event.target instanceof Element && event.target.closest('a, button, img, video, audio, input, [role="button"]')) return;
     onActivate();
   };
-  const { t } = useTranslation('chat');
-  const language = useLanguage();
   const timeFormat = useTimeFormat();
   const { allUsers, servers, conversations, serverMemberRoleIds } = useRoom('allUsers', 'servers', 'conversations', 'serverMemberRoleIds');
   const { me } = useRoomState('me');
@@ -68,14 +64,14 @@ export function MessageCard({ message, actions, onOpenProfile, highlight, onActi
         {message.replyTo && (
           <p className="mb-0.5 flex max-w-full items-center gap-1.5 truncate text-caption text-text-muted">
             <ArrowBendUpLeftIcon size={12} className="flex-none -scale-x-100" aria-hidden />
-            <span className="flex-none font-medium text-text-secondary">{replyAuthor ? `@${replyAuthor.displayName}` : t('deletedAuthor')}</span>
+            <span className="flex-none font-medium text-text-secondary">{replyAuthor ? `@${replyAuthor.displayName}` : 'Usuário apagado'}</span>
             {message.replyTo.text && <span className="truncate"><EmojiText text={roleMentionsAsText(customEmojisAsText(message.replyTo.text), servers)} /></span>}
             {message.replyTo.sticker !== undefined && <span className="truncate">{stickerLabel(message.replyTo.sticker)}</span>}
           </p>
         )}
         <div className="flex items-baseline gap-2">
           <span className="truncate text-body font-medium text-text-primary" style={nameColor ? { color: nameColor } : undefined}>{name}</span>
-          <time className="flex-none text-caption text-text-muted" dateTime={new Date(message.ts).toISOString()}>{formatTime(message.ts, language, timeFormat)}</time>
+          <time className="flex-none text-caption text-text-muted" dateTime={new Date(message.ts).toISOString()}>{formatTime(message.ts, timeFormat)}</time>
         </div>
         <MessageMediaScope message={message}>
           {message.sticker !== undefined ? (

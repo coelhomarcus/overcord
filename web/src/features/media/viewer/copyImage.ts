@@ -1,4 +1,3 @@
-import { i18n } from '@/shared/i18n/init';
 import { announce } from '@/shared/lib/announce';
 
 /** Whether this browser can put a picture on the clipboard at all. */
@@ -31,6 +30,6 @@ export async function copyImageToClipboard(src: string): Promise<boolean> {
   } catch {
     return false;
   }
-  announce(i18n.t('common:clipboard.copied'));
+  announce('Copiado');
   return true;
 }

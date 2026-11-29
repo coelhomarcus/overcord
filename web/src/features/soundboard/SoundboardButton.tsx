@@ -1,6 +1,5 @@
 import { CaretDownIcon, ClockIcon, MagnifyingGlassIcon, MusicNotesIcon, PlusIcon, SpeakerHighIcon, SpeakerLowIcon, SpeakerSlashIcon } from '@/shared/ui/icons';
 import { useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/primitives/popover';
 import { Slider } from '@/shared/ui/primitives/slider';
@@ -42,7 +41,6 @@ interface Section {
  * server fans it out, see soundboard.ts#handlePlay), members of that server
  * or not. */
 export function SoundboardButton({ conversationId, callServerId, className, activeClassName, iconClassName }: SoundboardButtonProps) {
-  const { t } = useTranslation('soundboard');
   const { sendWs, fullscreenElement, servers } = useRoom('sendWs', 'fullscreenElement', 'servers');
   const state = useRoomState('me');
   const accountId = state.me.userId ?? null;
@@ -109,7 +107,7 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
     });
   }
 
-  const label = (section: Section) => (section.serverId ? serverById.get(section.serverId)?.name ?? '' : t('picker.frequent'));
+  const label = (section: Section) => (section.serverId ? serverById.get(section.serverId)?.name ?? '' : 'Utilizados com frequência');
   const VolumeIcon = volume === 0 ? SpeakerSlashIcon : volume < 50 ? SpeakerLowIcon : SpeakerHighIcon;
 
   return (
@@ -120,10 +118,10 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
     <div className="relative flex flex-none">
     <Popover open={open} onOpenChange={handleOpenChange}>
       <Tooltip>
-        <TooltipTrigger render={<PopoverTrigger aria-label={t('picker.open')} className={cn(className, open && activeClassName)} />}>
+        <TooltipTrigger render={<PopoverTrigger aria-label="Efeitos sonoros" className={cn(className, open && activeClassName)} />}>
           <MusicNotesIcon size="100%" className={iconClassName} />
         </TooltipTrigger>
-        <TooltipContent>{t('picker.open')}</TooltipContent>
+        <TooltipContent>Efeitos sonoros</TooltipContent>
       </Tooltip>
       <PopoverContent side="top" className="flex w-[min(30rem,calc(100vw-1.5rem))] flex-col gap-0 p-0" container={fullscreenElement ?? undefined}>
         <div className="flex-none p-3 pb-2">
@@ -133,8 +131,8 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
               autoFocus
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={t('picker.search')}
-              aria-label={t('picker.search')}
+              placeholder="Encontre o som perfeito"
+              aria-label="Encontre o som perfeito"
               className="h-full min-w-0 flex-1 bg-transparent text-label outline-none placeholder:text-text-muted"
             />
           </label>
@@ -142,7 +140,7 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
 
         <div className="flex h-80 min-h-0">
           {sections.length > 1 && !query && (
-            <nav aria-label={t('picker.sections')} className="flex w-12 flex-none flex-col items-center gap-1 overflow-y-auto border-r border-border-divider py-2 [scrollbar-width:none]">
+            <nav aria-label="Servidores do soundboard" className="flex w-12 flex-none flex-col items-center gap-1 overflow-y-auto border-r border-border-divider py-2 [scrollbar-width:none]">
               {sections.map((section) => {
                 const server = section.serverId ? serverById.get(section.serverId) : undefined;
                 return (
@@ -169,7 +167,7 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
                   <button
                     type="button"
                     aria-expanded={!isCollapsed}
-                    aria-label={t(isCollapsed ? 'picker.expand' : 'picker.collapse', { section: label(section) })}
+                    aria-label={isCollapsed ? `Expandir ${label(section)}` : `Recolher ${label(section)}`}
                     onClick={() => toggle(section.key)}
                     className="sticky top-0 z-10 flex w-full items-center gap-1.5 bg-surface-overlay py-2 text-left text-caption font-semibold uppercase text-text-secondary focus-ring focus-visible:ring-inset hover:text-text-primary"
                   >
@@ -185,7 +183,7 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
                           type="button"
                           onClick={() => play(sound, serverId)}
                           onPointerEnter={() => void loadSoundBuffer(serverId, sound.id).catch(() => {})}
-                          aria-label={t('picker.play', { name: sound.name })}
+                          aria-label={`Tocar ${sound.name}`}
                           className="flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-lg bg-fill-subtle px-2.5 py-2 text-label font-medium text-text-primary transition-colors hover:bg-fill-hover focus-ring active:translate-y-px motion-reduce:active:translate-y-0"
                         >
                           {/* off-scale: an emoji glyph, sized like the icon it stands in for */}
@@ -197,7 +195,7 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
                         <Tooltip>
                           <TooltipTrigger
                             type="button"
-                            aria-label={section.full ? t('picker.fullIn', { server: label(section) }) : t('picker.addTo', { server: label(section) })}
+                            aria-label={section.full ? `${label(section)} já usou todos os espaços de som` : `Adicionar som em ${label(section)}`}
                             aria-disabled={section.full || undefined}
                             onClick={() => { if (section.full) return; setOpen(false); setAddingTo(section.serverId); }}
                             className={cn(
@@ -207,7 +205,7 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
                           >
                             <PlusIcon size={18} weight="fill" />
                           </TooltipTrigger>
-                          <TooltipContent>{section.full ? t('picker.fullIn', { server: label(section) }) : t('picker.addTo', { server: label(section) })}</TooltipContent>
+                          <TooltipContent>{section.full ? `${label(section)} já usou todos os espaços de som` : `Adicionar som em ${label(section)}`}</TooltipContent>
                         </Tooltip>
                       )}
                     </div>
@@ -217,21 +215,21 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
             })}
             {status === 'ready' && !anySounds && !query && (
               <div className="flex flex-col items-center gap-1 px-4 py-4 text-center">
-                <p className="text-label text-text-secondary">{t('picker.empty')}</p>
-                <p className="text-caption text-text-muted">{canAddAnywhere ? t('picker.emptyHintCanAdd') : t('picker.emptyHint')}</p>
+                <p className="text-label text-text-secondary">Nenhum dos seus servidores tem sons ainda.</p>
+                <p className="text-caption text-text-muted">{canAddAnywhere ? 'Adicione o primeiro pelo botão + de um servidor.' : 'Peça a quem gerencia um servidor para adicionar sons.'}</p>
               </div>
             )}
             {status === 'ready' && query && sections.length === 0 && (
-              <p className="py-6 text-center text-label text-text-muted">{t('picker.noResults')}</p>
+              <p className="py-6 text-center text-label text-text-muted">Nenhum som encontrado.</p>
             )}
-            {(status === 'loading' || status === 'idle') && <p className="py-6 text-center text-caption text-text-muted">{t('picker.loading')}</p>}
-            {status === 'error' && <p className="py-6 text-center text-caption text-text-muted">{t('picker.loadFailed')}</p>}
+            {(status === 'loading' || status === 'idle') && <p className="py-6 text-center text-caption text-text-muted">Carregando sons…</p>}
+            {status === 'error' && <p className="py-6 text-center text-caption text-text-muted">Não foi possível carregar os sons.</p>}
           </div>
         </div>
 
         <div className="flex flex-none items-center gap-3 border-t border-border px-3 py-3">
           <VolumeIcon size={18} className="flex-none text-text-muted" aria-hidden />
-          <Slider aria-label={t('picker.volume')} value={[volume]} min={0} max={100} onValueChange={changeVolume} />
+          <Slider aria-label="Volume dos efeitos sonoros" value={[volume]} min={0} max={100} onValueChange={changeVolume} />
         </div>
       </PopoverContent>
     </Popover>

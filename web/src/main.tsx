@@ -5,7 +5,6 @@ import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { DesktopFrame } from './app/layout/DesktopFrame';
 import { installGlobalErrorHandlers } from '@/shared/lib/logger';
 import './styles/index.css';
-import { initI18n } from '@/shared/i18n/init';
 import { followAppearance } from '@/features/settings/appearancePreferences';
 import { startInstallPromptCapture } from '@/features/install/installPrompt';
 import { followColorTheme } from '@/features/settings/useColorThemePreference';
@@ -17,7 +16,6 @@ if (import.meta.env.DEV) {
 }
 
 installGlobalErrorHandlers();
-initI18n();
 startInstallPromptCapture();
 followColorTheme();
 followAppearance();

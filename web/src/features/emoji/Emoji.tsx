@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import type { CSSProperties } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/primitives/popover';
 import { cn } from '@/shared/lib/utils';
@@ -75,7 +74,6 @@ function StandardEmojiButton({ emoji, className }: { emoji: string; className?: 
 /** Mounted only while open: the emoji dataset (its `:name:`) is fetched the
  * first time someone asks. */
 function StandardEmojiDetails({ emoji }: { emoji: string }) {
-  const { t } = useTranslation('emoji');
   const data = useEmojiData();
   const shortcode = data?.byEmoji.get(emoji)?.shortcodes[0];
   return (
@@ -83,7 +81,7 @@ function StandardEmojiDetails({ emoji }: { emoji: string }) {
       // off-scale: a glyph drawn as a 48px picture, not type
       picture={<span className="text-[48px] leading-none"><Emoji emoji={emoji} /></span>}
       name={shortcode ? `:${shortcode}:` : emoji}
-      description={t('details.standard')}
+      description="Um emoji padrão. Você pode usar este emoji em qualquer lugar do Overcord."
     />
   );
 }

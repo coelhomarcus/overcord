@@ -1,5 +1,4 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 import { GameControllerIcon, SmileyIcon, XIcon } from '@/shared/ui/icons';
 import { Button } from '@/shared/ui/primitives/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/primitives/dialog';
@@ -15,6 +14,15 @@ import type { GameItem } from '@/features/games/types';
 import { timeOptions, useTimeFormat } from '@/shared/lib/timeFormat';
 import { EXPIRY_CHOICES, expiresAtFor, liveCustomStatus, type ExpiryChoice } from './statusDisplay';
 import { Emoji } from '@/features/emoji/Emoji';
+import { LOCALE } from '@/shared/lib/locale';
+
+const CUSTOM_EXPIRY = {
+  '30m': '30 minutos',
+  '1h': '1 hora',
+  '4h': '4 horas',
+  today: 'Hoje',
+  never: 'Não limpar',
+} as const;
 
 /** Mirrors CUSTOM_STATUS_TEXT_MAX on the server (modules/presence/userStatus.ts). */
 const CUSTOM_STATUS_TEXT_MAX = 128;
@@ -33,7 +41,6 @@ function useRotationGames(userId: string | null, enabled: boolean): GameItem[] {
 }
 
 export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { t, i18n } = useTranslation('status');
   const timeFormat = useTimeFormat();
   const { ownStatus, setPresence } = useRoom('ownStatus', 'setPresence');
   const state = useRoomState('me');
@@ -61,8 +68,8 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
   }, [open]);
 
   const expiryLabel = (value: ExpiryValue) => (value === 'keep' && current?.expiresAt
-    ? t('custom.until', { time: new Date(current.expiresAt).toLocaleTimeString(i18n.language, timeOptions(i18n.language, timeFormat)) })
-    : t(`custom.expiry.${value === 'keep' ? 'never' : value}`));
+    ? `até ${new Date(current.expiresAt).toLocaleTimeString(LOCALE, timeOptions(timeFormat))}`
+    : CUSTOM_EXPIRY[value === 'keep' ? 'never' : value]);
 
   async function save(next: { emoji: string; text: string } | null) {
     setSaving(true);
@@ -75,7 +82,7 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
       await setPresence({ customStatus });
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('errors.saveFailed'));
+      setError(err instanceof Error ? err.message : 'Não foi possível mudar seu status. Tente de novo.');
     } finally {
       setSaving(false);
     }
@@ -91,18 +98,18 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
       <DialogContent className="gap-0 p-0 text-text-primary sm:max-w-md">
         <form onSubmit={onSubmit} className="flex flex-col">
           <DialogHeader className="px-5 pt-5 pb-3">
-            <DialogTitle className="text-title">{t('custom.title')}</DialogTitle>
-            <DialogDescription>{t('custom.description')}</DialogDescription>
+            <DialogTitle className="text-title">Status personalizado</DialogTitle>
+            <DialogDescription>Aparece para quem vê você online: no perfil, na lista de membros e nas conversas.</DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-4 px-5 pb-5">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={textId} className="text-label font-medium text-text-secondary">{t('custom.text')}</Label>
+              <Label htmlFor={textId} className="text-label font-medium text-text-secondary">Texto</Label>
               <div className="flex h-10 items-center gap-1 rounded-md border border-border-strong bg-fill-subtle pr-1 pl-1 focus-within:ring-3 focus-within:ring-ring/50">
                 <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
                   <PopoverTrigger
                     type="button"
-                    aria-label={emoji ? `${t('custom.chooseEmoji')}: ${emoji}` : t('custom.chooseEmoji')}
+                    aria-label={emoji ? `Escolher emoji: ${emoji}` : 'Escolher emoji'}
                     className="grid size-8 flex-none place-items-center rounded-md text-text-muted transition-colors hover:bg-fill-hover hover:text-text-primary"
                   >
                     {/* off-scale: an emoji glyph, sized like the icon it stands in for */}
@@ -117,7 +124,7 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
                   id={textId}
                   value={text}
                   maxLength={CUSTOM_STATUS_TEXT_MAX}
-                  placeholder={t('custom.textPlaceholder')}
+                  placeholder="O que está rolando?"
                   onChange={(event) => setText(event.target.value)}
                   autoComplete="off"
                   className="h-8 min-w-0 flex-1 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
@@ -127,7 +134,7 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    aria-label={t('custom.clear')}
+                    aria-label="Limpar status"
                     onClick={() => { setEmoji(''); setText(''); }}
                     className="relative touch-target rounded-md text-text-muted"
                   >
@@ -139,13 +146,13 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
 
             {games.length > 0 && (
               <div className="flex flex-col gap-1.5">
-                <span className="select-none text-label font-medium text-text-secondary">{t('custom.fromRotation')}</span>
+                <span className="select-none text-label font-medium text-text-secondary">Dos seus jogos em rotação</span>
                 <div className="flex flex-wrap gap-1.5">
                   {games.map((game) => (
                     <button
                       key={game.igdbId}
                       type="button"
-                      onClick={() => { setEmoji(GAME_EMOJI); setText(t('custom.playing', { game: game.name }).slice(0, CUSTOM_STATUS_TEXT_MAX)); }}
+                      onClick={() => { setEmoji(GAME_EMOJI); setText(`jogando ${game.name}`.slice(0, CUSTOM_STATUS_TEXT_MAX)); }}
                       className="flex max-w-full items-center gap-1.5 rounded-full border border-border-strong bg-fill-subtle px-2.5 py-1 text-label transition-colors focus-ring hover:bg-fill-hover"
                     >
                       <GameControllerIcon size={14} className="flex-none text-text-muted" />
@@ -157,7 +164,7 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
             )}
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={expiryId} className="text-label font-medium text-text-secondary">{t('custom.clearAfter')}</Label>
+              <Label htmlFor={expiryId} className="text-label font-medium text-text-secondary">Limpar depois de</Label>
               <Select value={expiry} onValueChange={(value) => { if (value) setExpiry(value as ExpiryValue); }}>
                 <SelectTrigger id={expiryId} className="h-10 w-full text-body">
                   <SelectValue>{() => expiryLabel(expiry)}</SelectValue>
@@ -175,14 +182,14 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
           <DialogFooter className="flex-row items-center gap-3 border-t border-border px-5 py-4">
             {current && (
               <Button type="button" variant="ghost" size="lg" disabled={saving} onClick={() => void save(null)} className="mr-auto text-red-text">
-                {t('custom.clear')}
+                Limpar status
               </Button>
             )}
             <Button type="button" variant="secondary" size="lg" disabled={saving} onClick={() => onOpenChange(false)} className={current ? '' : 'ml-auto'}>
-              {t('custom.cancel')}
+              Cancelar
             </Button>
             <Button type="submit" size="lg" disabled={saving}>
-              {saving ? t('custom.saving') : t('custom.save')}
+              {saving ? 'Salvando…' : 'Salvar'}
             </Button>
           </DialogFooter>
         </form>

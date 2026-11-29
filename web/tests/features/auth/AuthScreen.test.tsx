@@ -5,7 +5,6 @@ import { AuthScreen } from '@/features/auth/AuthScreen';
 import { recoveryIdentifierOf } from '@/features/auth/credentialRules';
 import { ApiError } from '@/shared/api/api';
 import { clearResourceCaches } from '@/shared/lib/resourceCache';
-import { useLanguageForTests } from '@tests/fixtures/i18nFixture';
 import type { AccountNotice } from '@/state/AuthContext';
 
 const auth = vi.hoisted(() => ({
@@ -144,6 +143,19 @@ describe('AuthScreen registration', () => {
     expect(screen.getByLabelText('Nome de usuário')).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('puts a breached password under the password field', async () => {
+    const user = userEvent.setup();
+    auth.register.mockRejectedValue(new ApiError(400, 'breached_password', 'Essa senha apareceu em vazamentos de dados de outros sites. Escolha uma senha diferente.'));
+    await openRegister(user);
+    await user.type(screen.getByLabelText('E-mail'), 'ana@example.com');
+    await user.type(screen.getByLabelText('Nome de usuário'), 'ana');
+    await user.type(screen.getByLabelText('Senha'), 'password123');
+    await user.type(screen.getByLabelText('Código de convite'), 'invite');
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Essa senha apareceu em vazamentos de dados de outros sites.');
+    expect(screen.getByLabelText('Senha')).toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('requires everything but the display name', async () => {
     const user = userEvent.setup();
     await openRegister(user);
@@ -192,26 +204,26 @@ describe('AuthScreen password recovery', () => {
     expect(screen.getByRole('heading', { name: 'Boas-vindas de volta!' })).toBeInTheDocument();
   });
 
+  it('puts a breached new password under its field', async () => {
+    const user = userEvent.setup();
+    api.requestPasswordRecovery.mockResolvedValue({ ok: true });
+    api.resetPassword.mockRejectedValue(new ApiError(400, 'breached_password', 'Senha vazada.'));
+    render(<AuthScreen />);
+    await user.click(screen.getByRole('button', { name: 'Esqueceu sua senha?' }));
+    await user.type(screen.getByLabelText('E-mail ou nome de usuário'), 'ana');
+    await user.click(screen.getByRole('button', { name: 'Enviar código' }));
+    await user.type(await screen.findByLabelText('Código de recuperação'), '123456');
+    await user.type(screen.getByLabelText('Nova senha'), 'password123');
+    await user.click(screen.getByRole('button', { name: 'Alterar senha' }));
+    expect(await screen.findByText('Essa senha apareceu em vazamentos de dados de outros sites. Escolha uma senha diferente.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nova senha')).toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('goes back to sign in', async () => {
     const user = userEvent.setup();
     render(<AuthScreen />);
     await user.click(screen.getByRole('button', { name: 'Esqueceu sua senha?' }));
     await user.click(screen.getByRole('button', { name: 'Voltar para entrar' }));
     expect(screen.getByRole('heading', { name: 'Boas-vindas de volta!' })).toBeInTheDocument();
-  });
-});
-
-describe('AuthScreen in English', () => {
-  useLanguageForTests('en-US');
-
-  it('translates the headings, fields and actions', () => {
-    render(<AuthScreen />);
-
-    expect(screen.getByRole('heading', { name: 'Welcome back!' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Username')).toBeInTheDocument();
-    expect(screen.getByLabelText('Password')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Forgot your password?' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Register' })).toBeInTheDocument();
-    expect(screen.queryByText('Entrar')).not.toBeInTheDocument();
   });
 });

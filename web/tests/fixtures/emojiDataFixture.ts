@@ -14,6 +14,5 @@ export const testEmojiData = buildEmojiData([
 ]);
 
 export function primeTestEmojiData(): void {
-  primeEmojiData(testEmojiData, 'pt');
-  primeEmojiData(testEmojiData, 'en');
+  primeEmojiData(testEmojiData);
 }

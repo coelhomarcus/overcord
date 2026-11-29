@@ -1,4 +1,3 @@
-import { i18n } from '@/shared/i18n/init';
 import type { RoleSummary } from '@/shared/types/protocol';
 import { ROLE_MENTION_TOKEN } from './messageMarkup';
 
@@ -15,6 +14,6 @@ export function roleMentionsAsText(text: string, servers: readonly { roles: read
       const role = server.roles.find((r) => r.id === roleId);
       if (role) return `@${role.name}`;
     }
-    return `@${i18n.t('chat:mentions.deletedRole')}`;
+    return `@cargo-excluído`;
   });
 }

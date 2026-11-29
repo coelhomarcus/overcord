@@ -5,7 +5,6 @@ import { users, type User } from '../../db/schema.js';
 import type { Role } from '../../types.js';
 import { invalidateSessionsForUser } from './session.js';
 import { normalizeEmail } from '../users/users.js';
-import type { Locale } from '../users/locale.js';
 
 // Account lifecycle: create/register, and change the credential fields
 // (username, email, password). `modules/users/users.ts` owns looking a user up and
@@ -13,10 +12,10 @@ import type { Locale } from '../users/locale.js';
 
 /** Throws with `.code = 'account_identity_taken'` if a race loses to either
  * identity unique index despite the earlier checks. */
-export async function createUser({ username, email, passwordHash, role, displayName = '', locale }: { username: string; email: string; passwordHash: string; role: Role; displayName?: string; locale?: Locale }): Promise<User> {
+export async function createUser({ username, email, passwordHash, role, displayName = '' }: { username: string; email: string; passwordHash: string; role: Role; displayName?: string }): Promise<User> {
   const id = crypto.randomUUID();
   try {
-    const [row] = await db.insert(users).values({ id, username, displayName, email: normalizeEmail(email), passwordHash, role, ...(locale ? { locale } : {}) }).returning();
+    const [row] = await db.insert(users).values({ id, username, displayName, email: normalizeEmail(email), passwordHash, role }).returning();
     return row!;
   } catch (err: unknown) {
     // drizzle wraps the driver error in DrizzleQueryError — Postgres's code
@@ -28,11 +27,6 @@ export async function createUser({ username, email, passwordHash, role, displayN
     }
     throw err;
   }
-}
-
-export async function updateLocale(id: string, locale: Locale): Promise<void> {
-  await db.update(users).set({ locale, updatedAt: new Date() }).where(eq(users.id, id));
-  invalidateSessionsForUser(id);
 }
 
 export async function updateEmail(user: Pick<User, 'id' | 'role' | 'email'>, email: string): Promise<User | null> {

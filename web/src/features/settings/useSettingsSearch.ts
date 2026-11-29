@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { hasDesktopSettings } from './useDesktopSettings';
 import { categoryVisible, findCategory } from './settingsCatalog';
 import { SETTINGS_SEARCH_INDEX } from './settingsSearchIndex';
 import type { SearchEntry } from './settingsSearchIndex';
 
-/** Normalize accents and case so queries match localized labels. */
+/** Normalize accents and case so queries match the labels. */
 export function normalizeSearchText(value: string): string {
   return value
     .normalize('NFD')
@@ -21,7 +20,6 @@ export interface SettingsSearchResult {
 }
 
 export function useSettingsSearch() {
-  const { t } = useTranslation('settings');
   const [query, setQuery] = useState('');
   const desktop = hasDesktopSettings();
 
@@ -34,15 +32,9 @@ export function useSettingsSearch() {
     const q = normalizeSearchText(query);
     if (!q) return [];
     return visibleEntries
-      .map((entry) => ({
-        entry,
-        title: t(`search.${entry.searchKey}.title`),
-        categoryLabel: t(findCategory(entry.categoryId).labelKey),
-        keywords: t(`search.${entry.searchKey}.keywords`),
-      }))
-      .filter(({ title, categoryLabel, keywords }) => normalizeSearchText([title, categoryLabel, keywords].join(' ')).includes(q))
-      .map(({ entry, title, categoryLabel }) => ({ entry, title, categoryLabel }));
-  }, [query, visibleEntries, t]);
+      .map((entry) => ({ entry, title: entry.title, categoryLabel: findCategory(entry.categoryId).label }))
+      .filter(({ entry, categoryLabel }) => normalizeSearchText([entry.title, categoryLabel, entry.keywords].join(' ')).includes(q));
+  }, [query, visibleEntries]);
 
   return { query, setQuery, results };
 }

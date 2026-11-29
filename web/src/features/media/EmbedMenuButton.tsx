@@ -1,5 +1,4 @@
 import { DotsThreeIcon } from '@/shared/ui/icons';
-import { useTranslation } from 'react-i18next';
 import type { MouseEvent } from 'react';
 import { cn } from '@/shared/lib/utils';
 
@@ -10,7 +9,6 @@ import { cn } from '@/shared/lib/utils';
  * Shown on hover and focus; on a touch-first device only when focused, since a
  * finger already has the long press. */
 export function EmbedMenuButton({ className }: { className?: string }) {
-  const { t } = useTranslation('media');
   const open = (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
     const button = event.currentTarget;
@@ -32,7 +30,7 @@ export function EmbedMenuButton({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      aria-label={t('embed.moreActions')}
+      aria-label="Mais ações da incorporação"
       aria-haspopup="menu"
       onClick={open}
       className={cn(

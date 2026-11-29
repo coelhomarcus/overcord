@@ -23,7 +23,7 @@ function open(path: string) {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  session.mockResolvedValue({ user: { id: 'admin-1', username: 'ana', locale: 'pt-BR' } });
+  session.mockResolvedValue({ user: { id: 'admin-1', username: 'ana' } });
   layout.mockReturnValue('wide');
   api.fetchSystem.mockResolvedValue({
     startedAt: '2026-01-01T00:00:00.000Z',

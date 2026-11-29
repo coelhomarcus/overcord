@@ -1,6 +1,8 @@
 # Deployment
 
-How to run Overcord in production, what the container expects from the host, and what to look at when something breaks. For running it on your own machine, see [DEVELOPMENT.md](DEVELOPMENT.md).
+How Overcord runs in production at [overcord.app](https://overcord.app): what the container expects from the host, and what to look at when something breaks. For running it on your own machine, see [DEVELOPMENT.md](DEVELOPMENT.md).
+
+This is the guide for the official platform, not a product. The code is open source and anyone may follow it to run another instance, but that is unsupported: migrations, settings and the realtime protocol change with each release, and nothing here promises a path for installations other than overcord.app.
 
 ## What gets deployed
 
@@ -11,6 +13,7 @@ The [`Dockerfile`](../Dockerfile) builds one image, and production runs one cont
   - `GET /readyz` (readiness): `200` when PostgreSQL answers within 1 s and the upload folders are writable, `503` otherwise, cached for 5 s. The log says what failed (`not ready` under the `health` component). Point monitoring at it. The container's health check stays on `/healthz` on purpose: with [one instance](#one-instance-only), restarting the container on a database outage would drop every call and fix nothing.
 - **Behind a proxy:** the image sets `TRUST_PROXY=1`. The client address is the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` places from the right (default `1`, one proxy such as Traefik). With a CDN or a second proxy in front, set it to the number of proxies: too low and callers pick their own address and escape the per-IP limits, too high and everyone shares one address. With `COOKIE_SECURE=auto` (the default) the session cookie is `Secure` whenever the proxy says the request was HTTPS.
 - **Migrations** run at startup (`MIGRATE_ON_BOOT=1`, the default) before the server accepts connections; if one fails, the process exits with the reason in the log. Set `MIGRATE_ON_BOOT=0` to run them yourself with `bun --no-env-file server/dist/db/migrate.js`.
+- **Passwords** are hashed with argon2id (64 MiB, three passes) on Bun's thread pool, so each sign-in, sign-up or password check briefly takes 64 MiB: leave the container that much headroom per concurrent login. Accounts still holding an older scrypt hash are rehashed when they next sign in.
 - **Not root:** the process runs as `bun` (UID/GID 1000). It cannot rewrite its own code and can only write to `/app/uploads`, which is why that folder needs the right owner on the host ([Folders and permissions](#folders-and-permissions)).
 
 To roll back a runtime upgrade, redeploy the previous image with the same PostgreSQL and upload volumes.
@@ -21,12 +24,12 @@ To roll back a runtime upgrade, redeploy the previous image with the same Postgr
 - **LiveKit** for voice, video and screen sharing: LiveKit Cloud or a self-hosted server ([INTEGRATIONS.md](INTEGRATIONS.md#livekit)).
 - **A domain with HTTPS.** Web Push, the `Secure` cookie, `Strict-Transport-Security` and Chrome's CSP reports all need it.
 
-Start with [`.env.example`](../.env.example) and set the values for your production instance.
+Start with [`.env.example`](../.env.example) and set the values production uses.
 
 | Variable | What to put there |
 | --- | --- |
 | `DATABASE_URL` | The database the app owns. `DATABASE_SSL=1` when it is reached over TLS. `DATABASE_POOL_MAX` (default 10) is how many connections it keeps open; keep it below the server's `max_connections`. |
-| `APP_URL` | The public origin, `https://chat.example.com`, no trailing slash. Used in emails, push, the origin check and the Content-Security-Policy. |
+| `APP_URL` | The public origin, `https://overcord.app` in production, no trailing slash. Used in emails, push, the origin check and the Content-Security-Policy. |
 | `ADMIN_URL` | Optional. The [administration site](#administration-site)'s own HTTPS origin, such as `https://admin.example.com`. Unset, the admin site and its API are off. |
 | `REGISTRATION_CODE` | Empty means nobody can sign up. Set a code and share it with the people you invite. |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | The URL browsers really use to reach LiveKit (`wss://…`). The CSP only lets the browser connect there. |
@@ -67,7 +70,7 @@ To check, the admin domain's `/api/admin/auth/me` answers `401` before login, th
 
 ## Dokploy
 
-Use one **Application** with the GitHub repository root as the build context, branch `main`, Dockerfile `./Dockerfile`, no build stage and no build arguments. Under **Domains**, add the `APP_URL` hostname and the `ADMIN_URL` hostname, both on port `3000` with HTTPS. Domains are the only routing the Application needs; see the warning in [Migrating from the split deploy](#migrating-from-the-split-deploy) before touching Traefik files. Every file in the repository can change the image, so leave **Watch Paths** empty.
+Use one **Application** with the GitHub repository root as the build context, branch `main`, Dockerfile `./Dockerfile`, no build stage and no build arguments. Under **Domains**, add the `APP_URL` hostname and the `ADMIN_URL` hostname, both on port `3000` with HTTPS. Domains are the only routing the Application needs; see **Routing** below before touching Traefik files. Every file in the repository can change the image, so leave **Watch Paths** empty.
 
 Keep one replica. Its environment holds the settings above. Mount `/app/uploads` from the host, and keep an existing `LIVEKIT_ROOM_NAME` value so active calls can reconnect across deploys. For a new installation, create the source folder on the host as root for uid 1000:
 
@@ -92,24 +95,9 @@ Dokploy runs the app as a Swarm service, so the container's name changes with ev
 docker ps --format '{{.Names}}' | grep <app-name>
 ```
 
-### Migrating from the split deploy
-
-Earlier releases ran three Applications: `overcord-backend` (the `backend` target), `overcord-web` (`frontend`) and `overcord-admin` (`admin`). Their path routing lived outside **Domains**, in a Traefik file on `overcord-web` and in Swarm labels (**Advanced → Swarm Settings → Labels**) on both static Applications. `overcord-backend` becomes the single Application. It keeps its environment, volumes and replica, so sessions, uploads and calls carry over.
-
-1. Take a [backup](#backups). Pause Auto Deploy on all three Applications and write down each one's deployed commit, build stage, Traefik file and Swarm labels.
-2. In `overcord-backend`, clear **Docker Build Stage** and **Watch Paths**, check that `ADMIN_URL` is the admin site's origin, and deploy the new revision. The current routes still send it only `/api`, `/ws`, `/uploads` and the health checks, so nothing visible changes yet. Wait for `/readyz`.
-3. Add the `ADMIN_URL` hostname under the backend's **Domains**, next to the `APP_URL` one. The old routers keep a higher priority, so traffic does not move yet.
-4. Stop `overcord-web` and `overcord-admin`. Their labelled routers go away with their tasks, and both hostnames fall through to the backend's Domains. Check HTTPS, a direct link such as `/friends`, a signed-in session, an upload, the socket, a call, and the [admin site checks](#administration-site). Then delete both Applications, which also removes their Traefik files, and turn Auto Deploy back on for `overcord-backend`.
+**Routing.** Route only through **Domains**. Do not edit or empty Traefik files by hand: Traefik refuses a file with an empty `routers` map, and one invalid file makes it drop every file in `/etc/dokploy/traefik/dynamic`, which takes down every site on the server, the Dokploy panel included. If a change does not seem to apply, read `docker logs --tail 60 dokploy-traefik` before reloading Traefik.
 
 On the public app host, a `GET` or `HEAD` to `/app` or `/app/*` returns `301` to the corresponding root path with the original query string. Browsers carry the URL fragment across the redirect.
-
-Route only through **Domains**. Do not edit or empty Traefik files by hand: Traefik refuses a file with an empty `routers` map, and one invalid file makes it drop every file in `/etc/dokploy/traefik/dynamic`, which takes down every site on the server, the Dokploy panel included. If a change does not seem to apply, read `docker logs --tail 60 dokploy-traefik` before reloading Traefik.
-
-**Rollback.** Before step 4 nothing has moved. After it, start the two stopped Applications again and redeploy the backend from the recorded commit with the `backend` build stage.
-
-## Upgrading from a version with playgrounds
-
-Stop the retired playground service's container and remove `PLAYGROUND_URL`, `PLAYGROUND_INTERNAL_URL` and `PLAYGROUND_SECRET` from the app's environment. Migration `0084` removes the playground mode, chat links, stored skins and account deletion queue from the Overcord database. Former playground channels keep their IDs and work as ordinary voice channels.
 
 ## Folders and permissions
 
@@ -241,7 +229,7 @@ The app ships for Windows only; there are no macOS or Linux builds.
 
 ```bash
 npm install --prefix desktop
-OVERCORD_URL=https://chat.example.com npm run package --prefix desktop
+OVERCORD_URL=https://overcord.app npm run package --prefix desktop
 ```
 
 The installer lands in `desktop/release/` as `Overcord-<version>-win-x64.exe` (the version is `desktop/package.json`'s). It installs for the current user, with no administrator prompt, and registers `overcord://` links (`HKCU\Software\Classes\overcord`, from `desktop/resources/installer.nsh`); uninstalling removes them. What the links open is in [DEVELOPMENT.md](DEVELOPMENT.md#desktop-app).

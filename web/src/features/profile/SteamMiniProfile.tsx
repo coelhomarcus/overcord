@@ -1,11 +1,10 @@
 import { useReducedMotion } from 'motion/react';
-import { useTranslation } from 'react-i18next';
-import { useLanguage } from '@/shared/i18n/useLanguage';
 import { proxiedImageVariant } from '@/shared/lib/mediaProxy';
 import { cn } from '@/shared/lib/utils';
 import type { WidgetData } from './connectionsTypes';
 import { BrandIcon } from './profileLinks';
 import { steamLevelColor } from './steamLevel';
+import { LOCALE } from '@/shared/lib/locale';
 
 const AVATAR_PX = 64;
 // Steam draws a frame about a fifth larger than the avatar it surrounds
@@ -26,8 +25,6 @@ export function SteamMiniProfile({ data, title, profile }: {
   title: string;
   profile?: { href: string; accessibleName: string };
 }) {
-  const { t } = useTranslation('profile');
-  const language = useLanguage();
   const reduceMotion = useReducedMotion();
   const { items } = data;
   const background = items?.background ?? null;
@@ -67,20 +64,20 @@ export function SteamMiniProfile({ data, title, profile }: {
               ? <a href={profile.href} target="_blank" rel="noreferrer" aria-label={profile.accessibleName} className="rounded-sm hover:underline focus-ring">{data.name}</a>
               : data.name}
           </p>
-          {data.currentGame && <p className={cn('truncate text-label', art ? 'text-white/85' : 'text-text-muted')}>{t('wall.steam.playing', { game: data.currentGame })}</p>}
+          {data.currentGame && <p className={cn('truncate text-label', art ? 'text-white/85' : 'text-text-muted')}>{`Jogava ${data.currentGame} na última sincronização`}</p>}
         </div>
       </div>
 
       <dl className={cn('flex items-center gap-4 px-4 py-3', art ? 'bg-black/55 backdrop-blur-sm' : 'border-t border-border-subtle')}>
         <div className="flex min-w-0 flex-row-reverse items-center justify-end gap-2">
-          <dt className={cn('truncate text-label', art ? 'text-white/85' : 'text-text-muted')}>{t('wall.steam.level')}</dt>
+          <dt className={cn('truncate text-label', art ? 'text-white/85' : 'text-text-muted')}>Nível Steam</dt>
           <dd className="flex size-8 flex-none items-center justify-center rounded-full border-2 text-label font-semibold" style={{ borderColor: color }}>
-            {data.level.toLocaleString(language)}
+            {data.level.toLocaleString(LOCALE)}
           </dd>
         </div>
         <div className="ml-auto flex min-w-0 flex-col-reverse text-right">
-          <dt className={cn('truncate text-caption', art ? 'text-white/75' : 'text-text-muted')}>{t('wall.steam.owned')}</dt>
-          <dd className="font-semibold">{data.owned.toLocaleString(language)}</dd>
+          <dt className={cn('truncate text-caption', art ? 'text-white/75' : 'text-text-muted')}>Jogos na biblioteca</dt>
+          <dd className="font-semibold">{data.owned.toLocaleString(LOCALE)}</dd>
         </div>
       </dl>
     </article>

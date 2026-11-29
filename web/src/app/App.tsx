@@ -9,6 +9,7 @@ import type { OpenCallOptions } from '@/state/RoomContext';
 import { useCallRoster } from '@/features/calls/callRoster';
 import { AuthProvider, useAuth } from '@/state/AuthContext';
 import { AuthScreen } from '@/features/auth/AuthScreen';
+import { EmailChangeUndoScreen } from '@/features/auth/EmailChangeUndoScreen';
 import { EmailRequiredModal } from '@/features/auth/EmailRequiredModal';
 import { RoomErrorScreen } from '@/app/layout/RoomErrorScreen';
 import { OutdatedClientScreen } from '@/app/layout/OutdatedClientScreen';
@@ -76,7 +77,6 @@ import { clearViewportVars, syncViewportVars } from '@/app/viewportVars';
 import { chatViewFor } from '@/app/chatView';
 import { rightPanelsVisible } from '@/app/rightPanels';
 import { isJoiningStage } from '@/app/stageJoin';
-import { i18n } from '@/shared/i18n/init';
 import { setNoticeNavigationHandler } from '@/shared/notifications';
 import { SidebarInset, SidebarProvider } from '@/shared/ui/motion/sidebar';
 import { useMemberListOpen } from '@/features/servers/memberListPreference';
@@ -274,7 +274,7 @@ function Shell() {
     if (!stageConversationId || showStage || pendingStageRef.current !== stageConversationId || joinFailedId === stageConversationId) return;
     const timeout = window.setTimeout(() => {
       pendingStageRef.current = null;
-      dispatch({ type: 'SET_CALL_JOIN_ERROR', error: { conversationId: stageConversationId, message: i18n.t('calls:errors.joinTimeout') } });
+      dispatch({ type: 'SET_CALL_JOIN_ERROR', error: { conversationId: stageConversationId, message: 'A chamada demorou para conectar. Tente novamente.' } });
       void leaveCall();
       if (dmStageId) navigate(ROUTES.direct(dmStageId), { replace: true });
     }, 20_000);
@@ -490,6 +490,9 @@ function Shell() {
 
 function AuthGate() {
   const { status, user } = useAuth();
+  const location = useLocation();
+  // reached from an email, whoever is signed in here: the undo signs every session out
+  if (location.pathname === ROUTES.emailUndo) return <EmailChangeUndoScreen hash={location.hash} />;
   if (status === 'loading') return <LoadingScreen />;
   if (status === 'anon' || !user) return <AuthScreen />;
   if (!user.email) return <EmailRequiredModal />;

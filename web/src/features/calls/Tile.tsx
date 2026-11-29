@@ -1,7 +1,6 @@
 import { CellSignalLowIcon, CellSignalNoneIcon, CircleNotchIcon, EyeSlashIcon, MicrophoneSlashIcon, MonitorIcon, MonitorPlayIcon, SpeakerSlashIcon } from '@/shared/ui/icons';
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 import { ConnectionQuality } from 'livekit-client';
 
 import { useRoom, useRoomSelector, useRoomState } from '@/state/RoomContext';
@@ -39,7 +38,6 @@ interface TileProps {
 }
 
 export function Tile({ participantId, kind, isMine, loading = false, paused = false, fit = 'contain', sizing = 'fill', avatarSize = 96, nameSize = 'body' }: TileProps) {
-  const { t } = useTranslation('calls');
   const { dispatch, openTileMenu, tileDomRegistry, deafened, showTileBanners, mirrorCameraPreview, livekitRoom, callSubscriptions, sendWs } = useRoom('dispatch', 'openTileMenu', 'tileDomRegistry', 'deafened', 'showTileBanners', 'mirrorCameraPreview', 'livekitRoom', 'callSubscriptions', 'sendWs');
   const state = useRoomState('me', 'hiddenVideoKeys', 'focusedId');
   const key = tileKey(participantId, kind);
@@ -150,7 +148,7 @@ export function Tile({ participantId, kind, isMine, loading = false, paused = fa
       role="button"
       tabIndex={0}
       aria-pressed={isFocused}
-      aria-label={isFocused ? t('tile.unfocusLabel', { name: name || t('tile.participant') }) : t('tile.focusLabel', { name: name || t('tile.participant') })}
+      aria-label={isFocused ? `Desfazer destaque de ${name || 'participante'}` : `Destacar ${name || 'participante'}`}
       className={cn(
         'tile-fullscreen-target relative h-full w-full shrink-0 cursor-pointer overflow-hidden rounded-lg border-[3.5px] transition-colors focus-ring',
         needsWatch && '@container/tile',
@@ -200,12 +198,12 @@ export function Tile({ participantId, kind, isMine, loading = false, paused = fa
                     'absolute inset-x-1 bottom-full mb-1 text-center text-caption leading-tight [text-shadow:0_1px_2px_rgb(0_0_0/0.6)] @[220px]/tile:mb-2 @max-[128px]/tile:sr-only',
                     watchState === 'failed' ? 'text-red-text' : 'text-white/75',
                   )}>
-                    {t(watchState === 'failed' ? 'tile.watchFailed' : 'tile.stoppedWatching')}
+                    {watchState === 'failed' ? 'Não foi possível carregar a transmissão' : 'Você parou de assistir'}
                   </span>
                 )}
                 <WatchButton
-                  label={t('menu.watch')}
-                  aria-label={t('tile.watchLabel', { name: name || t('tile.participant') })}
+                  label="Assistir"
+                  aria-label={`Assistir à transmissão de ${name || 'participante'}`}
                   className="@max-[128px]/tile:size-8 @max-[128px]/tile:p-0 @[220px]/tile:h-9 @[220px]/tile:px-3.5"
                   labelClassName="@max-[128px]/tile:sr-only"
                   disabled={!media.screenShareId}
@@ -219,10 +217,10 @@ export function Tile({ participantId, kind, isMine, loading = false, paused = fa
           ) : paused ? (
             <span className="flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-caption text-white/75">
               <MonitorPlayIcon size={16} />
-              {t('tile.previewPaused')}
+              Prévia pausada
             </span>
           ) : (
-            <span role="status" aria-label={t('tile.watchLoading')}>
+            <span role="status" aria-label="Carregando transmissão">
               <CircleNotchIcon size={24} className="animate-spin text-text-muted" />
             </span>
           )}
@@ -241,7 +239,7 @@ export function Tile({ participantId, kind, isMine, loading = false, paused = fa
           {hiddenForMe && (
             <span className="flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-caption text-white/75">
               <EyeSlashIcon size={12} />
-              {t('tile.hiddenVideo')}
+              Vídeo oculto
             </span>
           )}
         </div>
@@ -271,7 +269,7 @@ export function Tile({ participantId, kind, isMine, loading = false, paused = fa
       </div>
 
       <TileMenuButton
-        name={name || t('tile.participant')}
+        name={name || 'participante'}
         onOpen={(rect) => openTileMenu(key, participantId, kind, rect)}
         className="right-1.5 top-1.5"
       />
@@ -281,7 +279,7 @@ export function Tile({ participantId, kind, isMine, loading = false, paused = fa
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label={t('menu.unmuteAudio')}
+          aria-label="Reativar áudio"
           onClick={handleUnmuteClick}
           className="absolute left-1.5 top-1.5 h-6 w-7 rounded-md border border-white/10 bg-black/85 text-red hover:bg-white/10 hover:text-red"
         >

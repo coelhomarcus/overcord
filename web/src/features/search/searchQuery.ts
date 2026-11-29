@@ -13,7 +13,7 @@ export interface SearchToken {
   key: TokenKey;
   /** a user id, a channel id, or a ContentKind */
   value: string;
-  /** what the chip shows: a username, a channel's name; a kind is translated where it is drawn */
+  /** what the chip shows: a username, a channel's name; a kind is named where it is drawn */
   label: string;
 }
 

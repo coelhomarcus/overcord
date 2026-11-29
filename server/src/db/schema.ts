@@ -41,10 +41,6 @@ export const users = pgTable('users', {
   status: varchar('status', { length: 16 }).notNull().default('active'),
   statusReason: text('status_reason').notNull().default(''),
   statusChangedAt: timestamp('status_changed_at', { withTimezone: true }),
-  // UI language (see modules/users/locale.ts for the supported list). Also
-  // what e-mails and push notifications are written in, which is why it
-  // lives on the account instead of only in the browser.
-  locale: varchar('locale', { length: 16 }).notNull().default('pt-BR'),
   // false keeps message text out of push notifications (they show who and where only). It is read
   // by the server when it builds the push, so it lives on the account, not in the browser.
   pushShowContent: boolean('push_show_content').notNull().default(true),

@@ -4,7 +4,7 @@
 @import "./themes.css";
 /* code colors (every theme is dark) */
 @import "@twinkleplop/theme-github/dark";
-/* bundled rather than fetched: a self-hosted install shouldn't reach out to a font CDN */
+/* bundled rather than fetched: the app shouldn't reach out to a font CDN */
 @import "@fontsource-variable/figtree";
 
 /* A device whose main input is a finger (phones, tablets without a trackpad):

@@ -1,5 +1,4 @@
 import { useCallback, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { ROUTES } from '@/shared/lib/routes';
 import { useRoom, useRoomState } from '@/state/RoomContext';
@@ -20,7 +19,6 @@ import { Skeleton, SkeletonGroup } from '@/shared/ui/primitives/skeleton';
 import { BANNER_ASPECT_RATIO } from './profileLinks';
 import { useCustomStatus, useUserStatus } from '@/features/status/statusDisplay';
 import { UserActivityCard } from '@/features/activity/ActivityLine';
-import { useLanguage } from '@/shared/i18n/useLanguage';
 import { ProfileBadges } from './ProfileBadges';
 
 // one row: the header is sr-only (absolutely positioned, no row of its own), so
@@ -57,8 +55,6 @@ interface ProfileModalProps {
 
 /** Fetch uncached profiles on demand, such as authors of older messages who have left the conversation. */
 export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: ProfileModalProps) {
-  const language = useLanguage();
-  const { t } = useTranslation('profile');
   const { allUsers } = useRoom('allUsers');
   const state = useRoomState('me');
   const navigate = useNavigate();
@@ -99,20 +95,20 @@ export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: Pro
         // the modal at its full size, so the profile lands in place rather than growing out of a small box
         <DialogContent className={FULL_PROFILE}>
           <DialogHeader className="sr-only">
-            <DialogTitle>{t('modal.loadingTitle')}</DialogTitle>
+            <DialogTitle>Carregando perfil</DialogTitle>
           </DialogHeader>
-          <ProfileSkeleton label={t('modal.loading')} />
+          <ProfileSkeleton label="Carregando perfil…" />
         </DialogContent>
       )}
       {shownId && !user && fetched.status === 'error' && (
         <DialogContent className="max-w-[calc(100%-2rem)] bg-bg-modal sm:max-w-130">
           <DialogHeader className="sr-only">
-            <DialogTitle>{t('modal.loadFailedTitle')}</DialogTitle>
+            <DialogTitle>Não foi possível carregar o perfil</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col items-center gap-3 py-8 text-center">
-            <p className="text-body text-text-muted">{t('modal.loadFailed')}</p>
+            <p className="text-body text-text-muted">Não foi possível carregar esse perfil.</p>
             <Button type="button" variant="secondary" size="sm" onClick={fetched.retry}>
-              {t('modal.retry')}
+              Tentar de novo
             </Button>
           </div>
         </DialogContent>
@@ -120,7 +116,7 @@ export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: Pro
       {user && (
         <DialogContent className={FULL_PROFILE}>
           <DialogHeader className="sr-only">
-            <DialogTitle>{t('modal.profileOf', { name: user.displayName })}</DialogTitle>
+            <DialogTitle>{`Perfil de ${user.displayName}`}</DialogTitle>
           </DialogHeader>
           {owner ? (
             // your own profile is where you edit it, as in Discord
@@ -153,14 +149,14 @@ export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: Pro
                         <dl className="grid grid-cols-2 gap-3 empty:hidden">
                           {details.details && (
                             <div>
-                              <dt className="text-caption font-medium text-text-muted">{t('modal.memberSince')}</dt>
-                              <dd className="mt-0.5 text-label text-text-secondary">{formatProfileDate(details.details.memberSince, language)}</dd>
+                              <dt className="text-caption font-medium text-text-muted">Membro desde</dt>
+                              <dd className="mt-0.5 text-label text-text-secondary">{formatProfileDate(details.details.memberSince)}</dd>
                             </div>
                           )}
                           {details.details?.friendsSince && (
                             <div>
-                              <dt className="text-caption font-medium text-text-muted">{t('modal.friendsSince')}</dt>
-                              <dd className="mt-0.5 text-label text-text-secondary">{formatProfileDate(details.details.friendsSince, language)}</dd>
+                              <dt className="text-caption font-medium text-text-muted">Amigos desde</dt>
+                              <dd className="mt-0.5 text-label text-text-secondary">{formatProfileDate(details.details.friendsSince)}</dd>
                             </div>
                           )}
                         </dl>

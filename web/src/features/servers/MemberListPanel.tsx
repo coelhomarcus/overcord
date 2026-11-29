@@ -6,7 +6,6 @@ import { DropdownMenuItem, DropdownMenuSeparator } from '@/shared/ui/primitives/
 import { rememberProfilePreview } from '@/features/profile/profileCache';
 import type { ComponentProps } from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import type { ServerSummary } from '@/shared/types/protocol';
 import { banMember, fetchAllServerMembers, kickMember, type ServerMemberEntry } from './serversApi';
@@ -16,6 +15,7 @@ import { PERMISSIONS } from './permissionBits';
 import { outranks } from './roleHierarchy';
 import { can } from './serverUtils';
 import type { ProfileTab } from '@/features/profile/ProfileSidebar';
+import { MEMBER_ACTION_TEXT } from './memberActionText';
 
 interface Section { key: string; label: string; members: ServerMemberEntry[] }
 
@@ -47,8 +47,6 @@ function canModerate(server: ServerSummary, meId: string | null, member: ServerM
 function MemberRow({ onModerate, ...profile }: ComponentProps<typeof MemberQuickProfile> & {
   onModerate: (action: ModerationAction) => void;
 }) {
-  const { t } = useTranslation('servers');
-  const { t: tc } = useTranslation('common');
   const { me } = useRoomState('me');
   const { openDirect, requestChatView, friendUserIds } = useRoom('openDirect', 'requestChatView', 'friendUserIds');
   const menu = useRowMenu();
@@ -69,15 +67,15 @@ function MemberRow({ onModerate, ...profile }: ComponentProps<typeof MemberQuick
           rememberProfilePreview(user);
           profile.onOpenChange(false);
           profile.onOpenProfile(user.id);
-        }}><UserIcon size={16} />{tc('contextMenu.viewProfile')}</DropdownMenuItem>
+        }}><UserIcon size={16} />Ver perfil</DropdownMenuItem>
         {me.userId !== user.id && friendUserIds.has(user.id) && (
           <DropdownMenuItem onClick={() => { openDirect(user.id); requestChatView(); }}>
-            <ChatCircleIcon size={16} />{t('voiceMembers.menu.message')}
+            <ChatCircleIcon size={16} />Enviar mensagem
           </DropdownMenuItem>
         )}
         {(mayKick || mayBan) && <DropdownMenuSeparator />}
-        {mayKick && <DropdownMenuItem variant="destructive" onClick={() => onModerate('kick')}><UserMinusIcon size={16} />{t('members.kick')}</DropdownMenuItem>}
-        {mayBan && <DropdownMenuItem variant="destructive" onClick={() => onModerate('ban')}><ProhibitIcon size={16} />{t('members.ban')}</DropdownMenuItem>}
+        {mayKick && <DropdownMenuItem variant="destructive" onClick={() => onModerate('kick')}><UserMinusIcon size={16} />Expulsar</DropdownMenuItem>}
+        {mayBan && <DropdownMenuItem variant="destructive" onClick={() => onModerate('ban')}><ProhibitIcon size={16} />Banir</DropdownMenuItem>}
       </RowMenu>
     </li>
   );
@@ -86,7 +84,6 @@ function MemberRow({ onModerate, ...profile }: ComponentProps<typeof MemberQuick
 /** `active` is false while a closed sheet keeps this mounted for its
  * animation: nothing is fetched until it is shown. */
 export function MemberListPanel({ server, onOpenProfile, active = true }: { server: ServerSummary; onOpenProfile: (userId: string, tab?: ProfileTab) => void; active?: boolean }) {
-  const { t } = useTranslation('servers');
   const { onlineUserIds, serverMemberRevision, allUsers, setServerMemberSnapshot, ownStatus } = useRoom('onlineUserIds', 'serverMemberRevision', 'allUsers', 'setServerMemberSnapshot', 'ownStatus');
   const state = useRoomState('me');
   const revision = serverMemberRevision.get(server.id) ?? 0;
@@ -112,16 +109,16 @@ export function MemberListPanel({ server, onOpenProfile, active = true }: { serv
   const meShown = !!meId && ownStatus.status !== 'invisible';
   const online = useMemo(() => (meShown ? new Set(onlineUserIds).add(meId) : onlineUserIds), [onlineUserIds, meId, meShown]);
   const sections = useMemo(
-    () => (members ? groupMembers(server, members, online, { online: t('members.online'), offline: t('members.offline') }) : []),
-    [members, server, online, t],
+    () => (members ? groupMembers(server, members, online, { online: 'Disponível', offline: 'Offline' }) : []),
+    [members, server, online],
   );
 
   return (
-    <aside aria-label={t('members.label')} className="flex h-full w-[264px] max-w-full flex-none flex-col overflow-y-auto border-l border-border-subtle bg-surface-app px-2 py-4">
-      {members === null && <MemberListSkeleton label={t('members.loading')} />}
+    <aside aria-label="Membros" className="flex h-full w-[264px] max-w-full flex-none flex-col overflow-y-auto border-l border-border-subtle bg-surface-app px-2 py-4">
+      {members === null && <MemberListSkeleton label="Carregando membros…" />}
       {sections.map((section) => (
         <section key={section.key} className="mb-4">
-          <h3 className="select-none px-2 pb-1 text-label font-medium text-text-secondary">{t('members.section', { name: section.label, count: section.members.length })}</h3>
+          <h3 className="select-none px-2 pb-1 text-label font-medium text-text-secondary">{`${section.label} — ${section.members.length}`}</h3>
           <ul>
             {section.members.map((member) => {
               const offline = section.key === 'offline';
@@ -151,9 +148,9 @@ export function MemberListPanel({ server, onOpenProfile, active = true }: { serv
       ))}
       {moderation && moderationMember && canModerate(server, meId, moderationMember, moderation.action) && (
         <ConfirmDialog open onOpenChange={(open) => { if (!open) setModeration(null); }}
-          title={t(`members.${moderation.action}Title`, { name: moderationMember.user.displayName })}
-          description={t(`members.${moderation.action}Description`)} destructive
-          confirmLabel={t(`members.${moderation.action}`)}
+          title={MEMBER_ACTION_TEXT[moderation.action].title(moderationMember.user.displayName)}
+          description={MEMBER_ACTION_TEXT[moderation.action].description} destructive
+          confirmLabel={MEMBER_ACTION_TEXT[moderation.action].label}
           onConfirmAsync={() => moderation.action === 'kick'
             ? kickMember(server.id, moderation.userId) : banMember(server.id, moderation.userId)}
         />

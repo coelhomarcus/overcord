@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/shared/lib/utils';
 import type { DmCallPeer } from './DmCallAvatar';
@@ -19,7 +18,6 @@ interface DmCallPaneProps {
 /** The DM call above its chat, with a divider the user drags to give the
  * call more or less of the panel. The chat is the divider's next sibling. */
 export function DmCallPane({ participantIds, peers }: DmCallPaneProps) {
-  const { t } = useTranslation('calls');
   const [height, setHeight] = useState(loadDmCallHeight);
   const [dragging, setDragging] = useState(false);
   const paneRef = useRef<HTMLDivElement | null>(null);
@@ -84,7 +82,7 @@ export function DmCallPane({ participantIds, peers }: DmCallPaneProps) {
         ref={dividerRef}
         role="separator"
         aria-orientation="horizontal"
-        aria-label={t('dm.resize')}
+        aria-label="Redimensionar chamada"
         aria-valuemin={MIN_DM_CALL_HEIGHT}
         aria-valuenow={Math.round(height)}
         tabIndex={0}

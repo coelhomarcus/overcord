@@ -86,7 +86,7 @@ RESEND_API_KEY=mail-sink
 RESEND_FROM_EMAIL=Overcord <noreply@localhost>
 ```
 
-Restart `bun run dev` and read the codes with `docker logs -f overcord-dev-mailsink`.
+Restart `bun run dev` and read the codes with `docker logs -f overcord-dev-mailsink`. With these set, signing in from a browser the account has not used lately also asks for an emailed code.
 
 ## Sample data
 
@@ -112,7 +112,7 @@ bun run admin:grant <your-username>
 
 To develop the separate panel, start the backend with `ADMIN_URL=http://127.0.0.1:5174` and run `bun run dev:admin` in a second terminal. Open `http://127.0.0.1:5174` and sign in with the administrator's password and emailed code. The public Vite app stays at `http://localhost:5173`. Without `ADMIN_URL`, the backend starts with the administration API disabled.
 
-`web/` and `admin/` each own their components, styles, translations and dependencies. Install, build or test either frontend from its own directory. Both use the same backend, and the production image includes both builds.
+`web/` and `admin/` each own their components, styles and dependencies. Install, build or test either frontend from its own directory. Both use the same backend, and the production image includes both builds.
 
 ## Desktop app
 
@@ -135,7 +135,7 @@ What the window does, and how to try each part:
 - **Title bar.** The page draws it (`TopBar` on wide screens, `DesktopFrame` elsewhere) with Windows 11's caption buttons. On a Mac, `OVERCORD_TITLE_BAR=windows` shows the Windows bar.
 - **Screen sharing.** Electron has no picker, so the page shows its own (`DesktopSourcePicker`) and the app grants only the chosen source to the next `getDisplayMedia`. On a Mac it needs Screen Recording permission for Electron and shares video only.
 - **Notifications.** No Web Push: the page shows a native Windows toast for each new message, friend request and invitation while the app runs, with a picture it draws itself (`web/src/shared/notificationIcon.ts`), and a click opens the conversation. What the page may send is checked in `notificationLayout.ts`.
-- **Tray and menu.** Closing the window hides it to the tray and keeps a call going (Settings → App can make it quit instead). The tray's right-click menu is a small window of the app's own; on a Mac, `OVERCORD_TRAY_MENU=drawn` shows it instead of the native one. The menu bar (Alt) is in the system's language.
+- **Tray and menu.** Closing the window hides it to the tray and keeps a call going (Settings → App can make it quit instead). The tray's right-click menu is a small window of the app's own; on a Mac, `OVERCORD_TRAY_MENU=drawn` shows it instead of the native one. The menu bar (Alt) is in Portuguese, like the app.
 - **Settings → App** (desktop only): start with the computer, start minimized, keep running when closed, version and update check. Start at login is not offered in a development run.
 - **Connection screen.** Before loading the page the app checks the server (up to 10 s per try, retried 1 to 30 s apart) and shows its own "Não foi possível conectar" screen instead of Chromium's; a page process that keeps crashing stops reloading after the fourth crash (`loadRetry.ts`). To see it: `npm start --prefix desktop -- --url=http://localhost:59999`. To see the updater window, open `desktop/assets/updater.html` in a browser and call `render(view)` with a view from `updaterScreen.ts`.
 
@@ -192,7 +192,7 @@ Every script runs from the repository root.
 | `bun run backup:rehearse` | Backup, restore and a boot on throwaway local databases ([below](#backup-scripts-locally)). |
 | `bun run admin:grant -- <username>` / `admin:revoke` | Gives or takes administrator access. |
 | `bun run auth:remove-authenticator -- <username>` | Removes an account's authenticator app and recovery codes, for someone who lost both. Ends its panel sessions and leaves a `cli` audit entry. |
-| `bun run emoji:data` | Rebuilds `web/public/emoji-data/<lang>/emojis.json` from the pinned `emojibase-data`, leaving out what the pinned `@discordapp/twemoji` cannot draw. Run it after bumping either. |
+| `bun run emoji:data` | Rebuilds `web/public/emoji-data/pt/emojis.json` from the pinned `emojibase-data`, leaving out what the pinned `@discordapp/twemoji` cannot draw. Run it after bumping either. |
 | `bun run icons` | Rebuilds the web app's Fluent icons from `@fluentui/svg-icons`. Add new icons to `FLUENT_ICONS` in `web/scripts/buildIcons.ts`. |
 | `bun run --cwd admin icons` | Rebuilds the administration site's Fluent icons. Add new icons to `FLUENT_ICONS` in `admin/scripts/buildIcons.ts`. Each frontend tests that its generated file is current. |
 
@@ -202,7 +202,7 @@ The scripts behind `db:*`, `admin:*`, `backup*`, `restore` and `test:integration
 
 ## End-to-end tests
 
-`e2e/` drives the real app in Chrome with several accounts at once. The Docker stack runs the app behind Traefik alongside a LiveKit dev server, a disposable in-memory Postgres and a mail sink. Chrome connects to LiveKit through a published port, while the backend reaches the room management API on the Compose network. Stop `overcord-dev-livekit` and `overcord-dev-mailsink` before the tests if they are running, since those ports overlap. The app answers `http://localhost:8080` and, as the admin site, `http://127.0.0.1:8080`.
+`e2e/` drives the real app in Chrome with several accounts at once. The Docker stack runs the app behind Traefik alongside a LiveKit dev server, a disposable in-memory Postgres and a mail sink, which also stands in for Have I Been Pwned with one breached password, `senha-vazada-e2e`. Chrome connects to LiveKit through a published port, while the backend reaches the room management API on the Compose network. Stop `overcord-dev-livekit` and `overcord-dev-mailsink` before the tests if they are running, since those ports overlap. The app answers `http://localhost:8080` and, as the admin site, `http://127.0.0.1:8080`.
 
 ```bash
 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 bun install --frozen-lockfile --cwd e2e   # once; uses the installed Chrome
@@ -229,7 +229,7 @@ Playwright runs on Bun and uses the installed Google Chrome. Its CLI scripts use
 
 | Spec | What it checks |
 | --- | --- |
-| `features/auth` | Sign-up with and without the code, login, logout with a remembered browser, password recovery by email, two-step login on and off, ending another session. |
+| `features/auth` | Sign-up with and without the code, a new browser confirming its login by email and then remembered, a breached password refused at sign-up and in a password change, undoing an email change from the old address's link, login, logout with a remembered browser, password recovery by email, two-step login on and off, ending another session. |
 | `features/account-data` | A data export asked for with the password, built, emailed and downloaded; deleting the account and cancelling it by signing in. |
 | `features/friends` | Friend requests, including acceptance from the row menu. Messaging from the friends menu, blocking, and unblocking. |
 | `features/legacy-app-paths` | Permanent redirects for old `/app` links, including the friends view selected by a query and the settings section selected by a fragment. |
@@ -252,7 +252,7 @@ Playwright runs on Bun and uses the installed Google Chrome. Its CLI scripts use
 | `features/admin-site` | The admin site on its own host and session: mandatory email verification, fresh codes for granting and removing administrator access, account suspension, the retired public routes returning `404`, the dashboard and its phone navigation. |
 | `features/admin-call-metrics` | Administrator access to aggregate call metrics and both seven-day peak charts. With two accounts in a call, the live screen total follows start, pause, resume and stop, and the daily peak stays visible. |
 | `features/reports-admin` | A reported message reaching the admin, who deletes it for everyone. |
-| `features/settings` | Language and theme following the account to another browser; text size staying on the device. |
+| `features/settings` | Theme following the account to another browser; text size staying on the device. |
 | `features/security` | No framing, a foreign script refused and reported, YouTube as a sandboxed iframe. |
 | `features/presence` | Status and custom status reaching other devices and friends, invisible, status kept across a reload. |
 | `restart/voice` | A voice call survives a redeploy, newcomers hear the others, chosen screens recover after app and LiveKit restarts, and the admin keeps the recorded peak. |
@@ -298,7 +298,7 @@ A daily sweep (`modules/retention/`, two minutes after boot, then every 24 hours
 
 App login sessions expire after `SESSION_TTL_DAYS` (30 by default). [Administration site sessions](DEPLOY.md#administration-site) expire after 24 hours. Both also end after `SESSION_IDLE_DAYS` of inactivity (14 by default, with `0` to turn off idle expiry). Login sessions store the address and browser. Activity sessions are pruned 400 days after they were last seen. `/admin/system` shows each limit and what the last sweep deleted.
 
-A new table with retention gets an entry in `modules/retention/retentionTargets.ts` (or calls `registerRetentionTarget`) with its own variable read through `parseRetentionDays`, a row above, a line in `.env.optional.example` and a label under `system.retentionTables` in the admin locales.
+A new table with retention gets an entry in `modules/retention/retentionTargets.ts` (or calls `registerRetentionTarget`) with its own variable read through `parseRetentionDays`, a row above, a line in `.env.optional.example` and a label in `RETENTION_TABLE_LABEL` on the admin system page (`admin/src/features/admin/SystemPage.tsx`).
 
 ### Upload limits
 
@@ -322,7 +322,7 @@ Each email code also has its own attempt limit. Verification counts the attempt 
 
 - **Limits:** 10 failures per account and per address in 15 minutes for logins, invite codes and reset codes; 10 code requests per address (recovery) or account (email change) in 15 minutes, and at most 5 code emails per account in 15 minutes; `REGISTRATIONS_PER_IP_PER_HOUR` sign-ups per address; 30 username checks per account per minute and 300 per day.
 - **Password recovery:** 10 wrong codes in 15 minutes block verification for the account for 15 minutes. If another window reaches the limit within 24 hours of the previous block ending, the duration doubles, up to 24 hours. A successful reset outside a block clears the history. Username and email share the account counter, and unknown identifiers follow the same escalation. The per-address limit uses a fixed window.
-- **Remembered browsers** can pass a blocked account counter with the right password or code and have their own budget for recovery emails. The address limits still apply. Completing a login issues or renews a 30-day, HttpOnly device cookie that survives logout. `known_logins` stores its hash per account and site (app or admin). Existing browsers get the cookie the next time they complete a login. Signing in to a different account replaces that site's cookie. The IP and user-agent fingerprint is used only for [sign-in alerts](INTEGRATIONS.md#resend).
+- **Remembered browsers** can pass a blocked account counter with the right password or code and have their own budget for recovery emails. The address limits still apply. Completing a login, a sign-up or a password reset issues or renews a 30-day, HttpOnly device cookie that survives logout. Without one, an account without two-step login signs in only through a code to its email (`twoFactor.reason: 'new_browser'`). `known_logins` stores its hash per account and site (app or admin). Existing browsers get the cookie the next time they complete a login. Signing in to a different account replaces that site's cookie. The IP and user-agent fingerprint is used only for [sign-in alerts](INTEGRATIONS.md#resend).
 - **Fail closed:** if the database cannot answer, the attempt is refused with `503 rate_limit_unavailable`.
 - **In memory on purpose:** socket flood control, link previews and game searches only cap short bursts, so losing their counts on a restart costs nothing.
 - **Per address** means IPv4 as is and IPv6 by its /64 prefix, since one IPv6 client holds the whole /64 and could take a fresh address for each request. An IPv4-mapped address (`::ffff:a.b.c.d`) counts as its IPv4. Every per-address key, here and in flood control, goes through `rateLimitSubject` (`http/clientInfo.ts`); logs and the session list keep the full address.
@@ -361,7 +361,7 @@ The page policy lives in `server/src/http/pageSecurityPolicy.ts`. Fastify builds
 
 ## Single-instance assumption
 
-The server is written for one process, and [DEPLOY.md](DEPLOY.md#one-instance-only) tells operators to run one. This is the inventory for whoever decides to change that; nothing here is planned.
+The server is written for one process, and production runs one ([DEPLOY.md](DEPLOY.md#one-instance-only)). This is the inventory for whoever decides to change that; nothing here is planned.
 
 | State | Where | What a second instance gets wrong |
 | --- | --- | --- |
@@ -418,7 +418,7 @@ Granted badges show under the name in the mini profile and beside the username i
 
 An admin grants or removes one in the administration site (user → Badges), through `POST` and `DELETE /api/admin/users/:id/badges/:badge` with a reason, recorded as `user.grant_badge` or `user.revoke_badge`. Each `user_badges` row has a `source`: `admin` for these, `automatic` for a future rule that awards a badge on its own. Such a rule calls `grantBadge` and `revokeBadge` from `server/src/modules/badges/badgesRepository.ts` with `source: 'automatic'`, so it never removes a badge an admin gave.
 
-To add a badge, add its ID to `server/src/modules/badges/badgeCatalog.ts` and the `user_badges_badge_check` constraint in a migration. Add its Kubai icon and colour to `src/features/badges/badgeCatalog.tsx` in both frontends and add its name and description to each frontend's badge locales.
+To add a badge, add its ID to `server/src/modules/badges/badgeCatalog.ts` and the `user_badges_badge_check` constraint in a migration. Add its Kubai icon, colour, name and description to `src/features/badges/badgeCatalog.tsx` in both frontends.
 
 ## Sharing into the app (Web Share Target)
 

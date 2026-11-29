@@ -167,7 +167,6 @@ export const FLUENT_ICONS: Record<string, string> = {
   SquaresFourIcon: 'grid',
   StickerIcon: 'sticker',
   StopIcon: 'stop',
-  TranslateIcon: 'translate',
   TrashIcon: 'delete',
   TrayIcon: 'mail_inbox',
   UploadSimpleIcon: 'arrow_upload',

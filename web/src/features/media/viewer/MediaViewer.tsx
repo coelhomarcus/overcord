@@ -3,7 +3,6 @@ import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { useReducedMotion } from 'motion/react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useInRouterContext } from 'react-router';
 
 import { useHorizontalSwipe } from '@/shared/hooks/useHorizontalSwipe';
@@ -43,7 +42,6 @@ const navButton = 'grid size-11 place-items-center rounded-full bg-black/55 text
  * zoom, pan and rotation for pictures, the regular player for videos, a strip of every item, and the
  * item's actions. ImageLightbox stays separate: the profile screens depend on its single-image look. */
 export function MediaViewer({ items, index, open, onIndexChange, onOpenChange, extraActions = [], children }: MediaViewerProps) {
-  const { t } = useTranslation('media');
   const inRouter = useInRouterContext();
   const touchFirst = useMediaQuery(TOUCH_FIRST_QUERY);
   // the caller clears the set as it closes; the last one stays drawn while the viewer fades out
@@ -57,8 +55,8 @@ export function MediaViewer({ items, index, open, onIndexChange, onOpenChange, e
   useNeighbourPreload(list, current, open);
 
   const label = item
-    ? (list.length > 1 ? t('collection.itemPosition', { name: item.name, index: current + 1, total: list.length }) : item.name)
-    : t('collection.image');
+    ? (list.length > 1 ? `${item.name}, ${current + 1} de ${list.length}` : item.name)
+    : 'Imagem';
 
   return (
     <DialogPrimitive.Root open={open && !!item} onOpenChange={onOpenChange}>
@@ -106,7 +104,6 @@ interface ViewerBodyProps {
 }
 
 function ViewerBody({ items, index, item, touchFirst, extraActions, keyHandlerRef, onIndexChange, onClose }: ViewerBodyProps) {
-  const { t } = useTranslation('media');
   const reducedMotion = !!useReducedMotion();
   const still = isStill(item);
   const hasPrev = index > 0;
@@ -233,10 +230,10 @@ function ViewerBody({ items, index, item, touchFirst, extraActions, keyHandlerRe
         </div>
         {items.length > 1 && !touchFirst && (
           <>
-            <button type="button" aria-label={t('collection.previous')} disabled={!hasPrev} onClick={() => go(index - 1)} className={`${navButton} absolute left-2 top-1/2 -translate-y-1/2 sm:left-4`}>
+            <button type="button" aria-label="Anterior" disabled={!hasPrev} onClick={() => go(index - 1)} className={`${navButton} absolute left-2 top-1/2 -translate-y-1/2 sm:left-4`}>
               <CaretLeftIcon size={22} aria-hidden />
             </button>
-            <button type="button" aria-label={t('collection.next')} disabled={!hasNext} onClick={() => go(index + 1)} className={`${navButton} absolute right-2 top-1/2 -translate-y-1/2 sm:right-4`}>
+            <button type="button" aria-label="Próxima" disabled={!hasNext} onClick={() => go(index + 1)} className={`${navButton} absolute right-2 top-1/2 -translate-y-1/2 sm:right-4`}>
               <CaretRightIcon size={22} aria-hidden />
             </button>
           </>
@@ -248,24 +245,24 @@ function ViewerBody({ items, index, item, touchFirst, extraActions, keyHandlerRe
         onClick={(event) => event.stopPropagation()}
       >
         {still && (
-          <div role="toolbar" aria-label={t('viewer.zoomControls')} className="flex items-center gap-0.5 rounded-full bg-black/55 px-1 py-0.5 text-white">
-            <button type="button" aria-label={t('viewer.zoomOut')} title={t('viewer.zoomOut')} disabled={!zoomed} onClick={controls.zoomOut} className={viewerIconButton}>
+          <div role="toolbar" aria-label="Zoom" className="flex items-center gap-0.5 rounded-full bg-black/55 px-1 py-0.5 text-white">
+            <button type="button" aria-label="Afastar" title="Afastar" disabled={!zoomed} onClick={controls.zoomOut} className={viewerIconButton}>
               <MagnifyingGlassMinusIcon size={18} aria-hidden />
             </button>
             <span aria-live="off" data-viewer-zoom="" className="w-12 select-none text-center text-caption tabular-nums text-white/80">
               {Math.round(transform.scale * 100)}%
             </span>
-            <button type="button" aria-label={t('viewer.zoomIn')} title={t('viewer.zoomIn')} disabled={transform.scale >= ZOOM.max} onClick={controls.zoomIn} className={viewerIconButton}>
+            <button type="button" aria-label="Aproximar" title="Aproximar" disabled={transform.scale >= ZOOM.max} onClick={controls.zoomIn} className={viewerIconButton}>
               <MagnifyingGlassPlusIcon size={18} aria-hidden />
             </button>
-            <button type="button" aria-label={t('viewer.reset')} title={t('viewer.reset')} disabled={!zoomed && !rotated} onClick={controls.reset} className={viewerIconButton}>
+            <button type="button" aria-label="Tamanho original" title="Tamanho original" disabled={!zoomed && !rotated} onClick={controls.reset} className={viewerIconButton}>
               <ArrowsInIcon size={18} aria-hidden />
             </button>
             <span aria-hidden className="mx-0.5 h-5 w-px bg-white/20" />
-            <button type="button" aria-label={t('viewer.rotateLeft')} title={t('viewer.rotateLeft')} onClick={() => controls.rotate(-1)} className={viewerIconButton}>
+            <button type="button" aria-label="Girar para a esquerda" title="Girar para a esquerda" onClick={() => controls.rotate(-1)} className={viewerIconButton}>
               <ArrowCounterClockwiseIcon size={18} aria-hidden />
             </button>
-            <button type="button" aria-label={t('viewer.rotateRight')} title={t('viewer.rotateRight')} onClick={() => controls.rotate(1)} className={viewerIconButton}>
+            <button type="button" aria-label="Girar para a direita" title="Girar para a direita" onClick={() => controls.rotate(1)} className={viewerIconButton}>
               <ArrowClockwiseIcon size={18} aria-hidden />
             </button>
           </div>

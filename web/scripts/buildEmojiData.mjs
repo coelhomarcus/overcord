@@ -1,5 +1,5 @@
-// Builds web/public/emoji-data/<lang>/emojis.json from the pinned
-// emojibase-data devDependency: one compact file per language that the emoji
+// Builds web/public/emoji-data/pt/emojis.json from the pinned
+// emojibase-data devDependency: one compact file, in Portuguese, that the emoji
 // picker and the composer's :shortcode: suggestions both read. Served by us,
 // never by a CDN. An emoji (or a skin tone of it) the pinned Twemoji has no
 // picture for is left out, so the picker never offers one drawn by the
@@ -11,10 +11,9 @@
 // Each entry is [emoji, label, group, shortcodes, tags, skins?]:
 // - group is emojibase's (0 smileys, 1 people, 3 nature, 4 food, 5 travel,
 //   6 activities, 7 objects, 8 symbols, 9 flags); components are left out
-// - shortcodes are English, like Discord's in every language (GitHub's names
-//   first, then Slack's that differ), so ":joy:" works whatever the UI says;
-//   an emoji too new for either gets emojibase's own English name, never a
-//   name made from the label in the UI's language
+// - shortcodes are English, like Discord's (GitHub's names first, then
+//   Slack's that differ), so ":joy:" works; an emoji too new for either gets
+//   emojibase's own English name, never a name made from the Portuguese label
 // - skins are the five single-tone variants, light to dark, when there are
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +23,6 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const outRoot = path.join(here, '..', 'public', 'emoji-data');
-const LANGS = ['pt', 'en'];
 const COMPONENT_GROUP = 2;
 
 const github = require('emojibase-data/en/shortcodes/github.json');
@@ -48,8 +46,8 @@ function shortcodesFor(hexcode) {
   return known.length ? known : asList(emojibase[hexcode]).slice(0, 1);
 }
 
-for (const lang of LANGS) {
-  const data = require(`emojibase-data/${lang}/data.json`);
+{
+  const data = require('emojibase-data/pt/data.json');
   const emojis = data
     .filter((e) => typeof e.group === 'number' && e.group !== COMPONENT_GROUP && hasPicture(e.emoji))
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
@@ -62,8 +60,8 @@ for (const lang of LANGS) {
       if (skins.length === 5 && skins.every(hasPicture)) entry.push(skins);
       return entry;
     });
-  const dir = path.join(outRoot, lang);
+  const dir = path.join(outRoot, 'pt');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'emojis.json'), JSON.stringify({ version, emojis }));
-  console.log(`${lang}: ${emojis.length} emojis`);
+  console.log(`pt: ${emojis.length} emojis`);
 }

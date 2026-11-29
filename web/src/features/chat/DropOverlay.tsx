@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { ProhibitIcon } from '@/shared/ui/icons';
 
 import { useExitPresence } from '@/shared/hooks/useExitPresence';
 import { cn } from '@/shared/lib/utils';
 import type { DragSummary } from './dragSummary';
+import { plural } from '@/shared/lib/plural';
 
 export interface DropTarget {
   /** a server channel's name, shown as `#name` */
@@ -16,7 +16,6 @@ export interface DropTarget {
 const MOTION = 'motion-popup data-open:animate-in data-open:fade-in-0 data-open:zoom-in-[0.98] data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-[0.98] data-closed:fill-mode-forwards';
 
 export function DropOverlay({ drag, target, allowed }: { drag: DragSummary | null; target: DropTarget; allowed: boolean }) {
-  const { t } = useTranslation('chat');
   const open = drag !== null;
   const { ref, mounted } = useExitPresence(open);
   // keeps what it said while it fades out: the drag is already gone by then
@@ -26,10 +25,10 @@ export function DropOverlay({ drag, target, allowed }: { drag: DragSummary | nul
 
   const { count, icon: TypeIcon, iconBgClassName, iconTextClassName } = shown.drag;
   const title = shown.allowed
-    ? target.channel !== undefined ? t('drop.toChannel', { channel: target.channel })
-      : target.peer !== undefined ? t('drop.toDirect', { name: target.peer }) : t('drop.toConversation')
-    : target.channel !== undefined ? t('drop.notAllowedChannel', { channel: target.channel })
-      : target.peer !== undefined ? t('drop.notAllowedDirect', { name: target.peer }) : t('drop.notAllowed');
+    ? target.channel !== undefined ? `Enviar para #${target.channel}`
+      : target.peer !== undefined ? `Enviar para @${target.peer}` : 'Solte para anexar'
+    : target.channel !== undefined ? `Você não pode enviar arquivos em #${target.channel}`
+      : target.peer !== undefined ? `Você não pode enviar arquivos para @${target.peer}` : 'Você não pode enviar arquivos aqui';
 
   return (
     <div
@@ -54,7 +53,7 @@ export function DropOverlay({ drag, target, allowed }: { drag: DragSummary | nul
       )}
       <div className="flex max-w-full flex-col gap-1">
         <p className={cn('truncate text-body font-medium', shown.allowed ? 'text-text-primary' : 'text-red-text')}>{title}</p>
-        {count > 0 && <p className="text-label text-text-muted">{t('drop.files', { count })}</p>}
+        {count > 0 && <p className="text-label text-text-muted">{plural(count, `${count} arquivo`, `${count} arquivos`)}</p>}
       </div>
     </div>
   );

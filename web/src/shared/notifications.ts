@@ -1,5 +1,4 @@
 
-import { i18n } from '@/shared/i18n/init';
 import { LOCAL_STORAGE_KEYS, localStorageStore } from '@/shared/lib/localStorage';
 import { isDoNotDisturb } from '@/shared/doNotDisturb';
 import { desktopApp, isDesktopApp, type DesktopNotifications } from '@/shared/desktop';
@@ -138,17 +137,17 @@ function flush(conversationId: string): void {
 
   const senderName = buf.lastSender.name;
   const title = !buf.mentioned ? buf.conversationName
-    : buf.direct ? i18n.t('browserNotifications.mentionedDirect', { name: senderName })
-      : i18n.t('browserNotifications.mentioned', { conversation: buf.conversationName });
+    : buf.direct ? `${senderName} mencionou você`
+      : `Você foi mencionado em ${buf.conversationName}`;
   let body: string;
   if (buf.count === 1) {
     const text = buf.lastText.slice(0, BODY_TEXT_LIMIT);
     // in a DM the title already names the sender, as the push words it
     body = buf.direct ? text : `${senderName}: ${text}`;
   } else if (buf.senders.size === 1) {
-    body = i18n.t(buf.count === 1 ? 'browserNotifications.sentMessages_one' : 'browserNotifications.sentMessages_other', { name: senderName, count: buf.count });
+    body = (buf.count === 1 ? `${senderName} enviou ${buf.count} mensagem` : `${senderName} enviou ${buf.count} mensagens`);
   } else {
-    body = i18n.t(buf.senders.size === 1 ? 'browserNotifications.peopleSent_one' : 'browserNotifications.peopleSent_other', { count: buf.senders.size });
+    body = (buf.senders.size === 1 ? `${buf.senders.size} pessoa enviou mensagens` : `${buf.senders.size} pessoas enviaram mensagens`);
   }
 
   // several people in a channel: the server alone, since no one face stands for them

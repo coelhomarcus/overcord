@@ -7,6 +7,9 @@ import type { Pool } from 'pg';
 // an untitled one and an empty one. The rehearsal migrates it and proves each
 // of those survives the move into servers.
 
+// The language each account had picked: migrations 0043 and 0044 named an
+// English speaker's channels in English. The column left in 0090, but these
+// migrations still read it at this schema level.
 export const GROUP_USERS = { ana: 'pt-BR', ben: 'en-US', cy: 'pt-BR' } as const;
 
 /** group id → owner name (null: no members left) */

@@ -1,14 +1,27 @@
 import { CalendarBlankIcon, CaretLeftIcon, CaretRightIcon } from '@/shared/ui/icons';
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, RefObject } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import {
-  addDays, addMonths, clampDay, firstDayOfWeek, parseDayKey, todayKey, toDayKey, type DayKey,
+  addDays, addMonths, clampDay, FIRST_DAY_OF_WEEK, parseDayKey, todayKey, toDayKey, type DayKey,
 } from '@/shared/lib/calendarDay';
 import { cn } from '@/shared/lib/utils';
 import { Button } from './button';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
+import { LOCALE } from '@/shared/lib/locale';
+
+const FORMATS = {
+  month: new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' }),
+  day: new Intl.DateTimeFormat(LOCALE, { dateStyle: 'full' }),
+  weekdayShort: new Intl.DateTimeFormat(LOCALE, { weekday: 'narrow' }),
+  weekdayLong: new Intl.DateTimeFormat(LOCALE, { weekday: 'long' }),
+};
+
+const DATE_PICKER_PRESETS = {
+  today: 'Hoje',
+  last7: 'Últimos 7 dias',
+  last30: 'Últimos 30 dias',
+} as const;
 
 /** Both ends are `yyyy-mm-dd` and inclusive; `''` leaves that end open. */
 export interface DateRange { from: DayKey; to: DayKey }
@@ -29,22 +42,15 @@ interface CalendarProps {
 }
 
 function Calendar({ focused, onFocusedChange, range, min, max, today, onPick, onHover, focusRef }: CalendarProps) {
-  const { t, i18n } = useTranslation();
   const headingId = useId();
   const keyboardMove = useRef(false);
-  const language = i18n.language;
 
   const focusedDate = parseDayKey(focused)!;
   const monthStart = toDayKey(new Date(focusedDate.getFullYear(), focusedDate.getMonth(), 1));
-  const weekStart = firstDayOfWeek(language);
+  const weekStart = FIRST_DAY_OF_WEEK;
   const gridStart = addDays(monthStart, -((parseDayKey(monthStart)!.getDay() - weekStart + 7) % 7));
 
-  const formats = useMemo(() => ({
-    month: new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }),
-    day: new Intl.DateTimeFormat(language, { dateStyle: 'full' }),
-    weekdayShort: new Intl.DateTimeFormat(language, { weekday: 'narrow' }),
-    weekdayLong: new Intl.DateTimeFormat(language, { weekday: 'long' }),
-  }), [language]);
+  const formats = FORMATS;
 
   // 2023-01-01 was a Sunday: offset from it to name each column
   const weekdays = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + ((weekStart + i) % 7)));
@@ -84,14 +90,14 @@ function Calendar({ focused, onFocusedChange, range, min, max, today, onPick, on
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('datePicker.previousMonth')} disabled={prevDisabled}
+        <Button type="button" variant="ghost" size="icon-sm" aria-label="Mês anterior" disabled={prevDisabled}
           onClick={() => onFocusedChange(clampDay(addMonths(focused, -1), min, max))}>
           <CaretLeftIcon />
         </Button>
         <h2 id={headingId} aria-live="polite" className="text-label font-semibold text-text-primary first-letter:uppercase">
           {formats.month.format(focusedDate)}
         </h2>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('datePicker.nextMonth')} disabled={nextDisabled}
+        <Button type="button" variant="ghost" size="icon-sm" aria-label="Próximo mês" disabled={nextDisabled}
           onClick={() => onFocusedChange(clampDay(addMonths(focused, 1), min, max))}>
           <CaretRightIcon />
         </Button>
@@ -165,7 +171,6 @@ export function DateRangePicker({ label, value, onChange, min, max, placeholder,
   placeholder?: string;
   className?: string;
 }) {
-  const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [today, setToday] = useState(todayKey);
   const [focused, setFocused] = useState<DayKey>(() => clampDay(value.from || value.to || todayKey(), min, max));
@@ -208,28 +213,26 @@ export function DateRangePicker({ label, value, onChange, min, max, placeholder,
       key, range: { from: clampDay(addDays(today, -back), min, max), to: today },
     }))
     : [];
-
-  const language = i18n.language;
-  const short = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', year: 'numeric' });
+  const short = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
   const from = parseDayKey(value.from);
   const to = parseDayKey(value.to);
   const text = from && to
     ? short.formatRange(from, to)
-    : from ? t('datePicker.since', { date: short.format(from) })
-      : to ? t('datePicker.until', { date: short.format(to) })
+    : from ? `Desde ${short.format(from)}`
+      : to ? `Até ${short.format(to)}`
         : null;
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger
-        aria-label={t('datePicker.trigger', { label, value: text ?? placeholder ?? t('datePicker.anyDate') })}
+        aria-label={`${label}: ${text ?? placeholder ?? 'Qualquer data'}`}
         className={cn(
           'flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-border-field bg-bg-textarea px-3 text-label font-medium whitespace-nowrap text-text-primary transition-colors outline-none select-none focus-visible:border-border-accent data-popup-open:border-border-accent',
           !text && 'font-normal text-text-muted',
           className,
         )}
       >
-        <span className="truncate">{text ?? placeholder ?? t('datePicker.anyDate')}</span>
+        <span className="truncate">{text ?? placeholder ?? 'Qualquer data'}</span>
         <CalendarBlankIcon size={18} aria-hidden className="flex-none text-text-muted" />
       </PopoverTrigger>
       <PopoverContent align="start" aria-label={label} initialFocus={focusRef} className="w-auto gap-3 p-3">
@@ -239,7 +242,7 @@ export function DateRangePicker({ label, value, onChange, min, max, placeholder,
               <Button key={preset.key} type="button" size="xs" variant="secondary" aria-pressed={sameRange(value, preset.range)}
                 className="aria-pressed:border-border-accent aria-pressed:text-accent-text"
                 onClick={() => commit(preset.range)}>
-                {t(`datePicker.presets.${preset.key}`)}
+                {DATE_PICKER_PRESETS[preset.key]}
               </Button>
             ))}
           </div>
@@ -257,11 +260,11 @@ export function DateRangePicker({ label, value, onChange, min, max, placeholder,
         />
         <div className="flex min-h-6 items-center justify-between gap-2">
           <p aria-live="polite" className="text-caption text-text-muted">
-            {t(anchor === null ? 'datePicker.pickStart' : 'datePicker.pickEnd')}
+            {anchor === null ? 'Escolha a data inicial' : 'Agora escolha a data final'}
           </p>
           {(value.from || value.to) && (
             <Button type="button" size="xs" variant="ghost" onClick={() => commit({ from: '', to: '' })}>
-              {t('datePicker.clear')}
+              Limpar
             </Button>
           )}
         </div>

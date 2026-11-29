@@ -1,6 +1,5 @@
 import { CircleNotchIcon } from '@/shared/ui/icons';
 import { useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/shared/api/transport';
 import type { LoginChallenge } from '@/shared/api/transport';
 import { ErrorBanner } from '@/shared/ErrorBanner';
@@ -21,7 +20,6 @@ export function TwoFactorStep({ challenge, onBack, completeLogin, resendLoginCod
   completeLogin: (challenge: string, code: string) => Promise<void>;
   resendLoginCode: (challenge: string) => Promise<unknown>;
 }) {
-  const { t } = useTranslation('auth');
   const [code, setCode] = useState('');
   const [status, setStatus] = useState<OTPStatus>('idle');
   const [message, setMessage] = useState<string | null>(null);
@@ -37,7 +35,7 @@ export function TwoFactorStep({ challenge, onBack, completeLogin, resendLoginCod
     if (submittingRef.current) return;
     if (usingRecovery ? !nextCode : nextCode.length !== 6) {
       setStatus('error');
-      setMessage(t('errors.codeIncomplete'));
+      setMessage('Digite os 6 dígitos do código.');
       return;
     }
     submittingRef.current = true;
@@ -50,7 +48,7 @@ export function TwoFactorStep({ challenge, onBack, completeLogin, resendLoginCod
     } catch (err) {
       if (err instanceof ApiError && err.code === ERROR_CODES.login_expired) { onBack(true); return; }
       setStatus('error');
-      setMessage(describeApiError(err, 'auth:twoFactor.failed'));
+      setMessage(describeApiError(err, 'Não foi possível confirmar o código.'));
     }
     setPending(false);
     submittingRef.current = false;
@@ -66,7 +64,7 @@ export function TwoFactorStep({ challenge, onBack, completeLogin, resendLoginCod
       flashResent();
     } catch (err) {
       if (err instanceof ApiError && err.code === ERROR_CODES.login_expired) { onBack(true); return; }
-      setMessage(describeApiError(err, 'auth:twoFactor.resendFailed'));
+      setMessage(describeApiError(err, 'Não foi possível reenviar o código.'));
     }
     setPending(false);
   }
@@ -77,22 +75,25 @@ export function TwoFactorStep({ challenge, onBack, completeLogin, resendLoginCod
     setStatus('idle');
   }
 
+  const newBrowser = !authenticator && challenge.reason === 'new_browser';
   const subtitle = authenticator
-    ? t(usingRecovery ? 'twoFactor.recoverySubtitle' : 'twoFactor.authenticatorSubtitle')
-    : t('twoFactor.sentTo', { email: challenge.email });
+    ? (usingRecovery ? 'Digite um dos códigos de recuperação que você guardou. Cada um funciona só uma vez.' : 'Abra seu app autenticador e digite o código de 6 dígitos da Overcord.')
+    : newBrowser
+      ? `Este navegador ainda não entrou na sua conta. Para confirmar que é você, enviamos um código para ${challenge.email}. Ele expira em 10 minutos.`
+      : `Enviamos um código para ${challenge.email}. Ele expira em 10 minutos.`;
 
   return (
     <div className="flex flex-col">
-      <AuthHeading title={t('twoFactor.title')} subtitle={subtitle} />
+      <AuthHeading title={newBrowser ? 'Confirme que é você' : 'Verificação em duas etapas'} subtitle={subtitle} />
       {usingRecovery ? (
         <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
           <AuthField
             id="loginRecoveryCode"
-            label={t('twoFactor.recoveryLabel')}
-            hint={t('twoFactor.recoveryHint')}
+            label="Código de recuperação"
+            hint="No formato xxxxx-xxxxx."
             value={recoveryCode}
             onChange={(value) => { setRecoveryCode(value); setMessage(null); setStatus('idle'); }}
-            error={status === 'error' ? message ?? t('twoFactor.codeError') : undefined}
+            error={status === 'error' ? message ?? 'Confira o código e tente novamente.' : undefined}
             autoComplete="one-time-code"
             autoCapitalize="none"
             spellCheck={false}
@@ -103,33 +104,33 @@ export function TwoFactorStep({ challenge, onBack, completeLogin, resendLoginCod
       ) : (
       <OTPInput
         className="self-center items-center text-center [&>label]:font-semibold [&>label]:text-text-strong"
-        label={t('twoFactor.codeLabel')}
-        hint={t(authenticator ? 'twoFactor.authenticatorHint' : 'twoFactor.codeHint')}
-        errorMessage={message ?? t('twoFactor.codeError')}
-        successMessage={t('twoFactor.success')}
+        label="Código de verificação"
+        hint={authenticator ? 'O código muda a cada 30 segundos.' : 'Digite os 6 dígitos enviados para seu e-mail.'}
+        errorMessage={message ?? 'Confira o código e tente novamente.'}
+        successMessage="Código confirmado."
         value={code}
         status={status}
         disabled={pending}
         onChange={(value) => { setCode(value); setStatus('idle'); setMessage(null); }}
         onComplete={(value) => { void submit(value); }}
         autoFocus
-        aria-label={t('twoFactor.codeLabel')}
+        aria-label="Código de verificação"
       />
       )}
       <Button type="button" size="lg" className="mt-5 h-11 w-full text-body" disabled={pending} onClick={() => void submit()}>
         {pending && <CircleNotchIcon size={20} className="animate-spin" />}
-        {pending ? t('login.pending') : t('twoFactor.submit')}
+        {pending ? 'Entrando…' : 'Confirmar'}
       </Button>
       {message && status !== 'error' && <ErrorBanner className="mt-4">{message}</ErrorBanner>}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <AuthLink onClick={() => onBack(false)}>{t('twoFactor.back')}</AuthLink>
+        <AuthLink onClick={() => onBack(false)}>Voltar para entrar</AuthLink>
         {authenticator ? (
           <AuthLink disabled={pending} onClick={toggleRecovery}>
-            {usingRecovery ? t('twoFactor.useAuthenticator') : t('twoFactor.useRecoveryCode')}
+            {usingRecovery ? 'Usar o app autenticador' : 'Usar um código de recuperação'}
           </AuthLink>
         ) : (
           <AuthLink disabled={pending} onClick={() => void resend()}>
-            {resent ? t('twoFactor.resent') : t('twoFactor.resend')}
+            {resent ? 'Código reenviado' : 'Reenviar código'}
           </AuthLink>
         )}
       </div>

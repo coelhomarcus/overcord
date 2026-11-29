@@ -8,6 +8,7 @@ Every external service Overcord talks to, including where its calls originate, w
 | --- | --- | --- | --- | --- |
 | [LiveKit](#livekit) | Voice, video and screen sharing | Server (SDK) and browser | `LIVEKIT_*` | For calls |
 | [Resend](#resend) | Codes for recovery, email changes, two-step login and security changes; sign-in alerts and account notices; data export links | Server | `RESEND_*` | For email flows and two-step login |
+| [Have I Been Pwned](#have-i-been-pwned) | Refusing breached passwords | Server (on sign-up, password change and reset) | None | No |
 | [Web Push](#web-push) | Browser push notifications | Server | `PUSH_VAPID_*` | No |
 | [KLIPY](#klipy) | GIF picker | Browser | `KLIPY_API_KEY` | No |
 | [MyAnimeList](#myanimelist) | Wall widget | Server (background) | `MAL_CLIENT_ID` | No |
@@ -42,13 +43,13 @@ The SFU behind every voice channel and DM call.
 
 ## Resend
 
-Transactional email: one `POST https://api.resend.com/emails` per message (`server/src/modules/auth/email.ts`), written in the account's language.
+Transactional email: one `POST https://api.resend.com/emails` per message (`server/src/modules/auth/email.ts`), written in Brazilian Portuguese.
 
 | Email | When |
 | --- | --- |
-| 6-digit code | Password recovery and email changes (also linking a first address to an older account): 30 minutes. Turning two-step login on: 30 minutes. A login's second step: 10 minutes. With two-step login on, a code to the *current* address also confirms deleting the account, turning two-step login or sign-in alerts off, changing the email and asking for a data export. Setting up an authenticator app while two-step login by email is on also asks one. Each code allows 5 tries and confirms only its own purpose. An account with an authenticator app gets none of these confirmation or login codes by email: its app answers them, and a recovery code also does. |
+| 6-digit code | Password recovery and email changes (also linking a first address to an older account): 30 minutes. Turning two-step login on: 30 minutes. A login's second step: 10 minutes, also asked of a browser the account has not used in the last 30 days (no device cookie) when it has no two-step login, naming that browser and its IP address. With two-step login on, a code to the *current* address also confirms deleting the account, turning two-step login or sign-in alerts off, changing the email and asking for a data export. Setting up an authenticator app while two-step login by email is on also asks one. Each code allows 5 tries and confirms only its own purpose. An account with an authenticator app gets none of these confirmation or login codes by email: its app answers them, and a recovery code also does. |
 | New sign-in alert | A completed login from a browser the account has not used in the last 30 days, naming the browser and system, the IP address and the time. Familiar browsers are recognized by their device cookie or, for this alert, by the same IP address and browser family, system and device type. On by default, switchable in Settings → Security; at most 5 per hour. |
-| Email changed | To the old address, with the new one masked. The change also signs out every other session. |
+| Email changed | To the old address, with the new one masked and a link to undo the change for 7 days (`/account/email/undo#<token>`). The link asks for a new password, then restores the old address, replaces the password, removes an authenticator app set up since the change and signs out every session. Each change gets its own link, and using one cancels it and any later one, so a second change cannot cancel the owner's. The change also signs out every other session. |
 | Password changed | After a change in Settings → Security or a reset by recovery code, naming which of the two, the browser and system, the IP address and the time, and pointing to recovery if it was not the owner. |
 | Account deletion | When it is scheduled (with the date; signing in before then cancels it) and once it is done. |
 | Data export ready | The download link (only the signed-in account can open it) and its expiry. |
@@ -56,16 +57,25 @@ Transactional email: one `POST https://api.resend.com/emails` per message (`serv
 - **Limits:** code emails are capped at 5 per 15 minutes per account and purpose, and wrong codes count against the attempt counters in Postgres ([brute-force limits](DEVELOPMENT.md#brute-force-limits)), so resending buys no extra guesses. Requesting an email change, turning two-step login on or off, turning alerts off and asking for a data export also need the current password, so a stolen session alone cannot redirect recovery or take a copy of the account's messages.
 - **Configuration:** `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `APP_URL`. `RESEND_API_URL` (default `https://api.resend.com`) points at a mail sink in development and the end-to-end stack.
 - **When missing:** code requests fail with `email_not_configured` and two-step login cannot be turned on; alerts and notices are skipped, and an older account without an email stays on the "link your email" screen. A rejected send fails the request with `503 email_delivery_failed`; notices only log a failure.
-- **Two-step login depends on it:** an account with two-step login on cannot finish a login while email is unavailable (`503 email_unavailable`), so removing the `RESEND_*` variables locks those accounts out.
+- **Two-step login depends on it:** an account with two-step login on cannot finish a login while email is unavailable (`503 email_unavailable`), so removing the `RESEND_*` variables locks those accounts out. The same goes for any account signing in from a new browser while Resend rejects sends. With the `RESEND_*` variables unset, a new browser signs in with the password alone, as in development without a mail sink.
 - **Data sent:** the recipient, the code or notice, the username and `APP_URL`; for a sign-in alert or a password change also the browser, system, IP address and time.
+
+## Have I Been Pwned
+
+Refuses a new password found in a known breach, at sign-up, password change and password reset (`server/src/modules/auth/breachedPasswords.ts`), through the [Pwned Passwords range API](https://haveibeenpwned.com/API/v3#PwnedPasswords).
+
+- **Data sent:** the first five hex characters of the password's SHA-1, nothing else about the person or the request (k-anonymity). The answer lists every breached suffix under that prefix, compared on the server, and is padded (`Add-Padding`) so its size says nothing either.
+- **Refusal:** `400 breached_password`, shown under the password field. Logging in with an existing breached password still works.
+- **When it fails:** an error, or no answer within 2 seconds, lets the password through and logs a warning, so an outage never blocks sign-ups or password changes.
+- **Configuration:** none needed. `PWNED_PASSWORDS_URL` (default `https://api.pwnedpasswords.com`) points at the stand-in in the end-to-end stack; empty turns the check off. Integration tests run with it off.
 
 ## Web Push
 
 Push notifications through each browser vendor's push service, with VAPID (`server/src/modules/notifications/webPush.ts`, `web-push`; client in `web/src/shared/pushNotifications.ts`).
 
 - **Destinations:** subscription endpoints come from the browser, so only HTTPS endpoints on `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com`, without a custom port or credentials, are accepted.
-- **Content:** written in the recipient's language. A DM is titled by the sender, a channel message `#channel · Server`; mentions, friend requests, acceptances and server invitations name who and where. Message text is cut to 120 characters, and left out when the account turns off "Show message text". New messages in one conversation replace the previous notification. The sender's avatar is fetched by the service worker from our origin (external avatars are never used).
-- **Delivery:** by the notification outbox worker, `aes128gcm`, a TTL of one hour for chat messages and 24 hours for the rest, honouring `Retry-After`. Nothing is pushed to an account in do not disturb, or for a server, channel or DM whose notification level or mute rules it out; the notification stays in the in-app list either way.
+- **Content:** written in Brazilian Portuguese. A DM is titled by the sender, a channel message `#channel · Server`; mentions, friend requests, acceptances and server invitations name who and where. Message text is cut to 120 characters, and left out when the account turns off "Show message text". New messages in one conversation replace the previous notification. The sender's avatar is fetched by the service worker from our origin (external avatars are never used).
+- **Delivery:** by the notification outbox worker, `aes128gcm`, every payload padded with trailing spaces to 3072 bytes before encryption (`PUSH_PAYLOAD_BYTES`), so its size on the wire says nothing about the message's length, a TTL of one hour for chat messages and 24 hours for the rest, honouring `Retry-After`. Nothing is pushed to an account in do not disturb, or for a server, channel or DM whose notification level or mute rules it out; the notification stays in the in-app list either way.
 - **Open tabs:** friend requests, acceptances and invitations also go to the account's open connections as a `notice` socket message, which the desktop app and browsers without push show as a page notification.
 - **Configuration:** `PUSH_VAPID_PUBLIC_KEY`, `PUSH_VAPID_PRIVATE_KEY`, `PUSH_VAPID_SUBJECT`, all three or none (the server refuses to start otherwise), from `bunx --bun web-push generate-vapid-keys`. Production needs an HTTPS `APP_URL`. New keys break every existing subscription.
 - **When missing:** push is unavailable and nothing is pushed; open tabs still get `notice`.

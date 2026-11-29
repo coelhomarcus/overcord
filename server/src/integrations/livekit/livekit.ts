@@ -85,7 +85,7 @@ function roomService(): RoomServiceClient {
  * from the room, it doesn't ban them (see RoomServiceClient's own doc
  * comment on removeParticipant). Constructed per call, not a module-level
  * singleton, same reasoning as createToken above — degrades the same way
- * on a self-hosted instance that never configured LiveKit at all. */
+ * on an instance without LiveKit configured. */
 export function kickParticipant(roomName: string, identity: string): Promise<void> {
   return roomService().removeParticipant(roomName, identity).then(() => undefined);
 }

@@ -65,7 +65,12 @@ async function call(url: string, payload: Record<string, unknown>, cookie?: stri
 
 const requestDeletion = (cookie: string, password = PASSWORD) => call('/api/auth/account/deletion/request', { password }, cookie);
 const confirmDeletion = (cookie: string, code: string) => call('/api/auth/account/deletion/confirm', { code }, cookie);
-const login = (username: string) => call('/api/auth/login', { username, password: PASSWORD });
+/** Signs in from a new browser, finishing the emailed code that browser is asked for. */
+async function login(username: string): Promise<Reply> {
+  const first = await call('/api/auth/login', { username, password: PASSWORD });
+  if (first.body?.twoFactor?.reason !== 'new_browser') return first;
+  return call('/api/auth/login/verify', { challenge: first.body.twoFactor.challenge, code: lastCode() });
+}
 
 async function accountRow(id: string) {
   const [row] = await db.select().from(users).where(eq(users.id, id)).limit(1);

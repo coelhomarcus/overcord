@@ -3,7 +3,6 @@ import { and, eq, gte, lt, sql } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { knownLogins, type User } from '../../db/schema.js';
 import { logger } from '../../lib/logger.js';
-import { resolveLocale } from '../users/locale.js';
 import { describeUserAgent } from './describeUserAgent.js';
 import { isEmailDeliveryConfigured, sendLoginAlertEmail } from './email.js';
 import * as ratelimit from './ratelimit.js';
@@ -117,7 +116,7 @@ async function alertIfNewBrowser(user: User, origin: SessionOrigin, knownDevice:
   const verdict = await ratelimit.consume(`login-alert:${user.id}`, ALERT_RULE);
   if (!verdict.allowed) return;
   await sendLoginAlertEmail({
-    to: user.email, username: user.username, locale: resolveLocale(user.locale), ip: origin.ip, userAgent: origin.userAgent, at: new Date(),
+    to: user.email, username: user.username, ip: origin.ip, userAgent: origin.userAgent, at: new Date(),
   });
 }
 

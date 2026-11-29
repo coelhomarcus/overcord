@@ -1,6 +1,5 @@
 import { DesktopIcon } from '@/shared/ui/icons';
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { isDesktopApp } from '@/shared/desktop';
 import { cn } from '@/shared/lib/utils';
 import { buttonVariants } from '@/shared/ui/primitives/button';
@@ -12,7 +11,6 @@ import { fetchDesktopDownloads, isWindowsComputer } from './desktopDownloads';
  * browser has nothing to open the link with, and the page stays as it is.
  */
 export function OpenInDesktopApp({ link, className }: { link: string | null; className?: string }) {
-  const { t } = useTranslation('desktopApp');
   const [available, setAvailable] = useState(false);
 
   useEffect(() => {
@@ -28,7 +26,7 @@ export function OpenInDesktopApp({ link, className }: { link: string | null; cla
   return (
     <a href={link} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), className)}>
       <DesktopIcon weight="fill" aria-hidden />
-      {t('openInApp')}
+      Abrir no app
     </a>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, addMonths, clampDay, firstDayOfWeek, parseDayKey, toDayKey } from '@/shared/lib/calendarDay';
+import { addDays, addMonths, clampDay, FIRST_DAY_OF_WEEK, parseDayKey, toDayKey } from '@/shared/lib/calendarDay';
 
 describe('calendarDay', () => {
   it('reads and writes local days, rejecting ones that do not exist', () => {
@@ -26,10 +26,7 @@ describe('calendarDay', () => {
     expect(clampDay('2026-03-10', '2026-03-05', '2026-03-20')).toBe('2026-03-10');
   });
 
-  it('takes the first day of the week from the language', () => {
-    expect(firstDayOfWeek('pt-BR')).toBe(0);
-    expect(firstDayOfWeek('en-US')).toBe(0);
-    expect(firstDayOfWeek('en-GB')).toBe(1);
-    expect(firstDayOfWeek('de-DE')).toBe(1);
+  it('starts the week on Sunday, as in Brazil', () => {
+    expect(FIRST_DAY_OF_WEEK).toBe(0);
   });
 });

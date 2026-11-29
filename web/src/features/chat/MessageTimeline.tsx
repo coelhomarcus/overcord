@@ -1,5 +1,3 @@
-import { useTranslation } from 'react-i18next';
-import { useLanguage } from '@/shared/i18n/useLanguage';
 import { ArrowDownIcon, ArrowUpIcon } from '@/shared/ui/icons';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { defaultRangeExtractor, measureElement as measureRowElement, useVirtualizer, type Range } from '@tanstack/react-virtual';
@@ -61,7 +59,6 @@ export function MessageTimeline({ surfaceId = 'main', conversationId, onReply, o
   onOpenProfile: (userId: string) => void;
   bottomPadding: number;
 }) {
-  const { t } = useTranslation('chat');
   const {
     messagesByConversation,
     allUsers,
@@ -99,10 +96,9 @@ export function MessageTimeline({ surfaceId = 'main', conversationId, onReply, o
   const { userId: myUserId, displayName: myName, avatar: myAvatar } = state.me;
   const conversation = conversations.find((c) => c.id === conversationId);
   const firstUnreadId = unreadStartByConversation.get(conversationId);
-  const language = useLanguage();
   const items = useMemo(
-    () => buildTimelineItems(messages, pending, { userId: myUserId, name: myName, avatar: myAvatar }, firstUnreadId, hasMoreBefore, language),
-    [messages, pending, myUserId, myName, myAvatar, firstUnreadId, hasMoreBefore, language],
+    () => buildTimelineItems(messages, pending, { userId: myUserId, name: myName, avatar: myAvatar }, firstUnreadId, hasMoreBefore),
+    [messages, pending, myUserId, myName, myAvatar, firstUnreadId, hasMoreBefore],
   );
   const unreadIndex = items.findIndex((item) => item.type === 'unread');
   // the first unread message is in an older page than the window holds:
@@ -530,24 +526,24 @@ export function MessageTimeline({ surfaceId = 'main', conversationId, onReply, o
       {/* data-settled: the initial placement is done and scrolls now count as
           reading — what anything waiting on the timeline should wait for */}
       <div ref={scrollRef} data-scroll-root data-settled={ready || undefined} className="h-full overflow-y-auto px-2 [overflow-anchor:none]">
-        {isLoadingOlder && <p className="absolute inset-x-0 top-2 z-10 select-none text-center text-label text-text-muted">{t('timeline.loadingOlder')}</p>}
+        {isLoadingOlder && <p className="absolute inset-x-0 top-2 z-10 select-none text-center text-label text-text-muted">Carregando mensagens anteriores...</p>}
         {items.length === 0 ? (
           <div className="flex min-h-[45vh] select-none items-center justify-center px-6 text-center text-label text-text-muted">
             {historyArrived ? (
               <EmptyState
                 illustration={conversation?.type === 'direct' ? 'bubble' : 'hash'}
-                title={t('timeline.emptyTitle')}
-                description={conversation && t(conversation.type === 'direct' ? 'timeline.emptyDirect' : 'timeline.emptyChannel', { name: conversationTitle(conversation, myUserId, allUsers) })}
+                title="Nenhuma mensagem ainda"
+                description={conversation && (conversation.type === 'direct' ? `Este é o começo da sua conversa com ${conversationTitle(conversation, myUserId, allUsers)}. Que tal dizer oi?` : `Este é o começo de #${conversationTitle(conversation, myUserId, allUsers)}. Mande a primeira mensagem.`)}
               />
             ) : (
               // only shown if the history is slow: a quick one would flash it for a frame
-              <span role="status" className="animate-in fade-in-0 duration-200 [animation-delay:300ms] [animation-fill-mode:both]">{t('timeline.loading')}</span>
+              <span role="status" className="animate-in fade-in-0 duration-200 [animation-delay:300ms] [animation-fill-mode:both]">Carregando mensagens…</span>
             )}
           </div>
         ) : (
           // height and each row's transform belong to the virtualizer
           // (directDomUpdates): a render setting them could write back a stale value
-          <div ref={virtualizer.containerRef} role="log" aria-label={t('timeline.log')} className="relative w-full" style={{ visibility: ready ? undefined : 'hidden' }}>
+          <div ref={virtualizer.containerRef} role="log" aria-label="Mensagens" className="relative w-full" style={{ visibility: ready ? undefined : 'hidden' }}>
             {virtualItems.map((virtualItem) => {
               const item = items[virtualItem.index]!;
               return (
@@ -566,9 +562,9 @@ export function MessageTimeline({ surfaceId = 'main', conversationId, onReply, o
                       <span aria-hidden className="h-px flex-1 bg-border-default" />
                     </div>
                   ) : item.type === 'unread' ? (
-                    <div className="my-4 flex select-none items-center gap-3 px-4" role="separator" aria-label={t('timeline.newMessages')}>
+                    <div className="my-4 flex select-none items-center gap-3 px-4" role="separator" aria-label="Novas Mensagens">
                       <span aria-hidden className="h-px flex-1 bg-accent-text/45" />
-                      <span className="flex-none text-caption font-semibold text-accent-text">{t('timeline.newMessages')}</span>
+                      <span className="flex-none text-caption font-semibold text-accent-text">Novas Mensagens</span>
                       <span aria-hidden className="h-px flex-1 bg-accent-text/45" />
                     </div>
                   ) : (
@@ -600,7 +596,7 @@ export function MessageTimeline({ surfaceId = 'main', conversationId, onReply, o
           className="absolute left-1/2 top-3 z-10 -translate-x-1/2 touch-target rounded-full shadow-popover"
         >
           <ArrowUpIcon weight="fill" className="size-3.5" />
-          {t('timeline.jumpToFirstUnread')}
+          Pular para a primeira não lida
         </Button>
       )}
       {pill && (

@@ -5,6 +5,8 @@ import { config } from '../../config/env.js';
 import { sendJson, sendError, jsonBody } from '../../http/respond.js';
 import { parseCookies, serializeCookie, clearCookie, isSecureRequest } from '../../http/cookies.js';
 import { hashPassword, verifyPassword, needsRehash, DUMMY_HASH } from './password.js';
+import { isBreachedPassword } from './breachedPasswords.js';
+import { hasLiveUndo, isUndoToken, issueEmailChangeUndo, undoEmailChange } from './emailChangeUndo.js';
 import {
   CODE_SEND_RULE, codeFailuresKey, confirmPassword, issueAndSendCode, maskEmail, purposeError, rateLimitedReply, secondFactorOf,
   sendSecondFactorChallenge, verifySecondFactor, type SecondFactor,
@@ -12,11 +14,10 @@ import {
 import { acceptSecondFactorCode, authenticatorsAvailable, authenticatorStatus } from './authenticators.js';
 import {
   ADMIN_SESSION_SECONDS, createSession, resolveSession, destroySession, destroyAdminSessionsForUser, destroyOtherSessions, destroySessionById, listSessionsForUser,
-  type SessionScope,
+  type SessionOrigin, type SessionScope,
 } from './session.js';
 import { dropSessionConnections } from './sessionConnections.js';
 import { findByEmailLower, findById, findByUsernameLower, isValidEmail, normalizeEmail, privateUser } from '../users/users.js';
-import { resolveLocale } from '../users/locale.js';
 import { getPreferences } from '../users/preferences.js';
 import { createUser, updateEmail, updatePassword, updateUsername } from './accounts.js';
 import { invalidUsernameMessage, isReservedUsername, isValidUsername } from './usernameRules.js';
@@ -86,6 +87,13 @@ function safeCompare(a: unknown, b: unknown): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+/** Answers the request when a new password is in a known breach (Have I Been Pwned), and says whether it did. */
+async function refusedBreachedPassword(reply: FastifyReply, password: string): Promise<boolean> {
+  if (!(await isBreachedPassword(password))) return false;
+  sendError(reply, 400, 'breached_password', 'Essa senha apareceu em vazamentos de dados de outros sites. Escolha uma senha diferente.');
+  return true;
+}
+
 function secureAuthCookie(request: FastifyRequest, scope: SessionScope): boolean {
   return scope === 'admin' ? config.ADMIN_ORIGIN?.secure === true : isSecureRequest(request.raw);
 }
@@ -108,8 +116,8 @@ function setSessionCookie(request: FastifyRequest, reply: FastifyReply, rawToken
   reply.header('Set-Cookie', cookie);
 }
 
-function adminIdentity(id: string, user: Pick<User, 'username' | 'locale' | 'avatar' | 'avatarColor'>) {
-  return { id, username: user.username, locale: resolveLocale(user.locale), avatar: user.avatar, avatarColor: user.avatarColor };
+function adminIdentity(id: string, user: Pick<User, 'username' | 'avatar' | 'avatarColor'>) {
+  return { id, username: user.username, avatar: user.avatar, avatarColor: user.avatarColor };
 }
 
 // The panel takes an authenticator app as its second factor, never the email: with the inbox alone, someone could
@@ -119,8 +127,8 @@ function adminAuthenticatorRequired(reply: FastifyReply): void {
 }
 
 async function handleRegister(request: FastifyRequest, reply: FastifyReply): Promise<void> {
-  // REGISTRATION_CODE is the only gate keeping a self-hosted instance
-  // private — without a lockout here it's brute-forceable at unlimited
+  // REGISTRATION_CODE is the only gate keeping sign-ups closed —
+  // without a lockout here it's brute-forceable at unlimited
   // speed. Same IP-lockout scheme as login (see ratelimit.ts, stored in Postgres), but its own
   // key namespace so failed logins/registrations from one IP don't block
   // the other.
@@ -173,6 +181,8 @@ async function handleRegister(request: FastifyRequest, reply: FastifyReply): Pro
     return sendError(reply, 429, 'rate_limited', 'Muitos cadastros deste endereço. Tente novamente mais tarde.');
   }
 
+  if (await refusedBreachedPassword(reply, password)) return;
+
   const passwordHash = await hashPassword(password);
   // never 'admin' from a sign-up: administrators are provisioned explicitly
   // (`bun run admin:grant`, or the /admin area) — a username is not a credential.
@@ -182,7 +192,7 @@ async function handleRegister(request: FastifyRequest, reply: FastifyReply): Pro
 
   let user;
   try {
-    user = await createUser({ username, email, passwordHash, role, displayName, locale: resolveLocale(body.locale) });
+    user = await createUser({ username, email, passwordHash, role, displayName });
   } catch (err: unknown) {
     if (err && (err as { code?: string }).code === 'account_identity_taken') return sendError(reply, 409, 'username_taken', 'Esse nome de usuário ou e-mail já está em uso.');
     throw err;
@@ -192,6 +202,8 @@ async function handleRegister(request: FastifyRequest, reply: FastifyReply): Pro
   const { rawToken } = await createSession(user.id, origin);
   noticeRegistration(user.id, origin);
   setSessionCookie(request, reply, rawToken);
+  // the browser that created the account is a known one: its next login asks no emailed code
+  await rememberThisBrowser(request, reply, user.id, 'app');
   log.info('account registered', { userId: user.id, username: user.username });
   // A new account has no friends or shared conversations, so scoped presence would deliver this
   // event to nobody.
@@ -259,23 +271,36 @@ async function handleLogin(request: FastifyRequest, reply: FastifyReply, scope: 
   }
 
   if (factor) return startLoginChallenge(reply, user, scope, factor);
+  // Without a second factor, the password alone opens a session only on a browser the account used lately;
+  // anywhere else, a code to the account's email does, so a leaked password is not enough on its own.
+  if (user.email && isEmailDeliveryConfigured() && !(await isKnownBrowser(user.id, scope, deviceCookieOf(request, scope)))) {
+    return startLoginChallenge(reply, user, scope, 'email', sessionOriginOf(request));
+  }
   return finishLogin(request, reply, user, scope);
 }
 
-async function finishLogin(request: FastifyRequest, reply: FastifyReply, user: User, scope: SessionScope, twoFactor = false): Promise<void> {
-  const origin = sessionOriginOf(request);
-  const { rawToken } = await createSession(user.id, origin, scope);
-  const device = await rememberBrowser(user.id, scope, deviceCookieOf(request, scope)).catch((err) => {
-    log.warn('could not remember the browser', { userId: user.id, scope, err });
+/** Marks this browser as one the account uses (its device cookie), after it proved who it is. Best-effort. */
+async function rememberThisBrowser(request: FastifyRequest, reply: FastifyReply, userId: string, scope: SessionScope): Promise<{ known: boolean } | null> {
+  const device = await rememberBrowser(userId, scope, deviceCookieOf(request, scope)).catch((err) => {
+    log.warn('could not remember the browser', { userId, scope, err });
     return null;
   });
-  setSessionCookie(request, reply, rawToken, scope);
   if (device) {
     const secure = secureAuthCookie(request, scope);
     reply.header('Set-Cookie', serializeCookie(deviceCookieName(scope, secure), device.token, { maxAgeSec: KNOWN_LOGIN_SECONDS, secure }));
   }
+  return device;
+}
+
+/** `via`: the second step this login passed, if any. The sign-in alert still follows a code, as it always has
+ * with two-step login: it carries the link to end the session. */
+async function finishLogin(request: FastifyRequest, reply: FastifyReply, user: User, scope: SessionScope, via: 'second_factor' | 'new_browser' | null = null): Promise<void> {
+  const origin = sessionOriginOf(request);
+  const { rawToken } = await createSession(user.id, origin, scope);
+  setSessionCookie(request, reply, rawToken, scope);
+  const device = await rememberThisBrowser(request, reply, user.id, scope);
   noticeLogin(user, origin, device?.known ?? false);
-  log.info('login', { userId: user.id, username: user.username, scope, twoFactor });
+  log.info('login', { userId: user.id, username: user.username, scope, twoFactor: via === 'second_factor', newBrowser: via === 'new_browser' });
   sendJson(reply, 200, scope === 'admin' ? { user: adminIdentity(user.id, user) } : await signedIn(request, user));
 }
 
@@ -299,7 +324,7 @@ function accountDeletedError(reply: FastifyReply): void {
 /** The right password with two-step login on: no session yet, a challenge the browser holds until it sends the
  * code back, and (by email) a code to the account's address. With an authenticator app nothing is sent: the app
  * shows the code. Only reachable with the right password, so the answer reveals nothing about which accounts exist. */
-async function startLoginChallenge(reply: FastifyReply, user: User, scope: SessionScope, factor: SecondFactor): Promise<void> {
+async function startLoginChallenge(reply: FastifyReply, user: User, scope: SessionScope, factor: SecondFactor, newBrowser?: SessionOrigin): Promise<void> {
   if (factor === 'authenticator') {
     const challenge = crypto.randomBytes(32).toString('base64url');
     await issueAuthChallenge(user.id, 'login', user.email ?? '', { challengeHash: hashChallenge(challenge, scope), ttlMs: config.LOGIN_CODE_TTL_MS });
@@ -315,15 +340,17 @@ async function startLoginChallenge(reply: FastifyReply, user: User, scope: Sessi
 
   const challenge = crypto.randomBytes(32).toString('base64url');
   try {
-    await issueAndSendCode(user.id, user.email, user.username, 'login', resolveLocale(user.locale), hashChallenge(challenge, scope));
+    await issueAndSendCode(user.id, user.email, user.username, 'login', hashChallenge(challenge, scope), newBrowser);
   } catch {
     return sendError(reply, 503, 'email_unavailable', 'Não foi possível enviar o código de verificação agora. Tente novamente mais tarde.');
   }
-  log.info('login waiting for its emailed code', { userId: user.id });
-  sendJson(reply, 200, { twoFactor: { challenge, method: 'email', email: maskEmail(user.email) } });
+  log.info('login waiting for its emailed code', { userId: user.id, newBrowser: Boolean(newBrowser) });
+  // `reason` is additive: a client that predates it shows the two-step login screen, which asks the same
+  sendJson(reply, 200, { twoFactor: { challenge, method: 'email', email: maskEmail(user.email), ...(newBrowser ? { reason: 'new_browser' } : {}) } });
 }
 
-type ChallengeLookup = { user: User; challengeHash: string; factor: SecondFactor } | { refused: true };
+/** `newBrowser`: the account has no second factor, so the challenge is the one an unknown browser gets. */
+type ChallengeLookup = { user: User; challengeHash: string; factor: SecondFactor; newBrowser: boolean } | { refused: true };
 
 /** Resolves the challenge of a login's second step, answering the request itself when it cannot go on. */
 async function loginChallengeFor(request: FastifyRequest, reply: FastifyReply, challenge: string, scope: SessionScope): Promise<ChallengeLookup> {
@@ -340,7 +367,9 @@ async function loginChallengeFor(request: FastifyRequest, reply: FastifyReply, c
   const found = await findLoginChallenge(challengeHash);
   if (!found || found.startedAt.getTime() + LOGIN_CHALLENGE_MAX_MS < Date.now()) return expired();
   const user = await findById(found.userId);
-  const factor = user ? await secondFactorOf(user) : null;
+  const ownFactor = user ? await secondFactorOf(user) : null;
+  // an account without a second factor only has a login challenge from an unknown browser, answered by email
+  const factor: SecondFactor | null = user ? ownFactor ?? 'email' : null;
   if (!user || !factor || (factor === 'email' && !user.email)) return expired();
   if (user.status !== 'active') {
     sendError(reply, 403, 'account_unavailable', 'Esta conta está indisponível. Fale com a administração.');
@@ -358,7 +387,7 @@ async function loginChallengeFor(request: FastifyRequest, reply: FastifyReply, c
     adminAuthenticatorRequired(reply);
     return { refused: true };
   }
-  return { user, challengeHash, factor };
+  return { user, challengeHash, factor, newBrowser: ownFactor === null };
 }
 
 async function handleLoginVerify(request: FastifyRequest, reply: FastifyReply, scope: SessionScope = 'app'): Promise<void> {
@@ -367,7 +396,7 @@ async function handleLoginVerify(request: FastifyRequest, reply: FastifyReply, s
   const code = String(body.code == null ? '' : body.code).trim();
   const lookup = await loginChallengeFor(request, reply, challenge, scope);
   if ('refused' in lookup) return;
-  const { user, challengeHash, factor } = lookup;
+  const { user, challengeHash, factor, newBrowser } = lookup;
   // an authenticator account also takes one of its recovery codes here
   if (factor === 'email' ? !/^\d{6}$/.test(code) : !code || code.length > 32) {
     return sendError(reply, 400, 'invalid_code', factor === 'email' ? 'Informe o código de 6 dígitos.' : 'Informe o código do app autenticador.');
@@ -395,19 +424,19 @@ async function handleLoginVerify(request: FastifyRequest, reply: FastifyReply, s
   if (via === 'recovery_code') {
     await recordAudit({ actor: { id: user.id, username: user.username }, action: 'account.recovery_code_login', targetType: 'user', targetId: user.id, targetLabel: user.username, requestId: request.id });
   }
-  await finishLogin(request, reply, user, scope, true);
+  await finishLogin(request, reply, user, scope, newBrowser ? 'new_browser' : 'second_factor');
 }
 
 async function handleLoginResend(request: FastifyRequest, reply: FastifyReply, scope: SessionScope = 'app'): Promise<void> {
   const body = jsonBody(request.body);
   const lookup = await loginChallengeFor(request, reply, String(body.challenge == null ? '' : body.challenge), scope);
   if ('refused' in lookup) return;
-  const { user, challengeHash, factor } = lookup;
+  const { user, challengeHash, factor, newBrowser } = lookup;
   if (factor === 'authenticator') return sendError(reply, 409, 'conflict', 'Este login usa o código do app autenticador.');
   const send = await ratelimit.consume(`login-code:${user.id}`, CODE_SEND_RULE);
   if (!send.allowed) return rateLimitedReply(reply, send.retryAfterSec, 'Muitos códigos enviados. Tente novamente mais tarde.');
   try {
-    await issueAndSendCode(user.id, user.email!, user.username, 'login', resolveLocale(user.locale), challengeHash);
+    await issueAndSendCode(user.id, user.email!, user.username, 'login', challengeHash, newBrowser ? sessionOriginOf(request) : undefined);
   } catch {
     return sendError(reply, 503, 'email_unavailable', 'Não foi possível enviar o código de verificação agora. Tente novamente mais tarde.');
   }
@@ -440,7 +469,6 @@ async function handleMe(request: FastifyRequest, reply: FastifyReply): Promise<v
       bio: sess.bio,
       profileLinks: sess.profileLinks,
       role: sess.role,
-      locale: sess.locale,
     },
     // the settings that follow the account (modules/users/preferences.ts); null until a device seeds them
     preferences: await getPreferences(sess.userId),
@@ -513,7 +541,7 @@ async function handleRecoveryRequest(request: FastifyRequest, reply: FastifyRepl
     const send = await ratelimit.consume(`${known ? 'recovery-account-known' : 'recovery-account'}:${user.id}`, CODE_SEND_RULE);
     if (send.allowed) {
       try {
-        await issueAndSendCode(user.id, user.email, user.username, 'password_reset', resolveLocale(user.locale));
+        await issueAndSendCode(user.id, user.email, user.username, 'password_reset');
       } catch { /* Keep the response identical so recovery never enumerates accounts. */ }
     }
   }
@@ -546,6 +574,8 @@ async function handleRecoveryReset(request: FastifyRequest, reply: FastifyReply)
   const accountBlocked = await ratelimit.checkBlocked(accountKey);
   const accountBlockedHere = accountBlocked && !(await isKnownBrowser(user?.id ?? NO_USER_ID, 'app', deviceCookieOf(request, 'app')));
   if (accountBlockedHere) return rateLimitedReply(reply, accountBlocked);
+  // Before the code, so a refused password does not spend it.
+  if (await refusedBreachedPassword(reply, password)) return;
 
   const result = user?.email ? await verifyAuthCode(user.id, 'password_reset', user.email, code) : null;
   if (!user || !result?.ok) {
@@ -564,6 +594,8 @@ async function handleRecoveryReset(request: FastifyRequest, reply: FastifyReply)
   dropSessionConnections(await destroyOtherSessions(user.id, ''));
   await recordAudit({ actor: { id: user.id, username: user.username }, action: 'account.password_reset', targetType: 'user', targetId: user.id, targetLabel: user.username, requestId: request.id });
   await notifyPasswordChanged(request, user, 'reset');
+  // the code just proved this browser reads the account's email, so its next login asks for no other
+  await rememberThisBrowser(request, reply, user.id, 'app');
   sendJson(reply, 200, { ok: true });
 }
 
@@ -605,7 +637,7 @@ async function handleEmailChangeRequest(request: FastifyRequest, reply: FastifyR
     return sendSecondFactorChallenge(reply, user, 'email_change_current');
   }
   try {
-    await issueAndSendCode(user.id, email, user.username, purpose, resolveLocale(user.locale), challengeHash);
+    await issueAndSendCode(user.id, email, user.username, purpose, challengeHash);
   } catch {
     return sendError(reply, 503, 'email_unavailable', 'Não foi possível enviar o código agora. Tente novamente mais tarde.');
   }
@@ -626,7 +658,7 @@ async function handleEmailChangeVerifyCurrent(request: FastifyRequest, reply: Fa
   if (existing && existing.id !== sess.userId) return sendError(reply, 409, 'email_taken', 'Esse e-mail já está em uso.');
   const { purpose, challengeHash } = emailChangeCodeFor(user);
   try {
-    await issueAndSendCode(user.id, email, user.username, purpose, resolveLocale(user.locale), challengeHash);
+    await issueAndSendCode(user.id, email, user.username, purpose, challengeHash);
   } catch {
     return sendError(reply, 503, 'email_unavailable', 'Não foi possível enviar o código agora. Tente novamente mais tarde.');
   }
@@ -660,10 +692,53 @@ async function handleEmailChangeConfirm(request: FastifyRequest, reply: FastifyR
   });
   log.info('email changed', { userId: sess.userId, endedSessions: ended.length });
   if (sess.email && isEmailDeliveryConfigured()) {
-    await sendEmailChangedEmail({ to: sess.email, username: user.username, locale: resolveLocale(user.locale), newEmail: maskEmail(email) })
+    const oldEmail = sess.email;
+    // in the fragment, so the token never reaches a server log or a Referer header
+    await issueEmailChangeUndo(sess.userId, oldEmail)
+      .then((token) => sendEmailChangedEmail({ to: oldEmail, username: user.username, newEmail: maskEmail(email), undoLink: `${config.APP_URL}${EMAIL_UNDO_PATH}#${token}` }))
       .catch((err) => log.warn('could not tell the old address about an email change', { userId: sess.userId, err }));
   }
   sendJson(reply, 200, { user: privateUser(user), endedSessions: ended.length });
+}
+
+// The web page that reads the undo link's token from its fragment (web/src/features/auth/EmailChangeUndoScreen.tsx).
+const EMAIL_UNDO_PATH = '/account/email/undo';
+
+/** The old address's link, with a new password: puts the address back, replaces the password and ends every
+ * session, this browser's included (emailChangeUndo.ts). Anyone holding the link can use it, so wrong links
+ * count against the address like wrong codes, and a link is checked before the password is hashed. */
+async function handleEmailChangeUndo(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+  const ipKey = `email-undo-ip:${rateLimitSubjectOf(request)}`;
+  const blocked = await ratelimit.checkBlocked(ipKey);
+  if (blocked) return rateLimitedReply(reply, blocked);
+  const body = jsonBody(request.body);
+  const token = String(body.token ?? '');
+  const password = String(body.password ?? '');
+  const invalidLink = async () => {
+    await ratelimit.recordFailure(ipKey);
+    sendError(reply, 400, 'undo_link_invalid', 'Este link expirou ou já foi usado.');
+  };
+  if (!isUndoToken(token) || !(await hasLiveUndo(token))) return invalidLink();
+  if (password.length < config.MIN_PASSWORD_LEN || password.length > config.MAX_PASSWORD_LEN) {
+    return sendError(reply, 400, 'weak_password', `Senha deve ter pelo menos ${config.MIN_PASSWORD_LEN} caracteres.`);
+  }
+  if (await refusedBreachedPassword(reply, password)) return;
+  const result = await undoEmailChange(token, await hashPassword(password));
+  if (!result.ok) {
+    if (result.reason === 'email_taken') return sendError(reply, 409, 'email_taken', 'Outra conta passou a usar o e-mail antigo. Fale com a administração.');
+    return invalidLink();
+  }
+  const { user, removedAuthenticator } = result;
+  const ended = await destroyOtherSessions(user.id, '');
+  dropSessionConnections(ended);
+  await recordAudit({
+    actor: { id: user.id, username: user.username }, action: 'account.email_change_undo', targetType: 'user', targetId: user.id, targetLabel: user.username,
+    detail: { endedSessions: ended.length, removedAuthenticator }, requestId: request.id,
+  });
+  log.info('email change undone', { userId: user.id, endedSessions: ended.length, removedAuthenticator });
+  await notifyPasswordChanged(request, user, 'email_undo');
+  reply.header('Set-Cookie', clearCookie(config.SESSION_COOKIE, { secure: isSecureRequest(request.raw) }));
+  sendJson(reply, 200, { username: user.username });
 }
 
 // ---- username: the login name, unique in any letter case (users_username_lower_key) ----
@@ -753,7 +828,7 @@ async function handleTwoFactorEnableRequest(request: FastifyRequest, reply: Fast
   const send = await ratelimit.consume(`2fa-setup:${sess.userId}`, CODE_SEND_RULE);
   if (!send.allowed) return rateLimitedReply(reply, send.retryAfterSec, 'Muitos códigos enviados. Tente novamente mais tarde.');
   try {
-    await issueAndSendCode(sess.userId, sess.email, sess.username, 'two_factor_setup', resolveLocale(sess.locale));
+    await issueAndSendCode(sess.userId, sess.email, sess.username, 'two_factor_setup');
   } catch {
     return sendError(reply, 503, 'email_unavailable', 'Não foi possível enviar o código agora. Tente novamente mais tarde.');
   }
@@ -847,6 +922,7 @@ async function handlePasswordChange(request: FastifyRequest, reply: FastifyReply
     return sendError(reply, 400, 'weak_password', `Senha deve ter pelo menos ${config.MIN_PASSWORD_LEN} caracteres.`);
   }
   if (!(await confirmPassword(reply, sess, String(body.currentPassword == null ? '' : body.currentPassword)))) return;
+  if (await refusedBreachedPassword(reply, newPassword)) return;
   await updatePassword(sess.userId, await hashPassword(newPassword));
   // this device stays signed in; every other one learns the password changed by being signed out
   const ended = await destroyOtherSessions(sess.userId, sess.tokenHash);
@@ -864,10 +940,10 @@ async function handlePasswordChange(request: FastifyRequest, reply: FastifyReply
 /** Emails the account that its password changed, from which browser and when: the other sessions just ended,
  * and alone that reads like an ordinary expiry. Best-effort: the password has already changed, so a failure
  * is only logged. */
-async function notifyPasswordChanged(request: FastifyRequest, user: User, how: 'change' | 'reset'): Promise<void> {
+async function notifyPasswordChanged(request: FastifyRequest, user: User, how: 'change' | 'reset' | 'email_undo'): Promise<void> {
   if (!user.email || !isEmailDeliveryConfigured()) return;
   const { ip, userAgent } = sessionOriginOf(request);
-  await sendPasswordChangedEmail({ to: user.email, username: user.username, locale: resolveLocale(user.locale), how, ip, userAgent, at: new Date() })
+  await sendPasswordChangedEmail({ to: user.email, username: user.username, how, ip, userAgent, at: new Date() })
     .catch((err) => log.warn('could not email a password change', { userId: user.id, how, err }));
 }
 
@@ -967,6 +1043,7 @@ export function registerAuthRoutes(fastify: FastifyInstance): void {
   fastify.post('/api/auth/email/change/request', handleEmailChangeRequest);
   fastify.post('/api/auth/email/change/verify-current', handleEmailChangeVerifyCurrent);
   fastify.post('/api/auth/email/change/confirm', handleEmailChangeConfirm);
+  fastify.post('/api/auth/email/undo', handleEmailChangeUndo);
   fastify.get<{ Querystring: { username?: string } }>('/api/auth/username/availability', handleUsernameAvailability);
   fastify.post('/api/auth/username', handleUsernameChange);
   fastify.get('/api/auth/security', handleSecurityStatus);

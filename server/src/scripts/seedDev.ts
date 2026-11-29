@@ -77,7 +77,7 @@ async function seed(): Promise<void> {
     // one server from the template, plus a read-only announcements channel fed
     // by a webhook and a hoisted moderators role — enough to see channels,
     // roles and permissions working
-    const template = defaultServerTemplate('pt-BR');
+    const template = defaultServerTemplate();
     const [textCategory, voiceCategory] = template.categories;
     await tx.insert(servers).values({ id: serverIds.server, name: 'Equipe do projeto', ownerId: accountIds.ana, createdAt: joinedAt }).onConflictDoNothing();
     await tx.insert(serverRoles).values([

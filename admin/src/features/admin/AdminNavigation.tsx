@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 import { MenuIcon } from '@/shared/ui/icons';
 import { Button } from '@/shared/ui/primitives/button';
@@ -7,12 +6,11 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/shared/ui/p
 import { ADMIN_GROUPS, adminSectionPath } from './adminCatalog';
 
 export function AdminNavigation({ onNavigate }: { onNavigate?: () => void }) {
-  const { t } = useTranslation('admin');
   return (
-    <nav aria-label={t('layout.navigation')} className="flex min-w-0 flex-col gap-5">
+    <nav aria-label="Navegação do Admin" className="flex min-w-0 flex-col gap-5">
       {ADMIN_GROUPS.map((group) => (
-        <div key={group.labelKey ?? 'overview'}>
-          {group.labelKey && <p className="mb-2 px-2.5 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase">{t(group.labelKey)}</p>}
+        <div key={group.label ?? 'overview'}>
+          {group.label && <p className="mb-2 px-2.5 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase">{group.label}</p>}
           <ul className="grid gap-0.5">
             {group.sections.map((section) => {
               const Icon = section.icon;
@@ -20,7 +18,7 @@ export function AdminNavigation({ onNavigate }: { onNavigate?: () => void }) {
                 <li key={section.id}>
                   <NavLink to={adminSectionPath(section)} end={section.id === 'overview'} onClick={onNavigate} className="admin-nav-link focus-ring">
                     <span className="admin-nav-icon"><Icon size={16} aria-hidden /></span>
-                    <span className="min-w-0 leading-snug wrap-anywhere">{t(section.labelKey)}</span>
+                    <span className="min-w-0 leading-snug wrap-anywhere">{section.label}</span>
                   </NavLink>
                 </li>
               );
@@ -33,16 +31,15 @@ export function AdminNavigation({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export function AdminMobileNavigation() {
-  const { t } = useTranslation('admin');
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="ghost" size="icon" aria-label={t('layout.openNavigation')} />}>
+      <DialogTrigger render={<Button variant="ghost" size="icon" aria-label="Abrir navegação" />}>
         <MenuIcon aria-hidden />
       </DialogTrigger>
       <DialogContent className="admin-nav-drawer">
-        <DialogTitle className="mb-5 px-3 pr-10">{t('layout.title')}</DialogTitle>
+        <DialogTitle className="mb-5 px-3 pr-10">Administração</DialogTitle>
         <AdminNavigation onNavigate={() => setOpen(false)} />
       </DialogContent>
     </Dialog>

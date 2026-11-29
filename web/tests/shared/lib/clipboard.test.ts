@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { copyToClipboard } from '@/shared/lib/clipboard';
 import { liveAnnouncements } from '@tests/fixtures/announcerFixture';
-import { useLanguageForTests } from '@tests/fixtures/i18nFixture';
 
 function stubClipboard(writeText: (text: string) => Promise<void>) {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -22,14 +21,5 @@ describe('copyToClipboard', () => {
     stubClipboard(vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError')));
     await expect(copyToClipboard('abc')).resolves.toBe(false);
     expect(liveAnnouncements()).toEqual([]);
-  });
-
-  describe('in English', () => {
-    useLanguageForTests('en-US');
-    it('says it in the active language', async () => {
-      stubClipboard(vi.fn().mockResolvedValue(undefined));
-      await copyToClipboard('abc');
-      expect(liveAnnouncements()).toEqual(['Copied']);
-    });
   });
 });

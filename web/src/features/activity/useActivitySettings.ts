@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ActivitySettings, ClientMessage, ServerMessage } from '@/shared/types/protocol';
-import { i18n } from '@/shared/i18n/init';
 
 const RESULT_TIMEOUT_MS = 10_000;
 /** Every account shares its activity until it turns it off (a server before protocol 24 sends nothing). */
@@ -30,17 +29,17 @@ export function useActivitySettings({ sendWs }: { sendWs: (msg: ClientMessage) =
     pendingRef.current.delete(m.requestId);
     clearTimeout(entry.timer);
     if (m.ok) entry.resolve();
-    else entry.reject(new Error(i18n.t('activity:errors.saveFailed')));
+    else entry.reject(new Error('Não foi possível salvar. Tente de novo.'));
   }, []);
 
   const update = useCallback((patch: Partial<ActivitySettings>): Promise<void> => {
     const requestId = crypto.randomUUID();
-    if (!sendWs({ t: 'activity-settings-set', requestId, ...patch })) return Promise.reject(new Error(i18n.t('activity:errors.offline')));
+    if (!sendWs({ t: 'activity-settings-set', requestId, ...patch })) return Promise.reject(new Error('Sem conexão com o servidor. Tente de novo em instantes.'));
     setSettings((current) => ({ ...current, ...patch }));
     return new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
         pendingRef.current.delete(requestId);
-        reject(new Error(i18n.t('activity:errors.saveFailed')));
+        reject(new Error('Não foi possível salvar. Tente de novo.'));
       }, RESULT_TIMEOUT_MS);
       pendingRef.current.set(requestId, { resolve, reject, timer });
     }).catch((err: unknown) => {

@@ -121,6 +121,17 @@ export async function waitForEmailCode(to: string, seen: number, timeoutMs = 15_
   throw new Error(`no code emailed to ${to} within ${timeoutMs} ms`);
 }
 
+/** The first link matching `pattern` in an email `to` receives after the first `seen` ones, waiting for it. */
+export async function waitForEmailLink(to: string, seen: number, pattern: RegExp, timeoutMs = 15_000): Promise<string> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const link = (await emailsTo(to)).slice(seen).map((mail) => mail.text.match(pattern)?.[0]).find(Boolean);
+    if (link) return link;
+    await sleep(200);
+  }
+  throw new Error(`no matching link emailed to ${to} within ${timeoutMs} ms`);
+}
+
 /** Read-only checks against the app's database. Writes go through the app's
  * own HTTP flows: it caches memberships in memory, so a row written behind
  * its back is invisible until the next restart. */

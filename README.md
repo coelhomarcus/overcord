@@ -2,108 +2,93 @@
   <img src="web/public/logo.svg" alt="Overcord" width="96">
 </p>
 <h1 align="center">Overcord</h1>
-<p align="center"><b>Self-hosted chat and calls for the people you know</b></p>
+<p align="center"><b>Chat e chamadas para quem você conhece</b></p>
 
 <p align="center">
-  <a href="#-features"><b>Features</b></a> •
-  <a href="docs/DEVELOPMENT.md"><b>Development</b></a> •
-  <a href="docs/DEPLOY.md"><b>Deployment</b></a> •
+  <a href="https://overcord.app"><b>Acessar</b></a> •
+  <a href="#-recursos"><b>Recursos</b></a> •
+  <a href="docs/DEVELOPMENT.md"><b>Desenvolvimento</b></a> •
   <a href="https://github.com/coelhomarcus/overcord/issues"><b>Issues</b></a>
 </p>
 
 <br />
 
-Overcord is a self-hosted place to chat and call with friends. Talk in direct messages, or create private servers with text and voice channels, roles, and invitations. There is no public server directory: people join through a friend or an invite link.
+O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[overcord.app](https://overcord.app)**. Converse por mensagem direta ou crie servidores privados com canais de texto e de voz, cargos e convites. Não existe diretório público de servidores: as pessoas entram por um amigo ou por um link de convite. A interface é em português.
 
-## 🌟 Features
+## 🌟 Recursos
 
 **Chat**
-- Direct messages and private servers with text channels, organized into categories.
-- Replies, reactions, edits, deletes, mentions (members, roles, `@everyone`, `@here`) and `||spoilers||`.
-- Message search with filters for author, channel, content type, mentions and dates. Use Enter to search with your chosen filters, or use the arrow keys and Space to choose a suggestion in the search field.
-- Pinned messages per channel and DM, and private saved messages.
-- Attachments, voice messages, and link cards with YouTube and Twitch players.
-- A video player with keyboard shortcuts and picture-in-picture, and a media viewer with zoom and a thumbnail strip.
-- Emojis, GIFs and stickers, plus custom emojis and stickers per server.
-- Unread markers that sync across tabs and devices.
+- Mensagens diretas e servidores privados com canais de texto, organizados em categorias.
+- Respostas, reações, edições, exclusões, menções (membros, cargos, `@everyone`, `@here`) e `||spoilers||`.
+- Busca de mensagens com filtros de autor, canal, tipo de conteúdo, menções e datas. Enter busca com os filtros escolhidos; as setas e o Espaço escolhem uma sugestão no campo de busca.
+- Mensagens fixadas por canal e por DM, e mensagens salvas privadas.
+- Anexos, mensagens de voz e cartões de link com players do YouTube e da Twitch.
+- Um player de vídeo com atalhos de teclado e picture-in-picture, e um visualizador de mídia com zoom e uma faixa de miniaturas.
+- Emojis, GIFs e figurinhas, além de emojis e figurinhas próprios de cada servidor.
+- Marcadores de não lidas sincronizados entre abas e dispositivos.
 
-**Voice and video**
-- Voice channels and one-to-one DM calls, with camera and screen sharing.
-- Choose **Watch** (the eye icon) in the center of a screen share tile or thumbnail to start its video and shared audio. Until then the tile shows a dimmed, blurred still of the share, refreshed every few seconds. Viewers keep watching when the presenter switches sources. Microphones and cameras are received automatically. Screen video adapts to the viewer's layout and connection, including fullscreen and picture-in-picture. It pauses when it leaves view while shared audio keeps playing.
-- One call per account: every tab and device shows the call you are in, and can take it over after asking.
-- A soundboard per server, usable in any call.
+**Voz e vídeo**
+- Canais de voz e chamadas por DM entre duas pessoas, com câmera e compartilhamento de tela.
+- Escolha **Assistir** (o ícone de olho) no centro do bloco ou da miniatura de um compartilhamento de tela para começar o vídeo e o áudio compartilhado. Até lá o bloco mostra uma imagem escurecida e desfocada do compartilhamento, atualizada a cada poucos segundos. Quem assiste continua assistindo quando quem apresenta troca de fonte. Microfones e câmeras chegam automaticamente. O vídeo da tela se adapta ao layout e à conexão de quem assiste, inclusive em tela cheia e picture-in-picture. Ele pausa quando sai da vista, e o áudio compartilhado continua tocando.
+- Uma chamada por conta: toda aba e todo dispositivo mostram a chamada em que você está, e podem assumi-la depois de perguntar.
+- Um soundboard por servidor, usável em qualquer chamada.
 
-**Servers**
-- Roles, channel permissions, invite links, kicks, and bans.
-- Right-click or long-press a server, category, channel, or member for its actions. The More actions button and Shift+F10 open the same menu. Channels and categories can be edited or deleted by members with permission. Deleting a category moves its channels to the uncategorized list and preserves their permissions.
-- Drag text and voice channels to reorder each type or move a channel between categories. On touch screens or with a keyboard, use the channel menu. Moving preserves the channel’s access rules.
-- Server templates to get started quickly.
-- Audit log of moderation and settings changes.
-- Webhooks so deploys, monitors, and other services can post into a channel ([guide](docs/WEBHOOK.md)).
+**Servidores**
+- Cargos, permissões por canal, links de convite, expulsões e banimentos.
+- Clique com o botão direito ou pressione e segure um servidor, uma categoria, um canal ou um membro para ver as ações. O botão Mais ações e Shift+F10 abrem o mesmo menu. Canais e categorias podem ser editados ou excluídos por quem tem permissão. Excluir uma categoria move os canais dela para a lista sem categoria e mantém as permissões deles.
+- Arraste canais de texto e de voz para reordenar cada tipo ou mover um canal entre categorias. Em telas de toque ou pelo teclado, use o menu do canal. Mover mantém as regras de acesso do canal.
+- Modelos de servidor para começar rápido.
+- Registro de auditoria de moderação e de mudanças nas configurações.
+- Webhooks para que deploys, monitores e outros serviços publiquem num canal ([guia](docs/WEBHOOK.md)).
 
-**People**
-- Friends by exact `@username`, friend requests, and blocking. The friends and direct message lists offer row actions by right-click, long press, or keyboard.
-- Presence (available, idle, do not disturb, invisible) and custom statuses.
-- Activity: the desktop app shows what you are playing or using on your profile, in member lists and in your friends' Active Now, including what games send through Discord Rich Presence. It can be turned off or limited per game.
-- A profile with connected accounts and a Wall of widgets: MyAnimeList, GitHub, games from IGDB, Steam, Twitch, and your own playtime.
-- Developer and Supporter profile badges for contributors and people who helped fund the project, granted from the administration site. Clicking a badge lists every badge the account holds.
+**Pessoas**
+- Amigos pelo `@usuário` exato, pedidos de amizade e bloqueio. As listas de amigos e de mensagens diretas oferecem ações por botão direito, toque longo ou teclado.
+- Presença (disponível, ausente, não perturbe, invisível) e status personalizados.
+- Atividade: o app desktop mostra no seu perfil, nas listas de membros e no Ativo agora dos seus amigos o que você está jogando ou usando, inclusive o que os jogos mandam pelo Rich Presence do Discord. Dá para desligar ou limitar por jogo.
+- Um perfil com contas conectadas e um Mural de widgets: MyAnimeList, GitHub, jogos do IGDB, Steam, Twitch e o seu próprio tempo de jogo.
+- Insígnias de Desenvolvedor e Apoiador para quem contribuiu ou ajudou a manter o projeto, concedidas pelo painel de administração. Clicar numa insígnia lista todas as insígnias da conta.
 
-**Notifications**
-- Web Push for messages, mentions, friend requests, and invites, plus an unread badge on the app icon.
-- Notification level and mute per server, channel, and DM.
+**Notificações**
+- Web Push para mensagens, menções, pedidos de amizade e convites, além de um contador de não lidas no ícone do app.
+- Nível de notificação e silenciamento por servidor, canal e DM.
 
-**Account**
-- Two-step login with an authenticator app (Microsoft or Google Authenticator and others, with one-time recovery codes) or by email, sign-in alerts, and a list of active sessions you can end.
-- A browser remembered at sign-in can still sign in or recover the account when other people have filled its account-wide attempt limit. [Brute-force limits](docs/DEVELOPMENT.md#brute-force-limits)
-- Username and password changes (the account's email hears about every password change or reset), account deletion, and a download of your data behind the password.
-- Themes, density, fonts, languages (Portuguese and English) and notification sounds, synced across your devices.
-- Custom empty-state illustrations use shades of the selected theme’s accent color.
-- Installable as a web app (PWA), with share-to-Overcord on Android.
-- The web app opens at the root of its domain. Existing `/app` links redirect to their new addresses.
+**Conta**
+- Login em duas etapas com um app autenticador (Microsoft Authenticator, Google Authenticator e outros, com códigos de recuperação de uso único) ou por e-mail, avisos de login e uma lista de sessões ativas que você pode encerrar.
+- Sem o login em duas etapas, entrar por um navegador que não usou a conta nos últimos 30 dias pede um código enviado ao e-mail da conta antes de abrir a sessão. O navegador em que a conta foi criada ou a senha foi redefinida já fica lembrado.
+- Um navegador lembrado no login ainda consegue entrar ou recuperar a conta quando outras pessoas esgotaram o limite de tentativas da conta. [Limites contra força bruta](docs/DEVELOPMENT.md#brute-force-limits)
+- Troca de e-mail com aviso ao endereço antigo, que por 7 dias tem um link para desfazer a troca: a conta volta para ele, recebe uma senha nova e todos os dispositivos são desconectados.
+- Troca de nome de usuário e de senha (o e-mail da conta é avisado de toda troca ou redefinição de senha), exclusão da conta e download dos seus dados, protegido pela senha.
+- Senhas que já apareceram em vazamentos de dados são recusadas no cadastro, na troca e na redefinição de senha. A verificação usa o [Have I Been Pwned](docs/INTEGRATIONS.md#have-i-been-pwned) sem enviar a senha.
+- Temas, densidade, fontes, formato de hora e sons de notificação, sincronizados entre os seus dispositivos.
+- Ilustrações de estado vazio feitas com tons da cor de destaque do tema escolhido.
+- Instalável como web app (PWA), com compartilhar para o Overcord no Android.
+- O web app abre na raiz do domínio. Links antigos com `/app` redirecionam para os endereços novos.
 
-**Administration**
-- An optional [administration site](docs/DEPLOY.md#administration-site) with a dedicated hostname and mandatory two-step sign-in with an authenticator app for managing users and their badges, servers, webhooks, reports, audit history and uploads.
-- The administration dashboard opens with headline cards for accounts, online accounts, active calls and servers, with 30-day trends. Its charts show new accounts per day over 30 days, connection and storage capacity gauges, the week's call peaks and the report queue by status, beside recent audit activity and service health. The System page adds capacity gauges and accounts by state. Every chart shows a day's value on hover and lists its values for screen readers. The dashboard uses a dark theme with a blue accent and colour-coded states. The sidebar shows the signed-in account's profile picture and becomes a navigation menu on smaller screens.
-- **Calls and screen shares** shows live totals for active calls, accounts in calls and screens transmitting video. Paused video drops out of the total. Two line charts show the highest service-wide counts observed each day over the past seven days, using the Belém time zone. Gaps indicate days without observations. The System tab shows connection and storage capacity, pending and failed notifications, and server uptime.
-- [Full backups](docs/DEPLOY.md#backups) downloaded from the administration site as one ZIP of the database and every stored file, never kept on the server.
+**Administração**
+- Um painel de administração num endereço próprio, com login em duas etapas obrigatório por app autenticador, para gerenciar usuários e suas insígnias, servidores, webhooks, denúncias, histórico de auditoria e uploads.
+- O painel abre com cartões de contas, contas online, chamadas ativas e servidores, com tendências de 30 dias. Os gráficos mostram contas novas por dia em 30 dias, medidores de capacidade de conexões e de armazenamento, os picos de chamadas da semana e a fila de denúncias por situação, ao lado da atividade recente de auditoria e da saúde dos serviços. A página Sistema acrescenta medidores de capacidade e contas por situação. Todo gráfico mostra o valor de um dia ao passar o mouse e lista seus valores para leitores de tela. O painel usa um tema escuro com destaque azul e estados por cor. A barra lateral mostra a foto de perfil da conta conectada e vira um menu de navegação em telas menores.
+- **Chamadas e transmissões** mostra totais ao vivo de chamadas ativas, contas em chamadas e telas transmitindo vídeo. Vídeo pausado sai do total. Dois gráficos de linha mostram os maiores números observados em cada dia nos últimos sete dias, no fuso de Belém. Lacunas indicam dias sem observações. A aba Sistema mostra a capacidade de conexões e de armazenamento, notificações pendentes e com falha, e o tempo no ar do servidor.
+- Backups completos baixados pelo painel como um único ZIP do banco de dados e de todos os arquivos guardados, nunca mantido no servidor.
 
-## ⚡ Quick start
+## 🚀 Desenvolvimento
 
-Have a PostgreSQL database and a LiveKit server ready, then build Overcord's default image:
+Para desenvolver, rode o frontend e o backend na sua máquina. O [guia de desenvolvimento local](docs/DEVELOPMENT.md) mostra como subir PostgreSQL, LiveKit e um coletor de e-mails com `docker run`.
 
-```bash
-git clone https://github.com/coelhomarcus/overcord.git
-cd overcord
-cp .env.example .env
-docker build -t overcord .
-```
+O app desktop para Windows fica em `desktop/`: uma janela Electron que abre o Overcord, onde links `overcord://` abrem convites e conversas. Veja [App desktop](docs/DEVELOPMENT.md#desktop-app) para rodá-lo.
 
-Set the database URL, public app URL and LiveKit credentials in `.env`. Set a registration code to let people sign up. Follow the [standalone Docker instructions](docs/DEPLOY.md#the-image-on-its-own) to start the image with persistent uploads, or [deploy on Dokploy](docs/DEPLOY.md#dokploy). For email, push and other settings, copy the entries you need from [`.env.optional.example`](.env.optional.example).
-
-## 🚀 Development
-
-For local development, run the frontend and backend on the host. The [local development guide](docs/DEVELOPMENT.md) shows how to start PostgreSQL, LiveKit and a mail sink with `docker run`.
-
-A Windows desktop app lives in `desktop/`: an Electron window that opens your Overcord server, where `overcord://` links open invites and conversations. See [Desktop app](docs/DEVELOPMENT.md#desktop-app) for running it and [building its installer](docs/DEPLOY.md#desktop-app) for your server.
-
-## 🐳 Deployment
-
-Overcord ships as one image and runs as one service: a single Bun process that serves the app, the administration site, the API and realtime, with PostgreSQL and LiveKit as its only outside dependencies. Run the [standalone image](docs/DEPLOY.md#the-image-on-its-own) behind an HTTPS proxy or [on Dokploy](docs/DEPLOY.md#dokploy). The [deployment guide](docs/DEPLOY.md) also covers environment variables, storage, backups and rollback.
-
-## 🧰 Commands
+## 🧰 Comandos
 
 ```bash
-bun run dev           # API and web app in watch mode
-bun run dev:desktop   # the desktop app against the dev server (npm install --prefix desktop first)
-bun run db:seed       # sample accounts, DMs and a server in the local database
-bun run backup --out backups/  # the database and every stored file in one ZIP
-bun run check         # typecheck, lint, unit tests and production build
-bun run test:e2e      # real browsers against a Docker stack (needs Docker and Chrome)
+bun run dev           # API e web app em modo watch
+bun run dev:desktop   # o app desktop contra o servidor de desenvolvimento (antes, npm install --prefix desktop)
+bun run db:seed       # contas, DMs e um servidor de exemplo no banco local
+bun run check         # typecheck, lint, testes unitários e build de produção
+bun run test:e2e      # navegadores de verdade contra uma stack Docker (precisa de Docker e Chrome)
 ```
 
-Unit tests use Node's test runner (backend) and Vitest with React Testing Library (frontend), and need neither a database nor LiveKit. The end-to-end suite (Playwright) drives several accounts through every feature, a redeploy and an upgrade from the production version. Every script, and what each end-to-end spec covers, is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#scripts).
+Os testes unitários usam o test runner do Node (backend) e Vitest com React Testing Library (frontend), e não precisam de banco de dados nem de LiveKit. A suíte end-to-end (Playwright) leva várias contas por todos os recursos, por um redeploy e por uma atualização a partir da versão de produção. Todos os scripts, e o que cada spec end-to-end cobre, estão em [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#scripts).
 
-## 🛠️ Built with
+## 🛠️ Feito com
 
 [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
@@ -116,13 +101,12 @@ Unit tests use Node's test runner (backend) and Vitest with React Testing Librar
 [![Socket.IO](https://img.shields.io/badge/Socket.IO-010101?style=for-the-badge&logo=socketdotio&logoColor=white)](https://socket.io/)
 [![LiveKit](https://img.shields.io/badge/LiveKit-2B2D42?style=for-the-badge&logo=webrtc&logoColor=white)](https://livekit.io/)
 
-## 🤝 Contributing
+## 🤝 Contribuindo
 
-Found a bug or have an idea? [Open an issue](https://github.com/coelhomarcus/overcord/issues). Before opening a pull request, run `bun run check`. See [AGENTS.md](AGENTS.md) for repository conventions.
+Achou um bug ou tem uma ideia? [Abra uma issue](https://github.com/coelhomarcus/overcord/issues). Antes de abrir um pull request, rode `bun run check`. Veja o [AGENTS.md](AGENTS.md) para as convenções do repositório.
 
-## License
+## Licença
 
-[MIT](LICENSE)
+O código é aberto sob a licença [MIT](LICENSE). Rodar a sua própria instância é possível, mas não tem suporte, e o projeto não garante compatibilidade entre versões para instalações de terceiros.
 
-Emoji pictures are [Twemoji](https://github.com/discord/twemoji) by Twitter, Inc and other contributors, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-
+As imagens de emoji são [Twemoji](https://github.com/discord/twemoji), do Twitter, Inc e outros colaboradores, sob a licença [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).

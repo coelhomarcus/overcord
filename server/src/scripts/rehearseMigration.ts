@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Pool } from 'pg';
 import { MIGRATIONS_FOLDER } from '../db/migrate.js';
 import { DEFAULT_EVERYONE_PERMISSIONS, PERMISSIONS } from '../modules/servers/permissions.js';
-import { defaultServerTemplate } from '../modules/servers/serverTemplate.js';
+import { defaultServerTemplate, type ServerTemplate } from '../modules/servers/serverTemplate.js';
 import { classifyInventory, loadInventory, planRepairs } from '../modules/migration/legacyInventory.js';
 import { applyRepairs, InjectedRepairFailure } from '../modules/migration/legacyRepair.js';
 import { LegacyDataBlockedError } from '../modules/migration/migrationGate.js';
@@ -12,6 +12,19 @@ import { GROUP_OWNERS, GROUP_USERS, seedGroupDataset, type GroupSeedManifest } f
 import { EXPECTED_OWNER, EXPECTED_REVIEW, seedLegacyDataset, type SeedManifest } from './rehearsal/legacyDataset.js';
 import { journalTags, makeMigrationsFolder } from './rehearsal/migrationFolders.js';
 import { migrateOn } from './rehearsal/migrateOn.js';
+
+/** The layout 0043 and 0044 gave a group: today's template, in English for an owner who had picked it. */
+function legacyTemplate(owner: keyof typeof GROUP_USERS | null): ServerTemplate {
+  const template = defaultServerTemplate();
+  if (!owner || GROUP_USERS[owner] !== 'en-US') return template;
+  return {
+    ...template,
+    categories: [
+      { name: 'Text Channels', channels: [{ name: 'general', type: 'text' }] },
+      { name: 'Voice Channels', channels: [{ name: 'General', type: 'voice' }] },
+    ],
+  };
+}
 
 // `bun run db:rehearse [--keep] [--json]`
 //
@@ -75,7 +88,7 @@ async function verifyServers(pool: Pool, seed: GroupSeedManifest): Promise<void>
 
   let layoutOk = true;
   for (const [groupId, owner] of Object.entries(GROUP_OWNERS)) {
-    const template = defaultServerTemplate(owner ? GROUP_USERS[owner] : 'pt-BR');
+    const template = legacyTemplate(owner);
     const sid = serverIdOf(groupId);
     const categories = (await pool.query<{ id: string; name: string }>(`select id, name from server_categories where server_id = ${sid} order by position`)).rows;
     const roles = (await pool.query<{ permissions: number }>(`select permissions from server_roles where server_id = ${sid} and is_default`)).rows;
@@ -111,7 +124,7 @@ async function verifyConversion(pool: Pool, seed: GroupSeedManifest): Promise<vo
   const c = seed.counts;
   let channelsOk = true;
   for (const [groupId, owner] of Object.entries(GROUP_OWNERS)) {
-    const template = defaultServerTemplate(owner ? GROUP_USERS[owner] : 'pt-BR');
+    const template = legacyTemplate(owner);
     const text = template.categories.flatMap((cat) => cat.channels).find((ch) => ch.type === 'text')!;
     channelsOk &&= (await count(pool, `select count(*) as n from conversations where id = '${groupId}' and type = 'text' and title = '${text.name}' and server_id = ${serverIdOf(groupId)}`)) === 1;
   }

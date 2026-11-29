@@ -1,4 +1,3 @@
-import i18n from 'i18next';
 import Code from 'kubai-icons-react/icons/code';
 import Heart from 'kubai-icons-react/icons/heart';
 import type { KubaiIconComponent, KubaiIconProps } from 'kubai-icons-react';
@@ -8,9 +7,15 @@ import type { KubaiIconComponent, KubaiIconProps } from 'kubai-icons-react';
 // apps carry only these two of the Kubai set.
 
 const BADGES = [
-  { id: 'developer', icon: Code, color: '#5B8CFF' },
-  { id: 'supporter', icon: Heart, color: '#F0509A' },
-] as const satisfies readonly { id: string; icon: KubaiIconComponent; color: string }[];
+  {
+    id: 'developer', icon: Code, color: '#5B8CFF',
+    name: 'Desenvolvedor', description: 'Faz parte do desenvolvimento oficial do Overcord ou contribuiu com o projeto.',
+  },
+  {
+    id: 'supporter', icon: Heart, color: '#F0509A',
+    name: 'Apoiador', description: 'Ajudou financeiramente a manter o Overcord no ar.',
+  },
+] as const satisfies readonly { id: string; icon: KubaiIconComponent; color: string; name: string; description: string }[];
 
 export type BadgeId = (typeof BADGES)[number]['id'];
 
@@ -27,8 +32,8 @@ export function knownBadges<T extends { id: string }>(badges: readonly T[] | und
   return known.sort((a, b) => BADGES.findIndex((x) => x.id === a.id) - BADGES.findIndex((x) => x.id === b.id));
 }
 
-export const badgeName = (id: BadgeId): string => i18n.t(`badges:${id}.name`);
-export const badgeDescription = (id: BadgeId): string => i18n.t(`badges:${id}.description`);
+export const badgeName = (id: BadgeId): string => badgeInfo(id)?.name ?? id;
+export const badgeDescription = (id: BadgeId): string => badgeInfo(id)?.description ?? '';
 
 /** The badge's icon in its own colour. Without `title` it is decorative. */
 export function BadgeIcon({ id, size = 20, ...props }: { id: BadgeId } & Omit<KubaiIconProps, 'color'>) {

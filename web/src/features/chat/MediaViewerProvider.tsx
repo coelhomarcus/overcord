@@ -1,7 +1,6 @@
 import { ArrowBendUpLeftIcon, ChatTextIcon, FileXIcon, TrashIcon } from '@/shared/ui/icons';
 import { useCallback, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/shared/ConfirmDialog';
 import { useHasRoom, useRoom, useRoomState } from '@/state/RoomContext';
 import { MediaViewer } from '@/features/media/viewer/MediaViewer';
@@ -65,8 +64,6 @@ function MessageActions({ item, close, children }: {
   close: () => void;
   children: (actions: ViewerAction[], dialogs: ReactNode) => ReactNode;
 }) {
-  const { t } = useTranslation('media');
-  const { t: tc } = useTranslation('common');
   const { conversations, messagesByConversation, activeConversationId, jumpToMessage, setReplyingTo, removeChatAttachment } = useRoom('conversations', 'messagesByConversation', 'activeConversationId', 'jumpToMessage', 'setReplyingTo', 'removeChatAttachment');
   const state = useRoomState('me');
   const { requestDelete, confirmDialog } = useMessageDeleteConfirm({ onConfirmed: close });
@@ -78,12 +75,12 @@ function MessageActions({ item, close, children }: {
 
   const actions: ViewerAction[] = [];
   if (message && can?.reply && activeConversationId === message.conversationId) {
-    actions.push({ id: 'reply', label: t('viewer.reply'), icon: ArrowBendUpLeftIcon, onSelect: () => { close(); setReplyingTo(message); } });
+    actions.push({ id: 'reply', label: 'Responder', icon: ArrowBendUpLeftIcon, onSelect: () => { close(); setReplyingTo(message); } });
   }
   if (context) {
     actions.push({
       id: 'jump',
-      label: t('viewer.jumpToMessage'),
+      label: 'Ir para a mensagem',
       icon: ChatTextIcon,
       onSelect: () => {
         close();
@@ -95,7 +92,7 @@ function MessageActions({ item, close, children }: {
   if (message && attachment && can?.removeAttachment) {
     actions.push({
       id: 'remove-attachment',
-      label: t('viewer.removeAttachment'),
+      label: 'Remover anexo',
       icon: FileXIcon,
       destructive: true,
       onSelect: () => setRemoval({ msgId: message.msgId, id: attachment.id, name: attachment.name }),
@@ -104,7 +101,7 @@ function MessageActions({ item, close, children }: {
   if (message && can?.delete) {
     actions.push({
       id: 'delete',
-      label: t('viewer.deleteMessage'),
+      label: 'Excluir mensagem',
       icon: TrashIcon,
       destructive: true,
       onSelect: ({ shiftKey }) => {
@@ -122,9 +119,9 @@ function MessageActions({ item, close, children }: {
       <ConfirmDialog
         open={!!removal}
         onOpenChange={(next) => { if (!next) setRemoval(null); }}
-        title={tc('contextMenu.removeAttachmentTitle')}
-        description={tc('contextMenu.removeAttachmentDescription', { name: removal?.name ?? '' })}
-        confirmLabel={tc('contextMenu.remove')}
+        title="Remover anexo"
+        description={`"${removal?.name ?? ''}" sai da mensagem para todo mundo e é apagado. O resto da mensagem continua.`}
+        confirmLabel="Remover"
         destructive
         onConfirm={() => {
           if (removal) void removeChatAttachment(removal.msgId, removal.id);

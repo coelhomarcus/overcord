@@ -47,7 +47,6 @@ import { DEFAULT_MAX_ATTACHMENT_BYTES } from '@/shared/types/protocol';
 import type { ClientMessage, Conversation, ServerMessage } from '@/shared/types/protocol';
 import { logger } from '@/shared/lib/logger';
 import { ERROR_CODES } from '@/shared/api/errorCodes';
-import { i18n } from '@/shared/i18n/init';
 import { invalidateServerEmojis } from '@/features/emoji/useServerEmojis';
 import { invalidateMyEmojis } from '@/features/emoji/myEmojis';
 import { invalidateMyStickers } from '@/features/stickers/myStickers';
@@ -56,6 +55,13 @@ import { invalidateMySounds } from '@/features/soundboard/useMySounds';
 import { forgetProfile } from '@/features/profile/profileCache';
 
 const log = logger.child({ component: 'room' });
+
+/** Why a server left the rail, for the notice the account sees. */
+function serverGoneNotice(reason: 'removed' | 'banned' | 'deleted', name: string): string {
+  if (reason === 'removed') return `Você foi removido do servidor "${name}".`;
+  if (reason === 'banned') return `Você foi banido do servidor "${name}".`;
+  return `O servidor "${name}" foi excluído.`;
+}
 
 export function RoomProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(roomReducer, initialRoomState);
@@ -234,7 +240,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     dispatch, sendWs, myUserIdRef, setAllUsers: presence.setAllUsers, name: state.me.name, isConnected: isSocketConnected,
   });
 
-  const tileMenu = useTileMenu();
+  const tileMenu = useTileMenu(tileDomRegistry);
   const { ownStatus, setPresence, onSnapshot: onStatusSnapshot, onMyStatus, onResult: onPresenceResult } = useOwnStatus({ sendWs });
   const { onWelcome: onIdleWelcome } = useIdleReporter({ sendWs });
   const activitySettings = useActivitySettings({ sendWs });
@@ -386,7 +392,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         break;
       case 'server-deleted': {
         const gone = serversList.onServerDeleted(m);
-        if (gone && m.reason) setAccessNotice(i18n.t(`room.server.${m.reason}`, { name: gone.name }));
+        if (gone && m.reason) setAccessNotice(serverGoneNotice(m.reason, gone.name));
         if (gone) {
           const channelIds = new Set(gone.channels.map((c) => c.id));
           if (conversationsList.activeConversationIdRef.current && channelIds.has(conversationsList.activeConversationIdRef.current)) conversationsList.clearActiveConversation();
@@ -544,7 +550,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       case 'error':
         if (m.code === ERROR_CODES.full) {
           disconnectIntentionally();
-          dispatch({ type: 'SET_ROOM_ERROR', message: m.message || i18n.t('room.full') });
+          dispatch({ type: 'SET_ROOM_ERROR', message: m.message || 'Sala cheia, tente mais tarde.' });
         } else if (m.code === ERROR_CODES.client_outdated) {
           log.warn('server refused this build (client_outdated)');
           // stop retrying: every reconnect would get the same answer
@@ -552,7 +558,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
           dispatch({ type: 'SET_CLIENT_OUTDATED' });
         } else if (m.code === ERROR_CODES.too_many_connections) {
           disconnectIntentionally();
-          dispatch({ type: 'SET_ROOM_ERROR', message: m.message || i18n.t('room.tooManyConnections') });
+          dispatch({ type: 'SET_ROOM_ERROR', message: m.message || 'Você já tem conexões demais abertas. Feche alguma aba.' });
         } else if (m.code === ERROR_CODES['call-elsewhere']) {
           // another tab or device entered a call before this request arrived: ask to move it here
           dmCall.consumeStartAttempt();

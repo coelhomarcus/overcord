@@ -1,7 +1,6 @@
 import { CircleNotchIcon, DownloadSimpleIcon, PackageIcon } from '@/shared/ui/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { codeSentTo, confirmDataExport, dataExportDownloadUrl, fetchDataExportStatus, requestDataExport } from '@/shared/api/api';
 import type { DataExport, DataExportStatus } from '@/shared/api/api';
@@ -14,6 +13,7 @@ import { Input } from '@/shared/ui/primitives/input';
 import { Label } from '@/shared/ui/primitives/label';
 import { SETTINGS_ACTION_BUTTON, SETTINGS_INLINE_PANEL, SettingsRow } from '@/shared/ui/settings-layout';
 import { LoadError } from './LoadError';
+import { LOCALE } from '@/shared/lib/locale';
 
 /** How often the page looks again while the copy is being built (it is emailed too). */
 const EXPORT_POLL_MS = 5000;
@@ -25,7 +25,6 @@ type Phase = 'idle' | 'password' | 'code';
  * every message, so asking for it takes the password and, with two-step login on, a code sent to the
  * account email: a stolen session alone cannot take it. */
 export function DataExportSettings() {
-  const { t, i18n } = useTranslation('settings');
   const [status, setStatus] = useState<DataExportStatus | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +84,7 @@ export function DataExportSettings() {
         queued(result.export);
       }
     } catch (err) {
-      setError(describeApiError(err, 'settings:privacy.export.requestFailed'));
+      setError(describeApiError(err, 'Não foi possível pedir a cópia. Tente de novo.'));
       void load();
     } finally {
       setPending(false);
@@ -101,87 +100,87 @@ export function DataExportSettings() {
       queued((await confirmDataExport(nextCode)).export);
     } catch (err) {
       setOtpStatus('error');
-      setError(describeApiError(err, 'settings:privacy.export.requestFailed'));
+      setError(describeApiError(err, 'Não foi possível pedir a cópia. Tente de novo.'));
     } finally {
       setPending(false);
       confirmingRef.current = false;
     }
   }
 
-  const formatDate = (iso: string) => new Date(iso).toLocaleString(i18n.language, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const formatDate = (iso: string) => new Date(iso).toLocaleString(LOCALE, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const canRequest = status !== null && !building && status.nextRequestAt === null;
 
   return (
     <div className="flex flex-col gap-3">
-      <SettingsRow label={t('privacy.export.label')} description={t('privacy.export.description')}>
+      <SettingsRow label="Baixar meus dados" description="Uma cópia do seu perfil, configurações, sessões de atividade, amigos, bloqueios, servidores e todas as mensagens que você enviou, com seus arquivos. Enviamos um e-mail quando estiver pronta.">
         {latest?.status === 'ready' && latest.expiresAt ? (
           <a href={dataExportDownloadUrl(latest.id)} download className={cn(buttonVariants({ variant: 'default', size: 'lg' }), SETTINGS_ACTION_BUTTON)}>
             <DownloadSimpleIcon size={18} weight="fill" aria-hidden />
-            <span>{t('privacy.export.download')}</span>
+            <span>Baixar</span>
           </a>
         ) : phase === 'idle' && (
           <Button type="button" variant="secondary" size="lg" className={SETTINGS_ACTION_BUTTON} disabled={!canRequest} onClick={() => { setError(null); setPhase('password'); }}>
             {building ? <CircleNotchIcon size={18} className="animate-spin" aria-hidden /> : <PackageIcon size={18} aria-hidden />}
-            <span>{building ? t('privacy.export.building') : t('privacy.export.request')}</span>
+            <span>{building ? 'Preparando…' : 'Pedir cópia'}</span>
           </Button>
         )}
       </SettingsRow>
-      {loadFailed && <LoadError message={t('privacy.export.loadFailed')} onRetry={() => void load()} />}
+      {loadFailed && <LoadError message="Não foi possível carregar o estado da sua cópia." onRetry={() => void load()} />}
       {phase === 'idle' && error && <p role="alert" className="text-label text-red-text">{error}</p>}
       {phase === 'password' && (
         <form onSubmit={submitPassword} className={`flex flex-col gap-3 ${SETTINGS_INLINE_PANEL}`}>
-          <p className="text-label text-text-muted">{t('privacy.export.passwordHint')}</p>
+          <p className="text-label text-text-muted">A cópia reúne todas as suas mensagens. Confirme sua senha para pedi-la.</p>
           <div>
-            <Label htmlFor="dataExportPassword" className="text-label text-text-muted">{t('privacy.export.password')}</Label>
+            <Label htmlFor="dataExportPassword" className="text-label text-text-muted">Senha atual</Label>
             <Input id="dataExportPassword" type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => { setPassword(e.target.value); setError(null); }} />
           </div>
           {error && <p role="alert" className="text-label text-red-text">{error}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" size="sm" disabled={pending || !password}>
               {pending ? <CircleNotchIcon size={20} className="animate-spin" /> : <PackageIcon size={20} />}
-              <span>{t('privacy.export.submit')}</span>
+              <span>Confirmar pedido</span>
             </Button>
             <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={reset}>
-              <span>{t('security.cancel')}</span>
+              <span>Cancelar</span>
             </Button>
           </div>
         </form>
       )}
       {phase === 'code' && (
         <div className={`flex flex-col gap-3 ${SETTINGS_INLINE_PANEL}`}>
-          <p className="text-label text-text-muted">{maskedEmail === null ? t('security.authenticator.prompt') : t('privacy.export.codeSent', { email: maskedEmail })}</p>
+          <p className="text-label text-text-muted">{maskedEmail === null ? 'Digite o código de 6 dígitos que o seu app autenticador mostra agora.' : `Enviamos um código para ${maskedEmail}. Digite-o para pedir a cópia.`}</p>
           <OTPInput
-            label={t('privacy.export.codeLabel')}
-            errorMessage={error ?? t('privacy.export.requestFailed')}
+            label="Código de verificação"
+            errorMessage={error ?? 'Não foi possível pedir a cópia. Tente de novo.'}
             value={code}
             status={otpStatus}
             disabled={pending}
             autoFocus
             onChange={(value) => { setCode(value); setOtpStatus('idle'); setError(null); }}
             onComplete={(value) => { void confirm(value); }}
-            aria-label={t('privacy.export.codeLabel')}
+            aria-label="Código de verificação"
           />
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" disabled={pending || code.length !== 6} onClick={() => void confirm()}>
               {pending ? <CircleNotchIcon size={20} className="animate-spin" /> : <PackageIcon size={20} />}
-              <span>{t('privacy.export.submit')}</span>
+              <span>Confirmar pedido</span>
             </Button>
             <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={reset}>
-              <span>{t('security.cancel')}</span>
+              <span>Cancelar</span>
             </Button>
           </div>
         </div>
       )}
-      {building && <p role="status" className="text-label text-text-muted">{t('privacy.export.buildingHint')}</p>}
+      {building && <p role="status" className="text-label text-text-muted">Estamos preparando sua cópia. Você pode sair desta página: o link também chega por e-mail.</p>}
       {latest?.status === 'ready' && latest.expiresAt && (
         <p className="text-label text-text-muted">
-          {t('privacy.export.readyHint', { size: formatFileSize(latest.sizeBytes ?? 0), date: formatDate(latest.expiresAt) })}
+          {`Sua cópia (${formatFileSize(latest.sizeBytes ?? 0)}) fica disponível até ${formatDate(latest.expiresAt)}.`}
         </p>
       )}
-      {latest?.status === 'failed' && <p role="alert" className="text-label text-red-text">{t('privacy.export.failed')}</p>}
-      {latest?.status === 'expired' && <p className="text-label text-text-muted">{t('privacy.export.expired')}</p>}
+      {latest?.status === 'failed' && <p role="alert" className="text-label text-red-text">Não foi possível preparar sua cópia. Peça de novo.</p>}
+      {latest?.status === 'expired' && <p className="text-label text-text-muted">O link da última cópia expirou.</p>}
       {!building && status?.nextRequestAt && (
-        <p className="text-label text-text-muted">{t('privacy.export.nextRequest', { date: formatDate(status.nextRequestAt) })}</p>
+        <p className="text-label text-text-muted">{`Você pode pedir outra cópia a partir de ${formatDate(status.nextRequestAt)}.`}</p>
       )}
     </div>
   );

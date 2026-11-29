@@ -108,6 +108,26 @@ test.describe('voice channels', () => {
     await a.expectRemoteAudio(2);
   });
 
+  test('a tile goes fullscreen from its menu in the grid and focused, in either order', async ({ users }) => {
+    const { bob, a, b } = await twoInVoice(users);
+    await a.expectRemoteAudio(1);
+    await b.page.getByRole('button', { name: 'Ligar câmera' }).first().click();
+    const tile = a.page.locator('[data-tile-kind="camera"]').filter({ hasText: bob.username });
+    await expect(tile.locator('video')).toBeVisible();
+    const fullscreenKind = () => a.page.evaluate(() => document.fullscreenElement?.getAttribute('data-tile-kind') ?? null);
+
+    // Focusing and unfocusing render the tile as a new element each time.
+    for (const pressed of ['false', 'true', 'false']) {
+      await expect(tile).toHaveAttribute('aria-pressed', pressed);
+      await tile.click({ button: 'right' });
+      await a.page.getByRole('menuitem', { name: 'Tela cheia' }).click();
+      await expect.poll(fullscreenKind).toBe('camera');
+      await a.page.evaluate(() => document.exitFullscreen());
+      await expect.poll(fullscreenKind).toBeNull();
+      await tile.click();
+    }
+  });
+
   test('screen share adapts to thumbnail and fullscreen while hidden video leaves audio playing', async ({ users }) => {
     const { alice, bob, a, b } = await twoInVoice(users);
     await b.expectRemoteAudio(1);

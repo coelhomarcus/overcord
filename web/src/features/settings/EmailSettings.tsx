@@ -1,6 +1,5 @@
 import { CheckCircleIcon, CheckIcon, CircleNotchIcon, EnvelopeIcon } from '@/shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@/state/AuthContext';
 import { Label } from '@/shared/ui/primitives/label';
@@ -13,6 +12,14 @@ import { OTPInput, type OTPStatus } from '@/shared/ui/motion/otp-input';
 import { useTransientFlag } from '@/shared/hooks/useTransientFlag';
 import { cn } from '@/shared/lib/utils';
 import { SETTINGS_ACTION_BUTTON, SETTINGS_INLINE_PANEL, SettingsRow } from '@/shared/ui/settings-layout';
+import { plural } from '@/shared/lib/plural';
+
+const EMAIL_VALIDATION = {
+  required: 'Informe um e-mail.',
+  invalid: 'Informe um e-mail válido.',
+  passwordRequired: 'Informe sua senha atual.',
+  same: 'Informe um e-mail diferente do atual.',
+} as const;
 
 /** `ana@gmail.com` → `***@gmail.com`: as many stars as the hidden part has letters. */
 function maskEmail(email: string): string {
@@ -34,7 +41,6 @@ function validateNewEmail(value: string, currentEmail: string | null): EmailVali
 }
 
 export function EmailSettings({ currentEmail }: { currentEmail: string | null }) {
-  const { t } = useTranslation('settings');
   const { refresh } = useAuth();
   // `view` reads `currentEmail` straight from the prop, so a phase reset
   // effect keyed on it isn't needed — and isn't safe to have anyway:
@@ -104,7 +110,7 @@ export function EmailSettings({ currentEmail }: { currentEmail: string | null })
         setPhase('requested');
       }
     } catch (err) {
-      setError(describeApiError(err, 'settings:email.errors.sendFailed'));
+      setError(describeApiError(err, 'Não foi possível enviar o código.'));
     } finally {
       setPending(false);
     }
@@ -117,7 +123,7 @@ export function EmailSettings({ currentEmail }: { currentEmail: string | null })
       await requestEmailChange(targetEmail, password);
       flashResent();
     } catch (err) {
-      setError(describeApiError(err, 'settings:email.errors.resendFailed'));
+      setError(describeApiError(err, 'Não foi possível reenviar o código.'));
     } finally {
       setPending(false);
     }
@@ -144,7 +150,7 @@ export function EmailSettings({ currentEmail }: { currentEmail: string | null })
       await refresh();
     } catch (err) {
       setOtpStatus('error');
-      setError(describeApiError(err, 'settings:email.errors.confirmFailed'));
+      setError(describeApiError(err, 'Não foi possível confirmar o e-mail.'));
     } finally {
       setPending(false);
       confirmingRef.current = false;
@@ -154,18 +160,18 @@ export function EmailSettings({ currentEmail }: { currentEmail: string | null })
   // Discord hides the address until asked: only what comes after the @ shows.
   const shown = currentEmail ? (revealed ? currentEmail : maskEmail(currentEmail)) : null;
   const row = (
-    <SettingsRow label={t('email.label')}>
+    <SettingsRow label="E-mail">
       <span className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-2">
-        <span className={cn('break-all text-body font-medium text-text-primary', revealed && 'select-text')}>{shown ?? t('email.none')}</span>
+        <span className={cn('break-all text-body font-medium text-text-primary', revealed && 'select-text')}>{shown ?? 'Nenhum e-mail cadastrado.'}</span>
         {currentEmail && (
           <button type="button" onClick={() => setRevealed((value) => !value)} className="relative touch-target rounded-sm text-body font-medium text-accent-text focus-ring hover:underline">
-            {revealed ? t('email.hide') : t('email.show')}
+            {revealed ? 'Ocultar' : 'Mostrar'}
           </button>
         )}
       </span>
       {phase === 'view' && (
         <Button type="button" variant="secondary" size="lg" className={SETTINGS_ACTION_BUTTON} onClick={startEdit}>
-          {currentEmail ? t('email.change') : t('email.add')}
+          {currentEmail ? 'Editar' : 'Adicionar'}
         </Button>
       )}
     </SettingsRow>
@@ -185,7 +191,7 @@ export function EmailSettings({ currentEmail }: { currentEmail: string | null })
       return (
         <p className="flex items-center gap-1.5 text-label text-green">
           <CheckCircleIcon size={16} aria-hidden />{' '}
-          {endedSessions > 0 ? t('email.changedEndedSessions', { email: targetEmail, count: endedSessions }) : t('email.changed', { email: targetEmail })}
+          {endedSessions > 0 ? plural(endedSessions, `E-mail alterado para ${targetEmail}. ${endedSessions} outra sessão foi encerrada.`, `E-mail alterado para ${targetEmail}. ${endedSessions} outras sessões foram encerradas.`) : `E-mail alterado para ${targetEmail}.`}
         </p>
       );
     }
@@ -193,9 +199,9 @@ export function EmailSettings({ currentEmail }: { currentEmail: string | null })
     if (phase === 'edit') {
       return (
         <div className="flex flex-col gap-3">
-          <p className="text-label text-text-muted">{t('email.changeHint')}</p>
+          <p className="text-label text-text-muted">Usado para recuperar sua conta. Pedimos sua senha atual e a alteração é confirmada por código enviado ao novo e-mail. Com a verificação em duas etapas ativa, o e-mail atual também recebe um código.</p>
           <div>
-            <Label htmlFor="accountEmail" className="text-label text-text-muted">{t('email.newLabel')}</Label>
+            <Label htmlFor="accountEmail" className="text-label text-text-muted">Novo e-mail</Label>
             <Input
               id="accountEmail"
               type="email"
@@ -208,7 +214,7 @@ export function EmailSettings({ currentEmail }: { currentEmail: string | null })
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <div className="min-w-0 flex-1">
-              <Label htmlFor="accountEmailPassword" className="text-label text-text-muted">{t('email.passwordLabel')}</Label>
+              <Label htmlFor="accountEmailPassword" className="text-label text-text-muted">Senha atual</Label>
               <Input
                 id="accountEmailPassword"
                 type="password"
@@ -219,13 +225,13 @@ export function EmailSettings({ currentEmail }: { currentEmail: string | null })
             </div>
             <Button type="button" size="lg" disabled={pending} onClick={() => void handleRequest()}>
               {pending ? <CircleNotchIcon size={20} className="animate-spin" /> : <EnvelopeIcon size={20} weight="fill" />}
-              <span>{pending ? t('email.sending') : t('email.sendCode')}</span>
+              <span>{pending ? 'Enviando…' : 'Enviar código'}</span>
             </Button>
           </div>
           <Button type="button" variant="ghost" size="sm" className="w-fit" disabled={pending} onClick={leave}>
-            <span>{t('email.cancel')}</span>
+            <span>Cancelar</span>
           </Button>
-          {(validationError ?? error) && <p role="alert" className="text-label text-red-text">{validationError ? t(`email.validation.${validationError}`) : error}</p>}
+          {(validationError ?? error) && <p role="alert" className="text-label text-red-text">{validationError ? EMAIL_VALIDATION[validationError] : error}</p>}
         </div>
       );
     }
@@ -236,30 +242,30 @@ export function EmailSettings({ currentEmail }: { currentEmail: string | null })
         <p className="text-label text-text-muted">
           {askingCurrent
             ? maskedCurrentEmail === null
-              ? t('email.currentAuthenticatorPrompt', { newEmail: targetEmail })
-              : t('email.currentCodeSent', { email: maskedCurrentEmail, newEmail: targetEmail })
-            : t('email.codeSent', { email: targetEmail })}
+              ? `Para confirmar que é você, digite o código do seu app autenticador. Depois enviaremos um código para ${targetEmail}.`
+              : `Para confirmar que é você, digite o código enviado para o e-mail atual, ${maskedCurrentEmail}. Depois enviaremos outro para ${targetEmail}.`
+            : `Digite o código enviado para ${targetEmail}. Ele expira em 30 minutos.`}
         </p>
         <OTPInput
           key={phase}
-          label={askingCurrent ? t('email.currentCodeLabel') : t('email.codeLabel')}
-          hint={askingCurrent && maskedCurrentEmail === null ? t('security.authenticator.appCodeHint') : t('email.codeHint')}
-          errorMessage={error ?? t('email.codeError')}
-          successMessage={t('email.codeSuccess')}
+          label={askingCurrent ? 'Código do e-mail atual' : 'Código de confirmação'}
+          hint={askingCurrent && maskedCurrentEmail === null ? 'Os 6 dígitos que o app mostra agora.' : 'Digite os 6 dígitos enviados para seu e-mail.'}
+          errorMessage={error ?? 'Confira o código e tente novamente.'}
+          successMessage="E-mail alterado com sucesso."
           value={code}
           status={otpStatus}
           disabled={pending}
           onChange={(value) => { setCode(value); setOtpStatus('idle'); setError(null); }}
           onComplete={(value) => { void handleConfirm(value); }}
-          aria-label={askingCurrent ? t('email.currentCodeAria') : t('email.codeAria')}
+          aria-label={askingCurrent ? 'Código enviado ao e-mail atual' : 'Código de confirmação de e-mail'}
         />
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" size="sm" disabled={pending || code.length !== 6} onClick={() => void handleConfirm()}>
             {pending ? <CircleNotchIcon size={20} className="animate-spin" /> : <CheckIcon size={20} weight="fill" />}
-            <span>{pending ? t('email.confirming') : askingCurrent ? t('email.continue') : t('email.confirm')}</span>
+            <span>{pending ? 'Confirmando…' : askingCurrent ? 'Continuar' : 'Confirmar e-mail'}</span>
           </Button>
           <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => void handleResend()}>
-            <span>{resent ? t('email.resent') : t('email.resend')}</span>
+            <span>{resent ? 'Código reenviado' : 'Reenviar código'}</span>
           </Button>
           <Button
             type="button"
@@ -268,7 +274,7 @@ export function EmailSettings({ currentEmail }: { currentEmail: string | null })
             disabled={pending}
             onClick={() => { setPhase('edit'); setCode(''); setError(null); setOtpStatus('idle'); }}
           >
-            <span>{t('email.useOther')}</span>
+            <span>Usar outro e-mail</span>
           </Button>
         </div>
       </div>

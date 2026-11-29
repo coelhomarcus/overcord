@@ -1,9 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { i18n } from '@/shared/i18n/init';
-import { useLanguage } from '@/shared/i18n/useLanguage';
 
 // Built from emojibase-data by web/scripts/buildEmojiData.mjs and served by
-// us (public/emoji-data/<lang>/emojis.json), never by a CDN. ~60 KB gzipped,
+// us (public/emoji-data/pt/emojis.json), never by a CDN. ~60 KB gzipped,
 // fetched the first time something needs it: the picker opening, or ":" plus
 // two letters in the composer.
 
@@ -28,12 +26,6 @@ export interface EmojiData {
 
 type RawEntry = [string, string, number, string[], string[], string[]?];
 
-export type EmojiDataLang = 'pt' | 'en';
-
-function emojiDataLang(language: string | undefined = i18n.language): EmojiDataLang {
-  return language?.toLowerCase().startsWith('pt') ? 'pt' : 'en';
-}
-
 export function buildEmojiData(raw: RawEntry[]): EmojiData {
   const emojis: EmojiEntry[] = [];
   const byShortcode = new Map<string, EmojiEntry>();
@@ -50,8 +42,8 @@ export function buildEmojiData(raw: RawEntry[]): EmojiData {
   return { emojis, byShortcode, byEmoji };
 }
 
-const loads = new Map<EmojiDataLang, Promise<EmojiData>>();
-const loaded = new Map<EmojiDataLang, EmojiData>();
+let load: Promise<EmojiData> | null = null;
+let loaded: EmojiData | null = null;
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -59,39 +51,37 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
-function loadEmojiData(lang: EmojiDataLang = emojiDataLang()): Promise<EmojiData> {
-  let pending = loads.get(lang);
-  if (!pending) {
-    pending = fetch(`/emoji-data/${lang}/emojis.json?v=${__EMOJI_DATA_VERSION__}`)
+function loadEmojiData(): Promise<EmojiData> {
+  if (!load) {
+    const pending = fetch(`/emoji-data/pt/emojis.json?v=${__EMOJI_DATA_VERSION__}`)
       .then((res) => {
         if (!res.ok) throw new Error(`emoji data ${res.status}`);
         return res.json() as Promise<{ emojis: RawEntry[] }>;
       })
       .then(({ emojis }) => {
         const data = buildEmojiData(emojis);
-        loaded.set(lang, data);
+        loaded = data;
         for (const listener of listeners) listener();
         return data;
       });
     // a failed fetch is forgotten, so the next use tries again
-    pending.catch(() => loads.delete(lang));
-    loads.set(lang, pending);
+    pending.catch(() => { if (load === pending) load = null; });
+    load = pending;
   }
-  return pending;
+  return load;
 }
 
 /** The dataset once `enabled` has asked for it; null until it arrives. */
 export function useEmojiData(enabled = true): EmojiData | null {
-  const lang = emojiDataLang(useLanguage());
   useEffect(() => {
-    if (enabled && !loaded.has(lang)) loadEmojiData(lang).catch(() => {});
-  }, [enabled, lang]);
-  return useSyncExternalStore(subscribe, () => loaded.get(lang) ?? null);
+    if (enabled && !loaded) loadEmojiData().catch(() => {});
+  }, [enabled]);
+  return useSyncExternalStore(subscribe, () => loaded);
 }
 
 /** For tests: start from a dataset without fetching. */
-export function primeEmojiData(data: EmojiData, lang: EmojiDataLang = emojiDataLang()): void {
-  loaded.set(lang, data);
-  loads.set(lang, Promise.resolve(data));
+export function primeEmojiData(data: EmojiData): void {
+  loaded = data;
+  load = Promise.resolve(data);
   for (const listener of listeners) listener();
 }

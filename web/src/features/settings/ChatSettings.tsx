@@ -1,16 +1,14 @@
-import { useTranslation } from 'react-i18next';
 import { useRoom } from '@/state/RoomContext';
 import { Switch } from '@/shared/ui/primitives/switch';
 import { SettingsRow, SettingsSection, SettingsSections } from '@/shared/ui/settings-layout';
 
 export function ChatSettings() {
-  const { t } = useTranslation('settings');
   const { compressImagesDefault, setCompressImagesDefault } = useRoom('compressImagesDefault', 'setCompressImagesDefault');
   return (
     <SettingsSections>
-      <SettingsSection id="uploads" title={t('catalog.sections.uploads')}>
-        <SettingsRow label={t('chat.compress.label')} description={t('chat.compress.description')}>
-          <Switch size="lg" checked={compressImagesDefault} onCheckedChange={setCompressImagesDefault} aria-label={t('chat.compress.label')} />
+      <SettingsSection id="uploads" title="Imagens e arquivos">
+        <SettingsRow label="Compactar imagens por padrão" description="Reduz o tamanho antes de enviar. Vale para novos anexos a partir de agora. Um que você já preparou não é reprocessado.">
+          <Switch size="lg" checked={compressImagesDefault} onCheckedChange={setCompressImagesDefault} aria-label="Compactar imagens por padrão" />
         </SettingsRow>
       </SettingsSection>
     </SettingsSections>

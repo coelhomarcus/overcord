@@ -1,8 +1,8 @@
-import { useTranslation } from 'react-i18next';
 
 import { Avatar } from '@/shared/Avatar';
 import type { ProfileDetails } from '@/shared/api/api';
 import { cn } from '@/shared/lib/utils';
+import { plural } from '@/shared/lib/plural';
 
 // Discord's mutuals line: three 16px avatars, then the counts a size below the handle,
 // tight enough that both fit on one line of a 300px popout
@@ -20,7 +20,6 @@ export function ProfileMutuals({ details, onOpen, ringClassName, className }: {
   ringClassName: string;
   className?: string;
 }) {
-  const { t } = useTranslation('profile');
   const friends = details?.mutualFriends;
   const servers = details?.mutualServers;
   const hasFriends = !!friends && friends.total > 0;
@@ -38,13 +37,13 @@ export function ProfileMutuals({ details, onOpen, ringClassName, className }: {
               ))}
             </span>
           )}
-          <span className="truncate">{t('mutuals.friends', { count: friends.total })}</span>
+          <span className="truncate">{plural(friends.total, `${friends.total} amigo mútuo`, `${friends.total} amigos mútuos`)}</span>
         </button>
       )}
       {hasFriends && hasServers && <span aria-hidden>•</span>}
       {hasServers && (
         <button type="button" onClick={onOpen} className={LINK}>
-          <span className="truncate">{t('mutuals.servers', { count: servers.total })}</span>
+          <span className="truncate">{plural(servers.total, `${servers.total} servidor mútuo`, `${servers.total} servidores mútuos`)}</span>
         </button>
       )}
     </p>

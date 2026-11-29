@@ -1,7 +1,6 @@
 import { PlayIcon, SmileyIcon, StopIcon, UploadSimpleIcon, XIcon } from '@/shared/ui/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/shared/ui/primitives/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/primitives/dialog';
@@ -73,7 +72,6 @@ interface SoundEditorDialogProps {
 }
 
 export function SoundEditorDialog({ serverId, open, onOpenChange, sound = null, onSaved, container }: SoundEditorDialogProps) {
-  const { t } = useTranslation('soundboard');
   const editing = !!sound;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [fileName, setFileName] = useState('');
@@ -121,10 +119,10 @@ export function SoundEditorDialog({ serverId, open, onOpenChange, sound = null, 
     let cancelled = false;
     loadSoundBuffer(serverId, sound.id)
       .then((buffer) => { if (!cancelled) setClip({ buffer, peaks: computePeaks(buffer, PEAK_BARS) }); })
-      .catch(() => { if (!cancelled) setError(t('editor.errors.decodeFailed')); })
+      .catch(() => { if (!cancelled) setError('Não foi possível ler esse arquivo de áudio.'); })
       .finally(() => { if (!cancelled) setDecoding(false); });
     return () => { cancelled = true; };
-  }, [open, sound, serverId, t]);
+  }, [open, sound, serverId]);
 
   async function handleFilePicked(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -133,7 +131,7 @@ export function SoundEditorDialog({ serverId, open, onOpenChange, sound = null, 
     preview.stop();
     setError(null);
     if (file.size > MAX_SOURCE_BYTES) {
-      setError(t('editor.errors.fileTooLarge', { max: formatMB(MAX_SOURCE_BYTES) }));
+      setError(`Arquivo grande demais (máximo ${formatMB(MAX_SOURCE_BYTES)}).`);
       return;
     }
     const seq = ++decodeSeqRef.current;
@@ -150,7 +148,7 @@ export function SoundEditorDialog({ serverId, open, onOpenChange, sound = null, 
     } catch {
       if (seq !== decodeSeqRef.current) return;
       setFileName('');
-      setError(t('editor.errors.decodeFailed'));
+      setError('Não foi possível ler esse arquivo de áudio.');
     } finally {
       if (seq === decodeSeqRef.current) setDecoding(false);
     }
@@ -190,7 +188,7 @@ export function SoundEditorDialog({ serverId, open, onOpenChange, sound = null, 
       onSaved?.();
       onOpenChange(false);
     } catch (err) {
-      setError(describeSoundboardError(err, editing ? 'soundboard:editor.errors.saveFailed' : 'soundboard:editor.errors.uploadFailed'));
+      setError(describeSoundboardError(err, editing ? 'Não foi possível salvar o som.' : 'Não foi possível enviar o som.'));
     } finally {
       setSubmitting(false);
     }
@@ -199,27 +197,27 @@ export function SoundEditorDialog({ serverId, open, onOpenChange, sound = null, 
   const selected = clip ? (trim ? trim.end - trim.start : clip.buffer.duration) : 0;
   const canSubmit = !!name.trim() && !submitting && !decoding && (editing || (!!clip && !!trim));
   const submitLabel = submitting
-    ? (editing ? t('editor.saving') : t('editor.uploading', { percent: Math.round(progress * 100) }))
-    : (editing ? t('editor.save') : t('editor.submit'));
+    ? (editing ? 'Salvando…' : `Enviando ${Math.round(progress * 100)}%`)
+    : (editing ? 'Salvar' : 'Enviar');
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!submitting) onOpenChange(next); }}>
       <DialogContent container={container} className="gap-0 p-0 text-text-primary sm:max-w-md">
         <form onSubmit={(event) => void handleSubmit(event)} className="flex min-w-0 flex-col">
           <DialogHeader className="px-5 pt-5 pb-3">
-            <DialogTitle className="text-title">{editing ? t('editor.titleEdit') : t('editor.titleCreate')}</DialogTitle>
+            <DialogTitle className="text-title">{editing ? 'Editar som' : 'Enviar um som'}</DialogTitle>
           </DialogHeader>
 
           <div className="flex flex-col gap-4 px-5 pb-5">
             <div className="flex flex-col gap-1.5">
-              <span className="select-none text-label font-medium text-text-secondary">{t('editor.preview')}</span>
+              <span className="select-none text-label font-medium text-text-secondary">Prévia</span>
               <div className="flex min-h-28 items-center gap-3 rounded-lg bg-black px-3 py-2">
                 <div className="flex w-12 flex-none flex-col items-center gap-1">
                   <button
                     type="button"
                     disabled={!clip}
                     onClick={togglePreview}
-                    aria-label={preview.playhead !== null ? t('editor.stop') : t('editor.play')}
+                    aria-label={preview.playhead !== null ? 'Parar prévia' : 'Ouvir prévia'}
                     className="grid size-10 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/18 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-white/50 disabled:opacity-40"
                   >
                     {preview.playhead !== null ? <StopIcon size={18} weight="fill" /> : <PlayIcon size={18} weight="fill" />}
@@ -238,61 +236,61 @@ export function SoundEditorDialog({ serverId, open, onOpenChange, sound = null, 
                     />
                   ) : (
                     <p className="py-8 text-center text-caption text-white/50">
-                      {decoding ? t('editor.loadingAudio') : t('editor.noFile')}
+                      {decoding ? 'Lendo o áudio…' : 'Escolha um arquivo de áudio'}
                     </p>
                   )}
                 </div>
               </div>
               {!editing && clip && clip.buffer.duration > MAX_TRIM_SEC && (
-                <p className="text-caption text-text-muted">{t('editor.trimHint', { seconds: MAX_TRIM_SEC })}</p>
+                <p className="text-caption text-text-muted">{`Arraste as bordas para escolher até ${MAX_TRIM_SEC} segundos.`}</p>
               )}
             </div>
 
             {!editing && (
               <div className="flex flex-col gap-1.5">
                 <Label className="text-label font-medium text-text-secondary">
-                  {t('editor.file')} <span className="text-red" aria-hidden>*</span>
+                  Arquivo <span className="text-red" aria-hidden>*</span>
                 </Label>
                 <div className="flex h-10 items-center gap-2 rounded-md border border-border-strong bg-fill-subtle pr-1 pl-3">
                   <UploadSimpleIcon size={16} className="flex-none text-text-muted" />
                   <span title={fileName || undefined} className={cn('min-w-0 flex-1 truncate text-label', fileName ? 'text-text-primary' : 'text-text-muted')}>
-                    {fileName || t('editor.noFile')}
+                    {fileName || 'Escolha um arquivo de áudio'}
                   </span>
                   <Button type="button" variant="secondary" size="sm" disabled={submitting} onClick={() => fileInputRef.current?.click()}>
-                    {t('editor.browse')}
+                    Navegar
                   </Button>
                 </div>
-                <input ref={fileInputRef} type="file" accept="audio/*" hidden aria-label={t('editor.file')} onChange={(event) => void handleFilePicked(event)} />
+                <input ref={fileInputRef} type="file" accept="audio/*" hidden aria-label="Arquivo" onChange={(event) => void handleFilePicked(event)} />
               </div>
             )}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="sound-name" className="text-label font-medium text-text-secondary">
-                  {t('editor.name')} <span className="text-red" aria-hidden>*</span>
+                  Nome do som <span className="text-red" aria-hidden>*</span>
                 </Label>
                 <Input
                   id="sound-name"
                   value={name}
                   required
                   maxLength={MAX_SOUND_NAME_LEN}
-                  placeholder={t('editor.name')}
+                  placeholder="Nome do som"
                   onChange={(event) => setName(event.target.value)}
                   className="h-10"
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <span className="select-none text-label font-medium text-text-secondary">{t('editor.emoji')}</span>
+                <span className="select-none text-label font-medium text-text-secondary">Emoji relacionado</span>
                 <div className="relative">
                   <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
                     <PopoverTrigger
                       type="button"
-                      aria-label={t('editor.emoji')}
+                      aria-label="Emoji relacionado"
                       className="flex h-10 w-full items-center gap-2 rounded-md border border-border-strong bg-fill-subtle px-3 text-left text-label transition-colors hover:bg-fill-hover focus-ring"
                     >
                       {/* off-scale: an emoji glyph, sized like the icon it stands in for */}
                       {emoji ? <span className="text-[20px] leading-none"><Emoji emoji={emoji} /></span> : <SmileyIcon size={18} className="flex-none text-text-muted" />}
-                      {!emoji && <span className="truncate text-text-muted">{t('editor.emojiPlaceholder')}</span>}
+                      {!emoji && <span className="truncate text-text-muted">Clique para selecionar</span>}
                     </PopoverTrigger>
                     <PopoverContent className="w-[22rem] max-w-[calc(100vw-1rem)] p-0" side="top" align="end">
                       <EmojiPicker className="h-96" allowCustom={false} onPick={(pick) => { setEmoji(pick.text); setEmojiOpen(false); }} />
@@ -301,7 +299,7 @@ export function SoundEditorDialog({ serverId, open, onOpenChange, sound = null, 
                   {emoji && (
                     <button
                       type="button"
-                      aria-label={t('editor.clearEmoji')}
+                      aria-label="Remover emoji"
                       onClick={() => setEmoji('')}
                       className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 touch-target place-items-center rounded-md text-text-muted transition-colors focus-ring hover:bg-fill-hover hover:text-text-primary"
                     >
@@ -313,9 +311,9 @@ export function SoundEditorDialog({ serverId, open, onOpenChange, sound = null, 
             </div>
 
             <div className="flex flex-col gap-3">
-              <span className="select-none text-label font-medium text-text-secondary">{t('editor.volume')}</span>
+              <span className="select-none text-label font-medium text-text-secondary">Volume do som</span>
               <Slider
-                aria-label={t('editor.volume')}
+                aria-label="Volume do som"
                 value={[volume]}
                 min={0}
                 max={100}
@@ -328,7 +326,7 @@ export function SoundEditorDialog({ serverId, open, onOpenChange, sound = null, 
 
           <DialogFooter className="grid grid-cols-2 gap-3 border-t border-border px-5 py-4 sm:flex-none">
             <Button type="button" variant="secondary" size="lg" disabled={submitting} onClick={() => onOpenChange(false)}>
-              {t('editor.cancel')}
+              Cancelar
             </Button>
             <Button type="submit" size="lg" disabled={!canSubmit}>
               {submitLabel}

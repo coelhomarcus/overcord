@@ -9,6 +9,7 @@ import { createApp } from '../../src/http/app.js';
 import { hashPassword } from '../../src/modules/auth/password.js';
 import { createSession, resolveSession, sweepExpiredSessions, touchSessions } from '../../src/modules/auth/session.js';
 import { FAILURE_RULE } from '../../src/modules/auth/ratelimit.js';
+import { maskEmail } from '../../src/modules/auth/accountConfirmation.js';
 import { KNOWN_LOGIN_DAYS, KNOWN_LOGIN_SECONDS, recordLogin, sweepKnownLogins, whenLoginAlertsSettled } from '../../src/modules/auth/loginAlert.js';
 import { participants } from '../../src/modules/presence/participants.js';
 import { adminHeaders, authenticatorCode, db, giveAuthenticator, joinNew, makeAdminSession, pool } from './helpers.js';
@@ -86,6 +87,12 @@ async function call(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, opts
 }
 
 const login = (username: string, password = PASSWORD, ip?: string) => call('POST', '/api/auth/login', { payload: { username, password }, ip });
+/** A login that finishes the emailed code an unknown browser is asked for, as its owner would. */
+async function loginThrough(payload: Record<string, unknown>, opts: { ip?: string; ua?: string; cookie?: string } = {}): Promise<Reply> {
+  const first = await call('POST', '/api/auth/login', { payload, ...opts });
+  if (first.body?.twoFactor?.reason !== 'new_browser') return first;
+  return call('POST', '/api/auth/login/verify', { payload: { challenge: first.body.twoFactor.challenge, code: lastCode() }, ...opts });
+}
 const verify = (challenge: string, code: string, ip?: string) => call('POST', '/api/auth/login/verify', { payload: { challenge, code }, ip });
 const cookieFor = async (userId: string, origin?: { ip: string; userAgent: string }) => {
   const { rawToken } = await createSession(userId, origin);
@@ -820,7 +827,7 @@ describe('an account whose counters someone else filled', () => {
   async function ownedAccount() {
     const user = await makeAccount();
     const home = { ip: freshIp(), ua: OWNER_UA };
-    const signedIn = await call('POST', '/api/auth/login', { payload: { username: user.username, password: PASSWORD }, ...home });
+    const signedIn = await loginThrough({ username: user.username, password: PASSWORD }, home);
     assert.equal(signedIn.status, 200);
     const setDevice = deviceSetCookie(signedIn);
     return { user, home, setDevice, device: setDevice.split(';')[0]! };
@@ -1026,16 +1033,15 @@ describe('changing the password', () => {
 
   it('emails the account when the password is reset by recovery', async () => {
     const user = await makeAccount();
-    await db.update(users).set({ locale: 'en-US' }).where(eq(users.id, user.id));
     await call('POST', '/api/auth/recovery/request', { payload: { username: user.username } });
     const code = lastCode();
     const res = await call('POST', '/api/auth/recovery/reset', { payload: { username: user.username, code, password: 'another new password' } });
     assert.equal(res.status, 200);
     const notice = mailbox.at(-1);
     assert.deepEqual(notice?.to, [user.email]);
-    assert.equal(notice!.subject, 'Your Overcord password was changed');
-    assert.match(notice!.text, /was reset with a code sent to this email/);
-    assert.match(notice!.text, /Forgot your password\?/);
+    assert.equal(notice!.subject, 'A senha da sua conta Overcord foi trocada');
+    assert.match(notice!.text, /foi redefinida com um código enviado para este e-mail/);
+    assert.match(notice!.text, /Esqueceu sua senha\?/);
   });
 
   it('a refused reset sends no notice, and a failed delivery does not undo the change', async () => {
@@ -1050,7 +1056,10 @@ describe('changing the password', () => {
     mock.method(globalThis, 'fetch', async () => new Response('down', { status: 500 }));
     const res = await call('POST', '/api/auth/recovery/reset', { payload: { username: user.username, code: right, password: 'another new password' } });
     assert.equal(res.status, 200);
-    assert.equal((await login(user.username, 'another new password')).status, 200);
+    // the reset remembers its browser, so this login needs no emailed code (email is still down)
+    const signedIn = await call('POST', '/api/auth/login', { payload: { username: user.username, password: 'another new password' }, cookie: res.cookie! });
+    assert.equal(signedIn.status, 200);
+    assert.ok(signedIn.body.user);
   });
 
   it('sends nothing without email delivery, and still changes the password', async () => {
@@ -1063,6 +1072,82 @@ describe('changing the password', () => {
   });
 });
 
+describe('sign-in from a new browser', () => {
+  const EDGE_WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0';
+
+  it('asks an account without two-step login for an emailed code, then remembers the browser', async () => {
+    const user = await makeAccount();
+    const ip = freshIp();
+    const first = await call('POST', '/api/auth/login', { payload: { username: user.username, password: PASSWORD }, ip, ua: EDGE_WINDOWS });
+    assert.equal(first.status, 200);
+    assert.equal(first.body.user, undefined, 'no session before the code');
+    assert.equal(first.cookie, null);
+    assert.deepEqual({ ...first.body.twoFactor, challenge: undefined }, { challenge: undefined, method: 'email', email: maskEmail(user.email!), reason: 'new_browser' });
+    const mail = mailbox.at(-1)!;
+    assert.deepEqual(mail.to, [user.email]);
+    assert.equal(mail.subject, 'Confirme o login em um novo navegador');
+    assert.match(mail.text, /Navegador: Edge em Windows/);
+    assert.ok(mail.text.includes(`Endereço IP: ${ip}`));
+
+    assert.equal((await call('POST', '/api/auth/login/verify', { payload: { challenge: first.body.twoFactor.challenge, code: wrongCode(lastCode()) }, ip })).status, 400);
+    const done = await call('POST', '/api/auth/login/verify', { payload: { challenge: first.body.twoFactor.challenge, code: lastCode() }, ip });
+    assert.equal(done.status, 200);
+    assert.equal(done.body.user.id, user.id);
+    const device = deviceSetCookie(done).split(';')[0]!;
+
+    mailbox = [];
+    const again = await call('POST', '/api/auth/login', { payload: { username: user.username, password: PASSWORD }, cookie: device, ip: freshIp() });
+    assert.equal(again.status, 200);
+    assert.equal(again.body.user.id, user.id, 'a remembered browser signs in with the password alone');
+    assert.equal(mailbox.filter((m) => /\b\d{6}\b/.test(m.text)).length, 0);
+  });
+
+  it('remembers the browser that created the account', async () => {
+    const username = `reg_${crypto.randomUUID().slice(0, 8)}`;
+    const saved = { code: config.REGISTRATION_CODE, max: config.MAX_NEW_ACCOUNTS_PER_HOUR };
+    config.REGISTRATION_CODE = 'invite-code';
+    // the suite creates many accounts within the hour
+    config.MAX_NEW_ACCOUNTS_PER_HOUR = 100_000;
+    try {
+      const registered = await call('POST', '/api/auth/register', {
+        payload: { username, email: `${username}@example.test`, password: PASSWORD, confirmPassword: PASSWORD, code: 'invite-code' },
+      });
+      assert.equal(registered.status, 201);
+      const device = deviceSetCookie(registered).split(';')[0]!;
+      const signedIn = await call('POST', '/api/auth/login', { payload: { username, password: PASSWORD }, cookie: device });
+      assert.equal(signedIn.body.user.username, username);
+    } finally {
+      config.REGISTRATION_CODE = saved.code;
+      config.MAX_NEW_ACCOUNTS_PER_HOUR = saved.max;
+    }
+  });
+
+  it('resends the code naming the browser, and refuses the login when no code can be sent', async () => {
+    const user = await makeAccount();
+    const first = await call('POST', '/api/auth/login', { payload: { username: user.username, password: PASSWORD }, ua: EDGE_WINDOWS });
+    mailbox = [];
+    const resent = await call('POST', '/api/auth/login/resend', { payload: { challenge: first.body.twoFactor.challenge }, ua: EDGE_WINDOWS });
+    assert.equal(resent.status, 200);
+    assert.equal(mailbox.at(-1)?.subject, 'Confirme o login em um novo navegador');
+    assert.equal((await call('POST', '/api/auth/login/verify', { payload: { challenge: first.body.twoFactor.challenge, code: lastCode() } })).status, 200);
+
+    mock.restoreAll();
+    mock.method(globalThis, 'fetch', async () => new Response('down', { status: 503 }));
+    const down = await call('POST', '/api/auth/login', { payload: { username: user.username, password: PASSWORD } });
+    assert.equal(down.status, 503);
+    assert.equal(down.body.error.code, 'email_unavailable');
+  });
+
+  it('leaves an authenticator account to its app, with no email code', async () => {
+    const user = await makeAccount();
+    await giveAuthenticator(user.id);
+    const first = await login(user.username);
+    assert.equal(first.body.twoFactor.method, 'authenticator');
+    assert.equal(first.body.twoFactor.reason, undefined);
+    assert.equal(mailbox.length, 0);
+  });
+});
+
 describe('new sign-in alerts', () => {
   const CHROME_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
   const FIREFOX_LINUX = 'Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0';
@@ -1070,33 +1155,24 @@ describe('new sign-in alerts', () => {
 
   /** Signs in and waits for the alert, which is sent in the background. */
   const signIn = async (username: string, ip: string, ua: string, password = PASSWORD) => {
-    const res = await call('POST', '/api/auth/login', { payload: { username, password }, ip, ua });
+    const res = await loginThrough({ username, password }, { ip, ua });
     await whenLoginAlertsSettled();
     return res;
   };
 
   it('emails the account about a browser it has not used lately, with where to end the session', async () => {
     const user = await makeAccount();
-    await db.update(users).set({ locale: 'en-US' }).where(eq(users.id, user.id));
     const ip = freshIp();
     const res = await signIn(user.username, ip, CHROME_MAC);
     assert.equal(res.status, 200);
 
     const [mail] = alertsTo(user.email);
     assert.ok(mail, 'an alert should have been sent');
-    assert.equal(mail.subject, 'New sign-in to your Overcord account');
-    assert.match(mail.text, /Browser: Chrome on macOS/);
-    assert.ok(mail.text.includes(`IP address: ${ip}`));
-    assert.match(mail.text, /Time: .* UTC/);
+    assert.equal(mail.subject, 'Novo login na sua conta Overcord');
+    assert.match(mail.text, /Navegador: Chrome em macOS/);
+    assert.ok(mail.text.includes(`Endereço IP: ${ip}`));
+    assert.match(mail.text, /Horário: .* UTC/);
     assert.ok(mail.text.includes(`${config.APP_URL}/settings/security#sessions`));
-  });
-
-  it('is written in the account language', async () => {
-    const user = await makeAccount();
-    await signIn(user.username, freshIp(), FIREFOX_LINUX);
-    const [mail] = alertsTo(user.email);
-    assert.equal(mail?.subject, 'Novo login na sua conta Overcord');
-    assert.match(mail!.text, /Navegador: Firefox em Linux/);
   });
 
   it('stays quiet when the same browser signs in again, even after logging out', async () => {
@@ -1140,10 +1216,12 @@ describe('new sign-in alerts', () => {
   it('sends one alert when the same new browser signs in twice at once', async () => {
     const user = await makeAccount();
     const ip = freshIp();
-    await Promise.all([
-      call('POST', '/api/auth/login', { payload: { username: user.username, password: PASSWORD }, ip, ua: CHROME_MAC }),
-      call('POST', '/api/auth/login', { payload: { username: user.username, password: PASSWORD }, ip, ua: CHROME_MAC }),
-    ]);
+    const started = [];
+    for (let i = 0; i < 2; i++) {
+      const first = await call('POST', '/api/auth/login', { payload: { username: user.username, password: PASSWORD }, ip, ua: CHROME_MAC });
+      started.push({ challenge: first.body.twoFactor.challenge, code: lastCode() });
+    }
+    await Promise.all(started.map((payload) => call('POST', '/api/auth/login/verify', { payload, ip, ua: CHROME_MAC })));
     await whenLoginAlertsSettled();
     assert.equal(alertsTo(user.email).length, 1);
   });
@@ -1201,21 +1279,33 @@ describe('new sign-in alerts', () => {
     config.RESEND_API_KEY = '';
     assert.equal((await signIn(unconfigured.username, freshIp(), CHROME_MAC)).status, 200);
 
-    assert.equal(mailbox.length, 0);
+    // only the code the switched-off account's new browser needed
+    assert.equal(alertsTo(off.email).length, 0);
+    assert.equal(mailbox.length, 1);
   });
 
-  it('a failing email never fails the login', async () => {
+  /** Signs in with the authenticator app, which sends no code email: only the alert goes out. */
+  const signInWithApp = async (user: { id: string; username: string }, ip: string) => {
+    const first = await call('POST', '/api/auth/login', { payload: { username: user.username, password: PASSWORD }, ip, ua: CHROME_MAC });
+    const done = await call('POST', '/api/auth/login/verify', { payload: { challenge: first.body.twoFactor.challenge, code: await authenticatorCode(user.id) }, ip, ua: CHROME_MAC });
+    await whenLoginAlertsSettled();
+    return done;
+  };
+
+  it('a failing alert email never fails the login', async () => {
     mock.restoreAll();
     mock.method(globalThis, 'fetch', async () => new Response('down', { status: 503 }));
     const user = await makeAccount();
-    const res = await signIn(user.username, freshIp(), CHROME_MAC);
+    await giveAuthenticator(user.id);
+    const res = await signInWithApp(user, freshIp());
     assert.equal(res.status, 200);
     assert.equal((await me(res.cookie!)).status, 200);
   });
 
   it('caps the alerts one account can receive in an hour', async () => {
     const user = await makeAccount();
-    for (let i = 0; i < 7; i++) await signIn(user.username, freshIp(), CHROME_MAC);
+    await giveAuthenticator(user.id);
+    for (let i = 0; i < 7; i++) await signInWithApp(user, freshIp());
     assert.equal(alertsTo(user.email).length, 5);
   });
 

@@ -1,8 +1,7 @@
 import { useRef } from 'react';
 import type { CSSProperties } from 'react';
-import { useTranslation } from 'react-i18next';
-import { useLanguage } from '@/shared/i18n/useLanguage';
 import { useElementWidth } from '@/shared/hooks/useElementWidth';
+import { LOCALE } from '@/shared/lib/locale';
 
 type Day = { date: string; count: number; level: number };
 
@@ -34,8 +33,6 @@ export function ContributionCalendar({ days, accent }: {
   days: Day[];
   accent: string;
 }) {
-  const { t } = useTranslation('profile');
-  const language = useLanguage();
   const ref = useRef<HTMLDivElement>(null);
   const width = useElementWidth(ref);
   const weeks = toWeeks(days);
@@ -47,22 +44,22 @@ export function ContributionCalendar({ days, accent }: {
       <div
         dir="ltr"
         role="group"
-        aria-label={t('wall.github.calendar')}
+        aria-label="Calendário de contribuições do GitHub"
         style={{ gridTemplateColumns: `repeat(${Math.max(visible.length, 1)}, minmax(0, 1fr))`, gap: GAP }}
         className="grid w-full grid-flow-col grid-rows-7"
       >
         {visible.flat().map((day, index) => {
           if (!day) return <span key={`blank-${index}`} aria-hidden />;
-          const date = new Date(`${day.date}T12:00:00Z`).toLocaleDateString(language, { timeZone: 'UTC' });
-          const label = t('wall.github.day', { date, total: day.count.toLocaleString(language) });
+          const date = new Date(`${day.date}T12:00:00Z`).toLocaleDateString(LOCALE, { timeZone: 'UTC' });
+          const label = `${date}: ${day.count.toLocaleString(LOCALE)} contribuições`;
           const style = levelStyle(day.level, accent);
           return <span key={day.date} title={label} aria-label={label} role="img" style={style} className={`aspect-square rounded-[3px] ${style ? '' : emptyClass}`} />;
         })}
       </div>
       <div aria-hidden className="mt-3 flex items-center justify-end gap-1.5 text-caption text-text-muted">
-        <span>{t('wall.github.less')}</span>
+        <span>Menos</span>
         {LEVEL_STRENGTH.map((_, level) => <span key={level} style={levelStyle(level, accent)} className={`size-2.5 rounded-[3px] ${level === 0 ? emptyClass : ''}`} />)}
-        <span>{t('wall.github.more')}</span>
+        <span>Mais</span>
       </div>
     </div>
   );

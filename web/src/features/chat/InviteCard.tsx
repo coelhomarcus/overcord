@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { UsersIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 
@@ -10,16 +9,23 @@ import { acceptInvitation, ApiError, declineInvitation, revokeInvitation } from 
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import type { InvitationCard, InvitationStatus } from '@/shared/types/protocol';
 import { ERROR_CODES } from '@/shared/api/errorCodes';
+import { plural } from '@/shared/lib/plural';
+
+const INVITE_STATUS = {
+  accepted: 'Aceito',
+  declined: 'Recusado',
+  revoked: 'Cancelado',
+  expired: 'Expirado',
+} as const;
 
 type LocalOutcome = 'server_full' | null;
 
 
 export function InviteCard({ invitation }: { invitation: InvitationCard | null | undefined }) {
-  const { t } = useTranslation('chat');
   if (!invitation) {
     return (
       <div className="mt-1 max-w-[380px] rounded-lg border border-border bg-fill-subtle px-4 py-3 text-label text-text-muted">
-        {t('invite.unavailable')}
+        Convite indisponível: o servidor não existe mais.
       </div>
     );
   }
@@ -27,7 +33,6 @@ export function InviteCard({ invitation }: { invitation: InvitationCard | null |
 }
 
 function LiveInviteCard({ invitation }: { invitation: InvitationCard }) {
-  const { t } = useTranslation('chat');
   const { servers } = useRoom('servers');
   const state = useRoomState('me');
   const navigate = useNavigate();
@@ -50,35 +55,35 @@ function LiveInviteCard({ invitation }: { invitation: InvitationCard }) {
       // the card itself updates from the server's `invitation-updated`
     } catch (err) {
       if (err instanceof ApiError && err.code === ERROR_CODES.server_full) setOutcome('server_full');
-      else if (err instanceof ApiError && err.code === ERROR_CODES.quota_exceeded) setError(t('invite.quotaExceeded'));
-      else setError(t('invite.failed'));
+      else if (err instanceof ApiError && err.code === ERROR_CODES.quota_exceeded) setError('Você já participa do máximo de servidores permitido.');
+      else setError('Não foi possível concluir a ação. Tente de novo.');
     }
     setBusy(null);
   }
 
   let footer: React.ReactNode;
   if (status === 'pending' && outcome === 'server_full') {
-    footer = <p className="text-label text-text-muted">{t('invite.full')}</p>;
+    footer = <p className="text-label text-text-muted">Limite atingido: o servidor está cheio.</p>;
   } else if (status === 'pending' && isInvitee && isMember) {
-    footer = <p className="text-label text-text-muted">{t('invite.alreadyMember')}</p>;
+    footer = <p className="text-label text-text-muted">Você já participa deste servidor.</p>;
   } else if (status === 'pending' && isInvitee) {
     footer = (
       <div className="flex gap-2">
         <Button type="button" size="sm" disabled={busy !== null} onClick={() => run('accept', acceptInvitation)}>
-          {busy === 'accept' ? t('invite.accepting') : t('invite.join')}
+          {busy === 'accept' ? 'Aceitando…' : 'Entrar no servidor'}
         </Button>
         <Button type="button" size="sm" variant="secondary" disabled={busy !== null} onClick={() => run('decline', declineInvitation)}>
-          {t('invite.decline')}
+          Recusar
         </Button>
       </div>
     );
   } else if (status === 'pending') {
     footer = (
       <div className="flex items-center gap-2">
-        <span className="text-label text-text-muted">{t('invite.waiting')}</span>
+        <span className="text-label text-text-muted">Aguardando resposta</span>
         {canRevoke && (
           <Button type="button" size="xs" variant="ghost" disabled={busy !== null} onClick={() => run('revoke', revokeInvitation)}>
-            {t('invite.revoke')}
+            Revogar
           </Button>
         )}
       </div>
@@ -86,28 +91,28 @@ function LiveInviteCard({ invitation }: { invitation: InvitationCard }) {
   } else if (status === 'accepted' && isMember) {
     footer = (
       <Button type="button" size="sm" variant="secondary" onClick={() => navigate(ROUTES.server(invitation.serverId))}>
-        {t('invite.open')}
+        Abrir servidor
       </Button>
     );
   } else {
-    footer = <p className="text-label font-medium text-text-muted">{t(`invite.status.${status}`)}</p>;
+    footer = <p className="text-label font-medium text-text-muted">{INVITE_STATUS[status]}</p>;
   }
 
   return (
     <div className="mt-1 max-w-[380px] rounded-lg border border-border bg-fill-subtle p-3" data-invite-status={status}>
-      <p className="mb-2 text-caption uppercase tracking-wide text-text-muted">{t('invite.header')}</p>
+      <p className="mb-2 text-caption uppercase tracking-wide text-text-muted">Convite para servidor</p>
       <div className="mb-3 flex items-center gap-3">
         <ServerIcon id={invitation.serverId} name={invitation.serverName} icon={invitation.serverIcon} size={44} active />
         <div className="min-w-0">
           <p className="truncate text-body font-medium text-text-primary">{invitation.serverName}</p>
           <p className="flex items-center gap-1 text-caption text-text-muted">
             <UsersIcon size={12} />
-            {t('invite.members', { count: invitation.memberCount })}
+            {plural(invitation.memberCount, `${invitation.memberCount} membro`, `${invitation.memberCount} membros`, `${invitation.memberCount} membros`)}
           </p>
         </div>
       </div>
       {status === 'pending' && isInvitee && !isMember && outcome !== 'server_full' && (
-        <p className="mb-2 text-caption text-text-muted">{t('invite.hint')}</p>
+        <p className="mb-2 text-caption text-text-muted">Ao entrar, você verá o histórico do servidor.</p>
       )}
       {footer}
       {error && <p role="alert" className="mt-2 text-caption text-red-text">{error}</p>}

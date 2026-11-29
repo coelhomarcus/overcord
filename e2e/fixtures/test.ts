@@ -1,6 +1,6 @@
 import { test as base, expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
-import { BASE_URL, registrationCode } from '../stack/stack';
+import { BASE_URL, emailCount, registrationCode, waitForEmailCode } from '../stack/stack';
 import { AppPage } from './app';
 
 export interface User {
@@ -89,10 +89,20 @@ export const test = base.extend<{ users: Users }>({
       async login(username, password) {
         const context = await newContext(browser);
         track(context);
-        const response = await context.request.post('/api/auth/login', { data: { username, password } });
+        // a fresh context is a new browser: the account's emailed code confirms it (a version from before
+        // that step answers with the session right away)
+        const email = `${username}@example.test`;
+        const seen = await emailCount(email);
+        let response = await context.request.post('/api/auth/login', { data: { username, password } });
         if (!response.ok()) throw new Error(`login ${username}: HTTP ${response.status()} ${await response.text()}`);
-        const { user } = await response.json() as { user: { id: string } };
-        return wrap(user.id, username, password, context);
+        let body = await response.json() as { user?: { id: string }; twoFactor?: { challenge: string; reason?: string } };
+        if (body.twoFactor?.reason === 'new_browser') {
+          response = await context.request.post('/api/auth/login/verify', { data: { challenge: body.twoFactor.challenge, code: await waitForEmailCode(email, seen) } });
+          if (!response.ok()) throw new Error(`login code ${username}: HTTP ${response.status()} ${await response.text()}`);
+          body = await response.json() as typeof body;
+        }
+        if (!body.user) throw new Error(`login ${username}: no session`);
+        return wrap(body.user.id, username, password, context);
       },
     });
     for (const context of contexts) await context.close().catch(() => {});

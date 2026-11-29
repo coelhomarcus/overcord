@@ -8,15 +8,15 @@ describe('localStorageStore', () => {
   });
 
   it('reads, writes, and removes values using the key catalog', () => {
-    localStorageStore.set(LOCAL_STORAGE_KEYS.language, 'pt-BR');
-    expect(localStorageStore.get(LOCAL_STORAGE_KEYS.language)).toBe('pt-BR');
+    localStorageStore.set(LOCAL_STORAGE_KEYS.shareQuality, 'high');
+    expect(localStorageStore.get(LOCAL_STORAGE_KEYS.shareQuality)).toBe('high');
 
-    localStorageStore.remove(LOCAL_STORAGE_KEYS.language);
-    expect(localStorageStore.get(LOCAL_STORAGE_KEYS.language)).toBeNull();
+    localStorageStore.remove(LOCAL_STORAGE_KEYS.shareQuality);
+    expect(localStorageStore.get(LOCAL_STORAGE_KEYS.shareQuality)).toBeNull();
   });
 
   it('returns null for missing keys', () => {
-    expect(localStorageStore.get(LOCAL_STORAGE_KEYS.language)).toBeNull();
+    expect(localStorageStore.get(LOCAL_STORAGE_KEYS.shareQuality)).toBeNull();
   });
 
   it('treats unavailable storage as best-effort', () => {
@@ -24,8 +24,8 @@ describe('localStorageStore', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
     vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw new Error('blocked'); });
 
-    expect(localStorageStore.get(LOCAL_STORAGE_KEYS.language)).toBeNull();
-    expect(() => localStorageStore.set(LOCAL_STORAGE_KEYS.language, 'en-US')).not.toThrow();
-    expect(() => localStorageStore.remove(LOCAL_STORAGE_KEYS.language)).not.toThrow();
+    expect(localStorageStore.get(LOCAL_STORAGE_KEYS.shareQuality)).toBeNull();
+    expect(() => localStorageStore.set(LOCAL_STORAGE_KEYS.shareQuality, 'high')).not.toThrow();
+    expect(() => localStorageStore.remove(LOCAL_STORAGE_KEYS.shareQuality)).not.toThrow();
   });
 });

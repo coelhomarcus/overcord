@@ -1,7 +1,6 @@
 import { ArrowSquareOutIcon, AtIcon, CameraIcon, CircleNotchIcon, PencilSimpleIcon, TrashIcon, UploadSimpleIcon } from '@/shared/ui/icons';
 import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { Avatar } from '@/shared/Avatar';
 import { BANNER_ASPECT_RATIO, bannerStyle, linkInfo } from '@/features/profile/profileLinks';
@@ -71,7 +70,6 @@ interface ProfileCardProps {
 const TOUCH_BADGE = 'flex items-center justify-center rounded-full [@media(hover:none)]:size-10 [@media(hover:none)]:bg-black/55 [@media(hover:none)]:text-white';
 
 function EditableBio({ value, onChange, disabled }: { value: string; onChange: (value: string) => void; disabled?: boolean }) {
-  const { t } = useTranslation('profile');
   const ref = useRef<HTMLTextAreaElement | null>(null);
 
   useLayoutEffect(() => {
@@ -83,13 +81,13 @@ function EditableBio({ value, onChange, disabled }: { value: string; onChange: (
 
   return (
     <div className="mt-4 flex flex-col items-end gap-1">
-      <h3 className="self-start text-caption font-medium text-text-muted">{t('card.bio')}</h3>
+      <h3 className="self-start text-caption font-medium text-text-muted">Bio</h3>
       <textarea
         ref={ref}
-        aria-label={t('card.bio')}
+        aria-label="Bio"
         value={value}
         onChange={(e) => onChange(e.target.value.slice(0, MAX_PROFILE_BIO_LEN))}
-        placeholder={t('card.bioPlaceholder')}
+        placeholder="Fale um pouco sobre você..."
         rows={1}
         disabled={disabled}
         className="w-full resize-none overflow-hidden whitespace-pre-wrap bg-transparent text-body leading-relaxed text-text-secondary outline-none placeholder:text-text-muted/70 disabled:opacity-60"
@@ -107,7 +105,6 @@ export function ProfileCard({
   onDisplayNameChange, onBioChange, onAvatarColorChange,
   bare, fieldsDisabled, actions, nameAction, badges, footer, hideLinks,
 }: ProfileCardProps) {
-  const { t } = useTranslation('profile');
   const links = (user.profileLinks ?? []).map(linkInfo).filter((item): item is LinkInfo => !!item);
 
   return (
@@ -120,7 +117,7 @@ export function ProfileCard({
               render={
                 <button
                   type="button"
-                  aria-label={t('card.changeBanner')}
+                  aria-label="Alterar banner"
                   className="absolute inset-0 flex items-center justify-center bg-black/0 text-transparent transition-colors group-hover:bg-black/40 group-hover:text-white focus-visible:bg-black/40 focus-visible:text-white focus-visible:outline-none disabled:cursor-default"
                 />
               }
@@ -133,12 +130,12 @@ export function ProfileCard({
             <DropdownMenuContent align="center" className="w-max min-w-0">
               <DropdownMenuItem onClick={onBannerUpload}>
                 <UploadSimpleIcon size={14} />
-                <span>{t('card.uploadFromComputer')}</span>
+                <span>Enviar do computador</span>
               </DropdownMenuItem>
               {user.banner && onBannerRemove && (
                 <DropdownMenuItem variant="destructive" onClick={onBannerRemove}>
                   <TrashIcon size={14} />
-                  <span>{t('card.removeBanner')}</span>
+                  <span>Remover banner</span>
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
@@ -169,7 +166,7 @@ export function ProfileCard({
                     render={
                       <button
                         type="button"
-                        aria-label={t('card.changeAvatar')}
+                        aria-label="Alterar foto de perfil"
                         className="absolute inset-0 flex items-center justify-center rounded-full bg-black/0 text-transparent transition-colors group-hover:bg-black/50 group-hover:text-white focus-visible:bg-black/50 focus-visible:text-white focus-visible:outline-none disabled:cursor-default"
                       />
                     }
@@ -181,12 +178,12 @@ export function ProfileCard({
                   <DropdownMenuContent align="start" className="w-max min-w-0">
                     <DropdownMenuItem onClick={onAvatarUpload}>
                       <UploadSimpleIcon size={14} />
-                      <span>{t('card.uploadFromComputer')}</span>
+                      <span>Enviar do computador</span>
                     </DropdownMenuItem>
                     {user.avatar && onAvatarRemove && (
                       <DropdownMenuItem variant="destructive" onClick={onAvatarRemove}>
                         <TrashIcon size={14} />
-                        <span>{t('card.removeAvatar')}</span>
+                        <span>Remover foto</span>
                       </DropdownMenuItem>
                     )}
                   </DropdownMenuContent>
@@ -195,7 +192,7 @@ export function ProfileCard({
             ) : onOpenProfile ? (
               <button
                 type="button"
-                aria-label={t('card.openProfile')}
+                aria-label="Abrir perfil"
                 onClick={onOpenProfile}
                 className="block cursor-pointer rounded-full focus-ring"
               >
@@ -225,7 +222,7 @@ export function ProfileCard({
             // the pencil and underline are the only hint that the name is a field
             <label className="group/name flex min-w-0 items-center gap-2 border-b border-transparent focus-within:border-primary/50 hover:border-border-strong">
               <input
-                aria-label={t('card.displayName')}
+                aria-label="Nome de exibição"
                 maxLength={MAX_DISPLAY_NAME_LEN}
                 placeholder={user.username}
                 disabled={fieldsDisabled}
@@ -257,7 +254,7 @@ export function ProfileCard({
         ) : (
           user.bio && (
             <div className="mt-4">
-              <h3 className="text-caption font-medium text-text-muted">{t('card.bio')}</h3>
+              <h3 className="text-caption font-medium text-text-muted">Bio</h3>
               <p className="mt-0.5 select-text whitespace-pre-wrap wrap-break-word text-label text-text-secondary">{user.bio}</p>
             </div>
           )
@@ -274,7 +271,7 @@ export function ProfileCard({
                         href={link.url}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label={t('card.openLink', { name: link.label })}
+                        aria-label={`Abrir ${link.label}`}
                         className="flex h-9 w-9 items-center justify-center rounded-md border border-border-strong bg-bg-tertiary text-text-primary transition-colors hover:bg-bg-hover focus-ring"
                       />
                     }

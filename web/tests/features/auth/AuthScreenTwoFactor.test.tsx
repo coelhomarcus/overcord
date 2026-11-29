@@ -49,6 +49,19 @@ describe('AuthScreen with two-step login', () => {
     await waitFor(() => expect(completeLogin).toHaveBeenCalledWith(CHALLENGE.challenge, '123456'));
   });
 
+  it('says why a new browser is asked for a code on an account without two-step login', async () => {
+    const user = userEvent.setup();
+    login.mockResolvedValue({ ...CHALLENGE, reason: 'new_browser' });
+    completeLogin.mockResolvedValue(undefined);
+    render(<AuthScreen />);
+    await signIn(user);
+
+    expect(await screen.findByRole('heading', { name: 'Confirme que é você' })).toBeInTheDocument();
+    expect(screen.getByText('Este navegador ainda não entrou na sua conta. Para confirmar que é você, enviamos um código para a***@example.com. Ele expira em 10 minutos.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Código de verificação'), '123456');
+    await waitFor(() => expect(completeLogin).toHaveBeenCalledWith(CHALLENGE.challenge, '123456'));
+  });
+
   it('shows a wrong code and can send a new one', async () => {
     const user = userEvent.setup();
     completeLogin.mockRejectedValue(new ApiError(400, 'invalid_code', 'Código inválido.'));

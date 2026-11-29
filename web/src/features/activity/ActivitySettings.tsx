@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import { desktopApp, type DesktopRunningActivities } from '@/shared/desktop';
 import { ErrorBanner } from '@/shared/ErrorBanner';
@@ -12,6 +11,11 @@ import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTrigger } from '@/shared/
 import { ActivityIcon } from './ActivityLine';
 import { useUserActivity } from './activityDisplay';
 import { ownActivityHistories } from './activityHistory';
+
+const SETTINGS_KIND_LABEL = {
+  playing: 'Jogo',
+  using: 'App',
+} as const;
 
 interface Known { key: string; kind: 'playing' | 'using'; name: string }
 
@@ -77,7 +81,6 @@ const TAB = 'touch-target relative h-11 shrink-0 gap-2 rounded-none px-0 text-bo
 
 /** Settings → Activity: share it or not, and hide single games and apps. */
 export function ActivitySettings() {
-  const { t } = useTranslation('activity');
   const { activitySettings, updateActivitySettings } = useRoom('activitySettings', 'updateActivitySettings');
   // shown in the section whose control failed, beside what the person just touched
   const [error, setError] = useState<{ section: Section; text: string } | null>(null);
@@ -108,9 +111,9 @@ export function ActivitySettings() {
   const preferred = running?.preferred ?? null;
   const preferredClosed = preferred && !choices.some((item) => item.key === preferred);
   const choiceLabel = (key: string) => {
-    if (key === AUTO) return t('settings.shown.auto');
+    if (key === AUTO) return 'Automático';
     const name = choices.find((item) => item.key === key)?.name ?? nameOf(key);
-    return preferredClosed && key === preferred ? t('settings.shown.notRunning', { name }) : name;
+    return preferredClosed && key === preferred ? `${name} (fechado)` : name;
   };
   const prefer = (value: unknown) => {
     if (typeof value !== 'string') return;
@@ -126,34 +129,34 @@ export function ActivitySettings() {
         <ActivityIcon activity={{ kind: kind ?? 'using', icon: known.icon }} size={40} className="bg-fill-subtle" />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-body font-medium text-text-primary">{name}</span>
-          {kind && <span className="truncate text-caption text-text-muted">{t(`settings.kindLabel.${kind}`)}</span>}
+          {kind && <span className="truncate text-caption text-text-muted">{SETTINGS_KIND_LABEL[kind]}</span>}
         </div>
-        <Button type="button" size="sm" variant="outline" aria-label={t(isHidden ? 'settings.showLabel' : 'settings.hideLabel', { name })} onClick={() => toggle(key)}>
-          {t(isHidden ? 'settings.show' : 'settings.hide')}
+        <Button type="button" size="sm" variant="outline" aria-label={isHidden ? `Mostrar ${name}` : `Ocultar ${name}`} onClick={() => toggle(key)}>
+          {isHidden ? 'Mostrar' : 'Ocultar'}
         </Button>
       </div>
     );
   };
   const empty = (text: string) => <p className="rounded-lg border border-border-divider px-4 py-6 text-center text-label text-text-muted">{text}</p>;
-  let activeEmpty = t('settings.desktopOnly');
-  if (inDesktop) activeEmpty = recent.length === 0 ? t('settings.detectedEmpty') : t('settings.activeEmpty');
+  let activeEmpty = 'A detecção acontece no app desktop do Overcord. Pelo navegador, você só escolhe se compartilha.';
+  if (inDesktop) activeEmpty = recent.length === 0 ? 'Nenhum jogo ou app detectado ainda. Abra um com o Overcord aberto e ele aparece aqui.' : 'Todos os jogos e apps detectados estão ocultos. Mostre um de novo na aba Ocultos.';
   // seen beside the word, kept out of the tab's name so it reads "Ocultos", not "Ocultos2"
   const count = (n: number) => <span aria-hidden className="rounded-full bg-fill-subtle px-1.5 text-caption font-semibold tabular-nums text-text-secondary">{n}</span>;
 
   return (
     <SettingsSections>
-      <SettingsSection id="sharing" title={t('settings.sections.sharing')}>
-        <SettingsRow label={t('settings.share.label')} description={t('settings.share.description')}>
-          <Switch size="lg" checked={activitySettings.sharing} onCheckedChange={(sharing) => save('sharing', { sharing })} aria-label={t('settings.share.label')} />
+      <SettingsSection id="sharing" title="Compartilhamento">
+        <SettingsRow label="Compartilhar minha atividade" description={'Mostra no seu perfil o jogo ou app que você está usando, como "Jogando Minecraft". Funciona no app desktop do Overcord, que reconhece jogos e apps de uma lista conhecida e, com o Discord fechado, os detalhes que os jogos mandam pelo Rich Presence do Discord.'}>
+          <Switch size="lg" checked={activitySettings.sharing} onCheckedChange={(sharing) => save('sharing', { sharing })} aria-label="Compartilhar minha atividade" />
         </SettingsRow>
         {running && activitySettings.sharing && (
-          <SettingsRow label={t('settings.shown.label')} description={t('settings.shown.description')}>
+          <SettingsRow label="Atividade exibida" description="Com mais de um jogo ou app aberto, escolha qual mostrar. No automático, vale o jogo em primeiro plano, depois o jogo que manda Rich Presence, depois o jogo aberto pela Steam, depois os outros jogos e apps.">
             <Select value={preferred ?? AUTO} onValueChange={prefer}>
-              <SelectTrigger aria-label={t('settings.shown.label')} className="w-56 max-w-full">
+              <SelectTrigger aria-label="Atividade exibida" className="w-56 max-w-full">
                 <SelectValue>{(value: string) => <span className="truncate">{choiceLabel(value)}</span>}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={AUTO}>{t('settings.shown.auto')}</SelectItem>
+                <SelectItem value={AUTO}>Automático</SelectItem>
                 {choices.map((item) => <SelectItem key={item.key} value={item.key}>{item.name}</SelectItem>)}
                 {preferredClosed && <SelectItem value={preferred}>{choiceLabel(preferred)}</SelectItem>}
               </SelectContent>
@@ -162,13 +165,13 @@ export function ActivitySettings() {
         )}
         {errorIn('sharing')}
       </SettingsSection>
-      <SettingsSection id="games" title={t('settings.sections.games')} description={t('settings.gamesDescription')} contentClassName="gap-5">
+      <SettingsSection id="games" title="Jogos e apps" description="Um jogo ou app oculto nunca aparece para os outros, mesmo com o compartilhamento ligado." contentClassName="gap-5">
         {errorIn('games')}
         <Tabs value={tab} onValueChange={(value) => { if (value === 'active' || value === 'hidden') setTab(value); }} className="flex-col items-stretch gap-4">
-          <TabsList aria-label={t('settings.tabs.label')} className="flex h-auto w-full justify-start gap-6 rounded-none border-0 bg-transparent p-0 shadow-[inset_0_-1px_0_var(--color-border)]">
+          <TabsList aria-label="Jogos e apps" className="flex h-auto w-full justify-start gap-6 rounded-none border-0 bg-transparent p-0 shadow-[inset_0_-1px_0_var(--color-border)]">
             <TabsIndicator className="top-auto bottom-0 h-0.5 rounded-full bg-text-primary" />
-            <TabsTrigger value="active" className={TAB}>{t('settings.tabs.active')}{inDesktop && count(active.length)}</TabsTrigger>
-            <TabsTrigger value="hidden" className={TAB}>{t('settings.tabs.hidden')}{count(hiddenItems.length)}</TabsTrigger>
+            <TabsTrigger value="active" className={TAB}>Ativos{inDesktop && count(active.length)}</TabsTrigger>
+            <TabsTrigger value="hidden" className={TAB}>Ocultos{count(hiddenItems.length)}</TabsTrigger>
           </TabsList>
           <TabsPanel value="active">
             {active.length === 0
@@ -177,7 +180,7 @@ export function ActivitySettings() {
           </TabsPanel>
           <TabsPanel value="hidden">
             {hiddenItems.length === 0
-              ? empty(t('settings.hiddenEmpty'))
+              ? empty('Nada oculto. Um jogo ou app que você ocultar fica aqui.')
               : <SettingsRowList>{hiddenItems.map((item) => row(item.key, item.name, item.kind))}</SettingsRowList>}
           </TabsPanel>
         </Tabs>

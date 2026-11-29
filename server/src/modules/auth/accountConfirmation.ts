@@ -4,7 +4,6 @@ import { jsonBody, sendError, sendJson } from '../../http/respond.js';
 import { config } from '../../config/env.js';
 import { logger } from '../../lib/logger.js';
 import type { SessionUser } from '../../types.js';
-import { resolveLocale } from '../users/locale.js';
 import { findById } from '../users/users.js';
 import { issueAuthChallenge, issueAuthCode, verifyAuthChallenge, verifyAuthCode, type AuthCodePurpose, type ChallengePurpose } from './codes.js';
 import { acceptSecondFactorCode, hasAuthenticator } from './authenticators.js';
@@ -49,12 +48,13 @@ export function purposeError(reply: FastifyReply, reason: 'invalid_code' | 'code
   sendError(reply, 400, reason, messages[reason]);
 }
 
+/** `newBrowser`: a login code asked of a browser the account has not used lately, which the email names. */
 export async function issueAndSendCode(
-  userId: string, email: string, username: string, purpose: AuthCodePurpose, locale: ReturnType<typeof resolveLocale>, challengeHash?: string,
+  userId: string, email: string, username: string, purpose: AuthCodePurpose, challengeHash?: string, newBrowser?: { ip: string; userAgent: string },
 ): Promise<void> {
   const code = await issueAuthCode(userId, purpose, email, { challengeHash, ttlMs: purpose === 'login' ? config.LOGIN_CODE_TTL_MS : undefined });
   try {
-    await sendAuthCodeEmail({ to: email, code, purpose, username, locale });
+    await sendAuthCodeEmail({ to: email, code, purpose, username, newBrowser });
   } catch (err) {
     log.error('failed to send code', err);
     throw err;
@@ -103,7 +103,7 @@ export async function sendCurrentEmailCode(reply: FastifyReply, user: User, purp
   const send = await ratelimit.consume(`${CURRENT_EMAIL_CODE_SEND_KEYS[purpose]}:${user.id}`, CODE_SEND_RULE);
   if (!send.allowed) return rateLimitedReply(reply, send.retryAfterSec, 'Muitos códigos enviados. Tente novamente mais tarde.');
   try {
-    await issueAndSendCode(user.id, user.email, user.username, purpose, resolveLocale(user.locale), challengeHash);
+    await issueAndSendCode(user.id, user.email, user.username, purpose, challengeHash);
   } catch {
     return sendError(reply, 503, 'email_unavailable', 'Não foi possível enviar o código de verificação agora. Tente novamente mais tarde.');
   }

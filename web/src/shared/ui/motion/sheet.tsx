@@ -4,7 +4,6 @@ import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { EASE_DRAWER, EASE_OUT } from '@/shared/lib/ease';
 import { cn } from '@/shared/lib/utils';
-import { useTranslation } from 'react-i18next';
 
 const SLIDE = { duration: 0.36, ease: EASE_DRAWER } as const;
 const FADE = { duration: 0.16, ease: EASE_OUT } as const;
@@ -106,7 +105,6 @@ export function Sheet({ open, onOpenChange, side, ariaLabel, dismissLabel, class
   contained?: boolean;
   children: ReactNode;
 }) {
-  const { t } = useTranslation('common');
   const reduce = useReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
   useModalFocus(open, panelRef);
@@ -123,7 +121,7 @@ export function Sheet({ open, onOpenChange, side, ariaLabel, dismissLabel, class
     <div style={style} className={inPlace ? 'pointer-events-none absolute inset-0 z-40 overflow-hidden' : 'pointer-events-none fixed left-0 top-0 z-50 size-0'}>
       <motion.button
         type="button"
-        aria-label={dismissLabel ?? t('page.close')}
+        aria-label={dismissLabel ?? 'Fechar'}
         tabIndex={open ? 0 : -1}
         initial={false}
         animate={{ opacity: open ? 1 : 0, visibility }}

@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 import { CopyIdButton } from './CopyIdButton';
 
@@ -15,7 +14,6 @@ export function AdminEntityHeader({ avatar, square, title, subtitle, id, badges 
   id: string;
   badges?: ReactNode;
 }) {
-  const { t } = useTranslation('admin');
   return (
     <header className="admin-panel overflow-hidden">
       {/* a wash of the accent across the top, so a detail page reads as a profile at a glance */}
@@ -28,7 +26,7 @@ export function AdminEntityHeader({ avatar, square, title, subtitle, id, badges 
             {subtitle && <p className="mt-1 wrap-anywhere text-label text-text-muted">{subtitle}</p>}
             <div className="mt-2 inline-flex max-w-full items-center gap-1 rounded-md bg-fill-subtle pl-2 text-caption text-text-muted">
               <code className="min-w-0 wrap-anywhere">{id}</code>
-              <CopyIdButton id={id} label={t('ui.copyId', { name: title })} />
+              <CopyIdButton id={id} label={`Copiar ID de ${title}`} />
             </div>
           </div>
         </div>

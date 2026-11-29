@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { Avatar } from '@/shared/Avatar';
 import { Button } from '@/shared/ui/primitives/button';
@@ -19,7 +18,6 @@ import type { QuerySchema } from './useAdminQuery';
 import { AppLink } from '@/shared/ui/app-link';
 import { AuditListSkeleton } from './AdminSkeletons';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { useLanguage } from '@/i18n/useLanguage';
 import { reportAdminSessionEnded } from './adminAccess';
 import { BADGES, BadgeIcon, badgeDescription, badgeName, knownBadges, type BadgeId } from '@/features/badges/badgeCatalog';
 
@@ -39,19 +37,16 @@ export function UserDetailPage({ viewerId }: { viewerId: string }) {
 /** The whole history of the account, by cursor — not just the few rows the
  * detail payload carries. `revision` re-reads it after something changed. */
 function UserHistory({ id, revision }: { id: string; revision: string }) {
-  const { t } = useTranslation('admin');
   const fetchPage = useCallback((cursor: string | null) => fetchAudit({ targetType: 'user', targetId: id }, cursor), [id]);
   const list = useCursorList(fetchPage, id, { getKey: (row) => row.id, revision });
   return (
-    <AdminSection title={t('detail.fullHistory')} description={t('detail.historyDescription')}>
-      <ListChrome list={list} empty={{ title: t('detail.noHistory'), compact: true }} skeleton={<AuditListSkeleton />}><AuditList items={list.items} /></ListChrome>
+    <AdminSection title="Histórico completo" description="Tudo o que a administração registrou sobre esta conta, da ação mais recente à mais antiga.">
+      <ListChrome list={list} empty={{ title: 'Nenhuma ação registrada sobre esta conta', compact: true }} skeleton={<AuditListSkeleton />}><AuditList items={list.items} /></ListChrome>
     </AdminSection>
   );
 }
 
 function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
-  const language = useLanguage();
-  const { t } = useTranslation('admin');
   const back = useAdminBack('/admin/users');
   const { filters } = useAdminQuery(QUERY);
   const tab = filters.tab as Tab;
@@ -59,8 +54,8 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [deleted, setDeleted] = useState(false);
 
-  if (deleted) return <p className="py-8 text-center text-label text-text-muted">{t('detail.deleted')} <AdminTextLink to={back}>{t('detail.backToList')}</AdminTextLink></p>;
-  if (!detail) return <DetailStatusView status={status} missing={t('detail.notFound')} failed={t('detail.loadFailed')} backTo={back} backLabel={t('common.back')} onRetry={reload} />;
+  if (deleted) return <p className="py-8 text-center text-label text-text-muted">Conta excluída. <AdminTextLink to={back}>Voltar à lista</AdminTextLink></p>;
+  if (!detail) return <DetailStatusView status={status} missing="Conta não encontrada." failed="Não foi possível carregar a conta." backTo={back} backLabel="Voltar" onRetry={reload} />;
 
   const { user, servers, storage } = detail;
   const isSelf = user.id === viewerId;
@@ -68,7 +63,7 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
   const isAdmin = user.role === 'admin';
   // another administrator: suspending or deleting them asks for the password and an emailed code
   const adminTarget = isAdmin && !isSelf;
-  const adminTargetNote = adminTarget ? ` ${t('detail.adminTargetConfirmation')}` : '';
+  const adminTargetNote = adminTarget ? ` Como esta conta é de outro administrador, confirme com sua senha e um código enviado ao seu e-mail.` : '';
   const badges = knownBadges(detail.badges);
   const badgeDialog = dialog && typeof dialog === 'object' ? dialog : null;
   // revoking your own sessions ends this very session: the re-read would fail, and that is the expected outcome
@@ -80,7 +75,7 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <AdminBackLink to={back} state={RESTORE_LIST}>{t('detail.backUsers')}</AdminBackLink>
+      <AdminBackLink to={back} state={RESTORE_LIST}>Usuários</AdminBackLink>
       {refreshFailed && <RefreshFailedNotice refreshing={refreshing} onRetry={() => void refresh()} />}
 
       <AdminEntityHeader
@@ -95,51 +90,51 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
       />
 
       <AdminDetailTabs<Tab>
-        label={t('detail.accountSections')}
+        label="Seções da conta"
         active={tab}
         defaultTab="overview"
         tabs={[
-          { id: 'overview', label: t('detail.overview') },
-          { id: 'servers', label: `${t('detail.servers')} (${servers.length})` },
-          { id: 'badges', label: `${t('detail.badges')} (${badges.length})` },
-          { id: 'moderation', label: t('detail.moderation') },
-          { id: 'history', label: t('detail.history') },
+          { id: 'overview', label: 'Resumo' },
+          { id: 'servers', label: `Servidores (${servers.length})` },
+          { id: 'badges', label: `Insígnias (${badges.length})` },
+          { id: 'moderation', label: 'Moderação' },
+          { id: 'history', label: 'Histórico' },
         ]}
       />
 
       {tab === 'overview' && (
-        <AdminSection title={t('detail.account')}>
+        <AdminSection title="Conta">
           <AdminFields>
-            <AdminFieldRow label={t('detail.email')}>{user.email ?? '-'}</AdminFieldRow>
-            <AdminFieldRow label={t('detail.createdAt')}>{formatWhen(user.createdAt, language)}</AdminFieldRow>
-            <AdminFieldRow label={t('detail.lastOnline')}>{user.online ? t('detail.onlineNow') : formatWhen(user.lastSeenAt, language)}</AdminFieldRow>
-            <AdminFieldRow label={t('detail.status')}>
-              {suspended ? t('detail.suspendedAt', { when: formatWhen(user.statusChangedAt, language), reason: user.statusReason }) : t('detail.active')}
+            <AdminFieldRow label="E-mail">{user.email ?? '-'}</AdminFieldRow>
+            <AdminFieldRow label="Criada em">{formatWhen(user.createdAt)}</AdminFieldRow>
+            <AdminFieldRow label="Última vez online">{user.online ? 'Online agora' : formatWhen(user.lastSeenAt)}</AdminFieldRow>
+            <AdminFieldRow label="Situação">
+              {suspended ? `Suspensa em ${formatWhen(user.statusChangedAt)}: “${user.statusReason}”` : 'Ativa'}
             </AdminFieldRow>
-            <AdminFieldRow label={t('ui.role')}>{isAdmin ? t('detail.administrator') : t('detail.regularAccount')}</AdminFieldRow>
-            <AdminFieldRow label={t('detail.storage')}>{t('detail.storageValue', { size: formatFileSize(storage.bytes), count: storage.files })}</AdminFieldRow>
-            <AdminFieldRow label={t('detail.servers')}>
-              {servers.length === 0 ? t('detail.noServers') : <AdminTextLink to={{ search: '?tab=servers' }}>{t('detail.viewServers', { count: servers.length })}</AdminTextLink>}
+            <AdminFieldRow label="Papel">{isAdmin ? 'Administradora' : 'Conta comum'}</AdminFieldRow>
+            <AdminFieldRow label="Armazenamento atribuível">{`${formatFileSize(storage.bytes)} em ${storage.files} arquivo(s)`}</AdminFieldRow>
+            <AdminFieldRow label="Servidores">
+              {servers.length === 0 ? 'Não participa de nenhum servidor.' : <AdminTextLink to={{ search: '?tab=servers' }}>{`Ver os ${servers.length} servidor(es)`}</AdminTextLink>}
             </AdminFieldRow>
-            <AdminFieldRow label={t('detail.badges')}>
+            <AdminFieldRow label="Insígnias">
               <span className="inline-flex flex-wrap items-center gap-2">
-                {badges.length === 0 ? t('detail.noBadges') : badges.map((badge) => badgeName(badge.id)).join(', ')}
-                <AdminTextLink to={{ search: '?tab=badges' }}>{t('detail.viewBadges')}</AdminTextLink>
+                {badges.length === 0 ? 'Nenhuma' : badges.map((badge) => badgeName(badge.id)).join(', ')}
+                <AdminTextLink to={{ search: '?tab=badges' }}>Gerenciar insígnias</AdminTextLink>
               </span>
             </AdminFieldRow>
-            <AdminFieldRow label={t('detail.history')}><AdminTextLink to={{ search: '?tab=history' }}>{t('detail.viewHistory')}</AdminTextLink></AdminFieldRow>
+            <AdminFieldRow label="Histórico"><AdminTextLink to={{ search: '?tab=history' }}>Ver ações registradas sobre esta conta</AdminTextLink></AdminFieldRow>
           </AdminFields>
         </AdminSection>
       )}
 
       {tab === 'servers' && (
-        <AdminSection title={t('detail.servers')} description={t('detail.serversDescription')}>
-          {servers.length === 0 ? <EmptyState size="compact" title={t('detail.noServersTitle')} /> : (
+        <AdminSection title="Servidores" description="Os servidores de que a conta participa e se ela é dona de cada um.">
+          {servers.length === 0 ? <EmptyState size="compact" title="Não participa de nenhum servidor" /> : (
             <ul className="flex flex-col divide-y divide-border-divider">
               {servers.map((g) => (
                 <li key={g.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-                  <AppLink to={`/admin/servers/${g.id}`} className="min-w-0 flex-1 basis-48 truncate text-body text-text-primary hover:underline">{g.name || t('detail.serverUnnamed')}</AppLink>
-                  <span className="text-caption text-text-muted">{g.isOwner ? t('detail.serverOwner') : t('detail.member')}</span>
+                  <AppLink to={`/admin/servers/${g.id}`} className="min-w-0 flex-1 basis-48 truncate text-body text-text-primary hover:underline">{g.name || 'Servidor sem nome'}</AppLink>
+                  <span className="text-caption text-text-muted">{g.isOwner ? 'Dona do servidor' : 'Membro'}</span>
                   <Badge value={g.status} />
                 </li>
               ))}
@@ -149,7 +144,7 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
       )}
 
       {tab === 'badges' && (
-        <AdminSection title={t('detail.badges')} description={t('detail.badgesDescription')}>
+        <AdminSection title="Insígnias" description="As insígnias aparecem no perfil da conta. Conceder ou remover fica registrado no histórico.">
           <div className="flex flex-col divide-y divide-border-divider">
             {BADGES.map(({ id: badgeId }) => {
               const held = badges.find((badge) => badge.id === badgeId);
@@ -160,12 +155,12 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
                   title={badgeName(badgeId)}
                   description={badgeDescription(badgeId)}
                   note={held
-                    ? t('detail.badgeHeld', { when: formatWhen(held.grantedAt, language), source: held.source === 'automatic' ? t('detail.badgeSourceAutomatic') : t('detail.badgeSourceAdmin') })
-                    : t('detail.badgeNotHeld')}
+                    ? `Concedida em ${formatWhen(held.grantedAt)} (${held.source === 'automatic' ? 'automaticamente' : 'por um administrador'})`
+                    : 'A conta não tem esta insígnia.'}
                 >
                   {held
-                    ? <Button type="button" size="sm" variant="secondary" onClick={() => setDialog({ badge: badgeId, action: 'revoke' })}>{t('detail.revokeBadge')}</Button>
-                    : <Button type="button" size="sm" onClick={() => setDialog({ badge: badgeId, action: 'grant' })}>{t('detail.grantBadge')}</Button>}
+                    ? <Button type="button" size="sm" variant="secondary" onClick={() => setDialog({ badge: badgeId, action: 'revoke' })}>Remover</Button>
+                    : <Button type="button" size="sm" onClick={() => setDialog({ badge: badgeId, action: 'grant' })}>Conceder</Button>}
                 </AdminActionRow>
               );
             })}
@@ -175,58 +170,58 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
 
       {tab === 'moderation' && (
         <>
-          <AdminSection title={t('detail.access')} description={t('detail.accessDescription')}>
+          <AdminSection title="Acesso" description="O que a conta consegue fazer na instância. Toda ação pede um motivo e fica registrada.">
             <div className="flex flex-col divide-y divide-border-divider">
               {suspended ? (
-                <AdminActionRow title={t('detail.suspended')} description={t('detail.suspendedDescription', { when: formatWhen(user.statusChangedAt, language), reason: user.statusReason })}>
-                  <Button type="button" size="sm" onClick={() => setDialog('reactivate')}>{t('detail.reactivateAccount')}</Button>
+                <AdminActionRow title="Conta suspensa" description={`Suspensa em ${formatWhen(user.statusChangedAt)}: “${user.statusReason}”. Não consegue entrar.`}>
+                  <Button type="button" size="sm" onClick={() => setDialog('reactivate')}>Reativar conta</Button>
                 </AdminActionRow>
               ) : (
                 <AdminActionRow
-                  title={t('detail.suspendAccount')}
-                  description={t('detail.suspendDescription')}
-                  note={isSelf ? t('detail.selfSuspend') : undefined}
+                  title="Suspender a conta"
+                  description="A conta perde a sessão agora e não consegue entrar até ser reativada."
+                  note={isSelf ? 'Você não pode suspender a própria conta.' : undefined}
                 >
-                  <Button type="button" size="sm" variant="secondary" disabled={isSelf} onClick={() => setDialog('suspend')}>{t('detail.suspend')}</Button>
+                  <Button type="button" size="sm" variant="secondary" disabled={isSelf} onClick={() => setDialog('suspend')}>Suspender</Button>
                 </AdminActionRow>
               )}
               <AdminActionRow
-                title={t('detail.sessions')}
-                description={t('detail.sessionsDescription')}
-                note={isSelf ? t('detail.selfSessions') : undefined}
+                title="Encerrar sessões"
+                description="Desconecta a conta de todos os dispositivos. Ela continua ativa e pode entrar de novo."
+                note={isSelf ? 'Isso encerra a sua própria sessão: você precisará entrar de novo.' : undefined}
               >
-                <Button type="button" size="sm" variant="secondary" onClick={() => setDialog('revoke')}>{t('detail.revokeSessions')}</Button>
+                <Button type="button" size="sm" variant="secondary" onClick={() => setDialog('revoke')}>Revogar sessões</Button>
               </AdminActionRow>
             </div>
           </AdminSection>
 
-          <AdminSection title={t('detail.administration')} description={t('detail.administrationDescription')}>
+          <AdminSection title="Administração" description="Quem pode ver e operar toda a instância: usuários, servidores, denúncias e auditoria.">
             {isAdmin ? (
               <AdminActionRow
-                title={t('detail.isAdministrator')}
-                description={t('detail.removeAdminDescription')}
-                note={isSelf ? t('detail.selfAdmin') : undefined}
+                title="Esta conta é administradora"
+                description="Remover o papel a torna uma conta comum. O último administrador ativo não pode ser removido."
+                note={isSelf ? 'Você não pode remover a própria administração.' : undefined}
               >
-                <Button type="button" size="sm" variant="secondary" disabled={isSelf} onClick={() => setDialog('revoke-admin')}>{t('detail.removeAdmin')}</Button>
+                <Button type="button" size="sm" variant="secondary" disabled={isSelf} onClick={() => setDialog('revoke-admin')}>Remover admin</Button>
               </AdminActionRow>
             ) : (
               <AdminActionRow
-                title={t('detail.grantAdmin')}
-                description={t('detail.grantAdminDescription')}
-                note={suspended ? t('detail.activeOnlyAdmin') : undefined}
+                title="Conceder administração"
+                description="Faça isso só para quem você confia: a conta passa a operar toda a instância."
+                note={suspended ? 'Só uma conta ativa pode virar administradora.' : undefined}
               >
-                <Button type="button" size="sm" variant="secondary" disabled={suspended} onClick={() => setDialog('grant-admin')}>{t('detail.grant')}</Button>
+                <Button type="button" size="sm" variant="secondary" disabled={suspended} onClick={() => setDialog('grant-admin')}>Conceder admin</Button>
               </AdminActionRow>
             )}
           </AdminSection>
 
-          <AdminSection danger title={t('detail.danger')} description={t('detail.dangerDescription')}>
+          <AdminSection danger title="Zona de perigo" description="Ações que não têm volta.">
             <AdminActionRow
-              title={t('detail.deleteAccount')}
-              description={t('detail.deleteDescription')}
-              note={isSelf ? t('detail.selfDelete') : undefined}
+              title="Excluir a conta"
+              description="Definitivo. Servidores que ela possui passam ao membro mais antigo; servidores sem outros membros são apagados. As mensagens já enviadas continuam no histórico."
+              note={isSelf ? 'Você não pode excluir a própria conta.' : undefined}
             >
-              <Button type="button" size="sm" variant="destructive" disabled={isSelf} onClick={() => setDialog('delete')}>{t('detail.delete')}</Button>
+              <Button type="button" size="sm" variant="destructive" disabled={isSelf} onClick={() => setDialog('delete')}>Excluir conta</Button>
             </AdminActionRow>
           </AdminSection>
         </>
@@ -234,41 +229,41 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
 
       {tab === 'history' && <UserHistory id={user.id} revision={detail.history[0]?.id ?? ''} />}
 
-      <ReasonDialog open={dialog === 'suspend'} onOpenChange={(o) => !o && setDialog(null)} title={t('detail.suspendTitle')}
-        description={t('detail.suspendDialog', { username: user.username }) + adminTargetNote} confirmLabel={t('detail.suspend')} destructive
+      <ReasonDialog open={dialog === 'suspend'} onOpenChange={(o) => !o && setDialog(null)} title="Suspender conta"
+        description={`@${user.username} perde a sessão agora e não consegue entrar até ser reativada.` + adminTargetNote} confirmLabel="Suspender" destructive
         {...(adminTarget ? {
           verification: {
             requestCode: (reason: string, password: string) => requestAdminAccountCode(user.id, 'suspend', reason, password),
             onConfirm: (reason: string, code: string) => mutate(() => suspendUser(user.id, reason, code)),
           },
         } : { onSubmit: (reason: string) => mutate(() => suspendUser(user.id, reason)) })} />
-      <ReasonDialog open={dialog === 'reactivate'} onOpenChange={(o) => !o && setDialog(null)} title={t('detail.reactivateTitle')}
-        description={t('detail.reactivateDialog', { username: user.username })} confirmLabel={t('detail.reactivateAccount')}
+      <ReasonDialog open={dialog === 'reactivate'} onOpenChange={(o) => !o && setDialog(null)} title="Reativar conta"
+        description={`@${user.username} volta a poder entrar.`} confirmLabel="Reativar conta"
         onSubmit={(reason) => mutate(() => reactivateUser(user.id, reason))} />
-      <ReasonDialog open={dialog === 'revoke'} onOpenChange={(o) => !o && setDialog(null)} title={t('detail.revokeTitle')}
-        description={t('detail.revokeDialog', { username: user.username })} confirmLabel={t('common.revoke')}
+      <ReasonDialog open={dialog === 'revoke'} onOpenChange={(o) => !o && setDialog(null)} title="Revogar sessões"
+        description={`Encerra todas as sessões e conexões de @${user.username}. A conta continua ativa.`} confirmLabel="Revogar"
         onSubmit={revokeSessions} />
       {(['grant', 'revoke'] as const).map((roleAction) => <ReasonDialog key={roleAction} open={dialog === `${roleAction}-admin`} onOpenChange={(o) => !o && setDialog(null)}
-        title={t(roleAction === 'grant' ? 'detail.grantTitle' : 'detail.revokeAdminTitle')}
-        description={t(roleAction === 'grant' ? 'detail.grantDialog' : 'detail.revokeAdminDialog', { username: user.username })}
-        confirmLabel={t(roleAction === 'grant' ? 'detail.grant' : 'detail.removeAdmin')} destructive={roleAction === 'revoke'} confirmText={user.username}
+        title={roleAction === 'grant' ? 'Conceder administração' : 'Remover administração'}
+        description={roleAction === 'grant' ? `@${user.username} passa a ver e operar toda a instância: usuários, servidores, denúncias e auditoria. Faça isso só para quem você confia.` : `@${user.username} volta a ser uma conta comum. Não é possível remover o último administrador ativo.`}
+        confirmLabel={roleAction === 'grant' ? 'Conceder admin' : 'Remover admin'} destructive={roleAction === 'revoke'} confirmText={user.username}
         verification={{
           requestCode: (reason, password) => requestAdminRoleCode(user.id, roleAction, reason, password),
           onConfirm: (reason, code) => mutate(() => changeAdminRole(user.id, roleAction, reason, code)),
         }} />)}
       <ReasonDialog open={!!badgeDialog} onOpenChange={(o) => !o && setDialog(null)}
-        title={badgeDialog?.action === 'revoke' ? t('detail.revokeBadgeTitle') : t('detail.grantBadgeTitle')}
-        description={badgeDialog ? t(badgeDialog.action === 'revoke' ? 'detail.revokeBadgeDialog' : 'detail.grantBadgeDialog', { username: user.username, badge: badgeName(badgeDialog.badge) }) : ''}
-        confirmLabel={badgeDialog?.action === 'revoke' ? t('detail.revokeBadge') : t('detail.grantBadge')}
+        title={badgeDialog?.action === 'revoke' ? 'Remover insígnia' : 'Conceder insígnia'}
+        description={badgeDialog ? (badgeDialog.action === 'revoke' ? `@${user.username} deixa de exibir a insígnia "${badgeName(badgeDialog.badge)}" no perfil.` : `@${user.username} vai exibir a insígnia "${badgeName(badgeDialog.badge)}" no perfil.`) : ''}
+        confirmLabel={badgeDialog?.action === 'revoke' ? 'Remover' : 'Conceder'}
         destructive={badgeDialog?.action === 'revoke'}
         onSubmit={(reason) => {
           if (!badgeDialog) return Promise.resolve();
           const { badge, action } = badgeDialog;
           return mutate(() => (action === 'grant' ? grantBadge(user.id, badge, reason) : revokeBadge(user.id, badge, reason)));
         }} />
-      <ReasonDialog open={dialog === 'delete'} onOpenChange={(o) => !o && setDialog(null)} title={t('detail.deleteTitle')}
-        description={t('detail.deleteDialog') + adminTargetNote}
-        confirmLabel={t('detail.deleteForever')} destructive confirmText={user.username}
+      <ReasonDialog open={dialog === 'delete'} onOpenChange={(o) => !o && setDialog(null)} title="Excluir conta"
+        description={'Definitivo. Servidores que ela possui passam ao membro mais antigo; servidores sem outros membros são apagados. As mensagens já enviadas continuam no histórico.' + adminTargetNote}
+        confirmLabel="Excluir para sempre" destructive confirmText={user.username}
         {...(adminTarget ? {
           verification: {
             requestCode: (reason: string, password: string) => requestAdminAccountCode(user.id, 'delete', reason, password),

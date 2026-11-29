@@ -1,4 +1,12 @@
-import i18n from 'i18next';
+
+const CATEGORIES_TEXT = {
+  spam: 'Spam ou propaganda',
+  harassment: 'Assédio ou ameaça',
+  inappropriate: 'Conteúdo impróprio',
+  impersonation: 'Falsa identidade',
+  illegal: 'Atividade ilegal',
+  other: 'Outro motivo',
+} as const;
 
 const REPORT_CATEGORIES = [
   { value: 'spam' },
@@ -11,5 +19,5 @@ const REPORT_CATEGORIES = [
 
 export const categoryLabel = (value: string): string => {
   const category = REPORT_CATEGORIES.find((c) => c.value === value)?.value;
-  return category ? i18n.t(`reports:categories.${category}`) : value;
+  return category ? CATEGORIES_TEXT[category] : value;
 };

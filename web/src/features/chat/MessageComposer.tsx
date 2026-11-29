@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { ArrowBendUpLeftIcon, ArrowsInSimpleIcon, ArrowUpIcon, AtIcon, GifIcon, ImageSquareIcon, PaperclipIcon, PlusCircleIcon, ShieldIcon, SmileyIcon, StickerIcon } from '@/shared/ui/icons';
 import { forwardRef, useCallback, useEffect, useEffectEvent, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
@@ -40,6 +39,7 @@ import type { TextEdit } from './emojiAutocomplete';
 import { EmojiText } from '@/features/emoji/Emoji';
 import { MessageField, type MessageFieldHandle } from './messageField/MessageField';
 import { useTypingSignal } from './useTypingSignal';
+import { plural } from '@/shared/lib/plural';
 
 const MAX_MENTION_RESULTS = 8;
 // mirrors the server's MAX_CHAT_LEN; the counter only shows near the end so
@@ -65,7 +65,6 @@ export interface MessageComposerHandle {
 }
 
 export const MessageComposer = forwardRef<MessageComposerHandle, { conversationId: string }>(function MessageComposer({ conversationId }, ref) {
-  const { t } = useTranslation('chat');
   const { allUsers, conversations, servers, serverMemberRevision, sendChatMessage, sendSticker: sendStickerMessage, queueMessageWithFiles, sendTyping, replyingTo, setReplyingTo, compressImagesDefault, setCompressImagesDefault, maxAttachmentBytes, activeCallConversationId, callElsewhere } = useRoom('allUsers', 'conversations', 'servers', 'serverMemberRevision', 'sendChatMessage', 'sendSticker', 'queueMessageWithFiles', 'sendTyping', 'replyingTo', 'setReplyingTo', 'compressImagesDefault', 'setCompressImagesDefault', 'maxAttachmentBytes', 'activeCallConversationId', 'callElsewhere');
   const state = useRoomState('me', 'joined');
   const accountId = state.me.userId ?? '';
@@ -135,14 +134,14 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
   // goes out on its own, like a GIF: the text being typed stays in the field
   const sendVoiceTake = useCallback((take: VoiceTake, recordedIn: string) => {
     if (take.file.size > maxAttachmentBytes) {
-      updateConversationDraft(accountId, recordedIn, () => ({ voice: take, attachError: t('composer.tooLarge', { name: take.file.name, max: formatSizeLimit(maxAttachmentBytes) }) }));
+      updateConversationDraft(accountId, recordedIn, () => ({ voice: take, attachError: `"${take.file.name}" é grande demais (máximo ${formatSizeLimit(maxAttachmentBytes)}).` }));
       return;
     }
     const here = conversationIdRef.current === recordedIn;
     queueMessageWithFiles(recordedIn, '', here ? replyingTo?.msgId : undefined, [{ file: take.file, compress: false, voice: { durationMs: take.durationMs, waveform: take.waveform } }]);
     updateConversationDraft(accountId, recordedIn, (d) => ({ voice: d.voice === take ? null : d.voice, attachError: null }));
     if (here) setReplyingTo(null);
-  }, [accountId, maxAttachmentBytes, queueMessageWithFiles, replyingTo, setReplyingTo, t]);
+  }, [accountId, maxAttachmentBytes, queueMessageWithFiles, replyingTo, setReplyingTo]);
   const voice = useComposerVoice({ conversationId, inCall: !!activeCallConversationId, saveTake: saveVoiceTake, sendTake: sendVoiceTake });
   // another tab or device of this account is in a call: recording works, but
   // that call may hear it (this tab can't tell whether it's the same computer)
@@ -194,9 +193,9 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
   }, [needsServerMembers, serverId, serverMembersKey]);
   const directMemberIds = conversation?.memberIds;
   const peer = directUser(conversation, state.me.userId, allUsers);
-  const messagePlaceholder = conversation?.serverId ? t('composer.messageChannel', { channel: conversation.title })
-    : peer ? t('composer.messageDirect', { name: peer.displayName }) : t('composer.message');
-  const placeholder = pendingFiles.length ? t('composer.addCaption') : messagePlaceholder;
+  const messagePlaceholder = conversation?.serverId ? `Conversar em #${conversation.title}`
+    : peer ? `Conversar com @${peer.displayName}` : 'Mensagem';
+  const placeholder = pendingFiles.length ? 'Adicionar legenda' : messagePlaceholder;
   const channelServer = serverId ? servers.find((s) => s.id === serverId) : undefined;
   const canMentionEveryone = hasPermission(conversation?.permissions ?? 0, PERMISSIONS.MENTION_EVERYONE);
   const resolveRole = useCallback((roleId: string) => {
@@ -276,11 +275,11 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
     let error: string | null = null;
     for (const file of files) {
       if (accepted.length >= remainingSlots) {
-        error = t('composer.maxAttachments', { count: MAX_ATTACHMENTS_PER_MESSAGE });
+        error = plural(MAX_ATTACHMENTS_PER_MESSAGE, `Máximo de ${MAX_ATTACHMENTS_PER_MESSAGE} anexo por mensagem.`, `Máximo de ${MAX_ATTACHMENTS_PER_MESSAGE} anexos por mensagem.`);
         break;
       }
       if (file.size > maxAttachmentBytes) {
-        error = t('composer.tooLarge', { name: file.name, max: formatSizeLimit(maxAttachmentBytes) });
+        error = `"${file.name}" é grande demais (máximo ${formatSizeLimit(maxAttachmentBytes)}).`;
         continue;
       }
       accepted.push({
@@ -438,7 +437,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
       <div className="relative flex flex-col rounded-lg border border-border-default bg-bg-card">
         {mentionQuery && mentionCandidates.length > 0 && (
           <div className="absolute inset-x-0 bottom-full z-20 mb-1 max-h-56 overflow-y-auto rounded-lg border border-border bg-surface-overlay py-1 shadow-popover">
-            <p className="select-none px-3 pb-1 pt-0.5 text-caption font-semibold uppercase text-text-muted">{t('mentions.title')}</p>
+            <p className="select-none px-3 pb-1 pt-0.5 text-caption font-semibold uppercase text-text-muted">Mencionar</p>
             {mentionCandidates.map((candidate, i) => (
               <button
                 key={mentionCandidateKey(candidate)}
@@ -474,11 +473,11 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
           <div className="flex items-center gap-2 border-b border-border-subtle py-1.5 pl-3 pr-1.5 text-label">
             <ArrowBendUpLeftIcon size={16} className="flex-none text-text-muted" />
             <span className="min-w-0 flex-1 truncate text-text-muted">
-              {t('composer.replyingTo')} <span className="font-medium text-text-secondary">{replyName}</span>
+              Respondendo a <span className="font-medium text-text-secondary">{replyName}</span>
               {replyingTo.text ? <span> - <EmojiText text={roleMentionsAsText(customEmojisAsText(replyingTo.text), servers)} /></span> : null}
               {replyingTo.sticker !== undefined && <span> - {stickerLabel(replyingTo.sticker?.name)}</span>}
             </span>
-            <CloseButton size="xs" label={t('composer.cancelReply')} onClick={() => setReplyingTo(null)} />
+            <CloseButton size="xs" label="Cancelar resposta" onClick={() => setReplyingTo(null)} />
           </div>
         )}
 
@@ -511,21 +510,21 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
             <DropdownMenu>
               <DropdownMenuTrigger
                 // without files, what is left (GIF, emoji) only lives in this menu on a phone
-                render={<Button type="button" variant="ghost" size="icon" aria-label={t('composer.add')} disabled={disabled} className={cn(iconButton, !canAttach && 'md:hidden')} />}
+                render={<Button type="button" variant="ghost" size="icon" aria-label="Adicionar" disabled={disabled} className={cn(iconButton, !canAttach && 'md:hidden')} />}
               >
                 <PlusCircleIcon size={24} weight="fill" />
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="start" className="w-72">
-                {canAttach && <DropdownMenuItem onClick={() => fileInputRef.current?.click()}><PaperclipIcon size={16} />{t('composer.attachFiles')}</DropdownMenuItem>}
-                {canAttach && <DropdownMenuItem onClick={() => imageInputRef.current?.click()}><ImageSquareIcon size={16} />{t('composer.sendImages')}</DropdownMenuItem>}
-                {gifConfig?.enabled && <DropdownMenuItem className="md:hidden" onClick={() => openMobileExpressions('gifs')}><GifIcon size={16} />{t('composer.gif')}</DropdownMenuItem>}
-                <DropdownMenuItem className="md:hidden" onClick={() => openMobileExpressions('stickers')}><StickerIcon size={16} />{t('composer.sticker')}</DropdownMenuItem>
-                <DropdownMenuItem className="md:hidden" onClick={() => openMobileExpressions('emoji')}><SmileyIcon size={16} />{t('composer.insertEmoji')}</DropdownMenuItem>
+                {canAttach && <DropdownMenuItem onClick={() => fileInputRef.current?.click()}><PaperclipIcon size={16} />Anexar arquivos</DropdownMenuItem>}
+                {canAttach && <DropdownMenuItem onClick={() => imageInputRef.current?.click()}><ImageSquareIcon size={16} />Enviar imagens</DropdownMenuItem>}
+                {gifConfig?.enabled && <DropdownMenuItem className="md:hidden" onClick={() => openMobileExpressions('gifs')}><GifIcon size={16} />GIF</DropdownMenuItem>}
+                <DropdownMenuItem className="md:hidden" onClick={() => openMobileExpressions('stickers')}><StickerIcon size={16} />Figurinha</DropdownMenuItem>
+                <DropdownMenuItem className="md:hidden" onClick={() => openMobileExpressions('emoji')}><SmileyIcon size={16} />Inserir emoji</DropdownMenuItem>
                 {canAttach && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuCheckboxItem checked={compressImages} onCheckedChange={toggleCompress}>
-                      <ArrowsInSimpleIcon size={16} />{t('composer.compress')}
+                      <ArrowsInSimpleIcon size={16} />Compactar imagens (WebP)
                     </DropdownMenuCheckboxItem>
                   </>
                 )}
@@ -546,7 +545,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
               resolveCustomEmoji={resolveCustomEmoji}
               resolveRole={resolveRole}
               disabled={disabled}
-              aria-label={t('composer.message')}
+              aria-label="Mensagem"
               {...emojiSuggestions.fieldProps}
               aria-invalid={tooLong || undefined}
               aria-describedby={showCounter ? counterId : undefined}
@@ -571,7 +570,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
               <div className="flex flex-none max-md:hidden">
               <Popover open={expressions === 'gifs'} onOpenChange={(open) => openExpressions(open ? 'gifs' : null)}>
                 <PopoverTrigger
-                  render={<Button type="button" variant="ghost" size="icon" aria-label={t('composer.sendGif')} disabled={disabled} className={`${iconButton} max-md:hidden`} />}
+                  render={<Button type="button" variant="ghost" size="icon" aria-label="Enviar GIF" disabled={disabled} className={`${iconButton} max-md:hidden`} />}
                 >
                   {/* off-scale: an icon drawn in type, sized to the icons beside it */}
                   <span aria-hidden className="rounded-[4px] border-2 border-current px-[3px] py-[2px] text-[9px] font-extrabold leading-none tracking-wide">GIF</span>
@@ -587,7 +586,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
             <div className="flex flex-none max-md:hidden">
             <Popover open={expressions === 'stickers'} onOpenChange={(open) => openExpressions(open ? 'stickers' : null)}>
               <PopoverTrigger
-                render={<Button type="button" variant="ghost" size="icon" aria-label={t('composer.sendSticker')} disabled={disabled} className={`${iconButton} max-md:hidden`} />}
+                render={<Button type="button" variant="ghost" size="icon" aria-label="Enviar figurinha" disabled={disabled} className={`${iconButton} max-md:hidden`} />}
               >
                 <StickerIcon size={24} weight="fill" />
               </PopoverTrigger>
@@ -601,7 +600,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
             <div className="flex flex-none max-md:hidden">
             <Popover open={expressions === 'emoji'} onOpenChange={(open) => openExpressions(open ? 'emoji' : null)}>
               <PopoverTrigger
-                render={<Button type="button" variant="ghost" size="icon" aria-label={t('composer.insertEmoji')} disabled={disabled} className={`${iconButton} max-md:hidden`} />}
+                render={<Button type="button" variant="ghost" size="icon" aria-label="Inserir emoji" disabled={disabled} className={`${iconButton} max-md:hidden`} />}
               >
                 <SmileyIcon size={24} weight="fill" />
               </PopoverTrigger>
@@ -621,7 +620,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
               size="icon"
               // neutral until there is something to send, so it doesn't look actionable
               variant={canSubmit ? 'default' : 'secondary'}
-              aria-label={t('composer.send')}
+              aria-label="Enviar mensagem"
               disabled={!canSubmit}
               onClick={() => void submit()}
               // Discord's desktop composer sends on Enter alone; the button stays for touch
@@ -632,7 +631,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
           )}
         </div>
       </div>
-      <Sheet open={mobileExpressions} onOpenChange={setMobileExpressions} side="bottom" ariaLabel={t(mobileTab === 'gifs' ? 'composer.sendGif' : mobileTab === 'stickers' ? 'composer.sendSticker' : 'composer.insertEmoji')} className="bg-bg-modal md:hidden">
+      <Sheet open={mobileExpressions} onOpenChange={setMobileExpressions} side="bottom" ariaLabel={mobileTab === 'gifs' ? 'Enviar GIF' : mobileTab === 'stickers' ? 'Enviar figurinha' : 'Inserir emoji'} className="bg-bg-modal md:hidden">
         {mobileExpressionsWarmed && (
           <ExpressionPicker tab={mobileTab} onTabChange={setMobileTab} gifConfig={gifConfig} onGif={sendGif} onSticker={sendSticker} onEmoji={insertEmoji} autoFocus={false} className="[&_[data-slot=emoji-picker]]:h-[min(26rem,65dvh)] [&_[data-slot=sticker-picker]]:h-[min(26rem,65dvh)]" />
         )}
@@ -644,7 +643,6 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
 /** One entry of the "@" list: a member with their avatar, a role in its
  * colour, or @everyone/@here with who they reach. */
 function MentionOption({ candidate }: { candidate: MentionCandidate }) {
-  const { t } = useTranslation('chat');
   if (candidate.kind === 'user') {
     const { user } = candidate;
     return (
@@ -664,7 +662,7 @@ function MentionOption({ candidate }: { candidate: MentionCandidate }) {
         <ShieldIcon size={24} weight="fill" className="flex-none p-0.5" style={{ color: role.color || 'var(--color-text-muted)' }} aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-label font-medium" style={role.color ? { color: role.color } : undefined}>@{role.name}</span>
-          <span className="block truncate text-caption text-text-muted">{t('mentions.role')}</span>
+          <span className="block truncate text-caption text-text-muted">Notifica quem tem este cargo</span>
         </span>
       </>
     );
@@ -674,7 +672,7 @@ function MentionOption({ candidate }: { candidate: MentionCandidate }) {
       <AtIcon size={24} className="flex-none p-0.5 text-text-muted" aria-hidden />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-label font-medium">@{candidate.name}</span>
-        <span className="block truncate text-caption text-text-muted">{t(candidate.name === 'everyone' ? 'mentions.everyoneHint' : 'mentions.hereHint')}</span>
+        <span className="block truncate text-caption text-text-muted">{candidate.name === 'everyone' ? 'Notifica todos que podem ver este canal' : 'Notifica quem está online e pode ver este canal'}</span>
       </span>
     </>
   );

@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { initialRoomState } from '@/state/roomReducer';
 import { renderWithRoom } from '@tests/fixtures/roomContextFixture';
 import { InviteCard } from '@/features/chat/InviteCard';
-import { useLanguageForTests } from '@tests/fixtures/i18nFixture';
 import * as api from '@/shared/api/api';
 import type { InvitationCard, ServerSummary } from '@/shared/types/protocol';
 import { MemoryRouter } from 'react-router';
@@ -114,17 +113,5 @@ describe('InviteCard', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar no servidor' }));
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Entrar no servidor' })).toBeEnabled();
-  });
-});
-
-describe('InviteCard in English', () => {
-  useLanguageForTests('en-US');
-
-  it('words the invitation and its actions in English', () => {
-    render(card());
-    expect(screen.getByText('Server invitation')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Join the server' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Decline' })).toBeInTheDocument();
-    expect(screen.getByText('3 members')).toBeInTheDocument();
   });
 });

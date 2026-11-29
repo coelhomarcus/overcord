@@ -1,7 +1,6 @@
 import { HashIcon, SpeakerHighIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/primitives/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/primitives/dialog';
 import { Label } from '@/shared/ui/primitives/label';
@@ -11,6 +10,16 @@ import { cn } from '@/shared/lib/utils';
 import type { ServerSummary } from '@/shared/types/protocol';
 import { createCategory, createChannel } from './serversApi';
 
+const CHANNEL_TYPES = {
+  text: 'Texto',
+  voice: 'Voz',
+} as const;
+
+const CHANNEL_TYPE_HINT = {
+  text: 'Envie mensagens, imagens, GIFs, emoji, opiniões e piadas',
+  voice: 'Converse com voz, vídeo e compartilhamento de tela',
+} as const;
+
 export type CreateTarget = { kind: 'channel'; categoryId: string | null; type?: 'text' | 'voice' } | { kind: 'category' };
 
 type ChannelKind = 'text' | 'voice';
@@ -19,7 +28,6 @@ const KINDS: ChannelKind[] = ['text', 'voice'];
 
 /** Creating a channel (text or voice, optionally in a category) or a category. */
 export function CreateChannelDialog({ server, target, onClose }: { server: ServerSummary; target: CreateTarget | null; onClose: () => void }) {
-  const { t } = useTranslation('servers');
   const navigate = useNavigate();
   const [type, setType] = useState<ChannelKind>('text');
   const [name, setName] = useState('');
@@ -45,7 +53,7 @@ export function CreateChannelDialog({ server, target, onClose }: { server: Serve
       }
       close();
     } catch (err) {
-      setError(describeApiError(err, 'servers:channel.createFailed'));
+      setError(describeApiError(err, 'Não foi possível criar.'));
     } finally {
       setBusy(false);
     }
@@ -58,12 +66,12 @@ export function CreateChannelDialog({ server, target, onClose }: { server: Serve
       <DialogContent className="max-w-[calc(100%-2rem)] text-text-primary sm:max-w-[480px]">
         <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className="flex flex-col gap-6">
           <DialogHeader>
-            <DialogTitle>{isCategory ? t('channel.createCategory') : t('channel.create')}</DialogTitle>
-            {category && <DialogDescription>{t('channel.inCategory', { name: category.name })}</DialogDescription>}
+            <DialogTitle>{isCategory ? 'Criar categoria' : 'Criar canal'}</DialogTitle>
+            {category && <DialogDescription>{`em ${category.name}`}</DialogDescription>}
           </DialogHeader>
           {!isCategory && (
-            <div role="radiogroup" aria-label={t('channel.type')} className="flex flex-col gap-3">
-              <span className="text-body font-medium text-text-primary">{t('channel.type')}</span>
+            <div role="radiogroup" aria-label="Tipo de canal" className="flex flex-col gap-3">
+              <span className="text-body font-medium text-text-primary">Tipo de canal</span>
               {KINDS.map((option) => {
                 const checked = type === option;
                 const Icon = KIND_ICON[option];
@@ -78,9 +86,9 @@ export function CreateChannelDialog({ server, target, onClose }: { server: Serve
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2 text-body font-medium text-text-primary">
                         <Icon size={20} weight="fill" className="flex-none text-text-secondary" />
-                        {t(`channel.types.${option}`)}
+                        {CHANNEL_TYPES[option]}
                       </span>
-                      <span className="mt-0.5 block text-label text-text-secondary">{t(`channel.typeHint.${option}`)}</span>
+                      <span className="mt-0.5 block text-label text-text-secondary">{CHANNEL_TYPE_HINT[option]}</span>
                     </span>
                   </button>
                 );
@@ -88,19 +96,19 @@ export function CreateChannelDialog({ server, target, onClose }: { server: Serve
             </div>
           )}
           <div className="flex flex-col gap-2">
-            <Label htmlFor="channel-name" className="text-body font-medium text-text-primary">{isCategory ? t('channel.categoryName') : t('channel.name')}</Label>
+            <Label htmlFor="channel-name" className="text-body font-medium text-text-primary">{isCategory ? 'Nome da categoria' : 'Nome do canal'}</Label>
             <div className="flex h-10 items-center gap-2 rounded-lg border border-border-field bg-bg-textarea px-3 focus-within:border-border-accent">
               {!isCategory && <TypeIcon size={18} className="flex-none text-text-secondary" />}
               <input id="channel-name" value={name} maxLength={isCategory ? 100 : 80} autoFocus onChange={(e) => setName(e.target.value)}
-                placeholder={isCategory ? t('channel.categoryPlaceholder') : t('channel.namePlaceholder')}
+                placeholder={isCategory ? 'Nova categoria' : 'novo-canal'}
                 className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-text-faint" />
             </div>
-            {!isCategory && preview && preview !== name.trim() && <span className="text-caption text-text-secondary">{t('channel.willBe', { name: preview })}</span>}
+            {!isCategory && preview && preview !== name.trim() && <span className="text-caption text-text-secondary">{`O canal vai se chamar ${preview}`}</span>}
           </div>
           {error && <p role="alert" className="text-label text-red-text">{error}</p>}
           <div className="grid grid-cols-2 gap-3">
-            <Button type="button" variant="secondary" size="lg" onClick={close}>{t('cancel')}</Button>
-            <Button type="submit" size="lg" disabled={!name.trim() || busy}>{isCategory ? t('channel.createCategory') : t('channel.create')}</Button>
+            <Button type="button" variant="secondary" size="lg" onClick={close}>Cancelar</Button>
+            <Button type="submit" size="lg" disabled={!name.trim() || busy}>{isCategory ? 'Criar categoria' : 'Criar canal'}</Button>
           </div>
         </form>
       </DialogContent>

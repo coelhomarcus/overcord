@@ -1,18 +1,16 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { type LinkProps } from 'react-router';
 import { Button } from '@/shared/ui/primitives/button';
 import { cn } from '@/shared/lib/utils';
 import { AdminNotice } from './AdminNotice';
 import { EmptyState } from '@/shared/ui/empty-state';
 import type { AuditRow } from './adminApi';
-import { actionLabel, formatWhen } from './adminFormat';
+import { STATUS_LABEL, actionLabel, formatWhen } from './adminFormat';
 import type { AdminDetailStatus } from './useAdminDetail';
 import { AppLink } from '@/shared/ui/app-link';
 import { SkeletonGroup } from '@/shared/ui/primitives/skeleton';
 import { AdminDetailSkeleton, AdminStackedSkeleton } from './AdminSkeletons';
 import { ArrowLeftIcon } from '@/shared/ui/icons';
-import { useLanguage } from '@/i18n/useLanguage';
 
 /** The colour of a state: a tinted pill with a dot, and the state written in it. */
 const TONES: Record<string, string> = {
@@ -49,7 +47,6 @@ export function AdminBackLink({ to, state, children }: { to: LinkProps['to']; st
 }
 
 export function Badge({ value }: { value: string }) {
-  const { t } = useTranslation('admin');
   const tone = TONES[value];
   return (
     <span
@@ -57,7 +54,7 @@ export function Badge({ value }: { value: string }) {
       style={tone ? { '--badge': tone } as CSSProperties : undefined}
     >
       <span aria-hidden className={cn('size-1.5 flex-none rounded-full', !tone && 'bg-text-faint')} style={tone ? { background: tone } : undefined} />
-      {t(`status.${value}`, { defaultValue: value })}
+      {STATUS_LABEL[value] ?? value}
     </span>
   );
 }
@@ -71,9 +68,7 @@ const ACTION_DOT: Record<string, string> = {
 };
 
 export function AuditList({ items, empty, compact }: { items: AuditRow[]; empty?: string; compact?: boolean }) {
-  const language = useLanguage();
-  const { t } = useTranslation('admin');
-  if (items.length === 0) return <EmptyState size="compact" title={empty ?? t('audit.empty')} />;
+  if (items.length === 0) return <EmptyState size="compact" title={empty ?? 'Nenhuma ação registrada'} />;
   return (
     <ul className="flex flex-col divide-y divide-border-divider">
       {items.map((row) => (
@@ -81,12 +76,12 @@ export function AuditList({ items, empty, compact }: { items: AuditRow[]; empty?
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
             <span className="relative font-medium break-words text-text-primary">
               <span aria-hidden className={cn('absolute top-[0.45em] -left-4.5 size-2 rounded-full', row.result === 'failed' ? 'bg-red' : ACTION_DOT[row.action.split('.')[0]] ?? 'bg-text-faint')} />
-              {actionLabel(row.action, language)}
+              {actionLabel(row.action)}
             </span>
-            <time dateTime={row.at} className="text-caption text-text-muted">{formatWhen(row.at, language)}</time>
+            <time dateTime={row.at} className="text-caption text-text-muted">{formatWhen(row.at)}</time>
           </div>
           <p className="mt-0.5 text-caption break-words text-text-muted">
-            {t('common.by')} {row.actorLabel || t('common.system')}{row.targetLabel ? ` · ${t('common.target')}: ${row.targetLabel}` : ''}
+            por {row.actorLabel || 'sistema'}{row.targetLabel ? ` · alvo: ${row.targetLabel}` : ''}
           </p>
           {row.result === 'failed' && <Badge value="failed" />}
           {!compact && row.reason && <p className="mt-1 text-caption break-words text-text-secondary">“{row.reason}”</p>}
@@ -129,13 +124,12 @@ export function ListChrome({ list, empty, onClearFilters, skeleton, children }: 
   skeleton?: ReactNode;
   children: ReactNode;
 }) {
-  const { t } = useTranslation('admin');
-  if (list.status === 'loading') return <SkeletonGroup label={t('chrome.loading')}>{skeleton ?? <AdminStackedSkeleton />}</SkeletonGroup>;
+  if (list.status === 'loading') return <SkeletonGroup label="Carregando…">{skeleton ?? <AdminStackedSkeleton />}</SkeletonGroup>;
   if (list.status === 'error') {
     return (
       <div className="admin-panel flex flex-col items-center gap-3 p-8 text-center">
-        <p className="text-body text-text-muted">{t('chrome.loadFailed')}</p>
-        <Button type="button" variant="secondary" size="sm" onClick={list.retry}>{t('chrome.retry')}</Button>
+        <p className="text-body text-text-muted">Não foi possível carregar.</p>
+        <Button type="button" variant="secondary" size="sm" onClick={list.retry}>Tentar de novo</Button>
       </div>
     );
   }
@@ -143,9 +137,9 @@ export function ListChrome({ list, empty, onClearFilters, skeleton, children }: 
     if (onClearFilters) {
       return (
         <EmptyState
-          title={t('chrome.filteredTitle')}
-          description={t('chrome.filteredText')}
-          action={<Button type="button" variant="secondary" size="sm" onClick={onClearFilters}>{t('ui.clearFilters')}</Button>}
+          title="Nada com esses filtros"
+          description="Ajuste ou limpe os filtros para ver tudo."
+          action={<Button type="button" variant="secondary" size="sm" onClick={onClearFilters}>Limpar filtros</Button>}
           className="admin-panel"
         />
       );
@@ -157,15 +151,15 @@ export function ListChrome({ list, empty, onClearFilters, skeleton, children }: 
   return (
     <>
       {list.stale && (
-        <AdminNotice tone="warning" action={<Button type="button" variant="secondary" size="sm" disabled={list.refreshing} onClick={list.retry}>{list.refreshing ? t('chrome.refreshing') : t('chrome.refresh')}</Button>}>
-          {t('chrome.stale')}
+        <AdminNotice tone="warning" action={<Button type="button" variant="secondary" size="sm" disabled={list.refreshing} onClick={list.retry}>{list.refreshing ? 'Atualizando…' : 'Atualizar'}</Button>}>
+          Não foi possível atualizar a lista. Estes dados podem estar desatualizados.
         </AdminNotice>
       )}
       <div className="flex flex-col">{children}</div>
-      {list.loadMoreError && <p role="alert" className="text-center text-caption text-red-text">{t('chrome.loadMoreFailed')}</p>}
+      {list.loadMoreError && <p role="alert" className="text-center text-caption text-red-text">Não foi possível carregar mais.</p>}
       {list.hasMore && (
         <Button type="button" variant="ghost" size="sm" className="mt-2 self-center" disabled={list.loadingMore} onClick={list.loadMore}>
-          {list.loadingMore ? t('chrome.loading') : list.loadMoreError ? t('chrome.retry') : t('chrome.loadMore')}
+          {list.loadingMore ? 'Carregando…' : list.loadMoreError ? 'Tentar de novo' : 'Carregar mais'}
         </Button>
       )}
     </>
@@ -186,8 +180,7 @@ export function DetailStatusView({ status, missing, failed, backTo, backLabel, o
   /** the shape of the page while it loads; an entity page's by default */
   skeleton?: ReactNode;
 }) {
-  const { t } = useTranslation('admin');
-  if (status === 'loading') return <SkeletonGroup label={t('chrome.loading')}>{skeleton ?? <AdminDetailSkeleton />}</SkeletonGroup>;
+  if (status === 'loading') return <SkeletonGroup label="Carregando…">{skeleton ?? <AdminDetailSkeleton />}</SkeletonGroup>;
   if (status === 'missing') {
     return <p className="py-8 text-center text-label text-text-muted">{missing} <AdminTextLink to={backTo}>{backLabel}</AdminTextLink></p>;
   }
@@ -195,7 +188,7 @@ export function DetailStatusView({ status, missing, failed, backTo, backLabel, o
     return (
       <div className="flex flex-col items-center gap-3 py-8">
         <p className="text-body text-text-muted">{failed}</p>
-        <Button type="button" variant="secondary" size="sm" onClick={onRetry}>{t('chrome.retry')}</Button>
+        <Button type="button" variant="secondary" size="sm" onClick={onRetry}>Tentar de novo</Button>
       </div>
     );
   }
@@ -205,10 +198,9 @@ export function DetailStatusView({ status, missing, failed, backTo, backLabel, o
 /** After a mutation succeeded but the follow-up read failed: the action is DONE,
  * only the view is old — the retry is a read, never the mutation. */
 export function RefreshFailedNotice({ refreshing, onRetry }: { refreshing: boolean; onRetry: () => void }) {
-  const { t } = useTranslation('admin');
   return (
-    <AdminNotice tone="warning" action={<Button type="button" variant="secondary" size="sm" disabled={refreshing} onClick={onRetry}>{refreshing ? t('chrome.refreshing') : t('chrome.refresh')}</Button>}>
-      {t('chrome.actionDoneStale')}
+    <AdminNotice tone="warning" action={<Button type="button" variant="secondary" size="sm" disabled={refreshing} onClick={onRetry}>{refreshing ? 'Atualizando…' : 'Atualizar'}</Button>}>
+      Ação concluída, mas não foi possível atualizar os dados. O que você vê pode estar desatualizado.
     </AdminNotice>
   );
 }

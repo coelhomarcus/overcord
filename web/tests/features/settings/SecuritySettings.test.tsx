@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { SecuritySettings } from '@/features/settings/SecuritySettings';
 import { ApiError } from '@/shared/api/api';
 import type { AccountSession, SecurityStatus } from '@/shared/api/api';
-import { useLanguageForTests } from '@tests/fixtures/i18nFixture';
 
 const api = {
   fetchSecurityStatus: vi.fn(),
@@ -223,17 +222,6 @@ describe('SecuritySettings: password', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar senha' }));
     expect(screen.getByRole('alert')).toHaveTextContent('pelo menos 8 caracteres');
     expect(api.changePassword).not.toHaveBeenCalled();
-  });
-});
-
-describe('SecuritySettings in English', () => {
-  useLanguageForTests('en-US');
-
-  it('translates the sections and the session names', async () => {
-    render(<SecuritySettings />);
-    expect(await screen.findByRole('switch', { name: 'Email code at sign-in' })).toBeInTheDocument();
-    expect(await screen.findByText('Chrome on macOS')).toBeInTheDocument();
-    expect(screen.getByText('This session')).toBeInTheDocument();
   });
 });
 

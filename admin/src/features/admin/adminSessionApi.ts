@@ -1,11 +1,9 @@
 import { apiFetch } from '@/shared/api/transport';
 import type { LoginChallenge } from '@/shared/api/transport';
-import type { Language } from '@/i18n/languages';
 
 export interface AdminIdentity {
   id: string;
   username: string;
-  locale: Language;
   avatar?: string;
   avatarColor?: string;
 }

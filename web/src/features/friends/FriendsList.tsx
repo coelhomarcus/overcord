@@ -1,6 +1,5 @@
 import { ChatCircleIcon, ProhibitIcon, UserMinusIcon, UserPlusIcon } from '@/shared/ui/icons';
 import { useCallback, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { useRoom, useRoomState } from '@/state/RoomContext';
@@ -41,7 +40,6 @@ export function FriendsList({ view, query, onQueryChange, onOpenProfile }: {
   onQueryChange: (next: string) => void;
   onOpenProfile: (userId: string) => void;
 }) {
-  const { t } = useTranslation('friends');
   const { onlineUserIds, openDirect, requestChatView } = useRoom('onlineUserIds', 'openDirect', 'requestChatView');
   const state = useRoomState('me');
   const { revision, bump } = useFriends();
@@ -71,7 +69,7 @@ export function FriendsList({ view, query, onQueryChange, onOpenProfile }: {
     const outcome = await pending.run(userId, action);
     if (!outcome) return;
     if (!outcome.ok) {
-      setFeedback({ tone: 'error', text: t('feedback.actionFailed') });
+      setFeedback({ tone: 'error', text: 'Não foi possível concluir a ação. Tente de novo.' });
       bump();
       return;
     }
@@ -84,30 +82,28 @@ export function FriendsList({ view, query, onQueryChange, onOpenProfile }: {
     requestChatView();
   }
 
+  const shown = `${list.items.length}${list.hasMore ? '+' : ''}`;
   const countText = list.status !== 'ready'
     ? undefined
-    : t(search
-      ? list.items.length === 1 ? 'list.results_one' : 'list.results_other'
-      : list.items.length === 1 ? 'list.friends_one' : 'list.friends_other',
-    { count: `${list.items.length}${list.hasMore ? '+' : ''}` });
+    : `${shown} ${search ? (list.items.length === 1 ? 'resultado' : 'resultados') : (list.items.length === 1 ? 'amigo' : 'amigos')}`;
 
   return (
     <div className="flex flex-col gap-4">
-      {!isEmptyAccount && <ListSearch value={value} onChange={setValue} label={t('list.searchFriends')} />}
+      {!isEmptyAccount && <ListSearch value={value} onChange={setValue} label="Buscar nos seus amigos" />}
 
       <ActionFeedback feedback={feedback} onClear={clearFeedback} />
 
       {phase === 'skeleton' && (
         <section aria-labelledby="friends-list-title">
-          <FadeIn><ListSectionHeader id="friends-list-title" title={view === 'online' ? t('views.online') : t('list.sectionAll')} /></FadeIn>
-          <SocialRowsSkeleton label={t('list.loadingFriends')} kind="friend" />
+          <FadeIn><ListSectionHeader id="friends-list-title" title={view === 'online' ? 'Online' : 'Todos os amigos'} /></FadeIn>
+          <SocialRowsSkeleton label="Carregando amigos…" kind="friend" />
         </section>
       )}
 
       {phase === 'content' && list.status === 'error' && (
         <div className="flex flex-col items-center gap-3 py-8 text-center">
-          <p className="text-body text-text-muted">{t('list.loadFriendsFailed')}</p>
-          <Button type="button" variant="secondary" size="sm" onClick={list.retry}>{t('list.retry')}</Button>
+          <p className="text-body text-text-muted">Não foi possível carregar seus amigos.</p>
+          <Button type="button" variant="secondary" size="sm" onClick={list.retry}>Tentar de novo</Button>
         </div>
       )}
 
@@ -115,11 +111,11 @@ export function FriendsList({ view, query, onQueryChange, onOpenProfile }: {
         <FadeIn>
           <EmptyState
             illustration="people"
-            title={t('list.emptyTitle')}
-            description={t('list.emptyText')}
+            title="Adicione amigos para começar uma conversa"
+            description="Peça o @nome de usuário de quem você quer conversar, ou compartilhe o seu."
             action={(
               <>
-                <Button type="button" size="sm" onClick={() => navigate(friendsView('add'))}><UserPlusIcon size={20} weight="fill" /><span>{t('addFriend')}</span></Button>
+                <Button type="button" size="sm" onClick={() => navigate(friendsView('add'))}><UserPlusIcon size={20} weight="fill" /><span>Adicionar amigo</span></Button>
                 <CopyUsernameButton username={state.me.name} />
               </>
             )}
@@ -129,18 +125,18 @@ export function FriendsList({ view, query, onQueryChange, onOpenProfile }: {
 
       {phase === 'content' && list.status === 'ready' && !isEmptyAccount && (
         <section aria-labelledby="friends-list-title">
-          <FadeIn skip={list.restored}><ListSectionHeader id="friends-list-title" title={view === 'online' ? t('views.online') : t('list.sectionAll')} count={countText} /></FadeIn>
+          <FadeIn skip={list.restored}><ListSectionHeader id="friends-list-title" title={view === 'online' ? 'Online' : 'Todos os amigos'} count={countText} /></FadeIn>
           {visible.length === 0 ? (
             <FadeIn skip={list.restored}>
               {search ? <SearchEmpty query={search} onClear={() => setValue('')} />
                 : view === 'online' ? (
                   <EmptyState
                     illustration="person"
-                    title={t('list.noneOnline')}
-                    description={t('list.noneOnlineText')}
-                    action={<Button type="button" variant="secondary" size="sm" onClick={() => navigate(friendsView('all'))}>{t('list.viewAll')}</Button>}
+                    title="Ninguém online agora"
+                    description="Quando um amigo ficar online, ele aparece aqui."
+                    action={<Button type="button" variant="secondary" size="sm" onClick={() => navigate(friendsView('all'))}>Ver todos os amigos</Button>}
                   />
-                ) : <EmptyState illustration="people" title={t('list.noneFound')} />}
+                ) : <EmptyState illustration="people" title="Nenhum amigo encontrado" />}
             </FadeIn>
           ) : (
             <RevealList restored={list.restored}>
@@ -152,17 +148,17 @@ export function FriendsList({ view, query, onQueryChange, onOpenProfile }: {
                       pending={busy} menuButtonClassName={ROW_ACTION}
                       actions={(
                         <>
-                          <DropdownMenuItem onClick={() => handleMessage(user)}><ChatCircleIcon size={16} />{t('profile.message')}</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleMessage(user)}><ChatCircleIcon size={16} />Mensagem</DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem disabled={busy} variant="destructive" onClick={() => setConfirm({ kind: 'remove', userId: user.id, displayName: user.displayName })}>
-                            <UserMinusIcon size={16} />{t('list.removeFriend')}
+                            <UserMinusIcon size={16} />Remover amizade
                           </DropdownMenuItem>
                           <DropdownMenuItem disabled={busy} variant="destructive" onClick={() => setConfirm({ kind: 'block', userId: user.id, displayName: user.displayName })}>
-                            <ProhibitIcon size={16} />{t('list.block')}
+                            <ProhibitIcon size={16} />Bloquear
                           </DropdownMenuItem>
                         </>
                       )}>
-                      <button type="button" onClick={() => handleMessage(user)} aria-label={t('list.messageTo', { name: user.displayName })} className={ROW_ACTION}>
+                      <button type="button" onClick={() => handleMessage(user)} aria-label={`Enviar mensagem para ${user.displayName}`} className={ROW_ACTION}>
                         <ChatCircleIcon size={20} weight="fill" />
                       </button>
                     </SocialUserRow>

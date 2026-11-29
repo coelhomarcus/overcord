@@ -2,7 +2,6 @@ import crypto from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { conversations, serverBans, serverCategories, serverMembers, serverRoles, servers } from '../../db/schema.js';
-import type { Locale } from '../users/locale.js';
 import type { Tx } from '../users/userPairLock.js';
 import { defaultServerTemplate, type ChannelType } from './serverTemplate.js';
 
@@ -40,9 +39,9 @@ export interface CreatedServer { serverId: string; firstTextChannelId: string }
 
 /** A new server laid out from the template, owned by its creator — its only
  * member until someone accepts an invitation or uses a link. */
-export async function createServer(ownerId: string, name: string, locale: Locale, executor?: Tx): Promise<CreatedServer> {
+export async function createServer(ownerId: string, name: string, executor?: Tx): Promise<CreatedServer> {
   const run = async (tx: Tx): Promise<CreatedServer> => {
-    const template = defaultServerTemplate(locale);
+    const template = defaultServerTemplate();
     const serverId = crypto.randomUUID();
     const now = new Date();
     await tx.insert(servers).values({ id: serverId, name, ownerId, createdAt: now, updatedAt: now });

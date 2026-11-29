@@ -1,9 +1,9 @@
 import { useId, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
-import { useLanguage } from '@/i18n/useLanguage';
 import { useElementWidth } from '@/shared/hooks/useElementWidth';
 import { cn } from '@/shared/lib/utils';
 import { barPath, capacityLevel, countTicks, labelEvery } from './chartScale';
+import { LOCALE } from '@/shared/lib/locale';
 
 export interface ChartPoint {
   key: string;
@@ -37,13 +37,12 @@ export function TimeSeriesChart({ label, points, kind, emptyText, formatValue, c
   color?: string;
   height?: number;
 }) {
-  const language = useLanguage();
   const boxRef = useRef<HTMLDivElement>(null);
   const width = useElementWidth(boxRef) || 480;
   const gradientId = `chart${useId().replace(/[^\w-]/g, '')}`;
   const [hovered, setHovered] = useState<number | null>(null);
-  const compact = new Intl.NumberFormat(language, { notation: 'compact', maximumFractionDigits: 1 });
-  const number = new Intl.NumberFormat(language);
+  const compact = new Intl.NumberFormat(LOCALE, { notation: 'compact', maximumFractionDigits: 1 });
+  const number = new Intl.NumberFormat(LOCALE);
   const format = formatValue ?? ((value: number) => number.format(value));
 
   const values = points.map((p) => p.value);
@@ -188,9 +187,8 @@ export function DonutChart({ label, segments, totalLabel, emptyText, size = 152,
   size?: number;
   thickness?: number;
 }) {
-  const language = useLanguage();
-  const number = new Intl.NumberFormat(language);
-  const percent = new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 0 });
+  const number = new Intl.NumberFormat(LOCALE);
+  const percent = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 });
   const [active, setActive] = useState<string | null>(null);
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
   const radius = (size - thickness) / 2;
@@ -249,7 +247,6 @@ export function RadialGauge({ label, value, max, valueText, caption, size = 112 
   caption?: string;
   size?: number;
 }) {
-  const language = useLanguage();
   const bounded = Math.max(0, Math.min(value, max));
   const ratio = max > 0 ? bounded / max : 0;
   const stroke = 10;
@@ -275,7 +272,7 @@ export function RadialGauge({ label, value, max, valueText, caption, size = 112 
         </svg>
         {/* at the ring's own centre, not the box's: the box is cut below the arc */}
         <span aria-hidden className="absolute inset-x-0 -translate-y-1/2 text-[1.375rem] leading-none font-bold tracking-tight text-text-strong tabular-nums" style={{ top: size / 2 }}>
-          {new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 0 }).format(max > 0 ? value / max : 0)}
+          {new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 }).format(max > 0 ? value / max : 0)}
         </span>
       </div>
       <div className="min-w-0">

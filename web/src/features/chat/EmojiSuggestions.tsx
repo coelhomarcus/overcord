@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/shared/lib/utils';
 import { emojiOptionId } from './emojiAutocomplete';
@@ -29,7 +28,6 @@ interface EmojiSuggestionsProps {
  * never leaves the field: it points at the active option through
  * aria-activedescendant. */
 export function EmojiSuggestions({ id, query, items, activeIndex, onPick, onHover }: EmojiSuggestionsProps) {
-  const { t } = useTranslation('chat');
   const optionRefs = useRef<(HTMLDivElement | null)[]>([]);
   useEffect(() => {
     optionRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest' });
@@ -38,9 +36,9 @@ export function EmojiSuggestions({ id, query, items, activeIndex, onPick, onHove
   return (
     <div className="absolute inset-x-0 bottom-full z-20 mb-1 max-h-[min(22rem,45dvh)] overflow-y-auto overscroll-contain rounded-lg border border-border bg-surface-overlay py-1 shadow-popover">
       <p aria-hidden className="select-none truncate px-3 pb-1 pt-0.5 text-caption font-semibold uppercase text-text-muted">
-        {t('composer.emojiSuggestions.title', { query: `:${query}` })}
+        {`Emojis correspondentes a :${query}`}
       </p>
-      <div id={id} role="listbox" aria-label={t('composer.emojiSuggestions.label')}>
+      <div id={id} role="listbox" aria-label="Sugestões de emoji">
         {items.map((item, i) => (
           <div
             key={item.key}

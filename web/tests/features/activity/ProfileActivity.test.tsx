@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRoom } from '@tests/fixtures/roomContextFixture';
-import { useLanguageForTests } from '@tests/fixtures/i18nFixture';
 import { ProfileActivity } from '@/features/activity/ProfileActivity';
 import * as activityApi from '@/features/activity/activityApi';
 import { initialRoomState } from '@/state/roomReducer';
@@ -76,14 +75,5 @@ describe('the profile Activity tab', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar a atividade.');
     await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByText('Dead by Daylight')).toBeInTheDocument();
-  });
-
-  describe('in English', () => {
-    useLanguageForTests('en-US');
-    it('reads the times in English', async () => {
-      renderTab();
-      expect(await screen.findByText('2d ago')).toBeInTheDocument();
-      expect(screen.getByText('2w ago')).toBeInTheDocument();
-    });
   });
 });

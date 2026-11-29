@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { PlusIcon } from '@/shared/ui/icons';
 
 import { cn } from '@/shared/lib/utils';
@@ -11,7 +10,6 @@ import { Emoji } from '@/features/emoji/Emoji';
 const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const;
 
 export function QuickReactionRow({ onPick, onMore, className }: { onPick: (emoji: string) => void; onMore: () => void; className?: string }) {
-  const { t } = useTranslation('chat');
   return (
     <div className={cn('flex items-center gap-1', className)}>
       {QUICK_REACTIONS.map((emoji) => (
@@ -19,7 +17,7 @@ export function QuickReactionRow({ onPick, onMore, className }: { onPick: (emoji
           key={emoji}
           type="button"
           onClick={() => onPick(emoji)}
-          aria-label={t('reactWith', { emoji })}
+          aria-label={`Reagir com ${emoji}`}
           // Discord's quick reactions: square tiles at the top of the menu
           // off-scale: an emoji glyph, sized to its box, not type
           className="grid size-9 place-items-center rounded-lg pointer-coarse:size-11 bg-bg-control text-[20px] leading-none transition-colors hover:bg-bg-control-hover focus-ring"
@@ -30,7 +28,7 @@ export function QuickReactionRow({ onPick, onMore, className }: { onPick: (emoji
       <button
         type="button"
         onClick={onMore}
-        aria-label={t('moreEmojis')}
+        aria-label="Mais emojis"
         className="grid size-9 place-items-center rounded-lg pointer-coarse:size-11 bg-bg-control text-text-secondary transition-colors hover:bg-bg-control-hover hover:text-text-primary focus-ring"
       >
         <PlusIcon size={18} />

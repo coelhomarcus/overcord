@@ -1,7 +1,6 @@
 import { BellSlashIcon, PhoneIcon, PlusIcon, UsersIcon, XIcon } from '@/shared/ui/icons';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useTranslation } from 'react-i18next';
 
 import { ActiveFill } from '@/shared/ui/active-fill';
 import { RowMenu, RowMenuButton } from '@/shared/RowMenu';
@@ -33,8 +32,6 @@ import { UserActivityInline } from '@/features/activity/ActivityLine';
 function DirectRow({ conversation, active, onClick, onClose, onOpenProfile }: {
   conversation: Conversation; active: boolean; onClick: () => void; onClose: () => void; onOpenProfile: (userId: string) => void;
 }) {
-  const { t } = useTranslation('conversations');
-  const { t: tn } = useTranslation('notifications');
   const menu = useRowMenu();
   const { allUsers, badgeByConversation, notificationPolicyFor, activeCallConversationId } = useRoom('allUsers', 'badgeByConversation', 'notificationPolicyFor', 'activeCallConversationId');
   const state = useRoomState('me');
@@ -53,7 +50,7 @@ function DirectRow({ conversation, active, onClick, onClose, onOpenProfile }: {
         type="button"
         onClick={onClick}
         data-avatar-hover
-        aria-label={`${unread > 0 ? t('sidebar.rowUnread', { name: title, count: unread }) : title}${muted ? `, ${tn('preferences.muted')}` : ''}`}
+        aria-label={`${unread > 0 ? `${title}, ${unread} não lidas` : title}${muted ? `, Silenciado` : ''}`}
         aria-current={active ? 'page' : undefined}
         className={cn(
           'relative isolate flex w-full items-center gap-3 rounded-lg px-2 text-left focus-ring',
@@ -78,10 +75,10 @@ function DirectRow({ conversation, active, onClick, onClose, onOpenProfile }: {
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-1">
             <span className={cn('truncate text-body', unread ? 'font-semibold' : 'font-medium', muted && !active && !unread && 'opacity-60')}>{title}</span>
-            {muted && <BellSlashIcon size={14} className="flex-none text-text-muted" aria-label={tn('preferences.muted')} role="img" />}
+            {muted && <BellSlashIcon size={14} className="flex-none text-text-muted" aria-label="Silenciado" role="img" />}
           </span>
           {inCall ? (
-            <span className="block truncate text-label text-green">{t('sidebar.inThisCall')}</span>
+            <span className="block truncate text-label text-green">Em uma chamada</span>
           ) : activity && other ? (
             // what they are playing takes the custom status's place, as in the member list
             <UserActivityInline userId={other.id} />
@@ -97,7 +94,7 @@ function DirectRow({ conversation, active, onClick, onClose, onOpenProfile }: {
       )}
       <RowMenuButton menu={menu} name={title}
         className="absolute right-2 top-1/2 size-6 -translate-y-1/2 opacity-0 group-hover/dm:opacity-100 group-focus-within/dm:opacity-100 focus-visible:opacity-100 touch-first:sr-only touch-first:focus-visible:not-sr-only" />
-      <button type="button" onClick={onClose} aria-label={t('sidebar.close', { name: title })}
+      <button type="button" onClick={onClose} aria-label={`Fechar a conversa com ${title}`}
         className="pointer-events-none absolute right-9 top-1/2 grid size-6 -translate-y-1/2 scale-90 place-items-center rounded-md text-text-muted opacity-0 transition-all duration-150 group-hover/dm:pointer-events-auto group-hover/dm:scale-100 group-hover/dm:opacity-100 group-focus-within/dm:pointer-events-auto group-focus-within/dm:scale-100 group-focus-within/dm:opacity-100 hover:bg-fill-hover hover:text-text-primary focus-visible:pointer-events-auto focus-visible:scale-100 focus-visible:opacity-100">
         <XIcon size={16} />
       </button>
@@ -110,7 +107,6 @@ function DirectRow({ conversation, active, onClick, onClose, onOpenProfile }: {
 
 /** Home's column: find a conversation, Friends, and the DMs. */
 function DirectList({ onNavigate, onOpenProfile }: { onNavigate: () => void; onOpenProfile: (userId: string) => void }) {
-  const { t } = useTranslation('conversations');
   const { conversations, allUsers, closeConversation } = useRoom('conversations', 'allUsers', 'closeConversation');
   const state = useRoomState('me');
   const { pendingIncomingCount } = useFriends();
@@ -138,8 +134,8 @@ function DirectList({ onNavigate, onOpenProfile }: { onNavigate: () => void; onO
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          aria-label={t('sidebar.find')}
-          placeholder={t('sidebar.find')}
+          aria-label="Encontre ou comece uma conversa"
+          placeholder="Encontre ou comece uma conversa"
           className="h-8 w-full rounded-lg border border-border-default bg-surface-300 px-2 text-center text-label font-medium text-text-primary outline-none placeholder:text-text-primary focus:border-border-accent focus:text-left focus:placeholder:text-text-faint"
         />
       </div>
@@ -149,16 +145,16 @@ function DirectList({ onNavigate, onOpenProfile }: { onNavigate: () => void; onO
             className={cn('relative isolate flex h-[38px] w-full items-center gap-3 rounded-lg px-2 text-left text-body font-medium focus-ring', onFriends ? 'text-text-primary' : 'text-text-muted hover:bg-nav-hover hover:text-text-primary')}>
             {onFriends && <ActiveFill />}
             <UsersIcon size={20} weight="fill" />
-            <span className="flex-1">{t('sidebar.friends')}</span>
+            <span className="flex-1">Amigos</span>
             {pendingIncomingCount > 0 && <CountBadge className="h-4 min-w-4 px-1 text-micro">{pendingIncomingCount}</CountBadge>}
           </button>
         </div>
         <div aria-hidden className="mx-2 my-2 h-px bg-border-subtle" />
         <div className="group/dm-header flex h-10 items-center px-4 pt-2">
-          <span className="flex-1 select-none text-label font-medium text-text-muted group-hover/dm-header:text-text-primary">{t('sidebar.directMessages')}</span>
+          <span className="flex-1 select-none text-label font-medium text-text-muted group-hover/dm-header:text-text-primary">Mensagens diretas</span>
           <Tooltip>
-            <TooltipTrigger onClick={() => setNewOpen(true)} aria-label={t('sidebar.newDirect')} className="text-text-secondary hover:text-text-primary"><PlusIcon size={18} /></TooltipTrigger>
-            <TooltipContent>{t('sidebar.newDirect')}</TooltipContent>
+            <TooltipTrigger onClick={() => setNewOpen(true)} aria-label="Criar DM" className="text-text-secondary hover:text-text-primary"><PlusIcon size={18} /></TooltipTrigger>
+            <TooltipContent>Criar DM</TooltipContent>
           </Tooltip>
         </div>
         <ul className="flex flex-col gap-0.5">
@@ -177,17 +173,17 @@ function DirectList({ onNavigate, onOpenProfile }: { onNavigate: () => void; onO
           <EmptyState
             size="compact"
             illustration="search"
-            title={t('sidebar.noMatch')}
-            description={t('sidebar.noMatchText', { query: query.trim() })}
-            action={<Button type="button" variant="secondary" size="sm" onClick={() => setQuery('')}>{t('sidebar.clearSearch')}</Button>}
+            title="Nenhuma conversa encontrada"
+            description={`Nada corresponde a “${query.trim()}”.`}
+            action={<Button type="button" variant="secondary" size="sm" onClick={() => setQuery('')}>Limpar busca</Button>}
           />
         ) : (
           <EmptyState
             size="compact"
             illustration="chat"
-            title={t('sidebar.emptyTitle')}
-            description={t('sidebar.empty')}
-            action={<Button type="button" variant="secondary" size="sm" onClick={() => setNewOpen(true)}><PlusIcon size={16} aria-hidden />{t('sidebar.startConversation')}</Button>}
+            title="Nenhuma conversa ainda"
+            description="Suas conversas aparecem aqui. Comece uma com um amigo."
+            action={<Button type="button" variant="secondary" size="sm" onClick={() => setNewOpen(true)}><PlusIcon size={16} aria-hidden />Nova conversa</Button>}
           />
         ))}
       </div>
@@ -199,7 +195,6 @@ function DirectList({ onNavigate, onOpenProfile }: { onNavigate: () => void; onO
 /** The second column: home's DMs, or the open server's channels. On a phone
  * it is the main page of the Servers/Messages tabs, drawn next to the rail. */
 export function ConversationSidebar({ onOpenProfile }: { onOpenProfile: (userId: string) => void }) {
-  const { t } = useTranslation('conversations');
   const { servers } = useRoom('servers');
   const { isMobile, isOverlay, setOpenMobile } = useSidebar();
   const { pathname } = useContentLocation();
@@ -215,7 +210,7 @@ export function ConversationSidebar({ onOpenProfile }: { onOpenProfile: (userId:
     const listPage = pathname === ROUTES.home || pathname === '/channels' || (!!serverId && !conversationIdFromPath(pathname));
     if (listPage) {
       return (
-        <main aria-label={server?.name ?? t('sidebar.title')} className="flex min-h-0 min-w-0 flex-1 bg-bg-primary pb-[var(--mobile-navigation-height)] text-text-primary">
+        <main aria-label={server?.name ?? 'Mensagens diretas'} className="flex min-h-0 min-w-0 flex-1 bg-bg-primary pb-[var(--mobile-navigation-height)] text-text-primary">
           <ServerRail onOpenProfile={onOpenProfile} />
           <div className="flex min-w-0 flex-1 flex-col rounded-tl-xl bg-bg-secondary">{content}</div>
         </main>
@@ -223,7 +218,7 @@ export function ConversationSidebar({ onOpenProfile }: { onOpenProfile: (userId:
     }
     // in a conversation the same list is a drawer, opened by the edge swipe
     return (
-      <Sidebar ariaLabel={server?.name ?? t('sidebar.title')} fromRail={false} className="text-text-primary">
+      <Sidebar ariaLabel={server?.name ?? 'Mensagens diretas'} fromRail={false} className="text-text-primary">
         <div className="flex h-full min-h-0">
           <ServerRail onOpenProfile={onOpenProfile} />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg-secondary">{content}</div>
@@ -232,7 +227,7 @@ export function ConversationSidebar({ onOpenProfile }: { onOpenProfile: (userId:
     );
   }
   return (
-    <Sidebar ariaLabel={isHomePath(pathname) ? t('sidebar.title') : server?.name ?? t('sidebar.title')} className="text-text-primary" panelClassName="border-r border-border-subtle bg-surface-app">
+    <Sidebar ariaLabel={isHomePath(pathname) ? 'Mensagens diretas' : server?.name ?? 'Mensagens diretas'} className="text-text-primary" panelClassName="border-r border-border-subtle bg-surface-app">
       {content}
     </Sidebar>
   );

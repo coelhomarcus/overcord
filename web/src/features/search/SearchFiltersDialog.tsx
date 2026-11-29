@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { HashIcon, PlusIcon, SpeakerHighIcon, XIcon } from '@/shared/ui/icons';
 
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/primitives/dialog';
@@ -16,6 +15,14 @@ import {
 import { KIND_ICONS, searchableChannels } from './searchOptions';
 import { MultiSelect, type MultiSelectOption } from './MultiSelect';
 import { useSearchMembers } from './useSearchMembers';
+import { CONTENT_KIND_LABEL } from './searchText';
+
+const DIALOG_AUTHOR_TYPE = {
+  label: 'Tipo de autor',
+  hint: 'Quem enviou a mensagem',
+  user: 'Pessoa',
+  bot: 'Bot',
+} as const;
 
 /** Discord's "Filtros": every filter at once, as pickers. Nothing changes
  * until "Aplicar filtros", which runs the search with them. */
@@ -26,12 +33,11 @@ export function SearchFiltersDialog({ open, onOpenChange, scope, initial, onAppl
   initial: SearchQuery;
   onApply: (query: SearchQuery) => void;
 }) {
-  const { t } = useTranslation('search');
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-[calc(100%-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden bg-bg-modal p-0 sm:max-w-[33rem]">
         <DialogHeader className="border-b border-border-default px-6 py-5 pr-12">
-          <DialogTitle className="text-title font-semibold text-text-strong">{t('dialog.title')}</DialogTitle>
+          <DialogTitle className="text-title font-semibold text-text-strong">Filtros</DialogTitle>
         </DialogHeader>
         {/* remounted per opening: what was left unapplied last time is gone */}
         {open && <FiltersForm scope={scope} initial={initial} onApply={(query) => { onApply(query); onOpenChange(false); }} onCancel={() => onOpenChange(false)} />}
@@ -41,7 +47,6 @@ export function SearchFiltersDialog({ open, onOpenChange, scope, initial, onAppl
 }
 
 function FiltersForm({ scope, initial, onApply, onCancel }: { scope: SearchScope; initial: SearchQuery; onApply: (query: SearchQuery) => void; onCancel: () => void }) {
-  const { t } = useTranslation('search');
   const { conversations } = useRoom('conversations');
   const { me } = useRoomState('me');
   const [draft, setDraft] = useState(initial);
@@ -70,7 +75,7 @@ function FiltersForm({ scope, initial, onApply, onCancel }: { scope: SearchScope
   });
   const kindOptions: MultiSelectOption[] = CONTENT_KINDS.map((kind) => {
     const Icon = KIND_ICONS[kind];
-    return { value: kind, label: t(`kinds.${kind}`), row: <span className="flex items-center gap-2"><Icon size={18} className="flex-none text-text-muted" />{t(`kinds.${kind}`)}</span> };
+    return { value: kind, label: CONTENT_KIND_LABEL[kind], row: <span className="flex items-center gap-2"><Icon size={18} className="flex-none text-text-muted" />{CONTENT_KIND_LABEL[kind]}</span> };
   });
 
   const values = (key: TokenKey) => tokensOf(draft, key).map((token) => token.value);
@@ -90,41 +95,41 @@ function FiltersForm({ scope, initial, onApply, onCancel }: { scope: SearchScope
   return (
     <>
       <div className="flex min-h-0 flex-col gap-6 overflow-y-auto px-6 py-5">
-        <Field label={t('dialog.from.label')} hint={t('dialog.from.hint')}>
-          <MultiSelect label={t('dialog.from.label')} placeholder={t('dialog.from.placeholder', { example })} options={memberOptions} value={values('from')} onChange={pick('from', memberOptions, usernameOf)} onSubmit={apply} />
+        <Field label="De" hint="Enviado por um dos usuários selecionados">
+          <MultiSelect label="De" placeholder={`ex. ${example}`} options={memberOptions} value={values('from')} onChange={pick('from', memberOptions, usernameOf)} onSubmit={apply} />
         </Field>
         {serverId && (
-          <Field label={t('dialog.in.label')} hint={t('dialog.in.hint')}>
-            <MultiSelect label={t('dialog.in.label')} placeholder={t('dialog.in.placeholder', { example: channels[0]?.title ?? 'geral' })} options={channelOptions} value={values('in')} onChange={pick('in', channelOptions, channelNameOf)} onSubmit={apply} />
+          <Field label="Em" hint="Enviado em um dos canais selecionados">
+            <MultiSelect label="Em" placeholder={`ex. ${channels[0]?.title ?? 'geral'}`} options={channelOptions} value={values('in')} onChange={pick('in', channelOptions, channelNameOf)} onSubmit={apply} />
           </Field>
         )}
-        <Field label={t('dialog.has.label')} hint={t('dialog.has.hint')}>
-          <MultiSelect label={t('dialog.has.label')} placeholder={t('dialog.has.placeholder')} options={kindOptions} value={values('has')} onChange={pick('has', kindOptions, (kind) => kind as ContentKind)} onSubmit={apply} />
+        <Field label="Contém" hint="Inclui um dos tipos de dados selecionados">
+          <MultiSelect label="Contém" placeholder="Qualquer conteúdo" options={kindOptions} value={values('has')} onChange={pick('has', kindOptions, (kind) => kind as ContentKind)} onSubmit={apply} />
         </Field>
-        <Field label={t('dialog.mentions.label')} hint={t('dialog.mentions.hint')}>
-          <MultiSelect label={t('dialog.mentions.label')} placeholder={t('dialog.mentions.placeholder', { example })} options={memberOptions} value={values('mentions')} onChange={pick('mentions', memberOptions, usernameOf)} onSubmit={apply} />
+        <Field label="Menções" hint="Menciona um dos usuários selecionados">
+          <MultiSelect label="Menções" placeholder={`ex. ${example}`} options={memberOptions} value={values('mentions')} onChange={pick('mentions', memberOptions, usernameOf)} onSubmit={apply} />
         </Field>
-        <Field label={t('dialog.date.label')} hint={t('dialog.date.hint')}>
+        <Field label="Data" hint="Quando a mensagem foi enviada">
           {dateShown ? (
             <div className="flex items-center gap-2">
               <DateRangePicker
-                label={t('dialog.date.picker')}
+                label="Período"
                 value={{ from: draft.dateFrom, to: draft.dateTo }}
                 max={todayKey()}
                 className="min-w-0 flex-1"
                 onChange={({ from, to }) => setDraft((current) => ({ ...current, dateFrom: from, dateTo: to }))}
               />
-              <Button type="button" variant="ghost" size="icon" aria-label={t('dialog.date.remove')} onClick={() => { setDateShown(false); setDraft((current) => ({ ...current, dateFrom: '', dateTo: '' })); }}>
+              <Button type="button" variant="ghost" size="icon" aria-label="Remover data" onClick={() => { setDateShown(false); setDraft((current) => ({ ...current, dateFrom: '', dateTo: '' })); }}>
                 <XIcon size={18} />
               </Button>
             </div>
           ) : (
             <Button type="button" variant="secondary" className="w-full" onClick={() => setDateShown(true)}>
-              <PlusIcon size={18} />{t('dialog.date.add')}
+              <PlusIcon size={18} />Adicionar data
             </Button>
           )}
         </Field>
-        <Field label={t('dialog.authorType.label')} hint={t('dialog.authorType.hint')}>
+        <Field label="Tipo de autor" hint="Quem enviou a mensagem">
           <div className="flex gap-2">
             {(['user', 'bot'] as AuthorType[]).map((type) => (
               <button
@@ -135,25 +140,25 @@ function FiltersForm({ scope, initial, onApply, onCancel }: { scope: SearchScope
                 className={cn('h-9 flex-1 rounded-lg border px-3 text-body transition-colors focus-ring',
                   draft.authorTypes.includes(type) ? 'border-border-accent bg-accent-primary/15 text-text-strong' : 'border-border-field text-text-secondary hover:border-border-strong')}
               >
-                {t(`dialog.authorType.${type}`)}
+                {DIALOG_AUTHOR_TYPE[type]}
               </button>
             ))}
           </div>
         </Field>
         <div className="flex items-center justify-between gap-4">
           <div className="flex flex-col">
-            <span className="text-body font-semibold text-text-strong">{t('dialog.pinned.label')}</span>
-            <span className="text-label text-text-muted">{t('dialog.pinned.hint')}</span>
+            <span className="text-body font-semibold text-text-strong">Fixadas</span>
+            <span className="text-label text-text-muted">Só mensagens fixadas</span>
           </div>
-          <Switch checked={draft.pinned} onCheckedChange={(pinned) => setDraft((current) => ({ ...current, pinned }))} aria-label={t('dialog.pinned.label')} />
+          <Switch checked={draft.pinned} onCheckedChange={(pinned) => setDraft((current) => ({ ...current, pinned }))} aria-label="Fixadas" />
         </div>
       </div>
       <DialogFooter className="flex-row items-center border-t border-border-default px-6 py-4 sm:justify-between">
         <Button type="button" variant="link" className="mr-auto px-0" disabled={!count} onClick={() => { setDraft({ ...EMPTY_QUERY, text: draft.text }); setDateShown(false); }}>
-          {count ? t('dialog.clearCount', { count }) : t('dialog.clear')}
+          {count ? `Limpar filtros (${count})` : 'Limpar filtros'}
         </Button>
-        <Button type="button" variant="secondary" onClick={onCancel}>{t('dialog.cancel')}</Button>
-        <Button type="button" onClick={apply}>{t('dialog.apply')}</Button>
+        <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>
+        <Button type="button" onClick={apply}>Aplicar filtros</Button>
       </DialogFooter>
     </>
   );

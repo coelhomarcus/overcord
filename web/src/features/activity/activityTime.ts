@@ -1,3 +1,5 @@
+import { plural } from '@/shared/lib/plural';
+
 /** How long an activity has run, as a stopwatch reads: "0:42", "41:28", "1:19:35". */
 export function formatActivityTimer(elapsedMs: number): string {
   const total = Math.max(0, Math.floor(elapsedMs / 1000));
@@ -9,8 +11,6 @@ export function formatActivityTimer(elapsedMs: number): string {
   return `${hours}:${String(minutes).padStart(2, '0')}:${ss}`;
 }
 
-type PlayedAgoUnit = 'now' | 'minutes' | 'hours' | 'days' | 'weeks' | 'months' | 'years';
-
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -18,15 +18,18 @@ const WEEK = 7 * DAY;
 const MONTH = 30 * DAY;
 const YEAR = 365 * DAY;
 
-/** How long ago something was last played, in the largest whole unit: "1h", "2d", "2 sem.". The
- * words come from the `activity:ago.*` keys, so the unit and its count are all this decides. */
-export function playedAgo(elapsedMs: number): { unit: PlayedAgoUnit; count: number } {
+/** How long ago something was last played, in the largest whole unit: "1h atrás", "2d atrás", "Há 2 sem.". */
+export function playedAgo(elapsedMs: number): string {
   const ms = Math.max(0, elapsedMs);
-  if (ms < MINUTE) return { unit: 'now', count: 0 };
-  if (ms < HOUR) return { unit: 'minutes', count: Math.floor(ms / MINUTE) };
-  if (ms < DAY) return { unit: 'hours', count: Math.floor(ms / HOUR) };
-  if (ms < WEEK) return { unit: 'days', count: Math.floor(ms / DAY) };
-  if (ms < MONTH) return { unit: 'weeks', count: Math.floor(ms / WEEK) };
-  if (ms < YEAR) return { unit: 'months', count: Math.floor(ms / MONTH) };
-  return { unit: 'years', count: Math.floor(ms / YEAR) };
+  if (ms < MINUTE) return 'Agora há pouco';
+  if (ms < HOUR) return `${Math.floor(ms / MINUTE)} min atrás`;
+  if (ms < DAY) return `${Math.floor(ms / HOUR)}h atrás`;
+  if (ms < WEEK) return `${Math.floor(ms / DAY)}d atrás`;
+  if (ms < MONTH) return `Há ${Math.floor(ms / WEEK)} sem.`;
+  if (ms < YEAR) {
+    const months = Math.floor(ms / MONTH);
+    return plural(months, `Há ${months} mês`, `Há ${months} meses`);
+  }
+  const years = Math.floor(ms / YEAR);
+  return plural(years, `Há ${years} ano`, `Há ${years} anos`);
 }

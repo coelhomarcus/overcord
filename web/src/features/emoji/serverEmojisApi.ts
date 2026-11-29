@@ -2,8 +2,17 @@ import { apiFetch, ApiError } from '@/shared/api/api';
 import type { SocialUser } from '@/shared/api/api';
 import { describeApiError } from '@/shared/api/errorText';
 import { uploadWithProgress } from '@/shared/lib/uploadWithProgress';
-import { i18n } from '@/shared/i18n/init';
 import { cropParam, type CropRect } from '@/shared/lib/imageCrop';
+
+/** The feature's own refusals, by API code. */
+const EMOJI_ERROR_TEXT: Partial<Record<string, string>> = {
+  invalid_emoji_name: 'O nome precisa ter de 2 a 32 letras minúsculas, números ou _.',
+  invalid_image: 'Não foi possível ler essa imagem. Use PNG, JPEG, GIF ou WebP.',
+  invalid_crop: 'Recorte fora dos limites da imagem.',
+  emoji_too_large: 'Esse emoji fica pesado demais. Tente uma animação mais curta.',
+  emoji_name_taken: 'Já existe um emoji com esse nome nesse servidor.',
+  emojis_full: 'O servidor já usou todos os espaços desse tipo de emoji.',
+};
 
 // Mirrors server/src/modules/emojis/serverEmojis.ts.
 export const EMOJI_NAME_RE = /^[a-z0-9_]{2,32}$/;
@@ -62,9 +71,7 @@ export function suggestEmojiName(fileName: string): string {
   return name.length >= 2 ? name : '';
 }
 
-const EMOJI_ERROR_CODES = new Set(['invalid_emoji_name', 'invalid_image', 'invalid_crop', 'emoji_too_large', 'emoji_name_taken', 'emojis_full']);
 
-export function describeEmojiError(error: unknown, fallbackKey: string): string {
-  if (error instanceof ApiError && EMOJI_ERROR_CODES.has(error.code)) return i18n.t(`emoji:errors.${error.code}` as never);
-  return describeApiError(error, fallbackKey);
+export function describeEmojiError(error: unknown, fallback: string): string {
+  return (error instanceof ApiError && EMOJI_ERROR_TEXT[error.code]) || describeApiError(error, fallback);
 }

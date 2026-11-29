@@ -4,7 +4,6 @@ import { db } from '../../db/client.js';
 import { sessions, users } from '../../db/schema.js';
 import { config } from '../../config/env.js';
 import type { SessionUser } from '../../types.js';
-import { resolveLocale } from '../users/locale.js';
 import { hasAuthenticator } from './authenticators.js';
 
 // Login sessions. The cookie carries a raw 32-byte token; only its sha256
@@ -107,7 +106,6 @@ export async function resolveSession(rawToken: string | undefined | null, scope:
       bio: users.bio,
       profileLinks: users.profileLinks,
       role: users.role,
-      locale: users.locale,
       status: users.status,
     })
     .from(sessions)
@@ -152,7 +150,6 @@ export async function resolveSession(rawToken: string | undefined | null, scope:
     bio: row.bio,
     profileLinks: Array.isArray(row.profileLinks) ? row.profileLinks : [],
     role: row.role as SessionUser['role'],
-    locale: resolveLocale(row.locale),
   };
   if (scope === 'app') cacheSet(tokenHash, value);
   return value;

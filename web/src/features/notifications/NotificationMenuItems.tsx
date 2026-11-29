@@ -1,5 +1,4 @@
 import { BellIcon, BellSlashIcon } from '@/shared/ui/icons';
-import { useTranslation } from 'react-i18next';
 import {
   DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger,
 } from '@/shared/ui/primitives/dropdown-menu';
@@ -8,8 +7,33 @@ import { logger } from '@/shared/lib/logger';
 import { useRoom } from '@/state/RoomContext';
 import { mutedUntilText } from './mutedUntilText';
 import { MUTE_DURATIONS_MINUTES, NOTIFICATION_LEVELS, type MuteDuration, type NotificationLevel, type NotificationSettingChange } from './notificationSettings';
-import { useLanguage } from '@/shared/i18n/useLanguage';
 import { useTimeFormat } from '@/shared/lib/timeFormat';
+
+const UNMUTE_LABEL = {
+  server: 'Reativar servidor',
+  channel: 'Reativar canal',
+  direct: 'Reativar conversa',
+} as const;
+
+const MUTE_LABEL = {
+  server: 'Silenciar servidor',
+  channel: 'Silenciar canal',
+  direct: 'Silenciar conversa',
+} as const;
+
+const MUTE_DURATION_LABEL: Record<MuteDuration, string> = {
+  15: 'Por 15 minutos',
+  60: 'Por 1 hora',
+  480: 'Por 8 horas',
+  1440: 'Por 24 horas',
+  forever: 'Até eu reativar',
+};
+
+const LEVEL_LABEL = {
+  all: 'Todas as mensagens',
+  mentions: 'Somente @menções',
+  nothing: 'Nada',
+} as const;
 
 const log = logger.child({ component: 'notification-settings' });
 
@@ -23,9 +47,7 @@ const INHERIT = 'inherit';
 /** "Mute …" (a submenu of durations) or "Unmute …", then the level, for any menu built on Base UI's Menu:
  * the global context menu (a row or a server icon) and the dropdowns (server header, channel header). */
 export function NotificationMenuItems({ target }: { target: NotificationTarget }) {
-  const language = useLanguage();
   const timeFormat = useTimeFormat();
-  const { t } = useTranslation('notifications');
   const { notificationSettings, updateNotificationSetting, isNotificationMuted } = useRoom('notificationSettings', 'updateNotificationSetting', 'isNotificationMuted');
   const kind = target.scope === 'server' ? 'server' : target.serverId ? 'channel' : 'direct';
   const own = target.scope === 'server' ? notificationSettings.servers[target.id] : notificationSettings.conversations[target.id];
@@ -39,7 +61,7 @@ export function NotificationMenuItems({ target }: { target: NotificationTarget }
     updateNotificationSetting(target.scope, target.id, next).catch((err: unknown) => {
       // the menu has closed and the choice stays as it was, which is what the next open shows
       log.warn('notification setting change failed', { err: err instanceof Error ? err.message : String(err) });
-      announce(t('preferences.updateFailed'));
+      announce('Não foi possível alterar as notificações. Tente de novo.');
     });
   }
 
@@ -56,20 +78,20 @@ export function NotificationMenuItems({ target }: { target: NotificationTarget }
         <DropdownMenuItem onClick={() => change({ mute: false })}>
           <BellIcon size={16} />
           <span className="flex min-w-0 flex-col">
-            <span>{t(`preferences.unmute.${kind}`)}</span>
-            <span className="text-caption text-text-muted">{mutedUntilText(own?.mutedUntil ?? null, language, timeFormat)}</span>
+            <span>{UNMUTE_LABEL[kind]}</span>
+            <span className="text-caption text-text-muted">{mutedUntilText(own?.mutedUntil ?? null, timeFormat)}</span>
           </span>
         </DropdownMenuItem>
       ) : (
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <BellSlashIcon size={16} />
-            <span>{t(`preferences.mute.${kind}`)}</span>
+            <span>{MUTE_LABEL[kind]}</span>
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             {MUTE_CHOICES.map((duration) => (
               <DropdownMenuItem key={duration} onClick={() => change({ mute: duration })}>
-                {t(duration === 'forever' ? 'preferences.mute.forever' : `preferences.mute.for${duration}`)}
+                {MUTE_DURATION_LABEL[duration]}
               </DropdownMenuItem>
             ))}
           </DropdownMenuSubContent>
@@ -78,21 +100,21 @@ export function NotificationMenuItems({ target }: { target: NotificationTarget }
       {serverMuted && (
         <DropdownMenuItem disabled>
           <BellSlashIcon size={16} />
-          <span>{t('preferences.mutedByServer')}</span>
+          <span>O servidor está silenciado</span>
         </DropdownMenuItem>
       )}
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <BellIcon size={16} />
-          <span>{t('preferences.menu')}</span>
+          <span>Notificações</span>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
           <DropdownMenuRadioGroup value={levelValue} onValueChange={pickLevel}>
             {kind === 'channel' && (
-              <DropdownMenuRadioItem value={INHERIT}>{t('preferences.inherit', { level: t(`preferences.levels.${serverLevel}`) })}</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value={INHERIT}>{`Padrão do servidor (${LEVEL_LABEL[serverLevel]})`}</DropdownMenuRadioItem>
             )}
             {NOTIFICATION_LEVELS.map((level) => (
-              <DropdownMenuRadioItem key={level} value={level}>{t(`preferences.levels.${level}`)}</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem key={level} value={level}>{LEVEL_LABEL[level]}</DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuSubContent>

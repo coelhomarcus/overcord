@@ -1,7 +1,6 @@
 import { createContext, memo, useContext } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/primitives/button';
 import { useExitPresence } from '@/shared/hooks/useExitPresence';
 
@@ -44,7 +43,6 @@ export function FloatingBar({ open = true, label, status, error, onReset, onSave
   /** the edits can't be saved as they are (a required field left empty) */
   saveDisabled?: boolean;
 }) {
-  const { t } = useTranslation();
   const slot = useContext(SlotContext);
   const { ref, mounted } = useExitPresence(open);
   const saving = status === 'saving';
@@ -61,16 +59,16 @@ export function FloatingBar({ open = true, label, status, error, onReset, onSave
     >
       <Frozen frozen={!open}>
         {status === 'saved' ? (
-          <p role="status" className="text-label font-medium text-green">{t('saveBar.saved')}</p>
+          <p role="status" className="text-label font-medium text-green">Alterações salvas.</p>
         ) : status === 'error' ? (
           <p role="alert" className="text-label text-red-text">{error}</p>
         ) : (
-          <p className="text-label text-text-muted">{t(saving ? 'saveBar.saving' : 'saveBar.unsaved')}</p>
+          <p className="text-label text-text-muted">{saving ? 'Salvando…' : 'Não se esqueça de salvar suas alterações!'}</p>
         )}
         {status !== 'saved' && (
           <div className="ml-auto flex gap-2">
-            {onReset && <Button type="button" variant="secondary" size="sm" className="touch-target relative" disabled={saving} onClick={onReset}>{t('saveBar.reset')}</Button>}
-            <Button type={onSave ? 'button' : 'submit'} size="sm" className="touch-target relative" disabled={saving || saveDisabled} onClick={onSave}>{t(saving ? 'saveBar.saving' : 'saveBar.save')}</Button>
+            {onReset && <Button type="button" variant="secondary" size="sm" className="touch-target relative" disabled={saving} onClick={onReset}>Redefinir</Button>}
+            <Button type={onSave ? 'button' : 'submit'} size="sm" className="touch-target relative" disabled={saving || saveDisabled} onClick={onSave}>{saving ? 'Salvando…' : 'Salvar'}</Button>
           </div>
         )}
       </Frozen>

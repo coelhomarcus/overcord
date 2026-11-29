@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PencilSimpleIcon } from '@/shared/ui/icons';
-import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/shared/ConfirmDialog';
 import { Button } from '@/shared/ui/primitives/button';
 import { Switch } from '@/shared/ui/primitives/switch';
@@ -16,11 +15,18 @@ import { createConnection, deleteConnection, editConnection, fetchConnections, s
 import { connectionInputLength, type ConnectionProvider, type ConnectionsResponse, type ProfileConnection } from './connectionsTypes';
 import { Skeleton, SkeletonGroup } from '@/shared/ui/primitives/skeleton';
 import { SettingsSection, SettingsSections, SettingsSubheading } from '@/shared/ui/settings-layout';
+import { plural } from '@/shared/lib/plural';
+
+const INTEGRATION_SYNC_ERRORS = {
+  not_found: 'Usuário não encontrado no serviço.',
+  private: 'Os dados deste perfil não estão públicos.',
+  rate_limited: 'Limite do serviço atingido. Uma nova tentativa será feita automaticamente.',
+  invalid_response: 'O serviço retornou dados indisponíveis ou incompletos.',
+  unavailable: 'Não foi possível sincronizar. Tentaremos novamente automaticamente.',
+} as const;
 
 const PROVIDERS = ['url', 'myanimelist', 'github'] as const;
 export function ConnectionsSettings() {
-  const { t } = useTranslation('profile');
-  const { t: tSettings } = useTranslation('settings');
   const { dispatch } = useRoom('dispatch');
   const state = useRoomState('me');
   const [data, setData] = useState<ConnectionsResponse | null>(null);
@@ -75,7 +81,7 @@ export function ConnectionsSettings() {
     catch (error) { if (mounted.current) setError(describeConnectionError(error)); }
     finally { if (mounted.current) setBusy(false); }
   }
-  const providerName = (provider: ConnectionProvider) => connectionBrand(provider)?.name ?? t('integration.url');
+  const providerName = (provider: ConnectionProvider) => connectionBrand(provider)?.name ?? 'URL';
   function open(provider: ConnectionProvider, connection?: ProfileConnection) {
     setDialog({ provider, connection }); setValue(connection?.value ?? ''); setError(null);
   }
@@ -89,9 +95,9 @@ export function ConnectionsSettings() {
   }
   return (
     <SettingsSections>
-    <SettingsSection title={tSettings('catalog.categories.connections')} description={t('integration.description')} contentClassName="mt-8 gap-10">
+    <SettingsSection title="Conexões" description="Estas são contas de outros serviços. Conectá-las aqui mostra o que você faz por lá no seu Mural. Os dados são atualizados automaticamente a cada 24 horas." contentClassName="mt-8 gap-10">
       <section aria-labelledby="connections-add-title" className="flex flex-col gap-5">
-        <SettingsSubheading><span id="connections-add-title">{t('integration.addTitle')}</span></SettingsSubheading>
+        <SettingsSubheading><span id="connections-add-title">Adicionar uma nova conexão</span></SettingsSubheading>
         <div className="flex flex-wrap gap-2">
           {(data?.providers ?? PROVIDERS).map((provider) => {
             const unavailable = !data || busy || full || (provider !== 'url' && data.connections.some((row) => row.provider === provider));
@@ -117,12 +123,12 @@ export function ConnectionsSettings() {
         </div>
       </section>
       {/* the size of one connection card, so the list arriving moves nothing below it */}
-      {!data && !loadError && <SkeletonGroup label={t('integration.loading')}><Skeleton className="h-32 w-full rounded-lg" /></SkeletonGroup>}
-      {loadError && <div role="alert" className="text-label text-red-text">{t('integration.errors.load')} <Button type="button" variant="ghost" size="sm" onClick={() => void load()}>{t('modal.retry')}</Button></div>}
-      {data?.connections.length === 0 && <p className="rounded-lg border border-border-divider px-4 py-6 text-center text-label text-text-muted">{t('integration.empty')}</p>}
+      {!data && !loadError && <SkeletonGroup label="Carregando conexões…"><Skeleton className="h-32 w-full rounded-lg" /></SkeletonGroup>}
+      {loadError && <div role="alert" className="text-label text-red-text">Não foi possível carregar as conexões. <Button type="button" variant="ghost" size="sm" onClick={() => void load()}>Tentar de novo</Button></div>}
+      {data?.connections.length === 0 && <p className="rounded-lg border border-border-divider px-4 py-6 text-center text-label text-text-muted">Você ainda não adicionou conexões.</p>}
       {!!data?.connections.length && (
         <section aria-labelledby="connections-list-title" className="flex flex-col gap-5">
-          <SettingsSubheading><span id="connections-list-title">{t('integration.count', { count: data.connections.length })}</span></SettingsSubheading>
+          <SettingsSubheading><span id="connections-list-title">{plural(data.connections.length, `${data.connections.length} conexão`, `${data.connections.length} conexões`)}</span></SettingsSubheading>
           <ul className="flex flex-col gap-3">
             {data.connections.map((connection) => (
               <li key={connection.id} className="flex flex-col gap-6 rounded-lg border border-border-strong bg-fill-subtle p-5">
@@ -133,24 +139,24 @@ export function ConnectionsSettings() {
                     <p className="truncate text-caption leading-4 text-text-muted">{serviceName(connection)}</p>
                   </div>
                   <div className="flex flex-none items-center gap-1">
-                    <Button type="button" variant="ghost" size="icon" className="size-8 text-text-muted hover:text-text-primary" aria-label={t('integration.editConnection', { name: connection.value })} disabled={busy} onClick={() => open(connection.provider, connection)}><PencilSimpleIcon size={18} /></Button>
-                    <CloseButton variant="danger" size="md" label={t('integration.removeConnection', { name: connection.value })} disabled={busy} onClick={() => setRemoving(connection)} />
+                    <Button type="button" variant="ghost" size="icon" className="size-8 text-text-muted hover:text-text-primary" aria-label={`Editar conexão ${connection.value}`} disabled={busy} onClick={() => open(connection.provider, connection)}><PencilSimpleIcon size={18} /></Button>
+                    <CloseButton variant="danger" size="md" label={`Remover conexão ${connection.value}`} disabled={busy} onClick={() => setRemoving(connection)} />
                   </div>
                 </div>
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-body leading-5 font-medium text-text-primary">{t('integration.showOnProfile')}</span>
+                    <span className="text-body leading-5 font-medium text-text-primary">Exibir no perfil</span>
                     <Switch
                       size="lg"
                       checked={connection.showOnProfile}
                       disabled={busy}
                       onCheckedChange={(value) => void toggleVisibility(connection, value)}
-                      aria-label={t('integration.showOnProfileAria', { name: connection.value })}
+                      aria-label={`Exibir ${connection.value} no perfil`}
                     />
                   </div>
                   {/* Only what needs attention: a synced connection reads like Discord's card, with nothing under it. */}
                   {connection.provider !== 'url' && (connection.status === 'pending' || connection.syncError) && (
-                    <p role="status" className="text-label text-text-muted">{connection.status === 'pending' ? t('integration.pending') : t(`integration.syncErrors.${(['not_found', 'private', 'rate_limited', 'invalid_response'] as const).find((key) => key === connection.syncError) ?? 'unavailable'}`)}</p>
+                    <p role="status" className="text-label text-text-muted">{connection.status === 'pending' ? 'Aguardando a primeira sincronização…' : INTEGRATION_SYNC_ERRORS[(['not_found', 'private', 'rate_limited', 'invalid_response'] as const).find((key) => key === connection.syncError) ?? 'unavailable']}</p>
                   )}
                 </div>
               </li>
@@ -161,18 +167,18 @@ export function ConnectionsSettings() {
       {error && !dialog && <p role="alert" className="text-label text-red-text">{error}</p>}
       <Dialog open={!!dialog} onOpenChange={(open) => { if (!open && !busy) setDialog(null); }}>
         {dialog && <DialogContent className="sm:max-w-md" showCloseButton={!busy}>
-          <DialogHeader><DialogTitle>{t(dialog.connection ? 'integration.editTitle' : 'integration.connectTitle', { name: providerName(dialog.provider) })}</DialogTitle><DialogDescription>{t(dialog.provider === 'url' ? 'integration.urlHint' : dialog.provider === 'steam' ? 'integration.steamHint' : 'integration.usernameHint')}</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{dialog.connection ? `Editar ${providerName(dialog.provider)}` : `Conectar ${providerName(dialog.provider)}`}</DialogTitle><DialogDescription>{dialog.provider === 'url' ? 'Informe o endereço completo do site.' : dialog.provider === 'steam' ? 'Seu perfil Steam e os detalhes de jogos precisam estar públicos. Esta conexão não verifica a titularidade da conta.' : 'Informe seu nome de usuário público. Esta conexão não verifica a titularidade da conta.'}</DialogDescription></DialogHeader>
           <form onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); void save(); }} className="flex flex-col gap-4">
             <label className="flex flex-col gap-2 text-label">
-              {t(dialog.provider === 'url' ? 'integration.url' : dialog.provider === 'steam' ? 'integration.steamInput' : 'integration.username')}
+              {dialog.provider === 'url' ? 'URL' : dialog.provider === 'steam' ? 'Nome personalizado, SteamID ou URL do perfil' : 'Nome de usuário'}
               <input autoFocus required disabled={busy} type={dialog.provider === 'url' ? 'url' : 'text'} value={value} onChange={(event) => setValue(event.target.value)} maxLength={connectionInputLength[dialog.provider]} autoComplete="off" spellCheck={false} className="rounded-md border border-border-strong bg-bg-tertiary px-3 py-2 text-body outline-none focus:border-primary" />
             </label>
             {error && <p role="alert" className="text-label text-red-text">{error}</p>}
-            <div className="flex justify-end gap-2"><Button type="button" variant="ghost" disabled={busy} onClick={() => setDialog(null)}>{t('wall.cancel')}</Button><Button type="submit" disabled={busy || !value.trim()}>{t(busy ? 'wall.saving' : 'wall.save')}</Button></div>
+            <div className="flex justify-end gap-2"><Button type="button" variant="ghost" disabled={busy} onClick={() => setDialog(null)}>Cancelar</Button><Button type="submit" disabled={busy || !value.trim()}>{busy ? 'Salvando…' : 'Salvar'}</Button></div>
           </form>
         </DialogContent>}
       </Dialog>
-      <ConfirmDialog open={!!removing} onOpenChange={(open) => { if (!open) setRemoving(null); }} title={t('integration.removeTitle')} description={t('integration.removeDescription')} destructive onConfirm={() => { if (removing) void remove(removing); }} />
+      <ConfirmDialog open={!!removing} onOpenChange={(open) => { if (!open) setRemoving(null); }} title="Remover conexão?" description="Os widgets desta conexão e os dados sincronizados também serão removidos do seu Mural." destructive onConfirm={() => { if (removing) void remove(removing); }} />
     </SettingsSection>
     </SettingsSections>
   );
