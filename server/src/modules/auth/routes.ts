@@ -118,8 +118,8 @@ function adminAuthenticatorRequired(reply: FastifyReply): void {
 }
 
 async function handleRegister(request: FastifyRequest, reply: FastifyReply): Promise<void> {
-  // REGISTRATION_CODE is the only gate keeping a self-hosted instance
-  // private — without a lockout here it's brute-forceable at unlimited
+  // REGISTRATION_CODE is the only gate keeping sign-ups closed —
+  // without a lockout here it's brute-forceable at unlimited
   // speed. Same IP-lockout scheme as login (see ratelimit.ts, stored in Postgres), but its own
   // key namespace so failed logins/registrations from one IP don't block
   // the other.
