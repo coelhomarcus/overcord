@@ -1080,6 +1080,21 @@ export const connectionSyncLimits = pgTable('connection_sync_limits', {
   nextRequestAt: timestamp('next_request_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** What the server asked of third-party services, one row per hour, service and purpose
+ * (integrations/externalUsage.ts counts, modules/connections/externalUsageStore.ts writes). */
+export const externalApiUsage = pgTable('external_api_usage', {
+  hour: timestamp('hour', { withTimezone: true }).notNull(),
+  service: varchar('service', { length: 16 }).notNull(),
+  /** `api` for data, `media` for the pictures and videos the media proxy fetched */
+  purpose: varchar('purpose', { length: 8 }).notNull(),
+  requests: integer('requests').notNull().default(0),
+  failures: integer('failures').notNull().default(0),
+  rateLimited: integer('rate_limited').notNull().default(0),
+  bytes: bigint('bytes', { mode: 'number' }).notNull().default(0),
+}, (t) => [
+  primaryKey({ columns: [t.hour, t.service, t.purpose] }),
+]);
+
 /** An authenticator app (TOTP) for two-step login (modules/auth/authenticators.ts). The secret is sealed with
  * TOTP_ENCRYPTION_KEY and the account id. A row without `confirmedAt` is a setup not finished yet: it is not a
  * second factor until a code from the app confirms it. `lastUsedStep` keeps a code from working twice. */

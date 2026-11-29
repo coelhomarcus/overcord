@@ -1,5 +1,6 @@
 import type { GameSnapshot } from '../../modules/games/types.js';
 import { ConnectionFetchError, numberValue, record, textValue } from '../connectionHttp.js';
+import { meterExternalRequest } from '../externalUsage.js';
 
 import { createAppToken } from '../twitch/appToken.js';
 const GAMES_URL = 'https://api.igdb.com/v4/games';
@@ -36,6 +37,18 @@ export function igdbGameUrl(slug: string): string {
 }
 
 export async function fetchIgdbJson(url: string, init: RequestInit, fetcher: typeof fetch = fetch): Promise<unknown> {
+  let size = 0;
+  try {
+    const body = await readIgdbJson(url, init, fetcher, (bytes) => { size = bytes; });
+    meterExternalRequest(url, 'api', 'ok', size);
+    return body;
+  } catch (error) {
+    meterExternalRequest(url, 'api', error instanceof ConnectionFetchError && error.code === 'rate_limited' ? 'rate_limited' : 'failed');
+    throw error;
+  }
+}
+
+async function readIgdbJson(url: string, init: RequestInit, fetcher: typeof fetch, onSize: (bytes: number) => void): Promise<unknown> {
   try {
     const response = await fetcher(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     if (!response.ok) {
@@ -56,6 +69,7 @@ export async function fetchIgdbJson(url: string, init: RequestInit, fetcher: typ
       if (size > MAX_BODY_BYTES) { await reader.cancel(); throw new ConnectionFetchError('invalid_response'); }
       chunks.push(chunk.value);
     }
+    onSize(size);
     return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
   } catch (error) {
     if (error instanceof ConnectionFetchError) throw error;

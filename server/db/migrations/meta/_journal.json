@@ -638,6 +638,13 @@
       "when": 1795904347710,
       "tag": "0090_drop_user_locale",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1795959415994,
+      "tag": "0091_external_api_usage",
+      "breakpoints": true
     }
   ]
 }

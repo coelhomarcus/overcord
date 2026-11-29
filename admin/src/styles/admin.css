@@ -198,3 +198,49 @@
     background: color-mix(in oklab, var(--badge) 14%, white);
   }
 }
+
+/* The profile preview (features/profile-preview) is the app's profile modal as people see it, so it
+   wears the app's default dark palette and its 8px radius (web/src/styles/base.css), not the panel's.
+   Only the tokens its components use are restated here; keep them in step with the app. */
+.profile-preview {
+  --color-surface-raised: oklch(23.00% 0.0040 275.00);
+  --color-surface-overlay: oklch(26.50% 0.0040 275.00);
+  --color-bg-secondary: var(--color-surface-raised);
+  --color-bg-tertiary: var(--color-surface-overlay);
+  --color-bg-modal: var(--color-surface-raised);
+  --color-bg-hover: oklch(31.00% 0.0040 275.00);
+  --color-fill-subtle: oklch(100% 0 0 / 0.035);
+  --color-fill-hover: oklch(100% 0 0 / 0.06);
+  --color-text-primary: oklch(95.00% 0.0020 279.30);
+  --color-text-secondary: oklch(83.00% 0.0020 279.30);
+  --color-text-muted: oklch(71.00% 0.0020 279.30);
+  --color-text-strong: oklch(98.00% 0.0020 279.30);
+  --color-border-subtle: oklch(100% 0 0 / 0.06);
+  --color-border-default: oklch(100% 0 0 / 0.10);
+  --color-border-strong: oklch(100% 0 0 / 0.16);
+  --color-green: oklch(73.29% 0.1941 153.87);
+  --color-red: oklch(59.40% 0.1973 27.69);
+  --color-yellow: oklch(82.03% 0.1392 79.40);
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  color-scheme: dark;
+  overflow: hidden;
+  border: 1px solid var(--color-border-default);
+  border-radius: 12px;
+  background: var(--color-bg-modal);
+  color: var(--color-text-primary);
+  box-shadow: 0 18px 60px rgb(0 0 0 / 0.25);
+}
+
+/* the modal's width (max-w-4xl) and, once both columns fit beside each other, its height
+   (min(52rem, 92dvh)); narrower, it is one column that grows with its content */
+.profile-preview {
+  width: 100%;
+  max-width: 56rem;
+}
+
+@container (width >= 48rem) {
+  .profile-preview-frame {
+    height: min(52rem, calc(100dvh - 9rem));
+  }
+}

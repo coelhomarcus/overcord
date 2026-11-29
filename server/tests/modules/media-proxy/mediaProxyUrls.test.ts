@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import {
-  allowedTarget, igdbCoverProxyUrl, igdbCoverUpstream, MEDIA_PROXY_PATH, proxiedImageUrl, setMediaProxyKey, verifiedTarget, youtubeThumbnailUpstream,
+  ADMIN_MEDIA_PROXY_PATH, allowedTarget, forAdminSite, igdbCoverProxyUrl, igdbCoverUpstream, MEDIA_PROXY_PATH, proxiedImageUrl, setMediaProxyKey, verifiedTarget, youtubeThumbnailUpstream,
 } from '../../../src/modules/media-proxy/mediaProxyUrls.js';
 
 const parts = (address: string) => {
@@ -101,7 +101,26 @@ describe('addresses by id', () => {
     assert.ok(web.includes('`${MEDIA_PROXY_PATH}/igdb/${size}/${imageId}`'));
     assert.ok(web.includes('`${MEDIA_PROXY_PATH}/youtube/${videoId}`'));
     const routes = fs.readFileSync(path.resolve(import.meta.dirname, '../../../src/modules/media-proxy/mediaProxy.ts'), 'utf8');
-    assert.ok(routes.includes('`${MEDIA_PROXY_PATH}/igdb/:size/:imageId`'));
-    assert.ok(routes.includes('`${MEDIA_PROXY_PATH}/youtube/:videoId`'));
+    // the routes take their base as an option (the admin site registers a copy), the app's by default
+    assert.ok(routes.includes('path = MEDIA_PROXY_PATH'));
+    assert.ok(routes.includes('`${path}/igdb/:size/:imageId`'));
+    assert.ok(routes.includes('`${path}/youtube/:videoId`'));
+  });
+});
+
+describe('forAdminSite', () => {
+  it('moves every media proxy address of a payload to the admin site, leaving the rest', () => {
+    const payload = {
+      avatar: '/uploads/a.png',
+      wall: [{ data: { avatarUrl: `${MEDIA_PROXY_PATH}/steam/sig?u=abc`, items: [{ imageUrl: `${MEDIA_PROXY_PATH}/igdb/cover_big/co1` }, { imageUrl: null }] } }],
+      count: 3,
+      label: 'a /api/media-proxy/ mention',
+    };
+    assert.deepEqual(forAdminSite(payload), {
+      avatar: '/uploads/a.png',
+      wall: [{ data: { avatarUrl: `${ADMIN_MEDIA_PROXY_PATH}/steam/sig?u=abc`, items: [{ imageUrl: `${ADMIN_MEDIA_PROXY_PATH}/igdb/cover_big/co1` }, { imageUrl: null }] } }],
+      count: 3,
+      label: 'a /api/media-proxy/ mention',
+    });
   });
 });

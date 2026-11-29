@@ -18,6 +18,7 @@ import {
   type ServerActionResult,
 } from './adminServers.js';
 import { getAdminWebhook, listAdminWebhooks, revokeWebhook, type WebhookActionResult } from './adminWebhooks.js';
+import { getAdminConnectionsOverview, getAdminUserProfile, removeUserConnection, resyncUserConnection, type ConnectionActionResult } from './adminConnections.js';
 import { claimReport, getAdminReport, listAdminReports, resolveReport, type ReportActionResult } from './adminReports.js';
 import { getSystemInfo } from './adminSystem.js';
 import { getAdminCallMetrics } from './adminCallMetrics.js';
@@ -30,6 +31,7 @@ import { isBadgeId } from '../badges/badgeCatalog.js';
 type Query = Record<string, string | undefined>;
 type IdParams = { id: string };
 type BadgeParams = { id: string; badge: string };
+type ConnectionParams = { id: string; connectionId: string };
 
 const ERRORS: Record<string, [number, ErrorCode, string]> = {
   not_found: [404, 'not_found', 'Não encontrado.'],
@@ -62,7 +64,7 @@ async function runSweep(reply: FastifyReply, opts: Parameters<typeof sweepOrphan
   }
 }
 
-function respond(reply: FastifyReply, result: UserActionResult | ServerActionResult | WebhookActionResult | ReportActionResult | AdminRoleResult | BadgeActionResult): void {
+function respond(reply: FastifyReply, result: UserActionResult | ServerActionResult | WebhookActionResult | ReportActionResult | AdminRoleResult | BadgeActionResult | ConnectionActionResult): void {
   if (result.code === 'ok') return sendJson(reply, 200, { ok: true });
   const [status, code, message] = ERRORS[result.code] ?? [500, 'internal_error', 'Erro interno.'];
   sendError(reply, status, code, message);
@@ -133,6 +135,16 @@ export function registerAdminRoutes(fastify: FastifyInstance): void {
     return listAdminUsers({ q, status, role, from, to }, cursor);
   }));
   fastify.get('/api/admin/users/:id', (request: FastifyRequest<{ Params: IdParams }>, reply) => reading(request, reply, () => getAdminUser(request.params.id)));
+  // the profile as a visitor sees it, with the account's connections as the panel manages them
+  fastify.get('/api/admin/users/:id/profile', (request: FastifyRequest<{ Params: IdParams }>, reply) => reading(request, reply, () => getAdminUserProfile(request.params.id)));
+  fastify.post('/api/admin/users/:id/connections/:connectionId/resync', async (request: FastifyRequest<{ Params: ConnectionParams }>, reply) => {
+    const m = await mutating(request, reply);
+    if (m) respond(reply, await resyncUserConnection({ actor: m.actor, reason: m.reason, requestId: request.id }, request.params.id, request.params.connectionId));
+  });
+  fastify.delete('/api/admin/users/:id/connections/:connectionId', async (request: FastifyRequest<{ Params: ConnectionParams }>, reply) => {
+    const m = await mutating(request, reply);
+    if (m) respond(reply, await removeUserConnection({ actor: m.actor, reason: m.reason, requestId: request.id }, request.params.id, request.params.connectionId));
+  });
 
   for (const action of ['suspend', 'delete'] as const) {
     fastify.post(`/api/admin/users/:id/${action}/request`, async (request: FastifyRequest<{ Params: IdParams }>, reply) => {
@@ -255,6 +267,11 @@ export function registerAdminRoutes(fastify: FastifyInstance): void {
   fastify.get('/api/admin/call-metrics', async (request, reply) => {
     if (!(await requireAdmin(request, reply))) return;
     sendJson(reply, 200, await getAdminCallMetrics());
+  });
+
+  fastify.get('/api/admin/connections', async (request, reply) => {
+    if (!(await requireAdmin(request, reply))) return;
+    sendJson(reply, 200, await getAdminConnectionsOverview());
   });
 
   fastify.get('/api/admin/insights', async (request, reply) => {

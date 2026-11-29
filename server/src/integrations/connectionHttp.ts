@@ -1,4 +1,5 @@
 import { requestSafe } from '../net/safeRequest.js';
+import { meterExternalRequest } from './externalUsage.js';
 
 export class ConnectionFetchError extends Error {
   readonly code: string;
@@ -27,6 +28,17 @@ export function imageUrl(value: unknown, host: string): string | null {
   catch { return null; }
 }
 export async function fetchConnectionText(url: string, init: RequestInit = {}, fetcher: typeof fetch = fetch): Promise<string> {
+  try {
+    const text = await readConnectionText(url, init, fetcher);
+    meterExternalRequest(url, 'api', 'ok', Buffer.byteLength(text, 'utf8'));
+    return text;
+  } catch (error) {
+    meterExternalRequest(url, 'api', error instanceof ConnectionFetchError && error.code === 'rate_limited' ? 'rate_limited' : 'failed');
+    throw error;
+  }
+}
+
+async function readConnectionText(url: string, init: RequestInit, fetcher: typeof fetch): Promise<string> {
   try {
     const response = await fetcher(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(10_000) });
     if (!response.ok) {
@@ -63,10 +75,10 @@ export async function fetchConnectionJson(url: string, init: RequestInit = {}, f
 
 /** JSON from a fixed HTTPS API that uses credentials. No redirects, capped body and total deadline. */
 export const fetchSafeConnectionJson: RequestJson = async (url, init) => {
+  let size = 0;
   try {
-    return await requestSafe<unknown>(url, 0, 'application/json', (res, _url, resolve, reject) => {
+    const body = await requestSafe<unknown>(url, 0, 'application/json', (res, _url, resolve, reject) => {
       const chunks: Buffer[] = [];
-      let size = 0;
       res.on('data', (chunk: Buffer) => {
         size += chunk.length;
         if (size > 8 * 1024 * 1024) res.destroy(new ConnectionFetchError('invalid_response'));
@@ -82,9 +94,12 @@ export const fetchSafeConnectionJson: RequestJson = async (url, init) => {
       method: init?.method,
       signal: AbortSignal.timeout(8000),
     });
+    meterExternalRequest(url, 'api', 'ok', size);
+    return body;
   } catch (error) {
-    if (error instanceof ConnectionFetchError) throw error;
     const failure = error as { httpStatus?: number; retryAfter?: string; rateLimitReset?: string };
+    meterExternalRequest(url, 'api', failure.httpStatus === 429 ? 'rate_limited' : 'failed');
+    if (error instanceof ConnectionFetchError) throw error;
     if (failure.httpStatus === 401) throw new ConnectionFetchError('unauthorized');
     if (failure.httpStatus === 429) {
       const delay = failure.retryAfter ? Number(failure.retryAfter) * 1000 : Number(failure.rateLimitReset) * 1000 - Date.now();

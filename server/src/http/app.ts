@@ -18,6 +18,8 @@ import { registerConnectionRoutes } from '../modules/connections/connections.js'
 import { registerProfileRoutes } from '../modules/profile/profile.js';
 import { registerLinkPreviewRoutes } from '../modules/link-preview/linkPreview.js';
 import { registerMediaProxyRoutes } from '../modules/media-proxy/mediaProxy.js';
+import { ADMIN_MEDIA_PROXY_PATH } from '../modules/media-proxy/mediaProxyUrls.js';
+import { adminSessionUserId } from '../modules/admin/adminAuth.js';
 import { registerFriendshipRoutes } from '../modules/friendships/friendships.js';
 import { registerBlockRoutes } from '../modules/blocks/blocks.js';
 import { registerUserRoutes } from '../modules/users/usersRoutes.js';
@@ -113,6 +115,8 @@ export function createApp(): FastifyInstance {
   registerConnectionRoutes(fastify);
   registerLinkPreviewRoutes(fastify);
   registerMediaProxyRoutes(fastify);
+  // the admin site's profile preview shows the same pictures, through the admin session
+  registerMediaProxyRoutes(fastify, { path: ADMIN_MEDIA_PROXY_PATH, authenticate: adminSessionUserId });
   registerGifRoutes(fastify);
   registerGameRoutes(fastify);
   registerActivityRoutes(fastify);

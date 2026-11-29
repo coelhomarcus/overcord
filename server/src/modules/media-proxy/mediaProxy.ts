@@ -6,6 +6,7 @@ import { parseCookies } from '../../http/cookies.js';
 import { sendError } from '../../http/respond.js';
 import { createSteamBannerFetcher } from '../../integrations/steam/steamBanner.js';
 import { createSteamGridDbClient } from '../../integrations/steamgriddb/steamgriddb.js';
+import { meterExternalRequest } from '../../integrations/externalUsage.js';
 import { requestSafe } from '../../net/safeRequest.js';
 import { allow, retryAfterMs } from '../../realtime/floodControl.js';
 import { resolveSession } from '../auth/session.js';
@@ -110,9 +111,24 @@ export async function rasterizeSvg(bytes: Buffer): Promise<Buffer | null> {
 
 const imageOf = (body: Buffer, contentType: string): ProxiedImage => ({ body, contentType, etag: etagOf(body) });
 
+/** Counts an upstream fetch (a cache miss) as media from its service; see integrations/externalUsage.ts. */
+function metered(upstream: Upstream, fetching: Promise<ProxiedImage>): Promise<ProxiedImage> {
+  return fetching.then((image) => {
+    meterExternalRequest(upstream.url, 'media', 'ok', image.body.length);
+    return image;
+  }, (error: unknown) => {
+    meterExternalRequest(upstream.url, 'media', error instanceof MediaProxyError && error.status === 429 ? 'rate_limited' : 'failed');
+    throw error;
+  });
+}
+
 /** One picture from upstream, read whole (up to the cap) and checked. `lookup`
  * is a seam for tests, which can only reach loopback. */
 export function fetchImage(upstream: Upstream, lookup?: Lookup): Promise<ProxiedImage> {
+  return metered(upstream, fetchImageUnmetered(upstream, lookup));
+}
+
+function fetchImageUnmetered(upstream: Upstream, lookup?: Lookup): Promise<ProxiedImage> {
   return requestSafe<ProxiedImage>(upstream.url, upstream.redirects, ACCEPT, (res: IncomingMessage, _finalUrl, resolve, reject) => {
     const fail = (code: FailureCode) => { res.destroy(); reject(new MediaProxyError(code)); };
     if (!/^image\//i.test(String(res.headers['content-type'] || ''))) return fail('not_an_image');
@@ -145,6 +161,10 @@ export function fetchImage(upstream: Upstream, lookup?: Lookup): Promise<Proxied
 
 /** One video from upstream, read whole (up to the cap) and checked like a picture. */
 export function fetchVideo(upstream: Upstream, lookup?: Lookup): Promise<ProxiedImage> {
+  return metered(upstream, fetchVideoUnmetered(upstream, lookup));
+}
+
+function fetchVideoUnmetered(upstream: Upstream, lookup?: Lookup): Promise<ProxiedImage> {
   return requestSafe<ProxiedImage>(upstream.url, upstream.redirects, VIDEO_ACCEPT, (res: IncomingMessage, _finalUrl, resolve, reject) => {
     const fail = (code: FailureCode) => { res.destroy(); reject(new MediaProxyError(code)); };
     if (!/^video\//i.test(String(res.headers['content-type'] || ''))) return fail('not_a_video');
@@ -321,13 +341,15 @@ export interface MediaProxyRouteDeps {
   videos?: MediaProxy;
   authenticate?: (request: FastifyRequest) => Promise<string | null>;
   enabled?: boolean;
+  /** where the routes live: the app's, or the admin site's copy (ADMIN_MEDIA_PROXY_PATH) behind its own session */
+  path?: string;
 }
 
 const sessionUserId = async (request: FastifyRequest) =>
   (await resolveSession(parseCookies(request.headers.cookie || '')[config.SESSION_COOKIE]))?.userId ?? null;
 
 export function registerMediaProxyRoutes(app: FastifyInstance, deps: MediaProxyRouteDeps = {}): void {
-  const { proxy = mediaProxy, videos = videoProxy, authenticate = sessionUserId, enabled = config.MEDIA_PROXY_ENABLED } = deps;
+  const { proxy = mediaProxy, videos = videoProxy, authenticate = sessionUserId, enabled = config.MEDIA_PROXY_ENABLED, path = MEDIA_PROXY_PATH } = deps;
 
   async function serve(request: FastifyRequest, reply: FastifyReply, upstream: Upstream | null, video = false): Promise<void> {
     const userId = await authenticate(request);
@@ -379,15 +401,15 @@ export function registerMediaProxyRoutes(app: FastifyInstance, deps: MediaProxyR
     return reply.code(200).header('Content-Type', image.contentType).header('Content-Length', image.body.length).send(image.body);
   }
 
-  app.get<{ Params: { size: string; imageId: string } }>(`${MEDIA_PROXY_PATH}/igdb/:size/:imageId`, (request, reply) => {
+  app.get<{ Params: { size: string; imageId: string } }>(`${path}/igdb/:size/:imageId`, (request, reply) => {
     const url = igdbCoverUpstream(request.params.size, request.params.imageId);
     return serve(request, reply, url ? { url, redirects: 0 } : null);
   });
-  app.get<{ Params: { videoId: string } }>(`${MEDIA_PROXY_PATH}/youtube/:videoId`, (request, reply) => {
+  app.get<{ Params: { videoId: string } }>(`${path}/youtube/:videoId`, (request, reply) => {
     const url = youtubeThumbnailUpstream(request.params.videoId);
     return serve(request, reply, url ? { url, redirects: 0 } : null);
   });
-  app.get<{ Params: { kind: string; signature: string }; Querystring: { u?: unknown } }>(`${MEDIA_PROXY_PATH}/:kind/:signature`, (request, reply) => {
+  app.get<{ Params: { kind: string; signature: string }; Querystring: { u?: unknown } }>(`${path}/:kind/:signature`, (request, reply) => {
     const { kind, signature } = request.params;
     const url = verifiedTarget(kind, signature, request.query.u);
     return serve(request, reply, url ? { url: url.href, redirects: kind === 'preview' ? PREVIEW_REDIRECTS : 0 } : null, VIDEO_KINDS.includes(kind));

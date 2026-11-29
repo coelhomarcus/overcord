@@ -26,6 +26,7 @@ const RETENTION_TABLE_LABEL: Partial<Record<string, string>> = {
   notifications_read: 'Notificações lidas',
   notifications_unread: 'Notificações não lidas',
   outbox_events: 'Fila de eventos entregues',
+  external_api_usage: 'Uso de APIs externas',
 };
 
 const AUDIT_SWEEP_FAILURES = '/admin/audit?action=storage.orphan_delete';

@@ -9,6 +9,7 @@ import { AdminDetailTabs } from './AdminDetailTabs';
 import { AdminEntityHeader } from './AdminEntityHeader';
 import { AdminActionRow, AdminFieldRow, AdminFields, AdminSection } from './AdminSection';
 import { ReasonDialog } from './ReasonDialog';
+import { UserProfileSections } from './UserProfileSections';
 import { formatWhen } from './adminFormat';
 import { AdminTextLink, AuditList, Badge, DetailStatusView, ListChrome, RefreshFailedNotice, AdminBackLink } from './adminUi';
 import { RESTORE_LIST, useAdminBack } from './useAdminBack';
@@ -23,7 +24,7 @@ import { BADGES, BadgeIcon, badgeDescription, badgeName, knownBadges, type Badge
 
 type Dialog = 'suspend' | 'reactivate' | 'revoke' | 'delete' | 'grant-admin' | 'revoke-admin' | { badge: BadgeId; action: 'grant' | 'revoke' } | null;
 
-const TABS = ['overview', 'servers', 'badges', 'moderation', 'history'] as const;
+const TABS = ['overview', 'preview', 'connections', 'servers', 'badges', 'moderation', 'history'] as const;
 type Tab = (typeof TABS)[number];
 const QUERY: QuerySchema<'tab'> = { tab: { default: 'overview', allowed: TABS } };
 
@@ -95,6 +96,8 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
         defaultTab="overview"
         tabs={[
           { id: 'overview', label: 'Resumo' },
+          { id: 'preview', label: 'Prévia do perfil' },
+          { id: 'connections', label: 'Conexões' },
           { id: 'servers', label: `Servidores (${servers.length})` },
           { id: 'badges', label: `Insígnias (${badges.length})` },
           { id: 'moderation', label: 'Moderação' },
@@ -122,10 +125,14 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
                 <AdminTextLink to={{ search: '?tab=badges' }}>Gerenciar insígnias</AdminTextLink>
               </span>
             </AdminFieldRow>
+            <AdminFieldRow label="Perfil"><AdminTextLink to={{ search: '?tab=preview' }}>Ver o perfil como os outros veem</AdminTextLink></AdminFieldRow>
+            <AdminFieldRow label="Conexões"><AdminTextLink to={{ search: '?tab=connections' }}>Ver conexões e sincronizações</AdminTextLink></AdminFieldRow>
             <AdminFieldRow label="Histórico"><AdminTextLink to={{ search: '?tab=history' }}>Ver ações registradas sobre esta conta</AdminTextLink></AdminFieldRow>
           </AdminFields>
         </AdminSection>
       )}
+
+      {(tab === 'preview' || tab === 'connections') && <UserProfileSections userId={user.id} username={user.username} tab={tab} />}
 
       {tab === 'servers' && (
         <AdminSection title="Servidores" description="Os servidores de que a conta participa e se ela é dona de cada um.">
