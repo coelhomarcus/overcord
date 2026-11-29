@@ -48,12 +48,13 @@ export function purposeError(reply: FastifyReply, reason: 'invalid_code' | 'code
   sendError(reply, 400, reason, messages[reason]);
 }
 
+/** `newBrowser`: a login code asked of a browser the account has not used lately, which the email names. */
 export async function issueAndSendCode(
-  userId: string, email: string, username: string, purpose: AuthCodePurpose, challengeHash?: string,
+  userId: string, email: string, username: string, purpose: AuthCodePurpose, challengeHash?: string, newBrowser?: { ip: string; userAgent: string },
 ): Promise<void> {
   const code = await issueAuthCode(userId, purpose, email, { challengeHash, ttlMs: purpose === 'login' ? config.LOGIN_CODE_TTL_MS : undefined });
   try {
-    await sendAuthCodeEmail({ to: email, code, purpose, username });
+    await sendAuthCodeEmail({ to: email, code, purpose, username, newBrowser });
   } catch (err) {
     log.error('failed to send code', err);
     throw err;

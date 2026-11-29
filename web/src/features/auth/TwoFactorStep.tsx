@@ -75,13 +75,16 @@ export function TwoFactorStep({ challenge, onBack, completeLogin, resendLoginCod
     setStatus('idle');
   }
 
+  const newBrowser = !authenticator && challenge.reason === 'new_browser';
   const subtitle = authenticator
     ? (usingRecovery ? 'Digite um dos códigos de recuperação que você guardou. Cada um funciona só uma vez.' : 'Abra seu app autenticador e digite o código de 6 dígitos da Overcord.')
-    : `Enviamos um código para ${challenge.email}. Ele expira em 10 minutos.`;
+    : newBrowser
+      ? `Este navegador ainda não entrou na sua conta. Para confirmar que é você, enviamos um código para ${challenge.email}. Ele expira em 10 minutos.`
+      : `Enviamos um código para ${challenge.email}. Ele expira em 10 minutos.`;
 
   return (
     <div className="flex flex-col">
-      <AuthHeading title="Verificação em duas etapas" subtitle={subtitle} />
+      <AuthHeading title={newBrowser ? 'Confirme que é você' : 'Verificação em duas etapas'} subtitle={subtitle} />
       {usingRecovery ? (
         <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
           <AuthField

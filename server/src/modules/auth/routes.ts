@@ -14,7 +14,7 @@ import {
 import { acceptSecondFactorCode, authenticatorsAvailable, authenticatorStatus } from './authenticators.js';
 import {
   ADMIN_SESSION_SECONDS, createSession, resolveSession, destroySession, destroyAdminSessionsForUser, destroyOtherSessions, destroySessionById, listSessionsForUser,
-  type SessionScope,
+  type SessionOrigin, type SessionScope,
 } from './session.js';
 import { dropSessionConnections } from './sessionConnections.js';
 import { findByEmailLower, findById, findByUsernameLower, isValidEmail, normalizeEmail, privateUser } from '../users/users.js';
@@ -202,6 +202,8 @@ async function handleRegister(request: FastifyRequest, reply: FastifyReply): Pro
   const { rawToken } = await createSession(user.id, origin);
   noticeRegistration(user.id, origin);
   setSessionCookie(request, reply, rawToken);
+  // the browser that created the account is a known one: its next login asks no emailed code
+  await rememberThisBrowser(request, reply, user.id, 'app');
   log.info('account registered', { userId: user.id, username: user.username });
   // A new account has no friends or shared conversations, so scoped presence would deliver this
   // event to nobody.
@@ -269,23 +271,36 @@ async function handleLogin(request: FastifyRequest, reply: FastifyReply, scope: 
   }
 
   if (factor) return startLoginChallenge(reply, user, scope, factor);
+  // Without a second factor, the password alone opens a session only on a browser the account used lately;
+  // anywhere else, a code to the account's email does, so a leaked password is not enough on its own.
+  if (user.email && isEmailDeliveryConfigured() && !(await isKnownBrowser(user.id, scope, deviceCookieOf(request, scope)))) {
+    return startLoginChallenge(reply, user, scope, 'email', sessionOriginOf(request));
+  }
   return finishLogin(request, reply, user, scope);
 }
 
-async function finishLogin(request: FastifyRequest, reply: FastifyReply, user: User, scope: SessionScope, twoFactor = false): Promise<void> {
-  const origin = sessionOriginOf(request);
-  const { rawToken } = await createSession(user.id, origin, scope);
-  const device = await rememberBrowser(user.id, scope, deviceCookieOf(request, scope)).catch((err) => {
-    log.warn('could not remember the browser', { userId: user.id, scope, err });
+/** Marks this browser as one the account uses (its device cookie), after it proved who it is. Best-effort. */
+async function rememberThisBrowser(request: FastifyRequest, reply: FastifyReply, userId: string, scope: SessionScope): Promise<{ known: boolean } | null> {
+  const device = await rememberBrowser(userId, scope, deviceCookieOf(request, scope)).catch((err) => {
+    log.warn('could not remember the browser', { userId, scope, err });
     return null;
   });
-  setSessionCookie(request, reply, rawToken, scope);
   if (device) {
     const secure = secureAuthCookie(request, scope);
     reply.header('Set-Cookie', serializeCookie(deviceCookieName(scope, secure), device.token, { maxAgeSec: KNOWN_LOGIN_SECONDS, secure }));
   }
+  return device;
+}
+
+/** `via`: the second step this login passed, if any. The sign-in alert still follows a code, as it always has
+ * with two-step login: it carries the link to end the session. */
+async function finishLogin(request: FastifyRequest, reply: FastifyReply, user: User, scope: SessionScope, via: 'second_factor' | 'new_browser' | null = null): Promise<void> {
+  const origin = sessionOriginOf(request);
+  const { rawToken } = await createSession(user.id, origin, scope);
+  setSessionCookie(request, reply, rawToken, scope);
+  const device = await rememberThisBrowser(request, reply, user.id, scope);
   noticeLogin(user, origin, device?.known ?? false);
-  log.info('login', { userId: user.id, username: user.username, scope, twoFactor });
+  log.info('login', { userId: user.id, username: user.username, scope, twoFactor: via === 'second_factor', newBrowser: via === 'new_browser' });
   sendJson(reply, 200, scope === 'admin' ? { user: adminIdentity(user.id, user) } : await signedIn(request, user));
 }
 
@@ -309,7 +324,7 @@ function accountDeletedError(reply: FastifyReply): void {
 /** The right password with two-step login on: no session yet, a challenge the browser holds until it sends the
  * code back, and (by email) a code to the account's address. With an authenticator app nothing is sent: the app
  * shows the code. Only reachable with the right password, so the answer reveals nothing about which accounts exist. */
-async function startLoginChallenge(reply: FastifyReply, user: User, scope: SessionScope, factor: SecondFactor): Promise<void> {
+async function startLoginChallenge(reply: FastifyReply, user: User, scope: SessionScope, factor: SecondFactor, newBrowser?: SessionOrigin): Promise<void> {
   if (factor === 'authenticator') {
     const challenge = crypto.randomBytes(32).toString('base64url');
     await issueAuthChallenge(user.id, 'login', user.email ?? '', { challengeHash: hashChallenge(challenge, scope), ttlMs: config.LOGIN_CODE_TTL_MS });
@@ -325,15 +340,17 @@ async function startLoginChallenge(reply: FastifyReply, user: User, scope: Sessi
 
   const challenge = crypto.randomBytes(32).toString('base64url');
   try {
-    await issueAndSendCode(user.id, user.email, user.username, 'login', hashChallenge(challenge, scope));
+    await issueAndSendCode(user.id, user.email, user.username, 'login', hashChallenge(challenge, scope), newBrowser);
   } catch {
     return sendError(reply, 503, 'email_unavailable', 'Não foi possível enviar o código de verificação agora. Tente novamente mais tarde.');
   }
-  log.info('login waiting for its emailed code', { userId: user.id });
-  sendJson(reply, 200, { twoFactor: { challenge, method: 'email', email: maskEmail(user.email) } });
+  log.info('login waiting for its emailed code', { userId: user.id, newBrowser: Boolean(newBrowser) });
+  // `reason` is additive: a client that predates it shows the two-step login screen, which asks the same
+  sendJson(reply, 200, { twoFactor: { challenge, method: 'email', email: maskEmail(user.email), ...(newBrowser ? { reason: 'new_browser' } : {}) } });
 }
 
-type ChallengeLookup = { user: User; challengeHash: string; factor: SecondFactor } | { refused: true };
+/** `newBrowser`: the account has no second factor, so the challenge is the one an unknown browser gets. */
+type ChallengeLookup = { user: User; challengeHash: string; factor: SecondFactor; newBrowser: boolean } | { refused: true };
 
 /** Resolves the challenge of a login's second step, answering the request itself when it cannot go on. */
 async function loginChallengeFor(request: FastifyRequest, reply: FastifyReply, challenge: string, scope: SessionScope): Promise<ChallengeLookup> {
@@ -350,7 +367,9 @@ async function loginChallengeFor(request: FastifyRequest, reply: FastifyReply, c
   const found = await findLoginChallenge(challengeHash);
   if (!found || found.startedAt.getTime() + LOGIN_CHALLENGE_MAX_MS < Date.now()) return expired();
   const user = await findById(found.userId);
-  const factor = user ? await secondFactorOf(user) : null;
+  const ownFactor = user ? await secondFactorOf(user) : null;
+  // an account without a second factor only has a login challenge from an unknown browser, answered by email
+  const factor: SecondFactor | null = user ? ownFactor ?? 'email' : null;
   if (!user || !factor || (factor === 'email' && !user.email)) return expired();
   if (user.status !== 'active') {
     sendError(reply, 403, 'account_unavailable', 'Esta conta está indisponível. Fale com a administração.');
@@ -368,7 +387,7 @@ async function loginChallengeFor(request: FastifyRequest, reply: FastifyReply, c
     adminAuthenticatorRequired(reply);
     return { refused: true };
   }
-  return { user, challengeHash, factor };
+  return { user, challengeHash, factor, newBrowser: ownFactor === null };
 }
 
 async function handleLoginVerify(request: FastifyRequest, reply: FastifyReply, scope: SessionScope = 'app'): Promise<void> {
@@ -377,7 +396,7 @@ async function handleLoginVerify(request: FastifyRequest, reply: FastifyReply, s
   const code = String(body.code == null ? '' : body.code).trim();
   const lookup = await loginChallengeFor(request, reply, challenge, scope);
   if ('refused' in lookup) return;
-  const { user, challengeHash, factor } = lookup;
+  const { user, challengeHash, factor, newBrowser } = lookup;
   // an authenticator account also takes one of its recovery codes here
   if (factor === 'email' ? !/^\d{6}$/.test(code) : !code || code.length > 32) {
     return sendError(reply, 400, 'invalid_code', factor === 'email' ? 'Informe o código de 6 dígitos.' : 'Informe o código do app autenticador.');
@@ -405,19 +424,19 @@ async function handleLoginVerify(request: FastifyRequest, reply: FastifyReply, s
   if (via === 'recovery_code') {
     await recordAudit({ actor: { id: user.id, username: user.username }, action: 'account.recovery_code_login', targetType: 'user', targetId: user.id, targetLabel: user.username, requestId: request.id });
   }
-  await finishLogin(request, reply, user, scope, true);
+  await finishLogin(request, reply, user, scope, newBrowser ? 'new_browser' : 'second_factor');
 }
 
 async function handleLoginResend(request: FastifyRequest, reply: FastifyReply, scope: SessionScope = 'app'): Promise<void> {
   const body = jsonBody(request.body);
   const lookup = await loginChallengeFor(request, reply, String(body.challenge == null ? '' : body.challenge), scope);
   if ('refused' in lookup) return;
-  const { user, challengeHash, factor } = lookup;
+  const { user, challengeHash, factor, newBrowser } = lookup;
   if (factor === 'authenticator') return sendError(reply, 409, 'conflict', 'Este login usa o código do app autenticador.');
   const send = await ratelimit.consume(`login-code:${user.id}`, CODE_SEND_RULE);
   if (!send.allowed) return rateLimitedReply(reply, send.retryAfterSec, 'Muitos códigos enviados. Tente novamente mais tarde.');
   try {
-    await issueAndSendCode(user.id, user.email!, user.username, 'login', challengeHash);
+    await issueAndSendCode(user.id, user.email!, user.username, 'login', challengeHash, newBrowser ? sessionOriginOf(request) : undefined);
   } catch {
     return sendError(reply, 503, 'email_unavailable', 'Não foi possível enviar o código de verificação agora. Tente novamente mais tarde.');
   }
@@ -575,6 +594,8 @@ async function handleRecoveryReset(request: FastifyRequest, reply: FastifyReply)
   dropSessionConnections(await destroyOtherSessions(user.id, ''));
   await recordAudit({ actor: { id: user.id, username: user.username }, action: 'account.password_reset', targetType: 'user', targetId: user.id, targetLabel: user.username, requestId: request.id });
   await notifyPasswordChanged(request, user, 'reset');
+  // the code just proved this browser reads the account's email, so its next login asks for no other
+  await rememberThisBrowser(request, reply, user.id, 'app');
   sendJson(reply, 200, { ok: true });
 }
 

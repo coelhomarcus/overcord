@@ -45,7 +45,11 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 /** The second step of a login: a code emailed to the account, or one its authenticator app shows. A server
  * older than authenticator apps sends no `method`, which means email. */
 export type LoginChallenge =
-  | { challenge: string; method?: 'email'; /** the account email, masked (`a***@example.com`) */ email: string }
+  | {
+    challenge: string; method?: 'email'; /** the account email, masked (`a***@example.com`) */ email: string;
+    /** `new_browser`: no two-step login, but this browser has not signed in to the account lately */
+    reason?: 'new_browser';
+  }
   | { challenge: string; method: 'authenticator' };
 
 /** `deletionCancelled`: this sign-in cancelled the account's scheduled deletion. */

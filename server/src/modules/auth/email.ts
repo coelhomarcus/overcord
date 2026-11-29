@@ -82,20 +82,29 @@ const COPY: Record<AuthCodePurpose, CodeCopy> = {
   },
 };
 
+// A login from a browser the account has not used lately, on an account without two-step login.
+const NEW_BROWSER_LOGIN: CodeCopy = {
+  subject: 'Confirme o login em um novo navegador', title: 'Login em um novo navegador',
+  intro: (username) => `Alguém entrou com a senha da conta "${username}" em um navegador que ela não usava. Use este código para concluir o login:`,
+  expires: COPY.login.expires,
+};
+
 // Every text that goes into an email's HTML is escaped: a username or an address is never markup.
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export async function sendAuthCodeEmail(
-  { to, code, purpose, username }: { to: string; code: string; purpose: AuthCodePurpose; username: string },
+  { to, code, purpose, username, newBrowser }:
+  { to: string; code: string; purpose: AuthCodePurpose; username: string; newBrowser?: { ip: string; userAgent: string } },
 ): Promise<void> {
-  const copy = COPY[purpose];
+  const copy = purpose === 'login' && newBrowser ? NEW_BROWSER_LOGIN : COPY[purpose];
   const { subject, title } = copy;
   const intro = copy.intro(username);
   // Always repeats username + account email — if the person forgot which of
   // the two they used (or has more than one account), the email itself gives the answer.
+  // A new browser's code names that browser, so a stranger's attempt is recognized as one.
   const accountLine = purpose === 'password_reset'
     ? `Esse código é para a conta de usuário "${username}", associada a este e-mail (${to}).`
-    : '';
+    : newBrowser ? signInDetails(newBrowser.ip, newBrowser.userAgent, new Date()).join(' · ') : '';
   const appLine = config.APP_URL ? `Você também pode acessar ${config.APP_URL}.` : '';
   const { expires } = copy;
 
