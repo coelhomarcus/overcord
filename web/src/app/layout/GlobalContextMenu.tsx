@@ -273,6 +273,7 @@ export function GlobalContextMenu({ children }: GlobalContextMenuProps) {
                     onPick={(emoji) => handleReact(targetMessage.msgId, emoji)}
                     onMore={() => setFullEmojiPicker(true)}
                     onClose={() => contextMenuActionsRef.current?.close()}
+                    serverId={conversations.find((c) => c.id === targetMessage.conversationId)?.serverId ?? null}
                   />
                   <ContextMenuSeparator />
                 </>

@@ -8,10 +8,12 @@ import { registerReactionSheet } from './reactionSheet';
 export function ReactionSheetHost() {
   const [open, setOpen] = useState(false);
   const onPickRef = useRef<((reaction: string) => void) | null>(null);
+  const [serverId, setServerId] = useState<string | null>(null);
   const warmed = useKeepPopoverWarm(open);
 
-  useEffect(() => registerReactionSheet((onPick) => {
+  useEffect(() => registerReactionSheet((onPick, where) => {
     onPickRef.current = onPick;
+    setServerId(where);
     setOpen(true);
   }), []);
 
@@ -21,6 +23,7 @@ export function ReactionSheetHost() {
         <EmojiPicker
           className="h-[min(26rem,70dvh)]"
           autoFocus={false}
+          serverId={serverId}
           onPick={(pick) => { onPickRef.current?.(pick.key); setOpen(false); }}
         />
       )}

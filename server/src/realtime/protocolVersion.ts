@@ -120,9 +120,15 @@
 // `/friends?tab=pending#received` and the like. An old tab only follows paths under /app, so a click
 // on the notice opens its notifications page, which lists the same notice, instead; the server
 // redirects any /app URL it loads. So the minimum stays at 7.
+// Version 40 adds Turbo, the paid tier: `welcome.turbo` (`{ until }`, null without it) and `my-turbo` when
+// the account gains or loses it, and `welcome.attachmentLimits` (`{ free, turbo }`); `maxAttachmentBytes` is
+// now the account's own limit. Without Turbo a server's emojis, stickers and sounds go only in its own
+// conversations and calls: a refused reaction or sticker answers `turbo_required`, and a refused sound
+// answers the caller with `soundboard-refused`. An old tab ignores both and offers everything as before, and the server
+// still applies each limit, so the minimum stays at 7.
 // Raising MIN_PROTOCOL_VERSION also drops open tabs out of their calls (they are refused and
 // disconnect), so keep it for changes an old client cannot tolerate.
-export const PROTOCOL_VERSION = 39;
+export const PROTOCOL_VERSION = 40;
 export const MIN_PROTOCOL_VERSION = 7;
 export const MIC_STARTING_PROTOCOL_VERSION = 18;
 export const CALL_ELSEWHERE_PROTOCOL_VERSION = 20;

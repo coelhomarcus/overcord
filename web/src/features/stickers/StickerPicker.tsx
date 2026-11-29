@@ -1,4 +1,4 @@
-import { CircleNotchIcon, ClockIcon, MagnifyingGlassIcon, PlusIcon, StickerIcon } from '@/shared/ui/icons';
+import { CircleNotchIcon, ClockIcon, LockSimpleIcon, MagnifyingGlassIcon, PlusIcon, StickerIcon } from '@/shared/ui/icons';
 import { useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 
@@ -14,6 +14,10 @@ import { stickerImageUrl } from './stickersApi';
 import { requestStickerEditor } from './stickerEditorRequest';
 import { buildStickerSections, stickerSectionKey, type StickerSection } from './stickerPickerModel';
 import { Emoji } from '@/features/emoji/Emoji';
+import { TurboBadge } from '@/features/turbo/TurboBadge';
+import { openTurboUpsell } from '@/features/turbo/turboUpsell';
+import { useExpressionLock } from '@/features/turbo/useExpressionLock';
+import { TURBO_LOCKED_LABEL } from '@/features/turbo/turboText';
 
 const COLUMNS = 4;
 
@@ -21,6 +25,9 @@ interface StickerPickerProps {
   onPick: (sticker: MySticker) => void;
   className?: string;
   autoFocus?: boolean;
+  /** the conversation's server (null in a DM): without Turbo, other servers' stickers show locked and
+   * picking one opens the upsell. Left out where no conversation applies. */
+  serverId?: string | null;
 }
 
 /** One cell the keyboard can stand on: a sticker, or a server's "add" tile. */
@@ -30,7 +37,7 @@ type Cell = { section: number; index: number };
  * between the frequently used and each server's stickers, a footer naming
  * what is under the pointer or the keyboard. The search field keeps focus:
  * arrows move through the stickers, Enter sends. */
-export function StickerPicker({ onPick, className, autoFocus = true }: StickerPickerProps) {
+export function StickerPicker({ onPick, className, autoFocus = true, serverId }: StickerPickerProps) {
   const pickerId = useId();
   const accountId = useOptionalRoomSelector((room) => room.state.me.userId) ?? null;
   const roomServers = useOptionalRoomSelector((room) => room.servers);
@@ -43,6 +50,7 @@ export function StickerPicker({ onPick, className, autoFocus = true }: StickerPi
   const [visibleSection, setVisibleSection] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const sectionRefs = useRef(new Map<string, HTMLElement>());
+  const lockedServer = useExpressionLock(serverId);
 
   const serverById = useMemo(() => new Map(servers.map((server) => [server.id, server])), [servers]);
   const addable = useMemo(() => new Set(servers
@@ -66,6 +74,8 @@ export function StickerPicker({ onPick, className, autoFocus = true }: StickerPi
   const cellId = (cell: Cell) => `${pickerId}-cell-${cell.section}-${cell.index}`;
 
   function pick(sticker: MySticker) {
+    // another server's sticker, without Turbo: the server would refuse it, so say why instead
+    if (lockedServer(sticker.serverId)) { openTurboUpsell('expressions'); return; }
     noteExpressionUse('stickers', [sticker.id]);
     onPick(sticker);
   }
@@ -230,12 +240,14 @@ export function StickerPicker({ onPick, className, autoFocus = true }: StickerPi
                     <div role="columnheader" className="flex h-8 items-center gap-1.5 px-1 text-caption font-semibold uppercase text-text-secondary">
                       <SectionIcon section={section} server={section.kind === 'server' ? serverById.get(section.serverId) : undefined} small />
                       <span className="min-w-0 truncate">{label}</span>
+                      {section.kind === 'server' && lockedServer(section.serverId) && <TurboBadge className="flex-none" />}
                     </div>
                   </div>
                   <div role="row" className="grid grid-cols-4 gap-1">
                     {section.stickers.map((sticker, index) => {
                       const cell = { section: sectionIndex, index };
                       const isActive = active?.section === sectionIndex && active.index === index;
+                      const locked = lockedServer(sticker.serverId);
                       return (
                         <button
                           key={sticker.id}
@@ -243,16 +255,17 @@ export function StickerPicker({ onPick, className, autoFocus = true }: StickerPi
                           type="button"
                           role="gridcell"
                           tabIndex={-1}
-                          aria-label={sticker.name}
+                          aria-label={locked ? `${sticker.name}, ${TURBO_LOCKED_LABEL.toLowerCase()}` : sticker.name}
                           aria-selected={isActive}
                           onClick={() => pick(sticker)}
                           onPointerEnter={() => setHovered(sticker)}
                           className={cn(
-                            'grid aspect-square place-items-center rounded-lg p-1.5 transition-colors duration-100 hover:bg-fill-hover',
+                            'relative grid aspect-square place-items-center rounded-lg p-1.5 transition-colors duration-100 hover:bg-fill-hover',
                             isActive && 'bg-fill-hover ring-2 ring-ring/60',
                           )}
                         >
-                          <img src={stickerImageUrl(sticker.id)} alt="" loading="lazy" draggable={false} className="size-full object-contain" />
+                          <img src={stickerImageUrl(sticker.id)} alt="" loading="lazy" draggable={false} className={cn('size-full object-contain', locked && 'opacity-40 grayscale')} />
+                          {locked && <LockSimpleIcon aria-hidden size={14} weight="fill" className="absolute right-1 bottom-1 text-turbo-text" />}
                         </button>
                       );
                     })}
@@ -287,7 +300,9 @@ export function StickerPicker({ onPick, className, autoFocus = true }: StickerPi
             <img src={stickerImageUrl(preview.id)} alt="" className="size-9 flex-none object-contain" />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-label font-semibold text-text-primary">{preview.name}</span>
-              <span className="truncate text-caption text-text-muted">{`De ${serverById.get(preview.serverId)?.name ?? ''}`}</span>
+              <span className="truncate text-caption text-text-muted">
+                {lockedServer(preview.serverId) ? `${TURBO_LOCKED_LABEL} · De ${serverById.get(preview.serverId)?.name ?? ''}` : `De ${serverById.get(preview.serverId)?.name ?? ''}`}
+              </span>
             </div>
             {/* off-scale: an emoji glyph, sized to its box, not type */}
             <span aria-hidden className="flex-none text-[22px] leading-none"><Emoji emoji={preview.emoji} /></span>

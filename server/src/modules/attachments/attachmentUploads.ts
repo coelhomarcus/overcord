@@ -1,7 +1,10 @@
+import { attachmentLimits, maxAttachmentBytesFor, mustCompressImages } from '../turbo/turboLimits.js';
+import { COMPRESSIBLE_IMAGE_MIME_TYPES, compressStillImage, webpFileName } from './attachmentCompression.js';
 import fs from 'node:fs/promises';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { config } from '../../config/env.js';
 import { sendJson, sendError, jsonBody } from '../../http/respond.js';
+import { errorBody } from '../../http/errors.js';
 import { parseCookies } from '../../http/cookies.js';
 import { resolveSession } from '../auth/session.js';
 import { getConversationForUser, getDirectPeerId } from '../conversations/conversationsRepository.js';
@@ -72,8 +75,11 @@ export async function handleAttachmentInit(request: FastifyRequest, reply: Fasti
   const mimeType = String(body.mimeType || 'application/octet-stream').split(';')[0]!.trim() || 'application/octet-stream';
 
   const totalSize = Number(body.totalSize);
-  if (!Number.isInteger(totalSize) || totalSize <= 0 || totalSize > config.MAX_ATTACHMENT_BYTES) {
-    return sendError(reply, 400, 'invalid_size', 'Tamanho de arquivo inválido.');
+  if (!Number.isInteger(totalSize) || totalSize <= 0) return sendError(reply, 400, 'invalid_size', 'Tamanho de arquivo inválido.');
+  // the account's plan, read now: the manifest then holds every chunk to this declared size
+  const maxBytes = await maxAttachmentBytesFor(sess.userId);
+  if (totalSize > maxBytes) {
+    return sendJson(reply, 413, errorBody('file_too_large', `Esse arquivo passa do limite de ${Math.floor(maxBytes / (1024 * 1024))} MB.`, { maxBytes, limits: attachmentLimits() }));
   }
   const voice = parseVoiceMeta(body.voice, mimeType);
   if (voice === null) return sendError(reply, 400, 'invalid_voice', 'Mensagem de voz inválida.');
@@ -221,9 +227,20 @@ async function completeStaged(reply: FastifyReply, manifest: UploadManifest, use
   let dims: { width: number; height: number } | null = null;
   let placeholder: string | null = null;
   let staged: StagedAttachment;
+  // what is stored: a free account's still picture is re-encoded, which changes all three
+  let { fileName, mimeType, totalSize: size } = manifest;
   try {
     await assembleChunks(uploadId, manifest, destPath);
-    if (THUMBNAIL_SOURCE_MIME_TYPES.has(manifest.mimeType)) {
+    if (COMPRESSIBLE_IMAGE_MIME_TYPES.has(mimeType) && !manifest.voice && (await mustCompressImages(userId))) {
+      const compressed = await compressStillImage(destPath, size);
+      if (compressed !== null) {
+        log.debug('upload compressed', { uploadId, from: size, to: compressed });
+        fileName = webpFileName(fileName);
+        mimeType = 'image/webp';
+        size = compressed;
+      }
+    }
+    if (THUMBNAIL_SOURCE_MIME_TYPES.has(mimeType)) {
       dims = await readImageDimensions(destPath);
       placeholder = await readImagePlaceholder(destPath);
       const generated = await generateThumbnail(destPath);
@@ -242,7 +259,7 @@ async function completeStaged(reply: FastifyReply, manifest: UploadManifest, use
     }
     staged = await stageFile({
       id: uploadId, ownerId: userId, conversationId: manifest.conversationId,
-      fileName: manifest.fileName, mimeType: manifest.mimeType, size: manifest.totalSize,
+      fileName, mimeType, size,
       thumbId: thumb?.id ?? null, thumbMimeType: thumb?.mime ?? null, thumbSize: thumb?.size ?? null,
       width: dims?.width ?? null, height: dims?.height ?? null, placeholder,
       voiceDurationMs: manifest.voice?.durationMs ?? null, voiceWaveform: manifest.voice?.waveform ?? null,
@@ -256,7 +273,7 @@ async function completeStaged(reply: FastifyReply, manifest: UploadManifest, use
   await fs.rm(tmpDirFor(uploadId), { recursive: true, force: true })
     .catch((err) => log.error('failed to delete chunks after assembly', err));
   releaseUpload(uploadId);
-  log.info('upload staged', { uploadId, userId, conversationId: manifest.conversationId, bytes: manifest.totalSize });
+  log.info('upload staged', { uploadId, userId, conversationId: manifest.conversationId, bytes: size });
   sendJson(reply, 201, { staged: stagedPayload(staged) });
 }
 

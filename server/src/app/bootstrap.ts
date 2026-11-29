@@ -1,6 +1,7 @@
 import { ACTIVITY_CHECKPOINT_MS, ACTIVITY_DAY_MS, closeInterruptedActivitySessions, pruneActivitySessions } from '../modules/activity/activitySessions.js';
 import { activitySessionsWritten, checkpointActivitySessions } from '../modules/presence/presenceStatus.js';
 import { syncConnections } from '../modules/connections/syncWorker.js';
+import { EXTERNAL_USAGE_FLUSH_MS, flushExternalUsage } from '../modules/connections/externalUsageStore.js';
 import { config } from '../config/env.js';
 import { broadcast, restoreCallParticipants, setCallPresenceStore } from '../modules/presence/participants.js';
 import { callPresenceStore, loadCallPresence } from '../modules/presence/callPresenceRepository.js';
@@ -120,6 +121,8 @@ export async function bootstrap(): Promise<void> {
   void runConnectionSync();
   const connectionSyncTimer = setInterval(runConnectionSync, 60_000);
   connectionSyncTimer.unref();
+  const externalUsageTimer = setInterval(() => void flushExternalUsage(), EXTERNAL_USAGE_FLUSH_MS);
+  externalUsageTimer.unref();
 
   // periodic cleanup of expired and idle sessions — doesn't need to run per
   // request, just enough to keep the table from growing forever. A session
@@ -201,6 +204,7 @@ export async function bootstrap(): Promise<void> {
   lifecycle.ready({
     stop() {
       clearInterval(connectionSyncTimer);
+      clearInterval(externalUsageTimer);
       clearInterval(activityPruneTimer);
       clearInterval(activityCheckpointTimer);
       if (callRoomSyncTimer) clearInterval(callRoomSyncTimer);
@@ -217,7 +221,7 @@ export async function bootstrap(): Promise<void> {
     },
     closeHttp: async () => {
       await fastify.close();
-      await Promise.all([activitySessionsWritten(), flushAdminCallPeaks()]);
+      await Promise.all([activitySessionsWritten(), flushAdminCallPeaks(), flushExternalUsage()]);
     },
   });
 }

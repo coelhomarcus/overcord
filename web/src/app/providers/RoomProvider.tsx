@@ -44,7 +44,9 @@ import { badgeCounts, policyAlerts } from '@/features/notifications/notification
 import { preloadSounds } from '@/shared/sounds';
 import { notifyLiveNotice, setNotificationClickHandler } from '@/shared/notifications';
 import { DEFAULT_MAX_ATTACHMENT_BYTES } from '@/shared/types/protocol';
-import type { ClientMessage, Conversation, ServerMessage } from '@/shared/types/protocol';
+import { useTurboActiveFor } from '@/features/turbo/useTurbo';
+import { openTurboUpsell } from '@/features/turbo/turboUpsell';
+import type { AttachmentLimits, ClientMessage, Conversation, ServerMessage } from '@/shared/types/protocol';
 import { logger } from '@/shared/lib/logger';
 import { ERROR_CODES } from '@/shared/api/errorCodes';
 import { invalidateServerEmojis } from '@/features/emoji/useServerEmojis';
@@ -178,8 +180,13 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const saved = useSavedMessages(sendWs);
   const headerSearch = useHeaderSearch(sendWs);
   const [maxAttachmentBytes, setMaxAttachmentBytes] = useState(DEFAULT_MAX_ATTACHMENT_BYTES);
+  const [turboUntil, setTurboUntil] = useState<string | null>(null);
+  const [attachmentLimits, setAttachmentLimits] = useState<AttachmentLimits | null>(null);
 
-  const { startSharing, stopSharing, changeSource, pauseSharePreview, resumeSharePreview } = useScreenShare(livekitRoom, dispatch);
+  // the plan decides the qualities a share may use; when Turbo ends, a share above the free plan drops to it
+  const turboActive = useTurboActiveFor(turboUntil);
+  const { startSharing, stopSharing, changeSource, pauseSharePreview, resumeSharePreview, lowerToFreePlan } = useScreenShare(livekitRoom, dispatch, turboActive);
+  useEffect(() => { if (!turboActive) void lowerToFreePlan(); }, [turboActive, lowerToFreePlan]);
   const { startCamera, stopCamera } = useCamera(livekitRoom, dispatch);
   const { activateMic, toggleMicMuted, setMicMuted, leaveMic } = useMicrophone(livekitRoom, dispatch);
 
@@ -312,6 +319,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         if (m.preferences !== undefined) void syncAccountPreferences(m.userId, m.preferences);
         onActivityWelcome();
         setMaxAttachmentBytes(m.maxAttachmentBytes ?? DEFAULT_MAX_ATTACHMENT_BYTES);
+        setTurboUntil(m.turbo?.until ?? null);
+        setAttachmentLimits(m.attachmentLimits ?? null);
         // the first welcome opens nothing: the URL says what to show (the
         // route sync opens it). A reconnect reloads what was open.
         if (hasWelcomedRef.current) {
@@ -441,9 +450,12 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         break;
       case 'chat-send-result':
         chatMessages.onChatSendResult(m);
+        // another server's sticker or emoji the page offered anyway (its Turbo had just ended): say what lifts it
+        if (m.error?.code === 'turbo_required') openTurboUpsell('expressions');
         break;
       case 'chat-action-result':
         chatMessages.onChatActionResult(m);
+        if (m.error?.code === 'turbo_required') openTurboUpsell('expressions');
         break;
       case 'typing':
         typingIndicator.onTyping(m);
@@ -530,6 +542,13 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         break;
       case 'my-preferences':
         receivePreferenceChanges(m.changes);
+        break;
+      case 'my-turbo':
+        setTurboUntil(m.until);
+        break;
+      case 'soundboard-refused':
+        // a page that offered the sound anyway (it had Turbo a moment ago): say what would play it
+        openTurboUpsell('expressions');
         break;
       case 'activity-settings-result':
         onActivitySettingsResult(m);
@@ -682,6 +701,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         setMessageSearchSort: headerSearch.setSearchSort, setMessageSearchPage: headerSearch.setSearchPage,
         closeMessageSearch: headerSearch.closeSearch,
         maxAttachmentBytes,
+        turboUntil,
+        attachmentLimits,
       }}
     >
       {children}

@@ -14,7 +14,9 @@ import {
 } from '@/shared/ui/primitives/dropdown-menu';
 import { Slider } from '@/shared/ui/primitives/slider';
 import { canKickFromTile } from './canKickFromTile';
-import { SHARE_QUALITY_PRESETS } from './shareQualityPresets';
+import { FREE_SHARE_QUALITIES, TURBO_SHARE_QUALITIES, effectiveShareQuality } from './shareQualityPresets';
+import { TurboMenuGroup, TurboMenuItem } from '@/features/turbo/TurboMenuGroup';
+import { useHasTurbo } from '@/features/turbo/useTurbo';
 import type { ShareQualityId } from './shareQualityPresets';
 import { ShareQualityIcon } from './ShareQualityIcon';
 import { SHARE_QUALITY_LABEL } from './callText';
@@ -78,6 +80,7 @@ export function TileMenu({ onOpenProfile }: TileMenuProps) {
     stopSharing, changeSource, pauseSharePreview, resumeSharePreview, shareQuality, setShareQuality, fullscreenElement, callSubscriptions,
   } = useRoom('dispatch', 'menuTarget', 'closeTileMenu', 'tileDomRegistry', 'showStats', 'kickFromCall', 'activeCallConversationId', 'conversations', 'mirrorCameraPreview', 'setMirrorCameraPreview', 'stopCamera', 'stopSharing', 'changeSource', 'pauseSharePreview', 'resumeSharePreview', 'shareQuality', 'setShareQuality', 'fullscreenElement', 'callSubscriptions');
   const state = useRoomState('me', 'focusedId', 'hiddenVideoKeys');
+  const turbo = useHasTurbo();
   const roster = useCallRoster();
   const [bitrateKbps, setBitrateKbps] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -271,11 +274,18 @@ export function TileMenu({ onOpenProfile }: TileMenuProps) {
                 <span>Qualidade</span>
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent container={fullscreenElement ?? undefined}>
-                <DropdownMenuRadioGroup value={shareQuality} onValueChange={(v) => setShareQuality(v as ShareQualityId)}>
-                  {(Object.keys(SHARE_QUALITY_PRESETS) as ShareQualityId[]).map((id) => (
+                <DropdownMenuRadioGroup value={effectiveShareQuality(shareQuality, turbo)} onValueChange={(v) => setShareQuality(v as ShareQualityId)}>
+                  {(turbo ? [...FREE_SHARE_QUALITIES, ...TURBO_SHARE_QUALITIES] : FREE_SHARE_QUALITIES).map((id) => (
                     <DropdownMenuRadioItem key={id} value={id}><ShareQualityIcon id={id} /><span>{SHARE_QUALITY_LABEL[id]}</span></DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
+                {!turbo && (
+                  <TurboMenuGroup>
+                    {TURBO_SHARE_QUALITIES.map((id) => (
+                      <TurboMenuItem key={id} feature="streamQuality" label={SHARE_QUALITY_LABEL[id]} icon={<ShareQualityIcon id={id} />} />
+                    ))}
+                  </TurboMenuGroup>
+                )}
               </DropdownMenuSubContent>
             </DropdownMenuSub>
             <DropdownMenuItem onClick={() => void (isSharePaused ? resumeSharePreview() : pauseSharePreview())}>

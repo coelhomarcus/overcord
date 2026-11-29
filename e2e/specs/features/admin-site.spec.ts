@@ -155,9 +155,10 @@ test('the admin account shows its profile photo after sign-in and reload', async
   const page = await admin.context.newPage();
   await page.goto(ADMIN_URL);
   await signInWithCode(page, admin);
-  const sidebar = page.getByRole('complementary');
-  const picture = sidebar.locator(`img[src="${avatar}"]`);
-  await expect(sidebar.getByText(`@${admin.username}`, { exact: true })).toBeVisible();
+  // on a wide screen the account sits at the top of the page area, beside the breadcrumb
+  const pageArea = page.getByRole('main');
+  const picture = pageArea.locator(`img[src="${avatar}"]`);
+  await expect(pageArea.getByText(`@${admin.username}`, { exact: true })).toBeVisible();
   await expect(picture).toBeVisible();
   expect(await picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 
@@ -304,4 +305,34 @@ test('an administrator profile shows granted badges without the role', async ({ 
   const all = app.page.getByRole('dialog', { name: `Insígnias de ${admin.username}` });
   await expect(all.getByRole('heading', { name: 'Apoiador' })).toBeVisible();
   await expect(all.getByText('Ajudou financeiramente a manter o Overcord no ar.')).toBeVisible();
+});
+
+test('an administrator gives an account Turbo for a week and takes it back', async ({ users }) => {
+  const admin = await users.create('admin');
+  const member = await users.create('member');
+  await enableAuthenticator(admin);
+  grantAdmin(admin.username);
+
+  const page = await admin.context.newPage();
+  await page.goto(`${ADMIN_URL}/admin/users/${member.id}?tab=turbo`);
+  await signInWithCode(page, admin);
+  await expect(page.getByText('Sem Turbo', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '1 semana', exact: true }).click();
+  const grant = page.getByRole('dialog', { name: 'Conceder Turbo' });
+  await grant.getByRole('textbox', { name: 'Motivo (fica registrado na auditoria)', exact: true }).fill('Parceria com o projeto');
+  await grant.getByRole('button', { name: 'Conceder', exact: true }).click();
+  await expect(page.getByText(/^Ativo até /)).toBeVisible();
+  await expect(page.getByText('Em vigor', { exact: true })).toBeVisible();
+  await expect(page.getByText(`Por @${admin.username}: “Parceria com o projeto”`)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Remover Turbo', exact: true }).click();
+  const revoke = page.getByRole('dialog', { name: 'Remover Turbo' });
+  await revoke.getByRole('textbox', { name: 'Motivo (fica registrado na auditoria)', exact: true }).fill('Fim da parceria');
+  await revoke.getByRole('button', { name: 'Remover', exact: true }).click();
+  await expect(page.getByText('Sem Turbo', { exact: true })).toBeVisible();
+  await expect(page.getByText('Removido', { exact: true })).toBeVisible();
+
+  await page.goto(`${ADMIN_URL}/admin/users/${member.id}?tab=history`);
+  await expect(page.getByText('Turbo concedido', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Turbo removido', { exact: true }).first()).toBeVisible();
 });

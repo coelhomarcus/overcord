@@ -294,6 +294,7 @@ A daily sweep (`modules/retention/`, two minutes after boot, then every 24 hours
 | `NOTIFICATION_READ_RETENTION_DAYS` | `30` | notifications, by the time they were read |
 | `NOTIFICATION_UNREAD_RETENTION_DAYS` | `90` | notifications never read |
 | `OUTBOX_RETENTION_DAYS` | `7` | delivered `outbox_events` (failed ones stay for an administrator to see) |
+| `EXTERNAL_USAGE_RETENTION_DAYS` | `90` | `external_api_usage`, the hourly counts of calls to third-party services |
 | `SERVER_AUDIT_RETENTION_DAYS` | `90` | `server_audit_logs`, each server's own log |
 
 App login sessions expire after `SESSION_TTL_DAYS` (30 by default). [Administration site sessions](DEPLOY.md#administration-site) expire after 24 hours. Both also end after `SESSION_IDLE_DAYS` of inactivity (14 by default, with `0` to turn off idle expiry). Login sessions store the address and browser. Activity sessions are pruned 400 days after they were last seen. `/admin/system` shows each limit and what the last sweep deleted.
@@ -302,11 +303,13 @@ A new table with retention gets an entry in `modules/retention/retentionTargets.
 
 ### Upload limits
 
-`MAX_ATTACHMENT_BYTES` caps each attachment at 512 MiB by default. The composer reads the limit from the server, so changing it only requires a server restart.
+Each attachment is capped by the account's plan: `FREE_MAX_ATTACHMENT_BYTES` (8 MiB by default) without [Turbo](#turbo) and `TURBO_MAX_ATTACHMENT_BYTES` (256 MiB) with it. `init` reads the plan when the upload starts and answers `413 file_too_large` past it, with `maxBytes` and both `limits`; the manifest then holds every chunk to the declared size, so a modified client cannot send more. The composer gets both limits in `welcome.attachmentLimits` and follows the plan with `useAttachmentLimit()`, so it drops to the free limit the moment Turbo ends. It offers Turbo when a file would fit it, and judges a photo it will compress only after compression (at upload). Changing a limit only requires a server restart.
+
+Without Turbo, photos are always compressed. The composer keeps "Compactar imagens" on and locked (and so does its setting), and the server re-encodes what it stores anyway, since a modified page could skip that: on `complete`, a still JPEG, PNG or WebP from an account without Turbo becomes a WebP at 80% quality with its EXIF orientation applied and the rest of its metadata dropped (`attachmentCompression.ts`), named `.webp`, when that makes it smaller. Animations, other files and pictures past the decode limits in `server/src/lib/imageLimits.ts` are stored as sent.
 
 A chunked upload reserves its declared size against `MAX_STORAGE_BYTES` (30 GB) at `init`, so two uploads cannot both take the last free space. Because reserving is free, it is bounded:
 
-- **Per account:** at most 8 open uploads (`MAX_OPEN_UPLOADS_PER_USER`), and at most `MAX_PENDING_UPLOAD_BYTES_PER_USER` (one full message of the largest files, 2 GB) not yet sent. Past either, `init` answers `409 quota_exceeded`.
+- **Per account:** at most 8 open uploads (`MAX_OPEN_UPLOADS_PER_USER`), and at most `MAX_PENDING_UPLOAD_BYTES_PER_USER` (one full message of Turbo's largest files, 1 GiB) not yet sent. Past either, `init` answers `409 quota_exceeded`.
 - **Idle uploads** lose their reservation after 15 minutes without a chunk (`UPLOAD_IDLE_TTL_MS`); any upload goes after 24 hours (`UPLOAD_SESSION_TTL_MS`).
 - **Every write** (attachments, profile images, emojis, stickers, sounds) checks the ceiling with `hasRoomFor`, which counts open reservations.
 
@@ -418,7 +421,25 @@ Granted badges show under the name in the mini profile and beside the username i
 
 An admin grants or removes one in the administration site (user → Badges), through `POST` and `DELETE /api/admin/users/:id/badges/:badge` with a reason, recorded as `user.grant_badge` or `user.revoke_badge`. Each `user_badges` row has a `source`: `admin` for these, `automatic` for a future rule that awards a badge on its own. Such a rule calls `grantBadge` and `revokeBadge` from `server/src/modules/badges/badgesRepository.ts` with `source: 'automatic'`, so it never removes a badge an admin gave.
 
+The Turbo badge is the exception: it is never stored. `profileBadges` (`server/src/modules/turbo/turboBadge.ts`) puts it first in `profile-details`, and in the administration site's profile preview, while the account holds Turbo, dated from the start of its current Turbo, so it goes the moment Turbo ends or is taken back. The admin catalog lists it but leaves it out of the badges an admin grants (`GRANTABLE_BADGES`).
+
 To add a badge, add its ID to `server/src/modules/badges/badgeCatalog.ts` and the `user_badges_badge_check` constraint in a migration. Add its Kubai icon, colour, name and description to `src/features/badges/badgeCatalog.tsx` in both frontends.
+
+### Turbo
+
+Turbo is the paid tier. An account holds it for the periods in `turbo_grants`, one row per grant, made by an admin (`source: 'admin'`) or, later, by a payment (`source: 'payment'`, with the provider's id in `external_ref`, which is unique so a resent notification never grants twice). `grantTurbo` in `server/src/modules/turbo/turboRepository.ts` starts a new grant where the account's current Turbo ends, so time adds up. `revokeTurbo` ends it now, including time not yet started. Rows are never deleted while the account exists, so they are its history.
+
+Nothing expires a grant: `turboUntil(userId)` and `hasTurbo(userId)` compare the grants' ends with the clock (`coverageEnd` in `turboCoverage.ts`). These are the only source of truth for every limit Turbo lifts; never take Turbo from the client. They read a per-account cache, so whatever writes a grant calls `turboChanged(userId)` after its transaction commits: that drops the cache and sends `my-turbo` to every tab of the account.
+
+An admin grants Turbo in the administration site (user → Turbo): 1 day, 1 week or 1 month added after what the account holds, or until the end of a chosen day within 12 months, through `POST /api/admin/users/:id/turbo` with `duration` (`1d`, `7d`, `30d`) or `until`, and a reason. A date the current Turbo already runs past is refused. `DELETE /api/admin/users/:id/turbo` ends it now. They are recorded as `user.grant_turbo` and `user.revoke_turbo`, and the tab lists every grant with who gave it and why.
+
+The web app gets `welcome.turbo` (`{ until }`, null without Turbo) and keeps it with `my-turbo`. Read it with `useTurbo()` or `useHasTurbo()` from `web/src/features/turbo/useTurbo.ts`. They follow the server's clock and lock again on their own when the Turbo ends. They only decide what the page shows as locked; the server checks every limit on its own.
+
+A server's emojis, stickers and sounds go only in that server's own conversations and calls without Turbo, and never in a DM or a DM call; with Turbo, those of every server the account is in go anywhere (`canUseForeignExpressions`). The server applies it on every send and edit (`sanitizeCustomEmojis` with the conversation's server turns a token the author may not use into `:name:`), on reactions and stickers (answered `turbo_required`), and on soundboard plays (`soundboard-refused` to the caller alone). Stored messages are never rewritten and the files serve any signed-in account, so a message sent with Turbo keeps its emojis after Turbo ends, until its author edits it. The pickers follow the same rule with `useExpressionLock(serverId)` (`web/src/features/turbo/`): given the conversation's or call's server (null in a DM), the emoji, sticker and soundboard pickers show another server's expressions dimmed with a lock and a Turbo badge on their section, and picking one opens the upsell instead. The `:name:` autocomplete leaves them out, so a typed name is not turned into a token the server would drop.
+
+Screen shares follow the plan too (`web/src/features/calls/shareQualityPresets.ts`): without Turbo, 720p and 1080p at 30 fps (`FREE_SHARE_QUALITIES`, 1080p30 by default); with it, also 1080p60 and 1440p at 30 or 60 fps. A choice saved while the account had Turbo is kept and used again when Turbo comes back; until then the share uses 1080p30 (`effectiveShareQuality`). When Turbo ends during a share at a Turbo quality, the same capture is published again at 1080p30, without asking for the screen. LiveKit cannot cap what a publisher sends, so the server's 15-second room sweep (`callRoomSync.ts`) pauses (mutes) a screen track an account without Turbo reports above 1080p. The frame rate is not reported, so 60 fps is only held back by the page.
+
+A locked spot shows Turbo with the kit in `web/src/features/turbo/`: `TurboBadge` (the pill beside an option; with `feature` it opens the upsell), `TurboMenuGroup` with `TurboMenuItem` (a menu's options the account lacks, framed in Turbo's gradient border), and `openTurboUpsell(feature)`, which opens the one `TurboUpsellHost` mounted in `App`. Its words, the price and the perks are in `turboText.ts`; its colours are `--color-turbo-from`, `--color-turbo-to` and `--color-turbo-text`, with the `turbo-fill` and `turbo-border` utilities. The page at `/turbo` (`TurboPage`) opens from under Friends. Every payment button reads "Em breve" until payments open.
 
 ## Sharing into the app (Web Share Target)
 

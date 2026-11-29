@@ -1,6 +1,6 @@
-import { ClockCounterClockwiseIcon, DashboardIcon, FileArchiveIcon, FlagIcon, HardDrivesIcon, ScrollIcon, SquaresFourIcon, UsersIcon, WebhooksLogoIcon, type IconComponent } from '@/shared/ui/icons';
+import { ClockCounterClockwiseIcon, DashboardIcon, FileArchiveIcon, FlagIcon, HardDrivesIcon, PlugConnectedIcon, ScrollIcon, SquaresFourIcon, UsersIcon, WebhooksLogoIcon, type IconComponent } from '@/shared/ui/icons';
 export interface AdminSection {
-  id: 'overview' | 'call-metrics' | 'users' | 'servers' | 'webhooks' | 'reports' | 'audit' | 'system' | 'backup';
+  id: 'overview' | 'call-metrics' | 'users' | 'servers' | 'webhooks' | 'connections' | 'reports' | 'audit' | 'system' | 'backup';
   label: string;
   icon: IconComponent;
 }
@@ -19,6 +19,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       { id: 'users', label: 'Usuários', icon: UsersIcon },
       { id: 'servers', label: 'Servidores', icon: SquaresFourIcon },
       { id: 'webhooks', label: 'Webhooks', icon: WebhooksLogoIcon },
+      { id: 'connections', label: 'Conexões', icon: PlugConnectedIcon },
     ],
   },
   {

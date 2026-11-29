@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { test, expect } from '../../fixtures/test';
 import { acceptInvite, createInvite, createServer } from '../../fixtures/api';
+import { giveTurbo } from '../../fixtures/turbo';
 import { sql, startApp, stopApp } from '../../stack/stack';
 
 const FILE_BYTES = 40 * 1024 * 1024;
@@ -15,6 +16,8 @@ for (const outageSeconds of [10, 30]) {
     test.setTimeout(240_000);
     const alice = await users.create('alice');
     const bob = await users.create('bob');
+    // 40 MB is past the free plan's 8 MB: only Turbo takes it
+    await giveTurbo(users, alice);
     const server = await createServer(alice.api, 'E2E upload restart');
     await acceptInvite(bob.api, await createInvite(alice.api, server.id));
     const a = await alice.app();

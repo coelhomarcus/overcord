@@ -50,7 +50,7 @@ import { logger } from '../../lib/logger.js';
 import { voicePayload, type VoiceMeta } from '../attachments/voiceMessages.js';
 import { emojiUsageKeys, recordExpressionUsage } from '../emojis/expressionUsage.js';
 import { customReactionId } from '../emojis/customEmojiTokens.js';
-import { sanitizeCustomEmojis, usableEmojis } from '../emojis/serverEmojis.js';
+import { emojiAccess, sanitizeCustomEmojis } from '../emojis/serverEmojis.js';
 import { isStickerId, loadStickerCards, usableSticker, type StickerCard } from '../stickers/serverStickers.js';
 import { parseSerialId } from '../../db/serialId.js';
 
@@ -682,13 +682,15 @@ async function handleChat(socket: AppSocket, msg: ChatSendRequest): Promise<void
     if (peerId && !(await canSendDirectMessage(p.userId, peerId))) {
       return fail(ERROR_CODES.relationshipRequired, 'Vocês precisam ser amigos pra conversar por aqui.');
     }
-    // only its server's members may send it, wherever they send it
-    const sticker = stickerId ? await usableSticker(p.userId, stickerId) : null;
-    if (stickerId && !sticker) return fail('sticker_unavailable', 'Essa figurinha não está mais disponível pra você.');
+    // only its server's members may send it, and without Turbo only in that server
+    const access = stickerId ? await usableSticker(p.userId, stickerId, conversation.serverId) : null;
+    if (access === 'unavailable') return fail('sticker_unavailable', 'Essa figurinha não está mais disponível pra você.');
+    if (access === 'outside_plan') return fail('turbo_required', 'Use figurinhas de outros servidores com o Turbo.');
+    const sticker = access;
     const replyTo = await buildReplyRef(conversationId, msg.replyTo);
     // what is stored; the hash below stays on what was sent, so a retry of
     // the same send still matches its first attempt
-    const text = await sanitizeCustomEmojis(rawText, p.userId);
+    const text = await sanitizeCustomEmojis(rawText, p.userId, conversation.serverId);
     const groups = await resolveGroupMentions(conversation, text, { userId: p.userId });
     let outcome;
     try {
@@ -802,7 +804,8 @@ async function editMessage(p: Participant, msg: { msgId?: unknown; text?: string
   }
   const peerId = await getDirectPeerId(existing.conversationId, p.userId);
   if (peerId && !(await canSendDirectMessage(p.userId, peerId))) return { code: ERROR_CODES.relationshipRequired, message: 'Vocês precisam ser amigos pra conversar por aqui.' };
-  const text = await sanitizeCustomEmojis(sanitizeChatText(rawText), p.userId);
+  // with what the author may use now: an emoji Turbo allowed when it was sent goes back to `:name:`
+  const text = await sanitizeCustomEmojis(sanitizeChatText(rawText), p.userId, conversation.serverId);
   // previews (and removed cards) of links the edit dropped go too; new links are fetched below
   const keptSuppressed = suppressedLinksFor(text, existing.suppressedEmbeds);
   const keptEmbeds = storedEmbedsFor(text, existing.embeds, keptSuppressed);
@@ -928,12 +931,16 @@ async function handleChatReact(socket: AppSocket, msg: { msgId?: unknown; emoji?
   const [existing] = await db.select({ conversationId: messages.conversationId, kind: messages.kind }).from(messages).where(eq(messages.id, msgId)).limit(1);
   if (!existing) return fail({ code: 'not_found', message: 'Essa mensagem não existe mais.' });
   if (existing.kind !== 'text') return fail({ code: 'forbidden', message: 'Convites não recebem reações.' });
-  if (!(await conversationExistsForUser(existing.conversationId, p.userId, PERMISSIONS.ADD_REACTIONS))) return fail({ code: 'conversation_not_found', message: 'Conversa não encontrada.' });
+  const conversation = await getConversationForUser(existing.conversationId, p.userId, PERMISSIONS.ADD_REACTIONS);
+  if (!conversation) return fail({ code: 'conversation_not_found', message: 'Conversa não encontrada.' });
   const peerId = await getDirectPeerId(existing.conversationId, p.userId);
   if (peerId && !(await canSendDirectMessage(p.userId, peerId))) return fail({ code: ERROR_CODES.relationshipRequired, message: 'Vocês precisam ser amigos pra conversar por aqui.' });
-  // adding a server's emoji takes being its member; taking yours back never does
-  if (customId && desired && !(await usableEmojis(p.userId, [customId])).has(customId)) {
-    return fail({ code: 'forbidden', message: 'Você só pode reagir com emojis dos servidores em que está.' });
+  // adding a server's emoji takes being its member, and without Turbo being in that server's
+  // conversation; taking yours back never does
+  if (customId && desired) {
+    const { usable, outsidePlan } = await emojiAccess(p.userId, [customId], conversation.serverId);
+    if (outsidePlan.has(customId)) return fail({ code: 'turbo_required', message: 'Use emojis de outros servidores com o Turbo.' });
+    if (!usable.has(customId)) return fail({ code: 'forbidden', message: 'Você só pode reagir com emojis dos servidores em que está.' });
   }
 
   const result = await reactions.setPresence(msgId, p.userId, emoji, desired);

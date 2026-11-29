@@ -11,6 +11,9 @@
   --color-surface-500: #c4c4c4;
 
   --color-bg-primary: var(--color-surface-app);
+  /* the app's card surfaces, which only the profile preview draws with (its scope in admin.css darkens them) */
+  --color-bg-secondary: var(--color-surface-raised);
+  --color-bg-tertiary: #ededed;
   --color-bg-textarea: #ffffff;
   --color-bg-floating: var(--color-surface-overlay);
   --color-bg-modal: var(--color-surface-panel);

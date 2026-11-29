@@ -8,6 +8,11 @@ export interface CompressImageOptions {
 
 const CONVERTIBLE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/bmp']);
 
+/** Whether compressImageFile may shrink this file: only these still image types are re-encoded. */
+export function isCompressibleImage(file: File): boolean {
+  return CONVERTIBLE_TYPES.has(file.type);
+}
+
 function swapExtensionToWebp(name: string): string {
   return name.replace(/\.[^./\\]+$/, '') + '.webp';
 }

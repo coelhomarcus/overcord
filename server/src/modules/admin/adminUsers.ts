@@ -14,11 +14,12 @@ import { countServerMembers } from '../servers/serversRepository.js';
 import { SOCIAL_PAGE_SIZE, decodeTimeCursor, encodeTimeCursor } from '../friendships/cursor.js';
 import { dropUserConnections } from './accountEnforcement.js';
 import { CLI_ACTOR_ID, lockActingAdmin } from './adminActor.js';
-import { decideAdminRoleChange, decideUserAction, pickSuccessor, type AdminRoleAction, type AdminRoleDecision, type UserActionDecision } from './adminPolicy.js';
+import { decideAdminRoleChange, decideUserAction, pickSuccessor, type AdminRoleAction, type AdminRoleDecision, type TurboGrantPeriod, type UserActionDecision } from './adminPolicy.js';
 import { listAudit, recordAudit, recordAuditFailure, type AuditActor } from './auditLog.js';
 import { logger } from '../../lib/logger.js';
 import { grantBadge, listUserBadges, revokeBadge } from '../badges/badgesRepository.js';
 import type { BadgeId } from '../badges/badgeCatalog.js';
+import { grantTurbo, listTurboGrants, revokeTurbo, turboChanged, turboPayload, turboUntil } from '../turbo/turboRepository.js';
 
 const log = logger.child({ component: 'admin' });
 
@@ -160,6 +161,38 @@ export async function setUserBadge(ctx: Ctx, targetId: string, badge: BadgeId, a
     }, tx);
     return { code: 'ok' };
   });
+}
+
+export type TurboActionResult = { code: 'ok' } | { code: 'not_found' | 'forbidden' | 'turbo_not_held' | 'turbo_ends_before' };
+
+/** Gives an account Turbo by hand (`period`, after what it already holds) or ends it now (null). The
+ * grant and its trail are written in one transaction, with the actor re-checked as an active admin
+ * under the same locks as the other account actions; every tab of the account hears of it after. */
+export async function setUserTurbo(ctx: Ctx, targetId: string, period: TurboGrantPeriod | null): Promise<TurboActionResult> {
+  const outcome = await db.transaction(async (tx): Promise<TurboActionResult> => {
+    const { target, actorStillAdmin } = await lockAdminsAndTarget(tx, targetId, ctx.actor.id);
+    if (!actorStillAdmin) return { code: 'forbidden' };
+    if (!target) return { code: 'not_found' };
+    const audit = { actor: ctx.actor, targetType: 'user', targetId, targetLabel: target.username, reason: ctx.reason, requestId: ctx.requestId } as const;
+    if (!period) {
+      const revoked = await revokeTurbo(tx, targetId);
+      if (revoked === 0) return { code: 'turbo_not_held' };
+      await recordAudit({ ...audit, action: 'user.revoke_turbo', detail: { grants: revoked } }, tx);
+      return { code: 'ok' };
+    }
+    const granted = await grantTurbo(tx, {
+      userId: targetId, period, source: 'admin', grantedBy: ctx.actor.id === CLI_ACTOR_ID ? null : ctx.actor.id, reason: ctx.reason,
+    });
+    // an admin grant carries no payment id, so it is never a duplicate
+    if (typeof granted !== 'object') return { code: 'turbo_ends_before' };
+    await recordAudit({
+      ...audit, action: 'user.grant_turbo',
+      detail: { grantId: granted.id, startsAt: granted.startsAt.toISOString(), endsAt: granted.endsAt.toISOString() },
+    }, tx);
+    return { code: 'ok' };
+  });
+  if (outcome.code === 'ok') await turboChanged(targetId);
+  return outcome;
 }
 
 interface LockedTarget {
@@ -341,7 +374,9 @@ export async function getAdminUser(userId: string) {
     .from(attachments)
     .innerJoin(messages, eq(messages.id, attachments.messageId))
     .where(and(eq(messages.authorId, userId), eq(attachments.isThumbnail, false)));
-  const [history, badges] = await Promise.all([listAudit({ targetType: 'user', targetId: userId }), listUserBadges(userId)]);
+  const [history, badges, until, turboGrants] = await Promise.all([
+    listAudit({ targetType: 'user', targetId: userId }), listUserBadges(userId), turboUntil(userId), listTurboGrants(userId),
+  ]);
   return {
     user: {
       id: u.id, username: u.username, displayName: u.displayName.trim() || u.username, email: u.email, avatar: u.avatar, avatarPoster: u.avatarPoster, avatarColor: u.avatarColor,
@@ -352,6 +387,7 @@ export async function getAdminUser(userId: string) {
     },
     servers: memberServers,
     badges,
+    turbo: { ...turboPayload(until), grants: turboGrants },
     storage: { bytes: usage?.bytes ?? 0, files: usage?.files ?? 0 },
     history: history === 'invalid_cursor' ? [] : history.items,
   };

@@ -90,6 +90,50 @@ export async function mutateConnection(userId: string, action: 'create' | 'edit'
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+/** What an administrator's change to a connection runs inside its transaction: `authorize` first (it
+ * locks the acting admin's row, before the account's, in the order every admin action takes them), then
+ * `record` writes the audit entry. */
+export interface AdminConnectionChange {
+  authorize: (tx: Tx) => Promise<boolean>;
+  record: (tx: Tx, row: ProfileConnection) => Promise<void>;
+}
+
+/** An administrator takes a connection off an account (a link that breaks the rules). Its Wall
+ * widgets go with it (the foreign key cascades). */
+export async function removeConnectionAsAdmin(userId: string, id: string, change: AdminConnectionChange) {
+  const result = await db.transaction(async (tx) => {
+    if (!(await change.authorize(tx))) return 'forbidden' as const;
+    const [owner] = await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
+    if (!owner) return 'not_found' as const;
+    const [row] = await tx.select().from(profileConnections).where(and(eq(profileConnections.id, id), eq(profileConnections.userId, userId)));
+    if (!row) return 'not_found' as const;
+    await tx.delete(profileConnections).where(eq(profileConnections.id, row.id));
+    await change.record(tx, row);
+    return project(tx, userId);
+  });
+  if (typeof result === 'string') return result;
+  invalidateSessionsForUser(userId);
+  publishProfileConnections(userId, publicLinks(result));
+  return 'ok' as const;
+}
+
+/** Puts a synced connection at the front of the queue, as if it had never failed. The worker still
+ * keeps each service's spacing, so this never makes it call a service faster. */
+export async function resyncConnectionAsAdmin(userId: string, id: string, change: AdminConnectionChange) {
+  const result = await db.transaction(async (tx) => {
+    if (!(await change.authorize(tx))) return 'forbidden' as const;
+    const [row] = await tx.select().from(profileConnections)
+      .where(and(eq(profileConnections.id, id), eq(profileConnections.userId, userId))).for('update');
+    if (!row) return 'not_found' as const;
+    if (row.provider === 'url') return 'invalid_action' as const;
+    await tx.update(profileConnections).set({ nextSyncAt: new Date(), attempts: 0 }).where(eq(profileConnections.id, row.id));
+    await change.record(tx, row);
+    return 'ok' as const;
+  });
+  if (result === 'ok') void syncConnections().catch((err) => log.error('failed to start connection sync', err));
+  return result;
+}
+
 /** The connections after a change, and the public links rebuilt from the
  * ones shown on the profile. */
 async function project(tx: Tx, userId: string) {

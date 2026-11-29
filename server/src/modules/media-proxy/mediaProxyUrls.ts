@@ -12,6 +12,21 @@ import { igdbCoverUrl, isCoverImageId, type CoverSize } from '../../integrations
 // sends a picture can build its address.
 
 export const MEDIA_PROXY_PATH = '/api/media-proxy';
+/** The same proxy on the administration site, which has no app session: the admin's own session opens it. */
+export const ADMIN_MEDIA_PROXY_PATH = '/api/admin/media-proxy';
+
+/** A payload with every media proxy address moved to the admin site's copy, for an admin page that
+ * shows what users see (the profile preview). Other strings pass through untouched. */
+export function forAdminSite<T>(value: T): T {
+  if (typeof value === 'string') {
+    return (value.startsWith(`${MEDIA_PROXY_PATH}/`) ? ADMIN_MEDIA_PROXY_PATH + value.slice(MEDIA_PROXY_PATH.length) : value) as T;
+  }
+  if (Array.isArray(value)) return value.map(forAdminSite) as T;
+  if (value && typeof value === 'object' && !(value instanceof Date)) {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, forAdminSite(item)])) as T;
+  }
+  return value;
+}
 
 /** Signed kinds, each with the host its URLs must be on (null: any public
  * host, for the pictures link previews found on arbitrary pages). */

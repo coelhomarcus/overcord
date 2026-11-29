@@ -26,6 +26,11 @@ function subscribe(listener: () => void): () => void {
 
 const getOffset = () => offsetMs;
 
+/** The server's clock right now, for code that runs outside render (a timer, a store's snapshot). */
+export function serverNow(now = Date.now()): number {
+  return now + offsetMs;
+}
+
 /** The server's clock, read again every `intervalMs` while the component shows. Kept in state, so the
  * React Compiler sees it change (a `Date.now()` in render would be computed once and kept). The ticks
  * fall on the clock's own boundaries (each whole second for 1000), so two timers of the same activity

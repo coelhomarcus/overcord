@@ -1,10 +1,10 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { Dispatch } from 'react';
 import { ConnectionState, LocalAudioTrack, LocalVideoTrack, Track } from 'livekit-client';
 import type { LocalTrack, Room } from 'livekit-client';
 import type { RoomAction } from '../../state/roomReducer';
 import { loadShareQuality } from '../settings/useShareQualityPreference';
-import { SHARE_QUALITY_PRESETS } from './shareQualityPresets';
+import { DEFAULT_SHARE_QUALITY, SHARE_QUALITY_PRESETS, effectiveShareQuality, needsTurbo } from './shareQualityPresets';
 import type { ShareQualityId } from './shareQualityPresets';
 import { screenSharePublishOptions } from './videoPublish';
 import { mayPublish } from './publishRights';
@@ -23,6 +23,8 @@ interface ScreenShareApi {
   /** Muting keeps the share tile visible with a paused-preview state; stopping removes it. */
   pauseSharePreview: () => Promise<void>;
   resumeSharePreview: () => Promise<void>;
+  /** Turbo ended during a share at a Turbo quality: the same capture goes on at the best free one. */
+  lowerToFreePlan: () => Promise<void>;
 }
 
 interface Capture {
@@ -139,9 +141,54 @@ async function replaceCapture(room: Room, capture: Capture, captureId: string, d
   return true;
 }
 
-export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>): ScreenShareApi {
+/** Shown when a share drops to the free plan because the account's Turbo ended. */
+export const TURBO_SHARE_ENDED = 'Seu Turbo acabou, então a transmissão continua em 1080p a 30 fps.';
+
+/** `turbo`: the account holds Turbo now, which decides the quality a capture may use. */
+export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>, turbo: boolean): ScreenShareApi {
   const capturing = useRef(false);
   const publishedQuality = useRef<ShareQualityId | null>(null);
+  // the plan as it is now, for a capture that was picked while it changed (the picker can stay open for long)
+  const turboNow = useRef(turbo);
+  useEffect(() => { turboNow.current = turbo; }, [turbo]);
+
+  const lowerToFreePlan = useCallback(async () => {
+    const quality = publishedQuality.current;
+    if (!quality || !needsTurbo(quality) || capturing.current) return;
+    const participant = room.localParticipant;
+    const publication = participant.getTrackPublication(Track.Source.ScreenShare);
+    const video = publication?.track;
+    if (!(video instanceof LocalVideoTrack)) return;
+    capturing.current = true;
+    try {
+      // The same capture, made no larger and no faster than the free plan, published again with its
+      // encodings: asking for the screen once more would interrupt the person mid-share.
+      const target = DEFAULT_SHARE_QUALITY;
+      const { width, height, frameRate } = SHARE_QUALITY_PRESETS[target].resolution;
+      const media = video.mediaStreamTrack;
+      await media.applyConstraints({ width: { max: width }, height: { max: height }, frameRate: { max: frameRate } }).catch(() => {});
+      media.contentHint = SHARE_QUALITY_PRESETS[target].contentHint;
+      const audio = participant.getTrackPublication(Track.Source.ScreenShareAudio)?.track;
+      const captureId = screenCaptureId(publication?.trackName, 'video') ?? crypto.randomUUID();
+      await participant.unpublishTrack(video, false);
+      if (audio) await participant.unpublishTrack(audio, false);
+      if (await publishCapture(room, { video: media, audio: audio?.mediaStreamTrack, droppedAudio: false }, captureId, target, dispatch)) {
+        publishedQuality.current = target;
+        dispatch({ type: 'SET_SHARE_ERROR', message: TURBO_SHARE_ENDED });
+      } else {
+        dispatch({ type: 'SET_LOCAL_SHARING', sharing: false });
+      }
+    } finally {
+      capturing.current = false;
+    }
+  }, [dispatch, room]);
+
+  /** Once a capture is in, a Turbo that ended while the screen was being picked lowers it too: the
+   * effect that watches the plan found the capture still running and left it alone. */
+  const settleOnPlan = useCallback(() => {
+    if (!turboNow.current) void lowerToFreePlan();
+  }, [lowerToFreePlan]);
+
 
   const startSharing = useCallback(async () => {
     if (room.state !== ConnectionState.Connected) {
@@ -163,7 +210,7 @@ export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>): Scre
     if (capturing.current) return;
     capturing.current = true;
     try {
-      const qualityId = loadShareQuality();
+      const qualityId = effectiveShareQuality(loadShareQuality(), turbo);
       const participantSid = room.localParticipant.sid;
       const capture = await captureDisplay(qualityId, dispatch);
       if (!capture) return;
@@ -175,7 +222,8 @@ export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>): Scre
     } finally {
       capturing.current = false;
     }
-  }, [dispatch, room]);
+    settleOnPlan();
+  }, [dispatch, room, turbo, settleOnPlan]);
 
   const stopSharing = useCallback(async (): Promise<boolean> => {
     if (room.state !== ConnectionState.Connected) {
@@ -196,7 +244,7 @@ export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>): Scre
     if (capturing.current) return;
     capturing.current = true;
     try {
-      const qualityId = loadShareQuality();
+      const qualityId = effectiveShareQuality(loadShareQuality(), turbo);
       const previous = room.localParticipant.getTrackPublication(Track.Source.ScreenShare);
       if (!previous?.track) return;
       const captureId = screenCaptureId(previous?.trackName, 'video') ?? crypto.randomUUID();
@@ -216,7 +264,9 @@ export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>): Scre
     } finally {
       capturing.current = false;
     }
-  }, [dispatch, room]);
+    settleOnPlan();
+  }, [dispatch, room, turbo, settleOnPlan]);
+
 
   const pauseSharePreview = useCallback(async () => {
     const pub = room.localParticipant.getTrackPublication(Track.Source.ScreenShare);
@@ -238,5 +288,5 @@ export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>): Scre
     }
   }, [room, dispatch]);
 
-  return { startSharing, stopSharing, changeSource, pauseSharePreview, resumeSharePreview };
+  return { startSharing, stopSharing, changeSource, pauseSharePreview, resumeSharePreview, lowerToFreePlan };
 }

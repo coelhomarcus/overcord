@@ -3,6 +3,8 @@ import { participants, setCallLeftHook } from '../presence/participants.js';
 import { callRoomsApi, conversationIdOfRoom, isLiveKitConfigured, removeFromCall } from '../../integrations/livekit/livekit.js';
 import type { CallRoomsApi } from '../../integrations/livekit/livekit.js';
 import { logger } from '../../lib/logger.js';
+import { hasTurbo } from '../turbo/turboRepository.js';
+import { shareExceedsFreePlan } from '../turbo/turboLimits.js';
 
 const log = logger.child({ component: 'calls' });
 
@@ -47,6 +49,25 @@ export function closeCallMedia(identity: string, conversationId: string, api: Pi
   return remove(conversationId, identity, api, 'left');
 }
 
+/** A screen shared above 1080p by an account without Turbo is paused (its track muted, as the
+ * person's own "pause preview" does): the page offers only what the plan allows, so only a modified
+ * one gets here. LiveKit cannot cap a publisher, and the size is self-reported, so this is a deterrent;
+ * the frame rate cannot be checked at all. */
+async function pauseShareOverPlan(
+  api: Pick<CallRoomsApi, 'mutePublishedTrack'>, roomName: string, identity: string, userId: string,
+  tracks: Awaited<ReturnType<CallRoomsApi['listParticipants']>>[number]['tracks'],
+): Promise<void> {
+  const over = tracks?.find((track) => track.source === TrackSource.SCREEN_SHARE && !track.muted && track.sid
+    && shareExceedsFreePlan(track.width ?? 0, track.height ?? 0));
+  if (!over?.sid || (await hasTurbo(userId))) return;
+  try {
+    await api.mutePublishedTrack(roomName, identity, over.sid, true);
+    log.warn('paused a screen share above the free plan', { userId, identity, width: over.width, height: over.height });
+  } catch (err) {
+    log.warn('failed to pause a screen share above the free plan', { identity, err: err instanceof Error ? err.message : String(err) });
+  }
+}
+
 /** Identities seen once where the server does not expect them. A second sighting removes them,
  * which leaves room for a state change racing the listing. */
 const suspects = new Set<string>();
@@ -81,6 +102,7 @@ export async function sweepCallRooms(
         if (observeScreens && tracks?.some(({ source, muted }) => source === TrackSource.SCREEN_SHARE && !muted)) {
           sharingAccounts.add(participant.userId);
         }
+        await pauseShareOverPlan(api, room.name, identity, participant.userId, tracks);
         continue;
       }
       const k = key(conversationId, identity);

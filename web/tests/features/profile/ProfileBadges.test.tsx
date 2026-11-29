@@ -24,6 +24,15 @@ describe('ProfileBadges', () => {
       .toEqual(['Desenvolvedor', 'Apoiador']);
   });
 
+  it('shows the Turbo badge first, as the server sends it while the account holds Turbo', async () => {
+    const badges: HeldBadge[] = [{ id: 'supporter', grantedAt: '2026-02-01T12:00:00.000Z' }, { id: 'turbo', grantedAt: '2026-11-29T12:00:00.000Z' }];
+    render(<ProfileBadges badges={badges} user={bea} />);
+    const list = screen.getByRole('list', { name: 'Insígnias' });
+    expect(within(list).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Turbo', 'Apoiador']);
+    await userEvent.setup().click(within(list).getByRole('button', { name: 'Turbo' }));
+    expect(await screen.findByText('Assina o Turbo e ajuda a manter o Overcord no ar.')).toBeInTheDocument();
+  });
+
   it('a badge opens the dialog on it, and the dialog switches between them', async () => {
     const u = userEvent.setup();
     render(<ProfileBadges badges={[{ id: 'developer', grantedAt: '2026-01-01T12:00:00.000Z' }, { id: 'supporter', grantedAt: '2026-02-01T12:00:00.000Z' }]} user={bea} />);

@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { fetchCallMetrics, fetchInsights, fetchSystem } from './adminApi';
+import { fetchAdminConnections, fetchCallMetrics, fetchInsights, fetchSystem } from './adminApi';
 import type { AdminDetailStatus } from './useAdminDetail';
 
 interface AdminRead<T> {
@@ -77,6 +77,7 @@ function useAdminRead<T>(resource: ReturnType<typeof createAdminRead<T>>, interv
 const system = createAdminRead(fetchSystem);
 const callMetrics = createAdminRead(fetchCallMetrics);
 const insights = createAdminRead(fetchInsights);
+const connections = createAdminRead(fetchAdminConnections);
 
 export function useAdminSystem() {
   return useAdminRead(system);
@@ -90,8 +91,13 @@ export function useAdminInsights() {
   return useAdminRead(insights);
 }
 
+export function useAdminConnections() {
+  return useAdminRead(connections);
+}
+
 export function clearAdminResources() {
   system.clear();
   callMetrics.clear();
   insights.clear();
+  connections.clear();
 }

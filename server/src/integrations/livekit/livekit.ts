@@ -120,8 +120,10 @@ export interface CallRoomsApi extends RoomApi {
   listParticipants(room: string): Promise<Array<{
     identity: string;
     metadata?: string;
-    tracks?: readonly { source: TrackSource; muted: boolean }[];
+    /** `width` and `height` are what the publisher reports for a video track */
+    tracks?: readonly { sid?: string; source: TrackSource; muted: boolean; width?: number; height?: number }[];
   }>>;
+  mutePublishedTrack(room: string, identity: string, trackSid: string, muted: boolean): Promise<unknown>;
 }
 
 export function callRoomsApi(): CallRoomsApi {

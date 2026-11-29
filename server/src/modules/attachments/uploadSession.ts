@@ -5,7 +5,7 @@ import { config } from '../../config/env.js';
 import type { VoiceMeta } from './voiceMessages.js';
 import type { VideoDimensions } from './videoDimensions.js';
 
-// Chunked upload for files up to MAX_ATTACHMENT_BYTES (512MB by default): a single POST that size
+// Chunked upload for files up to TURBO_MAX_ATTACHMENT_BYTES (256MB by default): a single POST that size
 // wouldn't survive most proxies or be safe to buffer in memory. Upload
 // session state lives on disk only (no DB table) — deployment is single-
 // instance, so there's no need to share it across processes. `uploadId`

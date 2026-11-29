@@ -61,3 +61,27 @@ export function normalizeReason(raw: unknown): string | null {
   const reason = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
   return reason.length >= REASON_MIN_LENGTH && reason.length <= REASON_MAX_LENGTH ? reason : null;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** The lengths an admin picks from when granting Turbo. */
+const TURBO_GRANT_DURATIONS = { '1d': DAY_MS, '7d': 7 * DAY_MS, '30d': 30 * DAY_MS } as const;
+// a date picked by hand may be at most this far ahead, so a typo never grants years
+export const TURBO_GRANT_MAX_AHEAD_MS = 366 * DAY_MS;
+
+export type TurboGrantPeriod = { durationMs: number } | { endsAt: Date };
+
+/** Reads what an admin asked for: `duration` ('1d', '7d' or '30d'), added after the account's current
+ * Turbo, or `until`, a moment ahead (at most TURBO_GRANT_MAX_AHEAD_MS) the Turbo should run until.
+ * null when neither is valid. */
+export function parseTurboGrantPeriod(body: Record<string, unknown>, now = new Date()): TurboGrantPeriod | null {
+  const { duration, until } = body;
+  // one or the other: a request with both is not something the panel sends
+  if (duration !== undefined) {
+    if (until !== undefined || typeof duration !== 'string' || !Object.hasOwn(TURBO_GRANT_DURATIONS, duration)) return null;
+    return { durationMs: TURBO_GRANT_DURATIONS[duration as keyof typeof TURBO_GRANT_DURATIONS] };
+  }
+  if (typeof until !== 'string') return null;
+  const endsAt = new Date(until);
+  const ahead = endsAt.getTime() - now.getTime();
+  return Number.isFinite(ahead) && ahead > 0 && ahead <= TURBO_GRANT_MAX_AHEAD_MS ? { endsAt } : null;
+}

@@ -10,8 +10,8 @@ import { useKnownSticker, useMyStickers } from './myStickers';
 import { stickerImageUrl } from './stickersApi';
 
 const ORIGIN_DETAILS = {
-  here: 'Esta figurinha é deste servidor. Você pode usá-la em qualquer lugar.',
-  mine: 'Esta figurinha é de um dos seus servidores. Você pode usá-la em qualquer lugar.',
+  here: 'Esta figurinha é deste servidor. Você pode usá-la aqui, e em qualquer lugar com o Turbo.',
+  mine: 'Esta figurinha é de um dos seus servidores. Você pode usá-la lá, e em qualquer lugar com o Turbo.',
   elsewhere: 'Esta figurinha é de um servidor em que você não está. Só os membros dele podem usá-la.',
   source: 'Esta figurinha é de',
 } as const;

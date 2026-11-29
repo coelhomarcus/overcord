@@ -7,17 +7,18 @@ import { requireAdmin, requireAdminSession } from './adminAuth.js';
 import { confirmPassword, sendSecondFactorChallenge, verifySecondFactor, type CurrentEmailPurpose } from '../auth/accountConfirmation.js';
 import { hasAuthenticator } from '../auth/authenticators.js';
 import { findById } from '../users/users.js';
-import { normalizeReason } from './adminPolicy.js';
+import { normalizeReason, parseTurboGrantPeriod } from './adminPolicy.js';
 import { listAudit } from './auditLog.js';
 import {
-  deleteUserAccount, getAdminUser, listAdminUsers, reactivateUser, revokeUserSessions, setAdminRole, setUserBadge, suspendUser,
-  type AdminRoleResult, type BadgeActionResult, type UserActionResult,
+  deleteUserAccount, getAdminUser, listAdminUsers, reactivateUser, revokeUserSessions, setAdminRole, setUserBadge, setUserTurbo, suspendUser,
+  type AdminRoleResult, type BadgeActionResult, type TurboActionResult, type UserActionResult,
 } from './adminUsers.js';
 import {
   assignServerOwner, deleteServerAsAdmin, getAdminServer, listAdminServers, reactivateServer, suspendServer,
   type ServerActionResult,
 } from './adminServers.js';
 import { getAdminWebhook, listAdminWebhooks, revokeWebhook, type WebhookActionResult } from './adminWebhooks.js';
+import { getAdminConnectionsOverview, getAdminUserProfile, removeUserConnection, resyncUserConnection, type ConnectionActionResult } from './adminConnections.js';
 import { claimReport, getAdminReport, listAdminReports, resolveReport, type ReportActionResult } from './adminReports.js';
 import { getSystemInfo } from './adminSystem.js';
 import { getAdminCallMetrics } from './adminCallMetrics.js';
@@ -30,6 +31,7 @@ import { isBadgeId } from '../badges/badgeCatalog.js';
 type Query = Record<string, string | undefined>;
 type IdParams = { id: string };
 type BadgeParams = { id: string; badge: string };
+type ConnectionParams = { id: string; connectionId: string };
 
 const ERRORS: Record<string, [number, ErrorCode, string]> = {
   not_found: [404, 'not_found', 'Não encontrado.'],
@@ -44,6 +46,8 @@ const ERRORS: Record<string, [number, ErrorCode, string]> = {
   not_admin: [409, 'not_admin', 'Essa conta não é administradora.'],
   already_held: [409, 'already_held', 'Essa conta já tem essa insígnia.'],
   not_held: [409, 'not_held', 'Essa conta não tem essa insígnia.'],
+  turbo_not_held: [409, 'not_held', 'Essa conta não tem Turbo.'],
+  turbo_ends_before: [409, 'conflict', 'O Turbo atual já vai além dessa data.'],
   target_inactive: [409, 'target_inactive', 'Só uma conta ativa pode virar administradora.'],
   already_closed: [409, 'already_closed', 'Essa denúncia já foi encerrada.'],
   not_open: [409, 'not_open', 'Essa denúncia já está em análise.'],
@@ -62,7 +66,7 @@ async function runSweep(reply: FastifyReply, opts: Parameters<typeof sweepOrphan
   }
 }
 
-function respond(reply: FastifyReply, result: UserActionResult | ServerActionResult | WebhookActionResult | ReportActionResult | AdminRoleResult | BadgeActionResult): void {
+function respond(reply: FastifyReply, result: UserActionResult | ServerActionResult | WebhookActionResult | ReportActionResult | AdminRoleResult | BadgeActionResult | TurboActionResult | ConnectionActionResult): void {
   if (result.code === 'ok') return sendJson(reply, 200, { ok: true });
   const [status, code, message] = ERRORS[result.code] ?? [500, 'internal_error', 'Erro interno.'];
   sendError(reply, status, code, message);
@@ -133,6 +137,16 @@ export function registerAdminRoutes(fastify: FastifyInstance): void {
     return listAdminUsers({ q, status, role, from, to }, cursor);
   }));
   fastify.get('/api/admin/users/:id', (request: FastifyRequest<{ Params: IdParams }>, reply) => reading(request, reply, () => getAdminUser(request.params.id)));
+  // the profile as a visitor sees it, with the account's connections as the panel manages them
+  fastify.get('/api/admin/users/:id/profile', (request: FastifyRequest<{ Params: IdParams }>, reply) => reading(request, reply, () => getAdminUserProfile(request.params.id)));
+  fastify.post('/api/admin/users/:id/connections/:connectionId/resync', async (request: FastifyRequest<{ Params: ConnectionParams }>, reply) => {
+    const m = await mutating(request, reply);
+    if (m) respond(reply, await resyncUserConnection({ actor: m.actor, reason: m.reason, requestId: request.id }, request.params.id, request.params.connectionId));
+  });
+  fastify.delete('/api/admin/users/:id/connections/:connectionId', async (request: FastifyRequest<{ Params: ConnectionParams }>, reply) => {
+    const m = await mutating(request, reply);
+    if (m) respond(reply, await removeUserConnection({ actor: m.actor, reason: m.reason, requestId: request.id }, request.params.id, request.params.connectionId));
+  });
 
   for (const action of ['suspend', 'delete'] as const) {
     fastify.post(`/api/admin/users/:id/${action}/request`, async (request: FastifyRequest<{ Params: IdParams }>, reply) => {
@@ -179,6 +193,18 @@ export function registerAdminRoutes(fastify: FastifyInstance): void {
       if (m) respond(reply, await setUserBadge({ actor: m.actor, reason: m.reason, requestId: request.id }, request.params.id, badge, action));
     });
   }
+  // Turbo by hand: `duration` ('1d', '7d', '30d') or `until` adds to what the account holds; DELETE ends it now
+  fastify.post('/api/admin/users/:id/turbo', async (request: FastifyRequest<{ Params: IdParams }>, reply) => {
+    const m = await mutating(request, reply);
+    if (!m) return;
+    const period = parseTurboGrantPeriod(m.body);
+    if (!period) return sendError(reply, 400, 'invalid_request', 'Escolha 1 dia, 1 semana, 1 mês ou uma data nos próximos 12 meses.');
+    respond(reply, await setUserTurbo({ actor: m.actor, reason: m.reason, requestId: request.id }, request.params.id, period));
+  });
+  fastify.delete('/api/admin/users/:id/turbo', async (request: FastifyRequest<{ Params: IdParams }>, reply) => {
+    const m = await mutating(request, reply);
+    if (m) respond(reply, await setUserTurbo({ actor: m.actor, reason: m.reason, requestId: request.id }, request.params.id, null));
+  });
   fastify.delete('/api/admin/users/:id', async (request: FastifyRequest<{ Params: IdParams }>, reply) => {
     const m = await mutating(request, reply);
     if (!m) return;
@@ -255,6 +281,11 @@ export function registerAdminRoutes(fastify: FastifyInstance): void {
   fastify.get('/api/admin/call-metrics', async (request, reply) => {
     if (!(await requireAdmin(request, reply))) return;
     sendJson(reply, 200, await getAdminCallMetrics());
+  });
+
+  fastify.get('/api/admin/connections', async (request, reply) => {
+    if (!(await requireAdmin(request, reply))) return;
+    sendJson(reply, 200, await getAdminConnectionsOverview());
   });
 
   fastify.get('/api/admin/insights', async (request, reply) => {

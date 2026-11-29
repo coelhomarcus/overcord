@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { config } from '../../config/env.js';
 import { sendError } from '../../http/respond.js';
 import { parseCookies } from '../../http/cookies.js';
 import { resolveSession } from '../auth/session.js';
@@ -25,4 +26,13 @@ export async function requireAdminSession(request: FastifyRequest, reply: Fastif
 export async function requireAdmin(request: FastifyRequest, reply: FastifyReply): Promise<AuditActor | null> {
   const sess = await requireAdminSession(request, reply);
   return sess ? { id: sess.userId, username: sess.username } : null;
+}
+
+/** The admin's id for a read that answers with no JSON of its own (the media proxy's pictures),
+ * or null. The same checks as requireAdminSession, without writing the reply. */
+export async function adminSessionUserId(request: FastifyRequest): Promise<string | null> {
+  const admin = config.ADMIN_ORIGIN;
+  if (!admin || request.headers.host?.toLowerCase() !== admin.host) return null;
+  const sess = await resolveSession(parseCookies(request.headers.cookie || '')[adminCookieName()], 'admin');
+  return sess?.role === 'admin' ? sess.userId : null;
 }

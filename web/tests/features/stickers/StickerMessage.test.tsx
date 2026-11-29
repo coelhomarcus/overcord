@@ -42,7 +42,7 @@ describe('StickerMessage', () => {
     setMyStickersForTests('me', [{ serverId: 's1', stickers: [{ ...card, emoji: '🤗', serverId: 's1' }] }]);
     render(inRoom(<StickerMessage sticker={card} />));
     await userEvent.click(screen.getByRole('button', { name: 'Figurinha abraço' }));
-    expect(await screen.findByText('Esta figurinha é de um dos seus servidores. Você pode usá-la em qualquer lugar.')).toBeInTheDocument();
+    expect(await screen.findByText('Esta figurinha é de um dos seus servidores. Você pode usá-la lá, e em qualquer lugar com o Turbo.')).toBeInTheDocument();
     expect(screen.getByText('Esta figurinha é de')).toBeInTheDocument();
     expect(screen.getByText('Equipe')).toBeInTheDocument();
     expect(screen.getByText('Servidor apenas para convidados')).toBeInTheDocument();
@@ -54,7 +54,7 @@ describe('StickerMessage', () => {
     setMyStickersForTests('me', [{ serverId: 's1', stickers: [{ ...card, emoji: '🤗', serverId: 's1' }] }]);
     render(inRoom(<StickerMessage sticker={card} />, 'c1'));
     await userEvent.click(screen.getByRole('button', { name: 'Figurinha abraço' }));
-    expect(await screen.findByText('Esta figurinha é deste servidor. Você pode usá-la em qualquer lugar.')).toBeInTheDocument();
+    expect(await screen.findByText('Esta figurinha é deste servidor. Você pode usá-la aqui, e em qualquer lugar com o Turbo.')).toBeInTheDocument();
   });
 
   it('reads as unavailable once the sticker was deleted', () => {

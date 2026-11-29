@@ -168,7 +168,7 @@ describe('ChatMessageText — server emojis', () => {
     render(<RoomStoreProvider value={value}><ChatMessageText text="<:wave:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa> oi" /></RoomStoreProvider>);
     await user.click(screen.getByRole('button', { name: ':wave:' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('Este emoji é deste servidor. Você pode usá-lo em qualquer lugar.');
+    expect(dialog).toHaveTextContent('Este emoji é deste servidor. Você pode usá-lo aqui, e em qualquer lugar com o Turbo.');
     expect(dialog).toHaveTextContent('Este emoji é de');
     expect(dialog).toHaveTextContent('Equipe');
     expect(dialog).toHaveTextContent('Servidor apenas para convidados');

@@ -27,11 +27,13 @@ interface ExpressionPickerProps {
   className?: string;
   /** off in the phone sheet: a focused search would open the keyboard over the emojis */
   autoFocus?: boolean;
+  /** the conversation's server, null in a DM: what decides the locked expressions without Turbo */
+  serverId?: string | null;
 }
 
 /** The composer's expressions, Discord-style: GIFs, stickers and emojis
  * behind tabs in one panel. Without GIFs configured, their tab is left out. */
-export function ExpressionPicker({ tab, onTabChange, gifConfig, onGif, onSticker, onEmoji, className, autoFocus = true }: ExpressionPickerProps) {
+export function ExpressionPicker({ tab, onTabChange, gifConfig, onGif, onSticker, onEmoji, className, autoFocus = true, serverId }: ExpressionPickerProps) {
   const gifs = gifConfig?.enabled ? gifConfig : null;
   const tabs: ExpressionTab[] = gifs ? ['gifs', 'stickers', 'emoji'] : ['stickers', 'emoji'];
   const current = tabs.includes(tab) ? tab : 'emoji';
@@ -67,12 +69,12 @@ export function ExpressionPicker({ tab, onTabChange, gifConfig, onGif, onSticker
       )}
       {seen.has('stickers') && (
         <div role="tabpanel" id="expression-panel-stickers" aria-labelledby="expression-tab-stickers" hidden={current !== 'stickers'}>
-          <StickerPicker onPick={onSticker} autoFocus={autoFocus && current === 'stickers'} />
+          <StickerPicker onPick={onSticker} autoFocus={autoFocus && current === 'stickers'} serverId={serverId} />
         </div>
       )}
       {seen.has('emoji') && (
         <div role="tabpanel" id="expression-panel-emoji" aria-labelledby="expression-tab-emoji" hidden={current !== 'emoji'}>
-          <EmojiPicker onPick={onEmoji} autoFocus={autoFocus && current === 'emoji'} />
+          <EmojiPicker onPick={onEmoji} autoFocus={autoFocus && current === 'emoji'} serverId={serverId} />
         </div>
       )}
     </div>

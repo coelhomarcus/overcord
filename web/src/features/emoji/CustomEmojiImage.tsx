@@ -10,8 +10,8 @@ import { useKnownCustomEmoji, useMyEmojis } from './myEmojis';
 import { emojiImageUrl } from './serverEmojisApi';
 
 const ORIGIN_DETAILS = {
-  here: 'Este emoji é deste servidor. Você pode usá-lo em qualquer lugar.',
-  mine: 'Este emoji é de um dos seus servidores. Você pode usá-lo em qualquer lugar.',
+  here: 'Este emoji é deste servidor. Você pode usá-lo aqui, e em qualquer lugar com o Turbo.',
+  mine: 'Este emoji é de um dos seus servidores. Você pode usá-lo lá, e em qualquer lugar com o Turbo.',
   elsewhere: 'Este emoji é de um servidor em que você não está. Só os membros dele podem usá-lo.',
   source: 'Este emoji é de',
 } as const;

@@ -161,30 +161,6 @@ export function TimeSeriesChart({ label, points, kind, emptyText, formatValue, c
   );
 }
 
-/** A small trend line for a stat tile: decoration beside a number that is already written out. */
-export function Sparkline({ values, color = 'var(--color-chart-1)', className }: { values: number[]; color?: string; className?: string }) {
-  const gradientId = `chart${useId().replace(/[^\w-]/g, '')}`;
-  if (values.length < 2) return null;
-  const width = 120;
-  const height = 36;
-  const peak = Math.max(1, ...values);
-  const step = width / (values.length - 1);
-  const coords = values.map((value, i) => [i * step, height - 2 - (value / peak) * (height - 6)] as const);
-  const line = coords.map(([cx, cy], i) => `${i === 0 ? 'M' : 'L'} ${cx} ${cy}`).join(' ');
-  return (
-    <svg aria-hidden viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className={cn('block h-9 w-full overflow-visible', className)}>
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity={0.28} />
-          <stop offset="100%" stopColor={color} stopOpacity={0} />
-        </linearGradient>
-      </defs>
-      <path d={`${line} L ${width} ${height} L 0 ${height} Z`} fill={`url(#${gradientId})`} />
-      <path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
 export interface DonutSegment { key: string; label: string; value: number; color: string }
 
 /** Parts of one whole (a queue by status, accounts by state), with the total in the middle. The

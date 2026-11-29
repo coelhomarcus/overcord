@@ -59,10 +59,17 @@ const MAX_INVITEES_PER_REQUEST = 20;
 // anchored to the repo root (not cwd) — inside Docker this is /app/uploads
 // (matches the external bind mount); in `bun run dev` it's <repo>/uploads.
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(import.meta.dirname, '..', '..', '..', 'uploads');
-// the largest single file anyone may upload; uploads are chunked, so this is bounded by disk, not by proxies
-const MAX_ATTACHMENT_BYTES = Number(process.env.MAX_ATTACHMENT_BYTES || 512 * 1024 * 1024);
-if (!Number.isSafeInteger(MAX_ATTACHMENT_BYTES) || MAX_ATTACHMENT_BYTES <= 0) {
-  throw new Error('MAX_ATTACHMENT_BYTES must be a positive whole number of bytes (see .env.optional.example).');
+// The largest single file an account may upload, by plan: Turbo lifts it (modules/turbo/turboLimits.ts).
+// Uploads are chunked, so these are bounded by disk, not by proxies.
+function attachmentLimit(name: string, fallback: number): number {
+  const value = Number(process.env[name] || fallback);
+  if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`${name} must be a positive whole number of bytes (see .env.optional.example).`);
+  return value;
+}
+const FREE_MAX_ATTACHMENT_BYTES = attachmentLimit('FREE_MAX_ATTACHMENT_BYTES', 8 * 1024 * 1024);
+const TURBO_MAX_ATTACHMENT_BYTES = attachmentLimit('TURBO_MAX_ATTACHMENT_BYTES', 256 * 1024 * 1024);
+if (TURBO_MAX_ATTACHMENT_BYTES < FREE_MAX_ATTACHMENT_BYTES) {
+  throw new Error('TURBO_MAX_ATTACHMENT_BYTES must not be smaller than FREE_MAX_ATTACHMENT_BYTES.');
 }
 const MAX_STORAGE_BYTES = 30 * 1024 * 1024 * 1024;
 // comfortably under common proxy limits (e.g. Cloudflare Free/Pro caps
@@ -81,7 +88,7 @@ const UPLOAD_IDLE_TTL_MS = 15 * 60 * 1000;
 // bytes not yet sent (declared size of open sessions plus staged files), one
 // full message of the largest files.
 const MAX_OPEN_UPLOADS_PER_USER = 8;
-const MAX_PENDING_UPLOAD_BYTES_PER_USER = MAX_ATTACHMENTS_PER_MESSAGE * MAX_ATTACHMENT_BYTES;
+const MAX_PENDING_UPLOAD_BYTES_PER_USER = MAX_ATTACHMENTS_PER_MESSAGE * TURBO_MAX_ATTACHMENT_BYTES;
 // Data exports (modules/data-export): the ZIPs wait here until downloaded or expired. Inside the uploads
 // folder by default, so the volume that already persists uploads keeps them across a deploy.
 const EXPORT_DIR = process.env.EXPORT_DIR || path.join(UPLOAD_DIR, 'exports');
@@ -294,16 +301,18 @@ const DATA_REPAIRS_RETENTION_DAYS = parseRetentionDays('DATA_REPAIRS_RETENTION_D
 const NOTIFICATION_READ_RETENTION_DAYS = parseRetentionDays('NOTIFICATION_READ_RETENTION_DAYS', process.env.NOTIFICATION_READ_RETENTION_DAYS, 30);
 const NOTIFICATION_UNREAD_RETENTION_DAYS = parseRetentionDays('NOTIFICATION_UNREAD_RETENTION_DAYS', process.env.NOTIFICATION_UNREAD_RETENTION_DAYS, 90);
 const OUTBOX_RETENTION_DAYS = parseRetentionDays('OUTBOX_RETENTION_DAYS', process.env.OUTBOX_RETENTION_DAYS, 7);
+const EXTERNAL_USAGE_RETENTION_DAYS = parseRetentionDays('EXTERNAL_USAGE_RETENTION_DAYS', process.env.EXTERNAL_USAGE_RETENTION_DAYS, 90);
 // a server's own log is a moderation aid, not instance evidence: it expires by default
 const SERVER_AUDIT_RETENTION_DAYS = parseRetentionDays('SERVER_AUDIT_RETENTION_DAYS', process.env.SERVER_AUDIT_RETENTION_DAYS, 90);
 
 export const config = {
   AUDIT_RETENTION_DAYS, DATA_REPAIRS_RETENTION_DAYS, NOTIFICATION_READ_RETENTION_DAYS, NOTIFICATION_UNREAD_RETENTION_DAYS, OUTBOX_RETENTION_DAYS, SERVER_AUDIT_RETENTION_DAYS,
+  EXTERNAL_USAGE_RETENTION_DAYS,
   PORT, HOST_BIND, MAX_PARTICIPANTS, TRUST_PROXY, TRUSTED_PROXY_HOPS, MAX_MSG_BYTES, RECONNECT_GRACE_MS, CALL_RECONNECT_GRACE_MS, CALL_RESTORE_GRACE_MS,
   MAX_AVATAR_LEN, MAX_BANNER_LEN, MAX_PROFILE_BIO_LEN, MAX_PROFILE_LINKS, MAX_PROFILE_LINK_LEN,
   MAX_CHAT_LEN, CHAT_HISTORY_LIMIT, SEARCH_RESULT_LIMIT, MAX_SEARCH_QUERY_LEN, MAX_ATTACHMENTS_PER_MESSAGE,
   FRIEND_REQUEST_COOLDOWN_MS, MAX_SERVER_MEMBERS, MAX_CHANNELS_PER_SERVER, MAX_ROLES_PER_SERVER, MAX_INVITES_PER_SERVER, MAX_WEBHOOKS_PER_CHANNEL, MAX_INVITEES_PER_REQUEST,
-  UPLOAD_DIR, MAX_ATTACHMENT_BYTES, MAX_STORAGE_BYTES, MAX_AVATAR_BYTES,
+  UPLOAD_DIR, FREE_MAX_ATTACHMENT_BYTES, TURBO_MAX_ATTACHMENT_BYTES, MAX_STORAGE_BYTES, MAX_AVATAR_BYTES,
   UPLOAD_CHUNK_BYTES, UPLOAD_SESSION_TTL_MS, UPLOAD_IDLE_TTL_MS, MAX_OPEN_UPLOADS_PER_USER, MAX_PENDING_UPLOAD_BYTES_PER_USER, EXPORT_DIR, DATA_EXPORT_TTL_MS, DATA_EXPORT_INTERVAL_MS, ACCOUNT_DELETION_GRACE_DAYS,
   DATABASE_URL, DATABASE_SSL, DATABASE_SSL_CA, DATABASE_POOL_MAX, MIGRATE_ON_BOOT,
   SESSION_COOKIE, SESSION_TTL_DAYS, SESSION_IDLE_DAYS, REGISTRATION_CODE,

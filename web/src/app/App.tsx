@@ -51,6 +51,8 @@ import { GlobalContextMenu } from '@/app/layout/GlobalContextMenu';
 import { EmojiUploadHost } from '@/features/emoji/EmojiUploadHost';
 import { StickerEditorHost } from '@/features/stickers/StickerEditorHost';
 import { ReactionSheetHost } from '@/features/chat/ReactionSheetHost';
+import { TurboUpsellHost } from '@/features/turbo/TurboUpsellHost';
+import { TurboPage } from '@/features/turbo/TurboPage';
 import { ProfileModal } from '@/features/profile/ProfileModal';
 import type { ProfileTab } from '@/features/profile/ProfileSidebar';
 import { FriendsProvider } from '@/features/friends/FriendsContext';
@@ -327,7 +329,8 @@ function Shell() {
   const tabTitle = onConversations || showStage ? conversationDocumentTitle(activeConversation, state.me.userId, allUsers, currentServer?.name) : APP_TITLE;
   // the pages a phone reaches from its tab bar (the column pages count: home and a server's channel list)
   const mobileListPage = contentLocation.pathname === ROUTES.home || (!!currentServer && !conversationIdFromPath(contentLocation.pathname));
-  const mobileMainPage = mobileListPage || contentLocation.pathname === ROUTES.friends || contentLocation.pathname === ROUTES.notifications || contentLocation.pathname === ROUTES.profile;
+  const mobileMainPage = mobileListPage || contentLocation.pathname === ROUTES.friends || contentLocation.pathname === ROUTES.turbo
+    || contentLocation.pathname === ROUTES.notifications || contentLocation.pathname === ROUTES.profile;
   useEffect(() => {
     document.title = tabTitle;
     return () => { document.title = APP_TITLE; };
@@ -414,6 +417,7 @@ function Shell() {
             <Route path="/calls/:conversationId" element={dmStageId ? <Navigate to={ROUTES.direct(dmStageId)} replace /> : <Navigate to={ROUTES.home} replace />} />
             <Route path="/invite/:code" element={<InvitePage />} />
             <Route path={ROUTES.notifications} element={<NotificationsPage />} />
+            <Route path={ROUTES.turbo} element={<TurboPage />} />
             <Route path={ROUTES.share} element={<SharePage />} />
             <Route path={ROUTES.profile} element={<ProfilePage onOpenProfile={openProfile} />} />
             <Route path={ROUTES.requests} element={<RequestsRedirect />} />
@@ -450,6 +454,7 @@ function Shell() {
         <EmojiUploadHost />
         <StickerEditorHost />
         <ReactionSheetHost />
+        <TurboUpsellHost />
         {searchScope && (
           <>
             {!wide && (

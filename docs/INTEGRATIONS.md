@@ -112,6 +112,11 @@ The backend refreshes MyAnimeList, GitHub, Steam and Twitch snapshots in the bac
 - The backend checks for due connections at startup, every minute, and after a connection is added or edited. PostgreSQL leases prevent overlapping syncs. Each connection refreshes every 24 hours, and MyAnimeList requests are spaced 1.1 seconds apart.
 - A failed sync keeps the last good snapshot. `not_found`, `private` and `invalid_response` wait for the next day; `rate_limited` and `unavailable` retry with backoff, honouring `Retry-After` and `X-RateLimit-Reset`.
 - Requests time out after 10 seconds, refuse redirects and cap bodies at 2 MB (`server/src/integrations/connectionHttp.ts`).
+- An administrator can put a connection back at the front of the queue or remove it from the account's page in the panel (**Conexões** tab), with a reason recorded as `user.resync_connection` or `user.remove_connection`. A resync still waits for the service's spacing.
+
+### Usage metering
+
+Every request the server makes to a third-party service is counted: the connection syncs and checks, IGDB and SteamGridDB, Twitch's live status and the media proxy's upstream fetches (cache misses). `server/src/integrations/externalUsage.ts` counts in memory by hour, service (Steam, Twitch, GitHub, MyAnimeList, IGDB, SteamGridDB, other) and purpose (`api` for data, `media` for pictures and videos): requests, failures, rate-limit refusals and the bytes read. Each instance adds its counts to `external_api_usage` every minute and on shutdown, so a crash loses at most a minute. Rows are kept `EXTERNAL_USAGE_RETENTION_DAYS` (90 by default). The panel's **Conexões** page shows the last 24 hours and 30 days, the connections per service with their sync state and stored snapshot size, the syncs due in the next day and the connections that keep failing (`GET /api/admin/connections`).
 
 ## GitHub Releases
 
@@ -236,6 +241,7 @@ Serves the third-party pictures above, and the loop behind a Steam mini profile,
 - **Errors:** `404 not_found`, `400 invalid_variant`, `401 unauthenticated`, `415 not_an_image`, `413 image_too_large`, `502 image_unavailable`, `429 rate_limited`; for videos `415 not_a_video`, `413 video_too_large`, `502 video_unavailable` and `416 range_not_satisfiable`.
 - **Configuration:** `MEDIA_PROXY=0` stops fetching: the same addresses redirect to the original host, which then sees the viewer's IP, and the policy's `img-src` allows any `https:` host again.
 - **Not covered:** KLIPY GIFs (its terms), and direct video and audio links in chat, which load from their own host after a click.
+- **Administration site:** the panel's profile preview (`GET /api/admin/users/:id/profile`) shows the same pictures through a copy of these routes at `/api/admin/media-proxy/...`, opened by the administrator's panel session instead of the app's. The payload's addresses are rewritten to it (`forAdminSite`).
 
 ## Adding a new integration
 
