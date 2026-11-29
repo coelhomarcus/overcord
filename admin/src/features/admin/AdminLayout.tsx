@@ -62,8 +62,11 @@ export function AdminLayout({ viewer, onSignOut, signingOut, signOutFailed }: {
     </div>
   );
 
+  // The frame clips and the scroller is positioned: an absolutely placed element inside a page (a
+  // screen-reader-only label in a table, a popup anchor) would otherwise take #root, the fixed
+  // box around the app, as its containing block and stretch #root's own scroll past the panel.
   return (
-    <div ref={areaRef} className="admin-frame flex h-full min-h-0 min-w-0">
+    <div ref={areaRef} className="admin-frame relative flex h-full min-h-0 min-w-0 overflow-hidden">
       <div className="admin-shell flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <aside className="admin-sidebar hidden w-66 shrink-0 flex-col min-[960px]:flex">
           <Link to={ADMIN_PATH} className="mx-5 mt-6 mb-5 flex min-h-10 shrink-0 items-center rounded-md px-1 focus-ring"><AdminBrand /></Link>
@@ -78,7 +81,7 @@ export function AdminLayout({ viewer, onSignOut, signingOut, signOutFailed }: {
             {!wide && <div className="flex min-w-0 items-center gap-2">{account}{signOut}</div>}
           </header>
           {signOutFailed && <ErrorBanner className="m-4">Não foi possível encerrar a sessão. Tente novamente.</ErrorBanner>}
-          <main ref={scrollerRef} aria-label={label} className="@container min-h-0 min-w-0 flex-1 overflow-y-auto select-text [scrollbar-gutter:stable]">
+          <main ref={scrollerRef} aria-label={label} className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain select-text [scrollbar-gutter:stable]">
             {wide && (
               <div className={cn('mx-auto flex w-full items-center justify-between gap-4 px-4 pt-5 @[640px]:px-7', detail ? 'max-w-[1080px]' : 'max-w-[1480px]')}>
                 <p className="flex min-w-0 items-center gap-2 text-label text-text-muted">
