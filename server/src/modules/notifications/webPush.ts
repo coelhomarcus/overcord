@@ -211,6 +211,32 @@ export async function prepareNotice(event: OutboxEvent): Promise<PreparedNotice 
   return notice ? { notice } : null;
 }
 
+// Push services and anyone watching the network see the encrypted payload's size, which would otherwise follow
+// the message's length. Every payload is padded to this size before encryption. It holds the longest notice
+// the text limits allow (names, channel and server names, the 120-character preview, all JSON-escaped), with
+// room left under the 4 KB push services accept once encrypted.
+export const PUSH_PAYLOAD_BYTES = 3072;
+
+/** The notice as the payload both the service worker and Safari's declarative push read. Padded with trailing
+ * spaces, which JSON ignores, so it needs nothing from the client. */
+export function pushPayload(notice: PushNotice): string {
+  const json = JSON.stringify({ web_push: 8030, notification: {
+    title: notice.title, body: notice.body,
+    icon: new URL('/icons/icon-192.png', config.APP_URL).href,
+    badge: new URL('/icons/notification-badge-96.png', config.APP_URL).href,
+    navigate: new URL(notice.path, config.APP_URL).href, tag: notice.tag, lang: 'pt-BR',
+    // extras the declarative (Safari) format ignores; the worker uses them on the other browsers
+    ...(notice.avatar ? { avatar: notice.avatar } : {}), ...(notice.renotify ? { renotify: true } : {}),
+  } });
+  const size = Buffer.byteLength(json);
+  if (size > PUSH_PAYLOAD_BYTES) {
+    // not reachable within the text limits; sent as is rather than dropped
+    log.warn('push payload exceeds its padded size', { size });
+    return json;
+  }
+  return json + ' '.repeat(PUSH_PAYLOAD_BYTES - size);
+}
+
 export async function deliverWebPush(event: OutboxEvent, { notice }: PreparedNotice): Promise<PushDeliveryResult> {
   const done = { delivered: true, retryAfterMs: 0 };
   if (!pushAvailable) return done;
@@ -221,14 +247,7 @@ export async function deliverWebPush(event: OutboxEvent, { notice }: PreparedNot
   const deliveredEndpoints = new Set(receipts.map((receipt) => receipt.endpoint));
   const pending = subscriptions.filter((sub) => !deliveredEndpoints.has(sub.endpoint));
   if (!pending.length) return done;
-  const body = JSON.stringify({ web_push: 8030, notification: {
-    title: notice.title, body: notice.body,
-    icon: new URL('/icons/icon-192.png', config.APP_URL).href,
-    badge: new URL('/icons/notification-badge-96.png', config.APP_URL).href,
-    navigate: new URL(notice.path, config.APP_URL).href, tag: notice.tag, lang: 'pt-BR',
-    // extras the declarative (Safari) format ignores; the worker uses them on the other browsers
-    ...(notice.avatar ? { avatar: notice.avatar } : {}), ...(notice.renotify ? { renotify: true } : {}),
-  } });
+  const body = pushPayload(notice);
   const topic = crypto.createHash('sha256').update(notice.tag).digest('base64url').slice(0, 32);
   const results = await Promise.all(pending.map(async (sub): Promise<PushDeliveryResult> => {
     try {
