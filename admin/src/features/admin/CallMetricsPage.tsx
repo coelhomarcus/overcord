@@ -27,7 +27,7 @@ export function CallMetricsPage() {
             <p className="mt-1 text-label text-text-muted">{`Maior total observado por dia, no fuso ${info.timeZone}. Dias sem dados aparecem como lacunas no gráfico.`}</p>
           </div>
           <div className="grid gap-4 @[750px]:grid-cols-2">
-            <DailyPeaks title="Picos de chamadas" days={info.history} metric="calls" color="var(--color-violet)" />
+            <DailyPeaks title="Picos de chamadas" days={info.history} metric="calls" color="var(--color-chart-3)" />
             <DailyPeaks title="Picos de telas transmitindo" days={info.history} metric="screens" />
           </div>
         </section>

@@ -172,7 +172,7 @@ export function SystemPage() {
           <DonutChart label="Contas por situação" totalLabel="contas" emptyText="nenhuma ainda"
             segments={[
               { key: 'members', label: 'Ativas', value: Math.max(0, accounts.total - accounts.suspended - accounts.activeAdmins), color: 'var(--color-chart-1)' },
-              { key: 'admins', label: 'Administradores ativos', value: accounts.activeAdmins, color: 'var(--color-violet)' },
+              { key: 'admins', label: 'Administradores ativos', value: accounts.activeAdmins, color: 'var(--color-chart-3)' },
               { key: 'suspended', label: 'Suspensas', value: accounts.suspended, color: 'var(--color-state-critical)' },
             ]} />
         </AdminSection>

@@ -50,7 +50,6 @@ export const FLUENT_ICONS: Record<string, string> = {
   InfoIcon: 'info',
   MagnifyingGlassIcon: 'search',
   MenuIcon: 'navigation',
-  PulseIcon: 'pulse',
   RefreshIcon: 'arrow_sync',
   ScreenShareIcon: 'share_screen_start',
   ScrollIcon: 'document_bullet_list_clock',

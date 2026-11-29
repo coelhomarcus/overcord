@@ -4,43 +4,65 @@
 @import "./base.css";
 
 @layer components {
+  /* On a wide screen the app is one white card inset on a grey page, its corners rounded,
+     with the work area a grey well inside it; narrower, the card fills the screen. */
+  .admin-shell {
+    background: var(--color-surface-rail);
+  }
+
+  @media (width >= 960px) {
+    .admin-frame {
+      padding: 0.75rem;
+      background: var(--color-surface-page);
+    }
+
+    .admin-shell {
+      border-radius: var(--radius-3xl);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 24px 48px -32px rgb(0 0 0 / 0.18);
+    }
+
+    .admin-well {
+      margin: 0.5rem 0.5rem 0.5rem 0;
+      border-radius: calc(var(--radius-3xl) - 0.375rem);
+    }
+  }
+
+  .admin-well {
+    background: var(--color-surface-app);
+  }
+
   .admin-sidebar {
-    border-right: 1px solid var(--color-border-divider);
-    background:
-      radial-gradient(120% 40% at 0% 0%, rgb(59 130 246 / 0.07), transparent 70%),
-      var(--color-surface-rail);
+    background: var(--color-surface-rail);
   }
 
   .admin-topbar {
-    border-bottom: 1px solid var(--color-border-divider);
     background: var(--color-surface-rail);
+    border-bottom: 1px solid var(--color-border-subtle);
   }
 
   .admin-nav-link {
     position: relative;
     display: flex;
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     align-items: center;
     gap: 0.75rem;
-    border-radius: var(--radius-lg);
-    padding: 0.4375rem 0.625rem;
-    color: var(--color-text-muted);
-    font-size: var(--text-label);
-    font-weight: 500;
+    border-radius: var(--radius-xl);
+    padding: 0.5rem 0.875rem;
+    color: var(--color-text-primary);
+    font-size: 0.9375rem;
+    font-weight: 450;
+    letter-spacing: -0.005em;
     transition: background-color 150ms, color 150ms;
   }
 
-  /* the icon sits on its own small tile, which takes the accent when the page is open */
   .admin-nav-icon {
     display: grid;
     flex: none;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 1.375rem;
+    height: 1.375rem;
     place-items: center;
-    border-radius: var(--radius-md);
-    color: var(--color-text-muted);
-    background: var(--color-fill-subtle);
-    transition: background-color 150ms, color 150ms;
+    color: var(--color-text-secondary);
+    transition: color 150ms;
   }
 
   .admin-nav-link:hover {
@@ -48,66 +70,75 @@
     background: var(--color-nav-hover);
   }
 
-  .admin-nav-link:hover .admin-nav-icon {
+  .admin-nav-link:hover .admin-nav-icon,
+  .admin-nav-link[aria-current="page"] .admin-nav-icon {
     color: var(--color-text-strong);
   }
 
   .admin-nav-link[aria-current="page"] {
     color: var(--color-text-strong);
-    font-weight: 600;
+    font-weight: 500;
     background: var(--color-nav-active);
   }
 
-  .admin-nav-link[aria-current="page"] .admin-nav-icon {
-    color: #fff;
-    background: var(--color-accent-primary);
-  }
-
+  /* the open page is marked by a dark bar on the edge of its pill */
   .admin-nav-link[aria-current="page"]::before {
     content: '';
     position: absolute;
     inset-block: 0.625rem;
-    left: -0.75rem;
+    left: -0.125rem;
     width: 3px;
-    border-radius: 0 3px 3px 0;
-    background: var(--color-accent-primary);
+    border-radius: 3px;
+    background: var(--color-text-strong);
   }
 
   .admin-page-heading {
     color: var(--color-text-strong);
-    font-size: clamp(1.625rem, 1.42rem + 0.85vw, 2.125rem);
-    font-weight: 700;
-    letter-spacing: -0.035em;
-    line-height: 1.12;
+    font-size: clamp(1.5rem, 1.32rem + 0.7vw, 1.875rem);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
     overflow-wrap: anywhere;
+  }
+
+  /* the big number of a panel, set light and tight like a price */
+  .admin-figure {
+    color: var(--color-text-strong);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
   }
 
   .admin-panel {
     min-width: 0;
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--radius-xl);
+    border: 1px solid transparent;
+    border-radius: var(--radius-2xl);
     background: var(--color-surface-panel);
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px -16px rgb(0 0 0 / 0.6);
   }
 
-  /* a small square that carries a section's colour behind its icon */
+  /* a section's icon, drawn on a soft tile of its colour */
   .admin-icon-tile {
     display: grid;
     flex: none;
     place-items: center;
     border-radius: var(--radius-lg);
-    color: var(--tile-color, var(--color-accent-primary));
-    background: color-mix(in oklab, var(--tile-color, var(--color-accent-primary)) 16%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tile-color, var(--color-accent-primary)) 28%, transparent);
+    color: var(--color-text-strong);
+    background: color-mix(in oklab, var(--tile-color, var(--color-accent-primary)) 22%, white);
+  }
+
+  /* Diagonal hatching over a coloured fill: the panels' way of drawing a quantity. */
+  .admin-hatch {
+    background-image: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.3) 0 1.5px, transparent 1.5px 6px);
   }
 
   .admin-card-inset {
-    padding: 1rem;
+    padding: 1.125rem 1.125rem;
   }
 
   @container (width >= 38rem) {
     .admin-card-inset {
-      padding-inline: 1.25rem;
+      padding-inline: 1.5rem;
     }
   }
 
@@ -142,6 +173,7 @@
   border-radius: 0;
   padding: max(1.25rem, env(safe-area-inset-top)) 0.875rem max(1.25rem, env(safe-area-inset-bottom));
   background: var(--color-surface-rail);
+  box-shadow: var(--shadow-popover);
   scale: 1;
 }
 
@@ -164,7 +196,7 @@
 
 @layer components {
   .admin-badge-tone {
-    border-color: color-mix(in oklab, var(--badge) 38%, transparent);
-    background: color-mix(in oklab, var(--badge) 14%, transparent);
+    border-color: transparent;
+    background: color-mix(in oklab, var(--badge) 14%, white);
   }
 }

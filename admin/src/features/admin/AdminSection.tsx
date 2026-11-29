@@ -1,20 +1,13 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
-import { useLocation } from 'react-router';
 import { cn } from '@/shared/lib/utils';
-import { sectionForPath } from './adminCatalog';
 
 export function AdminPageTitle({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
-  // the section's own icon, as the navigation draws it, so the page and its menu entry match
-  const Icon = sectionForPath(useLocation().pathname)?.icon;
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-      <div className="flex min-w-0 flex-1 basis-64 items-center gap-4">
-        {Icon && <span className="admin-icon-tile hidden size-12 @[480px]:grid"><Icon size={24} aria-hidden /></span>}
-        <div className="min-w-0 flex-1">
-          <h1 className="admin-page-heading">{title}</h1>
-          {description && <p className="mt-1.5 max-w-prose text-label text-text-muted">{description}</p>}
-        </div>
+      <div className="min-w-0 flex-1 basis-64">
+        <h1 className="admin-page-heading">{title}</h1>
+        {description && <p className="mt-1.5 max-w-prose text-label text-text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-none flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -33,16 +26,16 @@ export function AdminSection({ id, title, description, actions, danger, children
 }) {
   const headingId = useId();
   return (
-    <section id={id} aria-labelledby={headingId} className={cn('admin-panel flex min-w-0 scroll-mt-6 flex-col', danger && 'border-red/50', className)}>
-      <header className="admin-card-inset flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-border-divider">
+    <section id={id} aria-labelledby={headingId} className={cn('admin-panel flex min-w-0 scroll-mt-6 flex-col', danger && 'border-red/40', className)}>
+      <header className="admin-card-inset flex flex-wrap items-start justify-between gap-x-4 gap-y-2 pb-0">
         {/* the title keeps room for a few words: wide actions move under it instead of squeezing it */}
-        <div className="min-w-0 flex-1 basis-44">
-          <h2 id={headingId} className={cn('text-body font-semibold wrap-anywhere', danger ? 'text-red-text' : 'text-text-strong')}>{title}</h2>
-          {description && <p className="mt-1 max-w-prose text-label text-text-muted">{description}</p>}
+        <div className="min-w-0 flex-1 basis-32">
+          <h2 id={headingId} className={cn('text-[1.0625rem] leading-snug font-medium tracking-[-0.01em] wrap-anywhere', danger ? 'text-red-text' : 'text-text-strong')}>{title}</h2>
+          {description && <p className="mt-0.5 max-w-prose text-caption text-text-muted">{description}</p>}
         </div>
         {actions}
       </header>
-      <div className="admin-card-inset flex min-w-0 flex-1 flex-col gap-4">{children}</div>
+      <div className="admin-card-inset flex min-w-0 flex-1 flex-col gap-4 pt-4">{children}</div>
     </section>
   );
 }
@@ -54,8 +47,8 @@ export function AdminFields({ children }: { children: ReactNode }) {
 export function AdminFieldRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid min-w-0 gap-x-6 gap-y-0.5 py-3 first:pt-0 last:pb-0 @[480px]:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-      <dt className="min-w-0 text-label font-medium break-words text-text-primary">{label}</dt>
-      <dd className="min-w-0 text-label break-words text-text-secondary tabular-nums @[480px]:text-right">{children}</dd>
+      <dt className="min-w-0 text-label break-words text-text-muted">{label}</dt>
+      <dd className="min-w-0 text-label font-medium break-words text-text-strong tabular-nums @[480px]:text-right">{children}</dd>
     </div>
   );
 }
@@ -74,7 +67,7 @@ export function AdminActionRow({ icon, title, description, note, children }: {
       <div className="flex min-w-0 flex-1 basis-52 items-start gap-3">
         {icon && <div className="flex-none pt-0.5">{icon}</div>}
         <div className="min-w-0 flex-1">
-          <p className="text-label font-semibold text-text-primary">{title}</p>
+          <p className="text-label font-medium text-text-strong">{title}</p>
           <p className="mt-1 text-label text-text-muted">{description}</p>
           {note && <p className="mt-1.5 text-caption text-text-secondary">{note}</p>}
         </div>

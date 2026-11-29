@@ -20,7 +20,7 @@ const TONES: Record<string, string> = {
   failed: 'var(--color-red)',
   open: 'var(--color-yellow)',
   reviewing: 'var(--color-blue)',
-  admin: 'var(--color-violet)',
+  admin: 'var(--color-text-strong)',
 };
 /** In-flow navigation that used to be a raw underlined `<AppLink>`. */
 export function AdminTextLink({ to, state, children, className }: {
@@ -39,7 +39,7 @@ export function AdminTextLink({ to, state, children, className }: {
 /** The way back to the list a detail page was opened from, above its header. */
 export function AdminBackLink({ to, state, children }: { to: LinkProps['to']; state?: unknown; children: ReactNode }) {
   return (
-    <AppLink to={to} state={state} className="flex w-fit items-center gap-2 rounded-md text-label font-semibold text-text-muted focus-ring transition-colors hover:text-accent-text">
+    <AppLink to={to} state={state} className="flex w-fit items-center gap-2 rounded-md text-label font-medium text-text-muted focus-ring transition-colors hover:text-text-strong">
       <ArrowLeftIcon size={16} aria-hidden />
       {children}
     </AppLink>
@@ -50,10 +50,10 @@ export function Badge({ value }: { value: string }) {
   const tone = TONES[value];
   return (
     <span
-      className={cn('inline-flex flex-none items-center gap-1.5 rounded-full border px-2 py-0.5 text-caption font-medium', tone ? 'admin-badge-tone text-text-primary' : 'border-border-default bg-fill-subtle text-text-secondary')}
+      className={cn('inline-flex flex-none items-center gap-1.5 rounded-md border px-2 py-0.5 text-caption font-medium', tone ? 'admin-badge-tone text-text-strong' : 'border-transparent bg-fill-hover text-text-secondary')}
       style={tone ? { '--badge': tone } as CSSProperties : undefined}
     >
-      <span aria-hidden className={cn('size-1.5 flex-none rounded-full', !tone && 'bg-text-faint')} style={tone ? { background: tone } : undefined} />
+      <span aria-hidden className={cn('size-1.5 flex-none rounded-full', !tone && 'bg-text-muted')} style={tone ? { background: tone } : undefined} />
       {STATUS_LABEL[value] ?? value}
     </span>
   );

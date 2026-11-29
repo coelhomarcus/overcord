@@ -1,65 +1,68 @@
 @theme {
-  /* Cool near-black surfaces, one step apart, so panels read as layers. */
-  --color-surface-app: #0f1013;
-  --color-surface-rail: #0b0c0e;
-  --color-surface-panel: #17181b;
-  --color-surface-raised: #1e1f23;
-  --color-surface-overlay: #26272c;
-  --color-surface-400: #3a3c42;
-  --color-surface-500: #4d5058;
+  /* A light, quiet canvas: a grey page, white panels on it and almost no borders,
+     so the content (and the few colours) carry the layout. */
+  --color-surface-page: #e4e4e4;
+  --color-surface-app: #f4f4f4;
+  --color-surface-rail: #ffffff;
+  --color-surface-panel: #ffffff;
+  --color-surface-raised: #f6f6f6;
+  --color-surface-overlay: #ffffff;
+  --color-surface-400: #d4d4d4;
+  --color-surface-500: #c4c4c4;
 
   --color-bg-primary: var(--color-surface-app);
-  --color-bg-textarea: #0b0c0e;
+  --color-bg-textarea: #ffffff;
   --color-bg-floating: var(--color-surface-overlay);
   --color-bg-modal: var(--color-surface-panel);
-  --color-bg-control: var(--color-surface-raised);
-  --color-bg-control-hover: var(--color-surface-overlay);
-  --color-bg-hover: var(--color-surface-raised);
-  --color-bg-selected: #25272d;
-  --color-fill-subtle: rgb(255 255 255 / 0.04);
-  --color-fill-hover: rgb(255 255 255 / 0.08);
-  --color-fill-active: rgb(255 255 255 / 0.13);
-  --color-fill-inset: rgb(0 0 0 / 0.25);
-  --color-nav-hover: var(--color-fill-hover);
-  --color-nav-active: rgb(57 135 229 / 0.14);
+  --color-bg-control: #ffffff;
+  --color-bg-control-hover: #f4f4f4;
+  --color-bg-hover: #f5f5f5;
+  --color-bg-selected: #f0f0f0;
+  --color-fill-subtle: rgb(0 0 0 / 0.03);
+  --color-fill-hover: rgb(0 0 0 / 0.055);
+  --color-fill-active: rgb(0 0 0 / 0.09);
+  --color-fill-inset: rgb(0 0 0 / 0.04);
+  --color-nav-hover: #f6f6f6;
+  --color-nav-active: #f1f1f1;
 
-  --color-text-strong: #f6f7f9;
-  --color-text-primary: #e6e7ea;
-  --color-text-secondary: #c2c4ca;
-  --color-text-muted: #9a9ca5;
-  --color-text-faint: #868892;
+  --color-text-strong: #0f0f0f;
+  --color-text-primary: #1c1c1c;
+  --color-text-secondary: #474747;
+  --color-text-muted: #737373;
+  --color-text-faint: #9b9b9b;
 
-  --color-border-subtle: #24252a;
-  --color-border-default: #2c2e33;
-  --color-border-strong: #50535b;
+  --color-border-subtle: #f0f0f0;
+  --color-border-default: #e8e8e8;
+  --color-border-strong: #d2d2d2;
   --color-border-divider: var(--color-border-subtle);
   --color-border-field: var(--color-border-default);
   --color-border-control: var(--color-border-default);
-  --color-accent-primary: #3b82f6;
-  --color-accent-text: #8fb9f5;
-  --color-accent-hover: #5b96f7;
-  --color-border-accent: #3b82f6;
+  /* Lime marks the data and the selection; actions stay near-black, as text on lime would not read. */
+  --color-accent-primary: #8cc63f;
+  --color-accent-text: #3f7a12;
+  --color-accent-hover: #2a2a2a;
+  --color-border-accent: #1c1c1c;
   --color-link: var(--color-accent-text);
 
-  --color-green: #4cc38a;
-  --color-red: #c9414b;
-  --color-red-hover: #b0353e;
-  --color-red-text: #f2a0a6;
-  --color-yellow: #f0b84a;
-  --color-violet: #9085e9;
-  --color-blue: #3987e5;
+  --color-green: #5fa62b;
+  --color-red: #e5484d;
+  --color-red-hover: #cf3a3f;
+  --color-red-text: #c4282e;
+  --color-yellow: #f29a3f;
+  --color-blue: #3b82f6;
 
-  /* Chart series, in this fixed order (validated for CVD and contrast on the panel surface).
-     Text never wears these: a swatch, line or bar beside the text carries the identity. */
-  --color-chart-1: #3987e5;
-  --color-chart-2: #d95926;
-  --color-chart-3: #199e70;
-  --color-chart-4: #c98500;
-  --color-chart-grid: #26282d;
+  /* Chart series, in this fixed order: lime, orange, deep green and yellow, the palette of the
+     panels. Text never wears these: a swatch, line or bar beside the text carries the identity. */
+  --color-chart-1: #8cc63f;
+  --color-chart-2: #f6a14e;
+  --color-chart-3: #4c9a2a;
+  --color-chart-4: #ead63c;
+  --color-chart-rest: #efefef;
+  --color-chart-grid: #eeeeee;
   /* State, reserved for marks that say good / warning / critical, always beside a label. */
-  --color-state-good: #0ca30c;
-  --color-state-warning: #fab219;
-  --color-state-critical: #d03b3b;
+  --color-state-good: #5fa62b;
+  --color-state-warning: #f6a14e;
+  --color-state-critical: #e5484d;
 
   --color-avatar-indigo: oklch(55% 0.150 275);
   --color-avatar-green: oklch(55% 0.150 150);
@@ -88,10 +91,12 @@
   --font-sans: "Figtree Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
-  --shadow-popover: none;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --radius-3xl: 28px;
+  --shadow-popover: 0 0 0 1px rgb(0 0 0 / 0.04), 0 12px 32px -10px rgb(0 0 0 / 0.16);
   --default-transition-duration: 150ms;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --animate-skeleton: skeleton-pulse 1.8s ease-in-out infinite;
@@ -215,14 +220,14 @@ html, body {
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   --background: var(--color-bg-primary);
   --foreground: var(--color-text-primary);
   --card: var(--color-bg-floating);
   --card-foreground: var(--color-text-primary);
   --popover: var(--color-bg-floating);
   --popover-foreground: var(--color-text-primary);
-  --primary: var(--color-accent-primary);
+  --primary: #141414;
   --primary-foreground: #ffffff;
   --secondary: var(--color-bg-selected);
   --secondary-foreground: var(--color-text-primary);
