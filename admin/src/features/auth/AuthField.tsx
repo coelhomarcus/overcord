@@ -37,8 +37,8 @@ export function AuthField({ id, label, value, onChange, rightSlot, hint, error, 
       <div
         ref={fieldRef}
         className={cn(
-          'relative h-11 overflow-hidden rounded-lg border border-border-default bg-surface-app transition-colors duration-100',
-          'hover:border-border-strong focus-within:border-accent-primary focus-within:hover:border-accent-primary',
+          'relative h-11 overflow-hidden rounded-xl border border-border-default bg-surface-app transition-colors duration-100',
+          'hover:border-border-strong focus-within:border-border-accent focus-within:hover:border-border-accent',
           error && 'border-red hover:border-red focus-within:border-red focus-within:hover:border-red',
           disabled && 'opacity-60',
         )}

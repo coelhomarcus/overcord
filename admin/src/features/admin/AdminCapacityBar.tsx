@@ -16,9 +16,9 @@ export function AdminCapacityBar({ value, max, label, valueText }: {
     : { 'aria-hidden': true };
 
   return (
-    <div {...accessibility} className="h-2 overflow-hidden rounded-full bg-fill-hover">
+    <div {...accessibility} className="h-3 overflow-hidden rounded-[4px] bg-chart-rest">
       <div
-        className={`h-full rounded-full ${FILL[capacityLevel(value / max)]}`}
+        className={`admin-hatch h-full rounded-[4px] ${FILL[capacityLevel(value / max)]}`}
         style={{ width: `${percent}%` }}
       />
     </div>

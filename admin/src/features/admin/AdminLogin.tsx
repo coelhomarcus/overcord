@@ -34,8 +34,8 @@ export function AdminLogin({ onSignedIn, notice }: { onSignedIn: (user: AdminIde
   }
 
   return (
-    <main className="grid min-h-full w-full place-items-center px-4 py-8 sm:p-10">
-      <div className="admin-panel w-full max-w-[424px] p-6 sm:p-8">
+    <main className="grid min-h-full w-full place-items-center bg-surface-page px-4 py-8 sm:p-10">
+      <div className="admin-panel w-full max-w-[424px] rounded-[24px] p-6 sm:p-9">
         <AdminBrand className="mb-8" />
         {challenge ? (
           <TwoFactorStep
@@ -55,7 +55,7 @@ export function AdminLogin({ onSignedIn, notice }: { onSignedIn: (user: AdminIde
               <AuthField id="admin-username" label="Nome de usuário" autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus value={username} onChange={setUsername} />
               <AuthField id="admin-password" label="Senha" autoComplete="current-password" required value={password} onChange={setPassword} type={showPassword ? 'text' : 'password'} rightSlot={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((value) => !value)} />} />
               {(error || notice) && <div role="alert"><ErrorBanner>{error ?? notice}</ErrorBanner></div>}
-              <Button type="submit" size="lg" className="mt-1 h-11" disabled={pending}>{pending ? 'Entrando…' : 'Entrar'}</Button>
+              <Button type="submit" size="lg" className="mt-1 h-11 rounded-xl" disabled={pending}>{pending ? 'Entrando…' : 'Entrar'}</Button>
             </form>
           </>
         )}

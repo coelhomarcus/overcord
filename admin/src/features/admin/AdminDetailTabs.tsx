@@ -16,8 +16,8 @@ export function AdminDetailTabs<T extends string>({ label, tabs, active, default
 }) {
   const { pathname, state } = useLocation();
   return (
-    <nav aria-label={label} className="scrollbar-none overflow-x-auto border-b border-border-divider">
-      <ul className="flex min-w-max gap-2">
+    <nav aria-label={label} className="scrollbar-none -mx-1 overflow-x-auto px-1 py-1">
+      <ul className="flex w-max gap-1 rounded-xl bg-surface-panel p-1">
         {tabs.map((tab) => {
           const current = tab.id === active;
           return (
@@ -28,8 +28,8 @@ export function AdminDetailTabs<T extends string>({ label, tabs, active, default
                 state={state}
                 aria-current={current ? 'page' : undefined}
                 className={cn(
-                  'flex h-10 items-center rounded-t-md border-b-2 border-transparent px-3 pt-0.5 text-label font-medium focus-ring focus-visible:ring-inset transition-colors',
-                  current ? 'border-b-text-primary text-text-strong' : 'text-text-muted hover:border-b-border-strong hover:text-text-primary',
+                  'flex h-9 items-center rounded-lg px-3.5 text-label font-medium focus-ring transition-colors',
+                  current ? 'bg-nav-active text-text-strong' : 'text-text-muted hover:bg-nav-hover hover:text-text-primary',
                 )}
               >
                 {tab.label}

@@ -1,13 +1,13 @@
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { categoryLabel } from '@/features/reports/reportCategories';
 import { AppLink } from '@/shared/ui/app-link';
 import { Button, buttonVariants } from '@/shared/ui/primitives/button';
 import { Skeleton, SkeletonGroup } from '@/shared/ui/primitives/skeleton';
-import { ArrowRightIcon, CallIcon, CaretRightIcon, CheckCircleIcon, PulseIcon, RefreshIcon, SquaresFourIcon, UsersIcon, WarningIcon, type IconComponent } from '@/shared/ui/icons';
+import { ArrowRightIcon, CaretRightIcon, CheckCircleIcon, RefreshIcon, WarningIcon } from '@/shared/ui/icons';
 import { cn } from '@/shared/lib/utils';
 import { formatFileSize } from '@/shared/lib/formatBytes';
 import { AdminNotice } from './AdminNotice';
-import { DonutChart, RadialGauge, Sparkline, TimeSeriesChart, UnboundedFigure } from './AdminCharts';
+import { DonutChart, RadialGauge, TimeSeriesChart, UnboundedFigure } from './AdminCharts';
 import { DailyPeaks } from './DailyPeaks';
 import { AdminPageTitle, AdminSection } from './AdminSection';
 import { AuditList } from './adminUi';
@@ -24,45 +24,49 @@ const readReports = () => fetchAdminReports({ status: 'open' }, null);
 
 const REPORT_COLORS = {
   open: 'var(--color-state-warning)',
-  reviewing: 'var(--color-chart-1)',
+  reviewing: 'var(--color-chart-4)',
   resolved: 'var(--color-state-good)',
   dismissed: 'var(--color-surface-500)',
 } as const;
 
-/** A headline number with the colour of its area, what it is out of, and its trend when there is one. */
-function StatCard({ icon: Icon, color, label, value, detail, to, trend, meter }: {
-  icon: IconComponent;
-  color: string;
+/** A growth figure, drawn rising in green beside its number, like the panels' trend lines. */
+function Growth({ children }: { children: ReactNode }) {
+  return (
+    <span className="mt-1.5 flex items-center gap-1 text-caption wrap-anywhere text-text-muted">
+      <svg aria-hidden viewBox="0 0 16 16" className="size-3.5 flex-none text-green">
+        <path d="M2.5 11.5 6.5 7.5 9 10l4.5-4.5M10 5.5h3.5V9" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      {children}
+    </span>
+  );
+}
+
+/** One of the figures beside the growth chart: what it counts, the number, and how it is changing. */
+function StatLine({ label, value, detail, growth, to, meter, color }: {
   label: string;
   value?: string;
   detail?: ReactNode;
+  /** `detail` is an increase, drawn with the rising mark */
+  growth?: boolean;
   to: string;
-  trend?: number[];
   meter?: number;
+  color: string;
 }) {
   return (
-    <AppLink to={to} style={{ '--tile-color': color } as CSSProperties}
-      className="admin-panel group @container relative flex min-w-0 flex-col gap-3 overflow-hidden p-3.5 focus-ring transition-colors hover:border-border-strong @[640px]:gap-4 @[640px]:p-5">
-      <span aria-hidden className="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full opacity-[0.07] blur-2xl" style={{ background: color }} />
-      <div className="flex items-center justify-between gap-2">
-        <span className="admin-icon-tile size-8 @[15rem]:size-9"><Icon size={18} aria-hidden /></span>
-        <CaretRightIcon size={16} aria-hidden className="text-text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-text-primary" />
+    <AppLink to={to} className="group -m-2 flex min-w-0 flex-col rounded-xl p-2 focus-ring transition-colors hover:bg-fill-subtle">
+      <p className="flex items-center justify-between gap-2 text-label text-text-primary">
+        {label}
+        <CaretRightIcon size={14} aria-hidden className="text-text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-text-strong" />
+      </p>
+      <div className="admin-figure mt-1 text-[clamp(1.75rem,1.45rem+0.9vw,2.25rem)] wrap-anywhere">
+        {value ?? <Skeleton className="my-1.5 h-7 w-24" />}
       </div>
-      <div className="flex min-w-0 flex-col gap-2 @[15rem]:flex-row @[15rem]:items-end @[15rem]:justify-between @[15rem]:gap-3">
-        <div className="min-w-0">
-          <p className="text-caption font-medium text-text-muted @[15rem]:text-label">{label}</p>
-          <div className="mt-1 text-[clamp(1.5rem,1.2rem+1vw,2rem)] leading-tight font-bold tracking-tight wrap-anywhere text-text-strong tabular-nums">
-            {value ?? <Skeleton className="my-1.5 h-6 w-16" />}
-          </div>
-          {detail
-            ? <p className="mt-1 text-caption wrap-anywhere text-text-muted">{detail}</p>
-            : value === undefined && <Skeleton shape="text" className="mt-2 h-2.5 w-24" />}
-        </div>
-        {trend && <Sparkline values={trend} color={color} className="w-full flex-none @[15rem]:w-24 @[20rem]:w-28" />}
-      </div>
+      {detail
+        ? growth ? <Growth>{detail}</Growth> : <p className="mt-1.5 text-caption wrap-anywhere text-text-muted">{detail}</p>
+        : value === undefined && <Skeleton shape="text" className="mt-2 h-2.5 w-28" />}
       {meter !== undefined && (
-        <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-fill-hover">
-          <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, meter * 100))}%`, background: color }} />
+        <div aria-hidden className="mt-2.5 h-2.5 overflow-hidden rounded-[4px] bg-chart-rest">
+          <div className="admin-hatch h-full rounded-[4px]" style={{ width: `${Math.min(100, Math.max(1.5, meter * 100))}%`, backgroundColor: color }} />
         </div>
       )}
     </AppLink>
@@ -71,7 +75,7 @@ function StatCard({ icon: Icon, color, label, value, detail, to, trend, meter }:
 
 function PanelLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <AppLink to={to} className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'h-7 gap-1.5 px-2 text-text-secondary [&_svg]:size-3.5' })}>
+    <AppLink to={to} className={buttonVariants({ variant: 'outline', size: 'sm', className: 'h-8 gap-1.5 rounded-lg px-2.5 text-text-primary [&_svg]:size-3.5' })}>
       {children}<ArrowRightIcon size={14} aria-hidden />
     </AppLink>
   );
@@ -82,14 +86,17 @@ function Unavailable({ children }: { children: ReactNode }) {
 }
 
 function ChartSkeleton() {
-  return <Skeleton className="h-47 w-full rounded-lg" />;
+  return <Skeleton className="h-50 w-full rounded-xl" />;
 }
 
-function Headline({ system, insights, callMetrics }: {
+/** The overview's main panel: every account, its growth by day, and the instance's live figures beside it. */
+function Headline({ system, insights, insightsStatus, callMetrics }: {
   system?: SystemInfo;
   insights?: AdminInsights;
+  insightsStatus: ReturnType<typeof useAdminInsights>['status'];
   callMetrics: ReturnType<typeof useAdminCallMetrics>;
 }) {
+  const headingId = useId();
   const number = new Intl.NumberFormat(LOCALE);
   const percent = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 1 });
   const current = callMetrics.data?.info.current;
@@ -99,49 +106,50 @@ function Headline({ system, insights, callMetrics }: {
   const newServers = insights?.days.reduce((sum, day) => sum + day.servers, 0);
 
   return (
-    <div className="grid grid-cols-2 gap-3 @[1100px]:grid-cols-4 @[760px]:gap-4">
-      <StatCard icon={UsersIcon} color="var(--color-chart-1)" label="Total de contas" to="/admin/users"
-        value={accounts && number.format(accounts.total)}
-        detail={newAccounts !== undefined
-          ? `+${number.format(newAccounts)} nos últimos 30 dias`
-          : accounts && plural(accounts.newLastHour, `${number.format(accounts.newLastHour)} nova na última hora`, `${number.format(accounts.newLastHour)} novas na última hora`)}
-        trend={insights?.days.map((day) => day.accounts)} />
-      <StatCard icon={PulseIcon} color="var(--color-chart-3)" label="Online agora" to="/admin/system"
-        value={online === undefined ? undefined : number.format(online)}
-        detail={accounts && online !== undefined && accounts.total > 0 && `${percent.format(online / accounts.total)} das contas`}
-        meter={accounts && online !== undefined && accounts.total > 0 ? online / accounts.total : undefined} />
-      <StatCard icon={CallIcon} color="var(--color-violet)" label="Chamadas ativas" to="/admin/call-metrics"
-        value={current && number.format(current.calls)}
-        detail={current && [
-          plural(current.accountsInCall, `${number.format(current.accountsInCall)} conta em chamada`, `${number.format(current.accountsInCall)} contas em chamada`),
-          current.screens && plural(current.screens.count, `${number.format(current.screens.count)} tela`, `${number.format(current.screens.count)} telas`),
-        ].filter(Boolean).join(' · ')} />
-      <StatCard icon={SquaresFourIcon} color="var(--color-chart-2)" label="Servidores" to="/admin/servers"
-        value={insights && number.format(insights.servers.total)}
-        detail={newServers !== undefined && `+${number.format(newServers)} nos últimos 30 dias`}
-        trend={insights?.days.map((day) => day.servers)} />
-    </div>
-  );
-}
-
-function SignupsChart({ insights, status }: { insights?: AdminInsights; status: ReturnType<typeof useAdminInsights>['status'] }) {
-  const number = new Intl.NumberFormat(LOCALE);
-  const total = insights?.days.reduce((sum, day) => sum + day.accounts, 0);
-  return (
-    <AdminSection title="Novas contas por dia"
-      description={insights && `Últimos 30 dias, no fuso ${insights.timeZone}.`}
-      actions={total !== undefined && (
-        <div className="text-right">
-          <p className="text-caption text-text-muted">Em 30 dias</p>
-          <p className="text-title font-semibold text-text-strong tabular-nums">{number.format(total)}</p>
+    <section aria-labelledby={headingId} className="admin-panel @container grid min-w-0 @[760px]:grid-cols-[minmax(0,1fr)_minmax(13rem,16rem)]">
+      <div className="admin-card-inset flex min-w-0 flex-col gap-5 @[760px]:py-6">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          {/* the label comes first for a screen reader ("Total de contas 12.480"); the number is drawn above it */}
+          <AppLink to="/admin/users" className="group -m-1.5 flex min-w-0 flex-col rounded-xl p-1.5 focus-ring">
+            <p className="order-2 mt-1 text-label text-text-muted group-hover:text-text-primary">Total de contas</p>
+            <div className="admin-figure order-1 text-[clamp(2.25rem,1.8rem+1.4vw,3rem)] leading-none wrap-anywhere">
+              {accounts ? number.format(accounts.total) : <Skeleton className="h-11 w-36" />}
+            </div>
+            <div className="order-3">
+              {newAccounts !== undefined
+                ? <Growth>{`+${number.format(newAccounts)} nos últimos 30 dias`}</Growth>
+                : accounts && <p className="mt-1 text-caption text-text-muted">{plural(accounts.newLastHour, `${number.format(accounts.newLastHour)} nova na última hora`, `${number.format(accounts.newLastHour)} novas na última hora`)}</p>}
+            </div>
+          </AppLink>
+          <div className="flex flex-col items-start gap-1 @[520px]:items-end @[520px]:text-right">
+            <h2 id={headingId} className="flex items-center gap-2 text-label text-text-primary">
+              <span aria-hidden className="size-2.5 rounded-[3px] bg-chart-1" />Novas contas por dia
+            </h2>
+            {insights && <p className="text-caption text-text-muted">{`Últimos 30 dias, no fuso ${insights.timeZone}.`}</p>}
+          </div>
         </div>
-      )}>
-      {insights
-        ? <TimeSeriesChart kind="bar" label="Novas contas por dia" emptyText="Sem dados"
-            points={insights.days.map((day) => ({ key: day.day, value: day.accounts, ...chartDay(day.day) }))}
-            formatValue={(value) => plural(value, `${number.format(value)} conta nova`, `${number.format(value)} contas novas`)} />
-        : status === 'loading' ? <ChartSkeleton /> : <Unavailable>Os gráficos de crescimento não estão disponíveis neste servidor.</Unavailable>}
-    </AdminSection>
+        {insights
+          ? <TimeSeriesChart kind="bar" label="Novas contas por dia" emptyText="Sem dados" height={236}
+              points={insights.days.map((day) => ({ key: day.day, value: day.accounts, ...chartDay(day.day) }))}
+              formatValue={(value) => plural(value, `${number.format(value)} conta nova`, `${number.format(value)} contas novas`)} />
+          : insightsStatus === 'loading' ? <ChartSkeleton /> : <Unavailable>Os gráficos de crescimento não estão disponíveis neste servidor.</Unavailable>}
+      </div>
+      <div className="admin-card-inset flex min-w-0 flex-col justify-between gap-6 border-t border-border-divider @[760px]:border-t-0 @[760px]:border-l @[760px]:py-7">
+        <StatLine label="Online agora" to="/admin/system" color="var(--color-chart-4)"
+          value={online === undefined ? undefined : number.format(online)}
+          detail={accounts && online !== undefined && accounts.total > 0 && `${percent.format(online / accounts.total)} das contas`}
+          meter={accounts && online !== undefined && accounts.total > 0 ? online / accounts.total : undefined} />
+        <StatLine label="Chamadas ativas" to="/admin/call-metrics" color="var(--color-chart-3)"
+          value={current && number.format(current.calls)}
+          detail={current && [
+            plural(current.accountsInCall, `${number.format(current.accountsInCall)} conta em chamada`, `${number.format(current.accountsInCall)} contas em chamada`),
+            current.screens && plural(current.screens.count, `${number.format(current.screens.count)} tela`, `${number.format(current.screens.count)} telas`),
+          ].filter(Boolean).join(' · ')} />
+        <StatLine label="Servidores" to="/admin/servers" color="var(--color-chart-2)" growth={newServers !== undefined}
+          value={insights && number.format(insights.servers.total)}
+          detail={newServers !== undefined && `+${number.format(newServers)} nos últimos 30 dias`} />
+      </div>
+    </section>
   );
 }
 
@@ -152,7 +160,7 @@ function CapacityPanel({ info }: { info?: SystemInfo }) {
   return (
     <AdminSection title="Capacidade" actions={<PanelLink to="/admin/system">Ver sistema</PanelLink>}>
       {connections && storage ? (
-        <div className="grid flex-1 grid-cols-2 place-items-center gap-4 py-2">
+        <div className="grid flex-1 grid-cols-2 place-items-center gap-x-4 gap-y-6 py-1 @[1000px]:grid-cols-1 @[1000px]:content-around">
           {connections.max > 0
             ? <RadialGauge label="Conexões ao vivo" value={connections.live} max={connections.max}
                 valueText={`${percent(connections.live, connections.max)} em uso`}
@@ -164,7 +172,7 @@ function CapacityPanel({ info }: { info?: SystemInfo }) {
                 caption={`${formatFileSize(storage.usedBytes, LOCALE)} de ${formatFileSize(storage.maxBytes, LOCALE)}`} />
             : <UnboundedFigure label="Armazenamento" value={formatFileSize(storage.usedBytes, LOCALE)} note="Sem limite configurado" />}
         </div>
-      ) : <div className="grid grid-cols-2 place-items-center gap-4 py-4"><Skeleton shape="circle" className="size-24" /><Skeleton shape="circle" className="size-24" /></div>}
+      ) : <div className="grid grid-cols-2 place-items-center gap-4 py-4 @[1000px]:grid-cols-1"><Skeleton className="h-21 w-42 rounded-t-full" /><Skeleton className="h-21 w-42 rounded-t-full" /></div>}
     </AdminSection>
   );
 }
@@ -181,7 +189,7 @@ function ReportsPanel({ insights, reports }: { insights?: AdminInsights; reports
       )}
       {/* the queue itself, a region of its own under the chart */}
       <section aria-labelledby={openReportsId} className={cn(insights && 'border-t border-border-divider pt-4')}>
-        <h3 id={openReportsId} className="mb-1 text-caption font-semibold tracking-[0.04em] text-text-muted uppercase">Denúncias abertas</h3>
+        <h3 id={openReportsId} className="mb-1 text-label font-medium text-text-strong">Denúncias abertas</h3>
         {reports.status === 'ready' && reports.data
           ? <ReportPreview reports={reports.data.items} />
           : reports.status === 'loading'
@@ -301,41 +309,40 @@ export function DashboardPage() {
           {systemFailed ? 'Não foi possível carregar as métricas da instância.' : activityUnavailable ? 'Não foi possível carregar toda a atividade recente.' : 'Não foi possível atualizar todos os dados. Alguns valores podem estar desatualizados.'}
         </AdminNotice>
       )}
-      {system.status === 'loading'
-        ? <SkeletonGroup label="Carregando…"><Headline callMetrics={callMetrics} /></SkeletonGroup>
-        : <Headline system={system.data?.info} insights={insightData} callMetrics={callMetrics} />}
-
-      <div className="grid gap-4 @[960px]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <SignupsChart insights={insightData} status={insights.status} />
+      <div className="grid gap-5 @[1000px]:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">
+        {system.status === 'loading'
+          ? <SkeletonGroup label="Carregando…"><Headline insights={insightData} insightsStatus={insights.status} callMetrics={callMetrics} /></SkeletonGroup>
+          : <Headline system={system.data?.info} insights={insightData} insightsStatus={insights.status} callMetrics={callMetrics} />}
         {!systemFailed && <CapacityPanel info={system.data?.info} />}
       </div>
 
-      <div className="grid gap-4 @[960px]:grid-cols-2">
-        {callMetrics.data
-          ? <DailyPeaks title="Picos de chamadas na semana" days={callMetrics.data.info.history} metric="calls" color="var(--color-violet)"
-              action={<PanelLink to="/admin/call-metrics">Ver histórico</PanelLink>} />
-          : (
-            <AdminSection title="Picos de chamadas na semana" actions={<PanelLink to="/admin/call-metrics">Ver histórico</PanelLink>}>
-              {callMetrics.status === 'loading' ? <ChartSkeleton /> : <Unavailable>Não foi possível carregar as métricas de chamadas e transmissões.</Unavailable>}
-            </AdminSection>
-          )}
-        <ReportsPanel insights={insightData} reports={reports} />
-      </div>
-
-      <div className="grid gap-4 @[960px]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <AdminSection title="Atividade recente" actions={<PanelLink to="/admin/audit">Ver auditoria</PanelLink>}>
+      <div className="grid gap-5 @[1000px]:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <div className="grid gap-5 @[760px]:grid-cols-2">
+            {callMetrics.data
+              ? <DailyPeaks title="Picos de chamadas na semana" days={callMetrics.data.info.history} metric="calls" color="var(--color-chart-3)"
+                  action={<PanelLink to="/admin/call-metrics">Ver histórico</PanelLink>} />
+              : (
+                <AdminSection title="Picos de chamadas na semana" actions={<PanelLink to="/admin/call-metrics">Ver histórico</PanelLink>}>
+                  {callMetrics.status === 'loading' ? <ChartSkeleton /> : <Unavailable>Não foi possível carregar as métricas de chamadas e transmissões.</Unavailable>}
+                </AdminSection>
+              )}
+            <ReportsPanel insights={insightData} reports={reports} />
+          </div>
+          <AdminSection title="Serviços" description="O que a instância precisa para funcionar." actions={<PanelLink to="/admin/system">Ver sistema</PanelLink>}>
+            {system.data
+              ? <ServiceSummary info={system.data.info} insights={insightData} />
+              : systemFailed
+                ? <p className="text-label text-text-muted">Não foi possível carregar.</p>
+                : <SkeletonGroup label="Carregando…"><AuditListSkeleton rows={3} /></SkeletonGroup>}
+          </AdminSection>
+        </div>
+        <AdminSection title="Atividade recente" description="As últimas ações dos administradores." actions={<PanelLink to="/admin/audit">Ver auditoria</PanelLink>}>
           {audit.status === 'ready' && audit.data
-            ? <AuditList items={audit.data.items.slice(0, 6)} compact />
+            ? <AuditList items={audit.data.items.slice(0, 8)} compact />
             : audit.status === 'loading'
               ? <SkeletonGroup label="Carregando…"><AuditListSkeleton /></SkeletonGroup>
               : <p className="text-label text-text-muted">Não foi possível carregar.</p>}
-        </AdminSection>
-        <AdminSection title="Serviços" actions={<PanelLink to="/admin/system">Ver sistema</PanelLink>}>
-          {system.data
-            ? <ServiceSummary info={system.data.info} insights={insightData} />
-            : systemFailed
-              ? <p className="text-label text-text-muted">Não foi possível carregar.</p>
-              : <SkeletonGroup label="Carregando…"><AuditListSkeleton rows={3} /></SkeletonGroup>}
         </AdminSection>
       </div>
     </>

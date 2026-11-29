@@ -80,7 +80,7 @@ export function AdminListToolbar({ search, filters, advanced, advancedActive, su
     <div className="flex flex-col gap-3">
       <div className="flex min-w-0 flex-wrap items-end gap-x-3 gap-y-3">
         {search && (
-          <div className="flex h-10 min-w-0 basis-full items-center gap-2 rounded-lg border border-border-field bg-bg-textarea px-3 focus-within:border-border-accent @[720px]:flex-[1_1_14rem]">
+          <div className="flex h-10 min-w-0 basis-full items-center gap-2.5 rounded-xl border border-transparent bg-bg-textarea px-3.5 focus-within:border-border-accent @[720px]:flex-[1_1_14rem]">
             <MagnifyingGlassIcon size={20} aria-hidden className="flex-none text-text-muted" />
             <input
               value={search.value}

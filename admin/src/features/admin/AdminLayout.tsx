@@ -4,7 +4,7 @@ import { Avatar } from '@/shared/Avatar';
 import { ErrorBanner } from '@/shared/ErrorBanner';
 import { useElementWidth } from '@/shared/hooks/useElementWidth';
 import { cn } from '@/shared/lib/utils';
-import { SignOutIcon } from '@/shared/ui/icons';
+import { CaretRightIcon, SignOutIcon } from '@/shared/ui/icons';
 import { Button } from '@/shared/ui/primitives/button';
 import { AdminBrand } from './AdminBrand';
 import { AdminMobileNavigation, AdminNavigation } from './AdminNavigation';
@@ -43,48 +43,63 @@ export function AdminLayout({ viewer, onSignOut, signingOut, signOutFailed }: {
     scrollerRef.current?.scrollTo?.({ top: 0 });
   }, [pathname]);
 
+  const signOut = (
+    <Button type="button" variant="outline" size="icon" className="size-10 rounded-xl text-text-secondary" aria-label="Sair" title="Sair" disabled={signingOut} onClick={onSignOut}>
+      <SignOutIcon aria-hidden className="size-4.5" />
+    </Button>
+  );
+
   const account = (
-    <div className="flex min-w-0 items-center gap-2.5">
+    <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border-default bg-bg-control py-1.5 pr-3.5 pl-1.5">
       <span aria-hidden className="relative hidden shrink-0 min-[440px]:flex">
-        <Avatar id={viewer.id} name={viewer.username} avatar={viewer.avatar ?? ''} avatarColor={viewer.avatarColor} size={wide ? 34 : 28} />
-        <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-surface-rail bg-green" />
+        <Avatar id={viewer.id} name={viewer.username} avatar={viewer.avatar ?? ''} avatarColor={viewer.avatarColor} size={wide ? 30 : 26} />
+        <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-bg-control bg-green" />
       </span>
       <span className="hidden min-w-0 flex-1 flex-col min-[360px]:flex">
-        <span className="truncate text-label font-semibold text-text-primary" title={`@${viewer.username}`}>@{viewer.username}</span>
-        {wide && <span className="truncate text-caption text-text-muted">Admin</span>}
+        <span className="truncate text-label leading-tight font-medium text-text-strong" title={`@${viewer.username}`}>@{viewer.username}</span>
+        {wide && <span className="truncate text-caption leading-tight text-text-muted">Administrador</span>}
       </span>
-      <Button type="button" variant="ghost" size="icon" className="text-text-muted" aria-label="Sair" title="Sair" disabled={signingOut} onClick={onSignOut}>
-        <SignOutIcon aria-hidden className="size-4" />
-      </Button>
     </div>
   );
 
   return (
-    <div ref={areaRef} className="flex h-full min-h-0 min-w-0">
-      <aside className="admin-sidebar hidden w-64 shrink-0 flex-col min-[960px]:flex">
-        <Link to={ADMIN_PATH} className="mx-3 mt-5 mb-3 flex min-h-10 shrink-0 items-center rounded-md px-2.5 focus-ring"><AdminBrand /></Link>
-        <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-5"><AdminNavigation /></div>
-        {wide && <div className="m-3 mt-0 shrink-0 rounded-xl border border-border-divider bg-fill-subtle px-3 py-2.5">{account}</div>}
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="admin-topbar flex min-h-14 shrink-0 items-center justify-between gap-3 px-3 min-[960px]:hidden">
-          <div className="flex shrink-0 items-center gap-1.5">
-            {!wide && <AdminMobileNavigation />}
-            <Link to={ADMIN_PATH} className="rounded-md focus-ring"><AdminBrand /></Link>
-          </div>
-          {!wide && account}
-        </header>
-        {signOutFailed && <ErrorBanner className="m-4">Não foi possível encerrar a sessão. Tente novamente.</ErrorBanner>}
-        <main ref={scrollerRef} aria-label={label} className="@container min-h-0 min-w-0 flex-1 overflow-y-auto select-text [scrollbar-gutter:stable]">
-          <div className={cn(
-            'mx-auto w-full min-w-0 px-4 pt-7 pb-12 @[640px]:px-7 @[1024px]:px-9 @[1024px]:pt-11',
-            detail ? 'max-w-[1080px]' : 'max-w-[1480px]',
-          )}>
-            <div ref={contentRef} className="@container flex min-w-0 flex-col gap-6 @[760px]:gap-8">
-              <Outlet context={{ contentWidth, scroller: scrollerRef } satisfies AdminOutletContext} />
+    <div ref={areaRef} className="admin-frame flex h-full min-h-0 min-w-0">
+      <div className="admin-shell flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        <aside className="admin-sidebar hidden w-66 shrink-0 flex-col min-[960px]:flex">
+          <Link to={ADMIN_PATH} className="mx-5 mt-6 mb-5 flex min-h-10 shrink-0 items-center rounded-md px-1 focus-ring"><AdminBrand /></Link>
+          <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-6"><AdminNavigation /></div>
+        </aside>
+        <div className="admin-well flex min-w-0 flex-1 flex-col overflow-hidden">
+          <header className="admin-topbar flex min-h-14 shrink-0 items-center justify-between gap-3 px-3 min-[960px]:hidden">
+            <div className="flex shrink-0 items-center gap-1.5">
+              {!wide && <AdminMobileNavigation />}
+              <Link to={ADMIN_PATH} className="rounded-md focus-ring"><AdminBrand /></Link>
             </div>
-          </div>
-        </main>
+            {!wide && <div className="flex min-w-0 items-center gap-2">{account}{signOut}</div>}
+          </header>
+          {signOutFailed && <ErrorBanner className="m-4">Não foi possível encerrar a sessão. Tente novamente.</ErrorBanner>}
+          <main ref={scrollerRef} aria-label={label} className="@container min-h-0 min-w-0 flex-1 overflow-y-auto select-text [scrollbar-gutter:stable]">
+            {wide && (
+              <div className={cn('mx-auto flex w-full items-center justify-between gap-4 px-4 pt-5 @[640px]:px-7', detail ? 'max-w-[1080px]' : 'max-w-[1480px]')}>
+                <p className="flex min-w-0 items-center gap-2 text-label text-text-muted">
+                  <span>Administração</span>
+                  <CaretRightIcon size={14} aria-hidden className="flex-none text-text-faint" />
+                  <span className="truncate font-medium text-text-strong">{label}</span>
+                </p>
+                <div className="flex flex-none items-center gap-2">{account}{signOut}</div>
+              </div>
+            )}
+            <div className={cn(
+              'mx-auto w-full min-w-0 px-4 pt-7 pb-12 @[640px]:px-7',
+              wide && '@[1024px]:pt-8',
+              detail ? 'max-w-[1080px]' : 'max-w-[1480px]',
+            )}>
+              <div ref={contentRef} className="@container flex min-w-0 flex-col gap-5 @[760px]:gap-6">
+                <Outlet context={{ contentWidth, scroller: scrollerRef } satisfies AdminOutletContext} />
+              </div>
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   );
