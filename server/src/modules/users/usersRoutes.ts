@@ -71,16 +71,6 @@ async function handleGetProfileDetails(request: FastifyRequest<{ Params: Params 
   });
 }
 
-/** `PATCH /api/me/locale` — accepted and ignored. The app is only in Portuguese now, but a tab opened
- * before that release still offers a language picker and rolls the choice back when this fails. Remove
- * it once no such tab can be open. */
-async function handleSetLocale(request: FastifyRequest, reply: FastifyReply): Promise<void> {
-  const cookies = parseCookies(request.headers.cookie || '');
-  const sess = await resolveSession(cookies[config.SESSION_COOKIE]);
-  if (!sess) return sendError(reply, 401, 'unauthenticated', 'Não autenticado.');
-  sendJson(reply, 200, { locale: 'pt-BR' });
-}
-
 /** `PATCH /api/me/preferences` — `{ changes: { key: value | null } }`, null putting a key back to its
  * default. Every tab of the account hears `my-preferences`. */
 async function handleUpdatePreferences(request: FastifyRequest, reply: FastifyReply): Promise<void> {
@@ -110,7 +100,6 @@ async function handleSeedPreferences(request: FastifyRequest, reply: FastifyRepl
 }
 
 export function registerUserRoutes(fastify: FastifyInstance): void {
-  fastify.patch('/api/me/locale', handleSetLocale);
   fastify.patch('/api/me/preferences', handleUpdatePreferences);
   fastify.post('/api/me/preferences/seed', handleSeedPreferences);
   fastify.get('/api/users/:userId/profile', handleGetProfile);
