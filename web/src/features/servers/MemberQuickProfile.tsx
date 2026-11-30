@@ -13,7 +13,7 @@ import { bannerStyle } from '@/features/profile/profileLinks';
 import { rememberProfilePreview, useUserProfile } from '@/features/profile/profileCache';
 import { ProfileMutuals } from '@/features/profile/ProfileMutuals';
 import { ProfileBadges } from '@/features/profile/ProfileBadges';
-import { profileThemeProps } from '@/features/profile/profileStyle';
+import { THEME_HOLD, profileThemeProps } from '@/features/profile/profileStyle';
 import { StyledName } from '@/features/profile/StyledName';
 import type { ProfileTab } from '@/features/profile/ProfileSidebar';
 import { useProfileDetails } from '@/features/profile/useProfileDetails';
@@ -89,7 +89,7 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
   const bio = currentUser?.bio || fetched?.bio || '';
   // a known user's style is current; one only seen in the member list is as fresh as that list
   const profileStyle = currentUser ? currentUser.profileStyle : fetched?.profileStyle ?? member.user.profileStyle;
-  const theme = profileThemeProps(profileStyle);
+  const theme = profileThemeProps(profileStyle, THEME_HOLD.popout);
   const avatarPoster = 'avatarPoster' in user && typeof user.avatarPoster === 'string' ? user.avatarPoster : undefined;
   const assignable = [...server.roles].filter((role) => !role.isDefault).sort((a, b) => b.position - a.position);
   const color = memberColor(server, member.roleIds);

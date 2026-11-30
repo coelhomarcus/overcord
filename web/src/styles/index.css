@@ -349,20 +349,53 @@ button:not(:disabled) {
 @media (prefers-reduced-motion: reduce) {
   .name-fx, .name-fx * { animation: none !important; }
 }
+/* The styles are drawn for a dark surface, as every themed profile is. On the light theme's own
+   surfaces Neon turns its colour into the letters (white would vanish) and the rest get a thin dark edge,
+   so a pale preset still reads; Desenho already has one. */
+html[data-theme="latte"] .name-fx[data-fx]:not(.profile-theme *) {
+  filter: drop-shadow(0 0 0.5px rgb(0 0 0 / 0.6)) drop-shadow(0 1px 0 rgb(0 0 0 / 0.12));
+}
+html[data-theme="latte"] .name-fx[data-fx="neon"]:not(.profile-theme *) {
+  color: var(--name-dark);
+  filter: none;
+  text-shadow: 0 0 6px color-mix(in oklch, var(--name-c0) 55%, transparent);
+}
+html[data-theme="latte"] .name-fx[data-fx="toon"]:not(.profile-theme *) { filter: none; }
 
 /* Turbo's profile theme (profileStyle.ts#profileThemeVars): the profile is painted top to bottom in its
    owner's two colours, taken dark enough for light text, and every surface inside turns into a veil over
-   that gradient. Always dark, whatever the app's theme, so the tokens a theme sets are set again here
-   (the shadcn ones too: they were resolved on :root). The avatar's ring takes the top colour. */
+   that gradient. Always dark, whatever the app's theme, so every token a theme sets is set again here,
+   and so are the aliases resolved once on :root (--border, --popover, --color-border and the rest).
+   The top colour holds for --profile-hold (each surface sets it to just past its avatar), so the avatar's
+   ring and everything that cuts out of the surface around it (bg-bg-modal, bg-bg-card) match what is
+   behind them; the gradient runs from there to the bottom. Cards are veils, so they follow the gradient. */
 .profile-theme {
-  background: linear-gradient(180deg, var(--profile-top), var(--profile-bottom));
+  background: linear-gradient(180deg, var(--profile-top) var(--profile-hold, 0px), var(--profile-bottom));
   color: var(--color-text-primary);
   color-scheme: dark;
+}
+/* The tokens also reach the dialog's close button, which sits over a themed profile but outside it. */
+.profile-theme,
+:has(> .profile-theme) > [data-slot="dialog-close"] {
+  --profile-solid: color-mix(in srgb, var(--profile-top), var(--profile-bottom));
+  --color-surface-app: var(--profile-top);
+  --color-surface-panel: var(--profile-top);
+  --color-surface-raised: var(--profile-top);
+  --color-surface-overlay: color-mix(in srgb, var(--profile-solid), black 35%);
+  --color-bg-primary: oklch(0% 0 0 / 0.25);
+  --color-bg-secondary: oklch(0% 0 0 / 0.24);
   --color-bg-modal: var(--profile-top);
   --color-bg-card: var(--profile-top);
   --color-bg-tertiary: oklch(0% 0 0 / 0.3);
   --color-bg-textarea: oklch(0% 0 0 / 0.3);
-  --color-bg-floating: oklch(0% 0 0 / 0.45);
+  --color-bg-floating: color-mix(in srgb, var(--profile-solid), black 45%);
+  --popover: var(--color-bg-floating);
+  --color-popover: var(--color-bg-floating);
+  --popover-foreground: var(--color-text-primary);
+  --color-popover-foreground: var(--color-text-primary);
+  --card: var(--color-bg-floating);
+  --color-card: var(--color-bg-floating);
+  --card-foreground: var(--color-text-primary);
   --color-bg-control: oklch(100% 0 0 / 0.12);
   --color-bg-control-hover: oklch(100% 0 0 / 0.18);
   --color-bg-hover: oklch(100% 0 0 / 0.1);
@@ -382,6 +415,10 @@ button:not(:disabled) {
   --color-border-divider: oklch(100% 0 0 / 0.1);
   --color-border-control: oklch(100% 0 0 / 0.14);
   --color-border-panel: oklch(100% 0 0 / 0.12);
+  --color-border-field: transparent;
+  --color-border-accent: var(--profile-link);
+  --color-red-text: oklch(78% 0.14 22);
+  --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.45);
   --color-text-strong: #ffffff;
   --color-text-primary: oklch(97% 0 0);
   --color-text-secondary: oklch(100% 0 0 / 0.84);
@@ -392,12 +429,23 @@ button:not(:disabled) {
   --color-accent-primary: var(--profile-button);
   --color-accent-hover: color-mix(in oklch, var(--profile-button) 85%, black);
   --primary: var(--profile-button);
+  --color-primary: var(--profile-button);
   --ring: var(--profile-link);
+  --color-ring: var(--profile-link);
   --border: var(--color-border-default);
+  --color-border: var(--color-border-default);
   --input: var(--color-border-strong);
+  --color-input: var(--color-border-strong);
   --secondary: var(--color-bg-selected);
+  --color-secondary: var(--color-bg-selected);
   --muted: var(--color-bg-hover);
+  --color-muted: var(--color-bg-hover);
   --accent: var(--color-bg-selected);
+  --color-accent: var(--color-bg-selected);
   --foreground: var(--color-text-primary);
+  --color-foreground: var(--color-text-primary);
   --muted-foreground: var(--color-text-muted);
+  --color-muted-foreground: var(--color-text-muted);
+  --secondary-foreground: var(--color-text-primary);
+  --accent-foreground: var(--color-text-primary);
 }

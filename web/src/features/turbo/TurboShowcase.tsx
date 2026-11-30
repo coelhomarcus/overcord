@@ -68,7 +68,7 @@ const SAMPLE_PROFILE: ProfileStyle = {
 };
 
 function ProfileThemeVisual() {
-  const theme = profileThemeProps(SAMPLE_PROFILE);
+  const theme = profileThemeProps(SAMPLE_PROFILE, '5.5rem');
   return (
     <TurboPanel>
       <div className={cn('w-[58%] overflow-hidden rounded-xl ring-1 ring-white/20 shadow-[0_18px_40px_rgb(0_0_0/0.45)]', theme.className)} style={theme.style}>

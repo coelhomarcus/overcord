@@ -20,7 +20,7 @@ import { BANNER_ASPECT_RATIO } from './profileLinks';
 import { useCustomStatus, useUserStatus } from '@/features/status/statusDisplay';
 import { UserActivityCard } from '@/features/activity/ActivityLine';
 import { ProfileBadges } from './ProfileBadges';
-import { profileThemeProps } from './profileStyle';
+import { THEME_HOLD, profileAccent, profileThemeProps } from './profileStyle';
 import { cn } from '@/shared/lib/utils';
 
 // one row: the header is sr-only (absolutely positioned, no row of its own), so
@@ -76,7 +76,7 @@ export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: Pro
   const owner = !!user && user.id === state.me.userId;
   const status = useUserStatus(user?.id);
   const customStatus = useCustomStatus(user?.id);
-  const theme = profileThemeProps(user?.profileStyle);
+  const theme = profileThemeProps(user?.profileStyle, THEME_HOLD.profile);
   // set while your own profile is open as the editor, which may hold the
   // modal open to ask about unsaved changes
   const leaveGuard = useRef<LeaveGuard | null>(null);
@@ -181,7 +181,7 @@ export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: Pro
                     userId={user.id}
                     name={user.displayName}
                     owner={false}
-                    accent={colorFor(user.id, user.avatarColor)}
+                    accent={profileAccent(user.profileStyle, colorFor(user.id, user.avatarColor))}
                     initialTab={initialTab}
                     status={details.status}
                     details={details.details}

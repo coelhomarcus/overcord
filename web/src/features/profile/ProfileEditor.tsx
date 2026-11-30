@@ -35,7 +35,7 @@ import { openTurboCheckout } from '@/features/turbo/turboCheckout';
 import { TurboIcon } from '@/features/turbo/TurboIcon';
 import { TURBO_NAME } from '@/features/turbo/turboText';
 import { ProfileCustomizePanel } from './ProfileCustomizePanel';
-import { profileThemeProps, sameStyle } from './profileStyle';
+import { THEME_HOLD, profileAccent, profileThemeProps, sameStyle } from './profileStyle';
 
 const EDITOR_UPLOAD_FAILED = {
   avatar: 'Falha ao enviar a foto.',
@@ -135,7 +135,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
   });
   // what the profile shows of the style: the draft with Turbo, the preview without
   const shownStyle = previewing ? previewStyle ?? null : turbo ? draft.profileStyle : state.me.profileStyle;
-  const theme = profileThemeProps(shownStyle);
+  const theme = profileThemeProps(shownStyle, THEME_HOLD.profile);
   function changeStyle(next: ProfileStyle | null) {
     if (turbo) edit('profileStyle', next);
     else setPreviewStyle(next);
@@ -407,7 +407,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
             <ProfileSidebar
               userId={userId}
               owner
-              accent={colorFor(userId, draft.avatarColor)}
+              accent={profileAccent(shownStyle, colorFor(userId, draft.avatarColor))}
               status={details.status}
               details={details.details}
               onRetry={details.retry}

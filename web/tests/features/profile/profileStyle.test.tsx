@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { hexToOklch } from '@/shared/lib/colorMath';
 import {
-  NAME_EFFECTS, NAME_FONTS, drawableNameStyle, drawableTheme, gummyLetterColors, profileThemeProps, profileThemeVars, sameStyle, withEffect,
+  NAME_EFFECTS, NAME_FONTS, profileAccent, drawableNameStyle, drawableTheme, gummyLetterColors, profileThemeProps, profileThemeVars, sameStyle, withEffect,
   withStylePart,
 } from '@/features/profile/profileStyle';
 import { StyledName } from '@/features/profile/StyledName';
@@ -28,6 +28,13 @@ describe('profileStyle', () => {
     expect(hexToOklch(vars['--profile-top']!).l).toBeLessThanOrEqual(0.45);
     expect(hexToOklch(vars['--profile-bottom']!).l).toBeLessThanOrEqual(0.35);
     expect(profileThemeProps(null)).toEqual({});
+  });
+
+  it('holds the top colour past the avatar, and lends it to the Wall', () => {
+    const style = { theme: { primary: '#d846bb', accent: '#431192' } };
+    expect((profileThemeProps(style, '12rem').style as Record<string, string>)['--profile-hold']).toBe('12rem');
+    expect(profileAccent(style, 'var(--color-avatar-green)')).toBe('#d846bb');
+    expect(profileAccent(null, 'var(--color-avatar-green)')).toBe('var(--color-avatar-green)');
   });
 
   it('keeps the colours when switching to an effect that takes as many, and starts from a preset otherwise', () => {
