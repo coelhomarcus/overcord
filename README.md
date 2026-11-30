@@ -83,7 +83,7 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 - **Suporte** lista os tickets por situação e tipo, com a conversa mais recente primeiro. Em cada um, a equipe lê a conversa, responde e muda a situação; a pessoa vê a resposta no app na hora, assinada como Equipe Overcord.
 - **Feedback** lista o que as pessoas mandaram, por situação e tipo. Em cada um, a equipe muda a situação e escreve uma resposta, que a pessoa vê no app na hora.
 - No app, quem é administrador apaga qualquer mensagem que consegue ver e remove anexos e prévias de link de qualquer mensagem. Imagens, vídeos e arquivos removidos saem do armazenamento, como quando o próprio autor apaga. A mensagem não ganha a marca de editada, e cada remoção fica no histórico de auditoria do painel.
-- **Conta oficial** cria e edita a conta do Overcord (nome, foto e descrição) e envia anúncios para todas as contas ativas, com o andamento da entrega de cada um.
+- **Conta oficial** cria e edita a conta do Overcord (nome, foto, banner 16:9 e descrição) e envia anúncios para todas as contas ativas, com uma prévia da mensagem como as pessoas veem e o andamento da entrega de cada um.
 - Backups completos baixados pelo painel como um único ZIP do banco de dados e de todos os arquivos guardados, nunca mantido no servidor.
 
 ## 🚀 Desenvolvimento

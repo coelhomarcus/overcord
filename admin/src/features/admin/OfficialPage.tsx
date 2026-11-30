@@ -9,7 +9,7 @@ import { EmptyState } from '@/shared/ui/empty-state';
 import { plural } from '@/shared/lib/plural';
 import { LOCALE } from '@/shared/lib/locale';
 import {
-  createOfficialAccount, fetchOfficial, sendAnnouncement, updateOfficialAccount, uploadOfficialAvatar,
+  createOfficialAccount, fetchOfficial, sendAnnouncement, updateOfficialAccount, uploadOfficialAvatar, uploadOfficialBanner,
   type Announcement, type OfficialAccount,
 } from './adminApi';
 import { AdminPageTitle, AdminSection } from './AdminSection';
@@ -17,6 +17,9 @@ import { describeAdminError } from './adminErrors';
 import { formatWhen } from './adminFormat';
 import { AdminTextLink, Badge, DetailStatusView, RefreshFailedNotice } from './adminUi';
 import { OfficialComposer } from './OfficialComposer';
+import { OfficialBannerEditor } from './OfficialBannerEditor';
+import { cropParam } from './bannerCrop';
+import { colorFor } from '@/shared/Avatar';
 import { OfficialDmPreview, OfficialMessage, OfficialTag } from '@/features/messages/OfficialDmPreview';
 import { useNow } from '@/shared/hooks/useNow';
 import { useAdminDetail } from './useAdminDetail';
@@ -71,22 +74,29 @@ export function OfficialPage() {
 function IdentityCard({ account, onSaved }: { account: OfficialAccount; onSaved: () => void }) {
   const [editing, setEditing] = useState(false);
   return (
-    <section aria-label="Perfil" className="admin-panel admin-card-inset flex flex-wrap items-center gap-x-5 gap-y-4">
-      <Avatar id={account.id} name={account.displayName} avatar={account.avatar} avatarColor={account.avatarColor} size={56} />
-      <div className="min-w-0 flex-1 basis-56">
-        <p className="app-preview flex min-w-0 items-center gap-2">
-          <span className="truncate text-title font-semibold text-text-strong">{account.displayName}</span>
-          <OfficialTag size="md" />
-        </p>
-        <p className="mt-0.5 text-label text-text-muted">@{account.username}</p>
-        {account.bio && <p className="mt-1.5 line-clamp-2 max-w-prose text-label text-text-secondary">{account.bio}</p>}
-      </div>
-      <div className="flex flex-none flex-wrap items-center gap-2">
-        <AdminTextLink to={`/admin/users/${account.id}`} className="mr-2">Abrir em Usuários</AdminTextLink>
-        <Button type="button" variant="outline" onClick={() => setEditing(true)}>
-          <PencilSimpleIcon size={16} aria-hidden />
-          Editar perfil
-        </Button>
+    <section aria-label="Perfil" className="admin-panel overflow-hidden">
+      {/* a strip of the 16:9 banner, centred; the whole of it is in Editar perfil */}
+      <div aria-hidden className="h-24 bg-cover bg-center @[640px]:h-28"
+        style={account.banner ? { backgroundImage: `url("${account.banner}")` } : { background: colorFor(account.id, account.avatarColor) }} />
+      <div className="admin-card-inset flex flex-wrap items-end gap-x-5 gap-y-4 pt-0">
+        <span className="-mt-9 shrink-0 rounded-full ring-4 ring-surface-panel">
+          <Avatar id={account.id} name={account.displayName} avatar={account.avatar} avatarColor={account.avatarColor} size={72} />
+        </span>
+        <div className="min-w-0 flex-1 basis-56 pt-3">
+          <p className="app-preview flex min-w-0 items-center gap-2">
+            <span className="truncate text-title font-semibold text-text-strong">{account.displayName}</span>
+            <OfficialTag size="md" />
+          </p>
+          <p className="mt-0.5 text-label text-text-muted">@{account.username}</p>
+          {account.bio && <p className="mt-1.5 line-clamp-2 max-w-prose text-label text-text-secondary">{account.bio}</p>}
+        </div>
+        <div className="flex flex-none flex-wrap items-center gap-2">
+          <AdminTextLink to={`/admin/users/${account.id}`} className="mr-2">Abrir em Usuários</AdminTextLink>
+          <Button type="button" variant="outline" onClick={() => setEditing(true)}>
+            <PencilSimpleIcon size={16} aria-hidden />
+            Editar perfil
+          </Button>
+        </div>
       </div>
       <Dialog open={editing} onOpenChange={setEditing}>
         <DialogContent className="max-w-[calc(100%-2rem)] gap-0 bg-bg-modal p-0 shadow-popover sm:max-w-lg">
@@ -147,20 +157,23 @@ function ProfileForm({ account, onSaved }: { account: OfficialAccount; onSaved: 
   const [displayName, setDisplayName] = useState(account.displayName);
   const [bio, setBio] = useState(account.bio);
   const [avatar, setAvatar] = useState(account.avatar);
-  const [busy, setBusy] = useState<'save' | 'photo' | null>(null);
+  const [banner, setBanner] = useState(account.banner ?? '');
+  const [busy, setBusy] = useState<'save' | 'photo' | 'banner' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [baseline, setBaseline] = useState({ displayName: account.displayName, bio: account.bio });
   const changed = displayName.trim() !== baseline.displayName || bio.trim() !== baseline.bio;
 
-  async function run(kind: 'save' | 'photo', action: () => Promise<{ account: OfficialAccount }>) {
+  /** Whether it went through: a failure keeps the picked banner on screen to try again. */
+  async function run(kind: 'save' | 'photo' | 'banner', action: () => Promise<{ account: OfficialAccount }>): Promise<boolean> {
     setBusy(kind);
     setError(null);
     setSaved(false);
     try {
       const { account: next } = await action();
       setAvatar(next.avatar);
+      setBanner(next.banner ?? '');
       if (kind === 'save') {
         setBaseline({ displayName: next.displayName, bio: next.bio });
         setDisplayName(next.displayName);
@@ -168,15 +181,20 @@ function ProfileForm({ account, onSaved }: { account: OfficialAccount; onSaved: 
         setSaved(true);
       }
       onSaved();
+      return true;
     } catch (err) {
       setError(describeAdminError(err));
+      return false;
     } finally {
       setBusy(null);
     }
   }
 
   return (
-    <div className="flex flex-col gap-5 px-6 py-5">
+    <div className="flex max-h-[calc(100dvh-12rem)] flex-col gap-5 overflow-y-auto px-6 py-5">
+      <OfficialBannerEditor id={account.id} banner={banner} avatarColor={account.avatarColor} busy={busy !== null}
+        onUpload={(file, crop) => run('banner', () => uploadOfficialBanner(file, cropParam(crop)))}
+        onRemove={() => void run('banner', () => updateOfficialAccount({ banner: '' }))} />
       <div className="flex flex-wrap items-center gap-4">
         <Avatar id={account.id} name={displayName || account.username} avatar={avatar} avatarColor={account.avatarColor} size={72} />
         <div className="flex flex-col gap-2">

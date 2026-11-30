@@ -25,10 +25,12 @@ export interface OfficialAccount {
   avatar: string;
   avatarColor: string;
   bio: string;
+  /** 16:9, like every profile banner; '' for none */
+  banner: string;
 }
 
 function toOfficial(u: User): OfficialAccount {
-  return { id: u.id, username: u.username, displayName: u.displayName || u.username, avatar: u.avatar, avatarColor: u.avatarColor, bio: u.bio };
+  return { id: u.id, username: u.username, displayName: u.displayName || u.username, avatar: u.avatar, avatarColor: u.avatarColor, bio: u.bio, banner: u.banner };
 }
 
 export async function findOfficialUser(): Promise<User | null> {
@@ -72,8 +74,11 @@ export async function createOfficialAccount(ctx: Ctx, input: { username: string;
   });
 }
 
-export async function updateOfficialProfile(ctx: Ctx, input: { displayName?: unknown; bio?: unknown; avatarColor?: unknown; avatar?: string }): Promise<OfficialActionResult> {
-  const outcome = await db.transaction(async (tx): Promise<OfficialActionResult & { oldAvatar?: string }> => {
+/** A stored banner and, when it is animated, its still first frame; '' clears both. */
+export type OfficialBanner = { banner: string; poster: string } | '';
+
+export async function updateOfficialProfile(ctx: Ctx, input: { displayName?: unknown; bio?: unknown; avatarColor?: unknown; avatar?: string; banner?: OfficialBanner }): Promise<OfficialActionResult> {
+  const outcome = await db.transaction(async (tx): Promise<OfficialActionResult & { oldFiles?: string[] }> => {
     if (!(await lockActingAdmin(tx, ctx.actor.id))) return { code: 'forbidden' };
     const [current] = await tx.select().from(users).where(eq(users.official, true)).for('update').limit(1);
     if (!current) return { code: 'not_found' };
@@ -83,16 +88,21 @@ export async function updateOfficialProfile(ctx: Ctx, input: { displayName?: unk
       avatarColor: input.avatarColor === undefined ? current.avatarColor : sanitizeAvatarColor(input.avatarColor),
       avatar: input.avatar === undefined ? current.avatar : input.avatar,
       avatarPoster: input.avatar === undefined ? current.avatarPoster : '',
+      banner: input.banner === undefined ? current.banner : input.banner ? input.banner.banner : '',
+      bannerPoster: input.banner === undefined ? current.bannerPoster : input.banner ? input.banner.poster : '',
     };
     const [row] = await tx.update(users).set({ ...next, updatedAt: new Date() }).where(eq(users.id, current.id)).returning();
     await recordAudit({
       actor: ctx.actor, action: 'official.update', targetType: 'user', targetId: current.id, targetLabel: current.username,
       detail: { fields: Object.keys(input).filter((key) => input[key as keyof typeof input] !== undefined) }, requestId: ctx.requestId,
     }, tx);
-    return { code: 'ok', account: toOfficial(row!), oldAvatar: next.avatar !== current.avatar ? current.avatar : undefined };
+    // the replaced pictures, once nothing points at them any more
+    const oldFiles = (['avatar', 'avatarPoster', 'banner', 'bannerPoster'] as const)
+      .filter((field) => current[field] && current[field] !== next[field]).map((field) => current[field]);
+    return { code: 'ok', account: toOfficial(row!), oldFiles };
   });
   if (outcome.code !== 'ok') return outcome;
-  if (outcome.oldAvatar) deleteAvatarFile(outcome.oldAvatar).catch((err) => log.error('failed to delete the old official avatar', err));
+  for (const file of outcome.oldFiles ?? []) deleteAvatarFile(file).catch((err) => log.error('failed to delete an old official picture', err));
   void republishOfficialProfile(outcome.account.id);
   return { code: 'ok', account: outcome.account };
 }

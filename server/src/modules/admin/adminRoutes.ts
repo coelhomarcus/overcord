@@ -27,6 +27,7 @@ import { MAX_SUPPORT_MESSAGE, isSupportStatus, parseSupportReply } from '../supp
 import { createOfficialAccount, findOfficialUser, getOfficialAccount, updateOfficialProfile, type OfficialActionResult } from '../official/officialAccount.js';
 import { createAnnouncement, listAnnouncements } from '../official/announcements.js';
 import { encodeAndStoreProfileImage, ProfileImageProcessingError } from '../profile/avatarUpload.js';
+import { parseCropParam } from '../attachments/imageCrop.js';
 import { hasRoomFor } from '../attachments/attachmentQuota.js';
 import { config } from '../../config/env.js';
 import { getSystemInfo } from './adminSystem.js';
@@ -362,8 +363,9 @@ export function registerAdminRoutes(fastify: FastifyInstance): void {
     if (!a) return;
     respondOfficial(reply, await updateOfficialProfile({ actor: a.actor, requestId: request.id }, {
       displayName: a.body.displayName, bio: a.body.bio, avatarColor: a.body.avatarColor,
-      // only clearing goes through here; a new photo is the upload below
+      // only clearing goes through here; a new photo or banner is an upload below
       avatar: a.body.avatar === '' ? '' : undefined,
+      banner: a.body.banner === '' ? '' : undefined,
     }));
   });
   fastify.register(async (scoped) => {
@@ -385,6 +387,27 @@ export function registerAdminRoutes(fastify: FastifyInstance): void {
         throw err;
       }
       const result = await updateOfficialProfile({ actor: a.actor, requestId: request.id }, { avatar: stored.avatar });
+      respondOfficial(reply, result);
+    });
+    // `?crop=left,top,width,height` in the picture's pixels, the 16:9 frame the panel showed
+    scoped.post<{ Querystring: { crop?: string } }>('/api/admin/official/banner', { bodyLimit: config.MAX_AVATAR_BYTES }, async (request, reply) => {
+      const a = await acting(request, reply);
+      if (!a) return;
+      const official = await findOfficialUser();
+      if (!official) return sendError(reply, 409, 'no_official_account', 'Crie a conta oficial primeiro.');
+      const crop = parseCropParam(request.query.crop);
+      if (!crop) return sendError(reply, 400, 'invalid_crop', 'Escolha o recorte do banner.');
+      const buffer = request.body as Buffer;
+      if (!Buffer.isBuffer(buffer) || buffer.length === 0) return sendError(reply, 400, 'empty_file', 'Arquivo vazio.');
+      if (!(await hasRoomFor(buffer.length))) return sendError(reply, 400, 'storage_full', 'Armazenamento cheio. Tente novamente mais tarde.');
+      let stored;
+      try {
+        stored = await encodeAndStoreProfileImage(buffer, official.id, crop);
+      } catch (err) {
+        if (err instanceof ProfileImageProcessingError) return err.code === 'image_too_large' ? sendError(reply, 413, 'image_too_large', err.message) : sendError(reply, 400, err.code, err.message);
+        throw err;
+      }
+      const result = await updateOfficialProfile({ actor: a.actor, requestId: request.id }, { banner: { banner: stored.avatar, poster: stored.avatarPoster ?? '' } });
       respondOfficial(reply, result);
     });
   });
