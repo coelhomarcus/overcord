@@ -13,6 +13,7 @@ import { useAdminTableFits } from './useAdminMode';
 import { useAdminQuery } from './useAdminQuery';
 import type { QuerySchema } from './useAdminQuery';
 import { AppLink } from '@/shared/ui/app-link';
+import { Avatar } from '@/shared/Avatar';
 import { AdminStackedSkeleton, AdminTableSkeleton } from './AdminSkeletons';
 import { AdminPageTitle } from './AdminSection';
 import { plural } from '@/shared/lib/plural';
@@ -27,9 +28,12 @@ const QUERY: QuerySchema<'status' | 'category'> = {
 
 function FeedbackLink({ item, from }: { item: AdminFeedbackRow; from: { from: string } }) {
   return (
-    <AppLink to={`/admin/feedback/${item.id}`} state={from} className="block min-w-0 rounded-md focus-ring">
-      <span className="block truncate text-body font-medium text-text-primary">{item.title}</span>
-      <span className="block truncate text-caption text-text-muted">{item.author ? `@${item.author}` : 'conta apagada'}</span>
+    <AppLink to={`/admin/feedback/${item.id}`} state={from} className="flex min-w-0 items-center gap-3 rounded-md focus-ring">
+      <Avatar id={item.authorId} name={item.author ?? '?'} avatar="" size={36} className="flex-none" />
+      <span className="min-w-0">
+        <span className="block truncate text-body font-medium text-text-primary">{item.title}</span>
+        <span className="block truncate text-caption text-text-muted">{item.author ? `@${item.author}` : 'conta apagada'}</span>
+      </span>
     </AppLink>
   );
 }
