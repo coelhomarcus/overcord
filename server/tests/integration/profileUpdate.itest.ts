@@ -30,10 +30,41 @@ describe('handleProfile: persists before confirming/broadcasting (real Postgres)
       assert.deepEqual(ok?.payload, {
         t: 'profile-result', requestId: 'r1', ok: true,
         avatar: '', avatarPoster: '', avatarColor: 'blurple', displayName: 'New Name',
-        banner: '', bannerPoster: '', bio: 'new bio', profileLinks: [],
+        banner: '', bannerPoster: '', bio: 'new bio', profileLinks: [], profileStyle: null,
       });
       assert.ok(sent.some((e) => e.payload?.t === 'participant-updated'), 'should have broadcast participant-updated');
       assert.equal(participant.displayName, 'New Name');
+    } finally {
+      cleanupParticipant(participant);
+    }
+  });
+
+  it('a new profile style takes Turbo: refused without it, saved and shown with it', async () => {
+    const user = await makeUser('pu');
+    const { socket, sent, participant } = joinNew(user);
+    const profileStyle = { theme: { primary: '#d846bb', accent: '#431192' }, name: { font: 'pixel', effect: 'neon', colors: ['#c026ff'] } };
+    try {
+      await handlers.profile(socket, { requestId: 'r-free', displayName: 'Sem Turbo', profileStyle });
+      assert.deepEqual(sent.find((e) => e.payload?.requestId === 'r-free')?.payload, {
+        t: 'profile-result', requestId: 'r-free', ok: false, code: 'turbo_required', message: 'O tema do perfil e o estilo do nome são do Turbo.',
+      });
+      // refused as a whole: nothing else in the patch was saved either
+      const [before] = await db.select().from(users).where(eq(users.id, user.id));
+      assert.equal(before!.profileStyle, null);
+      assert.notEqual(before!.displayName, 'Sem Turbo');
+
+      participant.turboUntil = Date.now() + 60_000;
+      await handlers.profile(socket, { requestId: 'r-turbo', profileStyle });
+      const [after] = await db.select().from(users).where(eq(users.id, user.id));
+      assert.deepEqual(after!.profileStyle, profileStyle);
+      assert.deepEqual(sent.find((e) => e.payload?.requestId === 'r-turbo')?.payload?.profileStyle, profileStyle);
+
+      // once Turbo is over the style is kept, and removing it never needs Turbo
+      participant.turboUntil = null;
+      await handlers.profile(socket, { requestId: 'r-remove', profileStyle: null });
+      assert.equal(sent.find((e) => e.payload?.requestId === 'r-remove')?.payload?.ok, true);
+      const [removed] = await db.select().from(users).where(eq(users.id, user.id));
+      assert.equal(removed!.profileStyle, null);
     } finally {
       cleanupParticipant(participant);
     }
