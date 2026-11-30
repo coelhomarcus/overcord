@@ -565,6 +565,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         break;
       case 'user-deleted':
         presence.onUserDeleted(m);
+        conversationsList.onUserDeleted(m);
         forgetProfile(m.userId);
         break;
       case 'profile-result':

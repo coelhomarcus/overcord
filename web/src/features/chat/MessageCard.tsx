@@ -16,6 +16,7 @@ import { formatTime } from '@/shared/lib/formatChatTime';
 import { useTimeFormat } from '@/shared/lib/timeFormat';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import { cn } from '@/shared/lib/utils';
+import { DELETED_USER_NAME } from '@/shared/deletedUser';
 import type { ChatMessage } from '@/shared/types/protocol';
 
 /** A message drawn on its own, outside the timeline: a boxed card with its
@@ -64,7 +65,7 @@ export function MessageCard({ message, actions, onOpenProfile, highlight, onActi
         {message.replyTo && (
           <p className="mb-0.5 flex max-w-full items-center gap-1.5 truncate text-caption text-text-muted">
             <ArrowBendUpLeftIcon size={12} className="flex-none -scale-x-100" aria-hidden />
-            <span className="flex-none font-medium text-text-secondary">{replyAuthor ? `@${replyAuthor.displayName}` : 'Usuário apagado'}</span>
+            <span className="flex-none font-medium text-text-secondary">{replyAuthor ? `@${replyAuthor.displayName}` : DELETED_USER_NAME}</span>
             {message.replyTo.text && <span className="truncate"><EmojiText text={roleMentionsAsText(customEmojisAsText(message.replyTo.text), servers)} /></span>}
             {message.replyTo.sticker !== undefined && <span className="truncate">{stickerLabel(message.replyTo.sticker)}</span>}
           </p>

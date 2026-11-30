@@ -38,6 +38,7 @@ import { withPendingReactions } from './reactionState';
 import { CloseButton } from '@/shared/ui/primitives/close-button';
 import { useMessageDeleteConfirm } from './useMessageDeleteConfirm';
 import { memberColor } from '@/features/servers/serverUtils';
+import { DELETED_USER_NAME } from '@/shared/deletedUser';
 import { dmCallLine } from './dmCallLine';
 import { Emoji, EmojiText } from '@/features/emoji/Emoji';
 import { useSwipeToReply } from './useSwipeToReply';
@@ -146,7 +147,6 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
   // the timestamp follows the LOCALE and the time format chosen in settings
   const timeFormat = useTimeFormat();
   const onReply = useCallback(() => replyTo(message), [replyTo, message]);
-  const deletedAuthorName = 'Usuário apagado';
   const {
     conversations, servers, serverMemberRoleIds, editChatMessage, reactToChatMessage, editingMsgId, setEditingMsgId, retryPendingMessage, discardPendingMessage,
     deletingMsgIds, messageActionErrors, dismissMessageActionError, pendingReactions, openReactionParticipants, savedMessageIds, saveChatMessage,
@@ -350,7 +350,7 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
                 {message.replyTo.authorId && (
                   <Avatar
                     id={message.replyTo.authorId}
-                    name={replyAuthor?.displayName ?? deletedAuthorName}
+                    name={replyAuthor?.displayName ?? DELETED_USER_NAME}
                     avatar={replyAuthor?.avatar ?? ''}
                     poster={replyAuthor?.avatarPoster}
                     animateOnHover
@@ -360,7 +360,7 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
                   />
                 )}
                 <span className="flex-none font-medium text-text-secondary">
-                  {replyAuthor ? `@${replyAuthor.displayName}` : deletedAuthorName}
+                  {replyAuthor ? `@${replyAuthor.displayName}` : DELETED_USER_NAME}
                 </span>
                 {message.replyTo.text && <span className="truncate"><EmojiText text={roleMentionsAsText(customEmojisAsText(message.replyTo.text), servers)} /></span>}
                 {message.replyTo.sticker !== undefined && <span className="truncate">{stickerLabel(message.replyTo.sticker)}</span>}

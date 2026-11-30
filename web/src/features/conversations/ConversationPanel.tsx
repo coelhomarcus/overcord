@@ -13,7 +13,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/
 import { Avatar } from '@/shared/Avatar';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import { useCallRoster } from '@/features/calls/callRoster';
-import { callParticipantIds, conversationTitle, directUser } from './conversationUtils';
+import { DeletedUserAvatar } from '@/shared/deletedUser';
+import { callParticipantIds, conversationTitle, directUser, isDirectPeerDeleted } from './conversationUtils';
 import { ChatSurface } from '@/features/chat/ChatSurface';
 import { DmCallPane } from '@/features/calls/DmCallPane';
 import { useRelationship } from '@/features/friends/useRelationship';
@@ -167,6 +168,8 @@ export function ConversationPanel({ onOpenProfile, onOpenCall, onOpenSearch, onO
                 <Avatar id={other.id} name={other.displayName} avatar={other.avatar} poster={other.avatarPoster} animateOnHover avatarColor={other.avatarColor} size={24} />
                 <StatusDot status={status} className="absolute -bottom-0.5 -right-0.5 size-2.5 border-2 text-surface-panel" />
               </button>
+            ) : isDirectPeerDeleted(conversation, state.me.userId) ? (
+              <DeletedUserAvatar size={24} className="flex-none" />
             ) : (
               <HashIcon size={24} className="flex-none text-text-muted" aria-hidden />
             )}

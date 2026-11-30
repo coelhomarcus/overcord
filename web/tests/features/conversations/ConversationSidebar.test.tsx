@@ -38,8 +38,8 @@ function inVoice(): Participant {
 
 function CurrentPath() { return <span data-testid="current-path">{useLocation().pathname}</span>; }
 
-function renderSidebar(path = '/channels/@me', overrides: { presenceByUser?: Map<string, VisiblePresence>; unreadByConversation?: Map<string, number>; participants?: Map<string, Participant>; openCall?: () => void; activeCallConversationId?: string | null } = {}) {
-  const conversations = [direct('dm-bea', 'u-bea'), direct('dm-caio', 'u-caio'), ...server.channels.map((c) => channelConversation(server, c))];
+function renderSidebar(path = '/channels/@me', overrides: { presenceByUser?: Map<string, VisiblePresence>; unreadByConversation?: Map<string, number>; participants?: Map<string, Participant>; openCall?: () => void; activeCallConversationId?: string | null; extraConversations?: Conversation[] } = {}) {
+  const conversations = [direct('dm-bea', 'u-bea'), direct('dm-caio', 'u-caio'), ...(overrides.extraConversations ?? []), ...server.channels.map((c) => channelConversation(server, c))];
   return renderSocial(
     <SidebarProvider open onOpenChange={vi.fn()} openMobile={false} onOpenMobileChange={vi.fn()}>
       <ConversationSidebar onOpenProfile={vi.fn()} />
@@ -128,6 +128,13 @@ describe('ConversationSidebar — home', () => {
     renderSidebar('/channels/@me', { activeCallConversationId: 'dm-bea' });
     expect(screen.getByRole('button', { name: 'Bea' })).toHaveTextContent('Em uma chamada');
     expect(screen.getByRole('button', { name: 'Caio' })).not.toHaveTextContent('Em uma chamada');
+  });
+
+  it('names a DM with a deleted account "Usuário apagado", with its placeholder picture', () => {
+    renderSidebar('/channels/@me', { extraConversations: [{ ...direct('dm-gone', 'u-gone'), memberIds: ['me'] }] });
+    const row = screen.getByRole('button', { name: 'Usuário apagado' });
+    expect(row).toHaveTextContent('UA');
+    expect(screen.queryByRole('button', { name: 'Fulana' })).not.toBeInTheDocument();
   });
 
   it('shows a DM\'s unread count on its row', () => {

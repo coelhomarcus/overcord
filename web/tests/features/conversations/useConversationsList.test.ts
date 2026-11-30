@@ -24,6 +24,15 @@ describe('useConversationsList — conversation-updated', () => {
   });
 });
 
+describe('useConversationsList — user-deleted', () => {
+  it('drops the deleted account from its DMs, as a fresh list from the server would', () => {
+    const { result } = renderHook(() => useConversationsList(vi.fn()));
+    act(() => result.current.setInitial([conv('a'), conv('b', { memberIds: ['me', 'other'] })]));
+    act(() => result.current.onUserDeleted({ t: 'user-deleted', userId: 'peer' }));
+    expect(result.current.conversations.map((c) => c.memberIds)).toEqual([['me'], ['me', 'other']]);
+  });
+});
+
 describe('useConversationsList — conversation-opened/conversation-created keep the list ordered by activity', () => {
   it('opening a new conversation puts it by its last message, not blindly on top', () => {
     const { result } = renderHook(() => useConversationsList(vi.fn()));

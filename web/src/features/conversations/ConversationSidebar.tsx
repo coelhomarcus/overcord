@@ -23,7 +23,8 @@ import { useFriends } from '@/features/friends/FriendsContext';
 import { useFeedbackNews } from '@/features/feedback/myFeedback';
 import { ServerRail } from '@/features/servers/ServerRail';
 import { ChannelList } from '@/features/servers/ChannelList';
-import { conversationMatchesQuery, conversationTitle, directUser } from './conversationUtils';
+import { DeletedUserAvatar } from '@/shared/deletedUser';
+import { conversationMatchesQuery, conversationTitle, directUser, isDirectPeerDeleted } from './conversationUtils';
 import { DirectMenuItems } from './DirectMenuItems';
 import { OfficialTag } from '@/features/official/OfficialTag';
 import { NewDirectDialog } from './NewDirectDialog';
@@ -67,7 +68,9 @@ function DirectRow({ conversation, active, onClick, onClose, onOpenProfile }: {
         <span className="relative flex-none">
           {other
             ? <Avatar id={other.id} name={other.displayName} avatar={other.avatar} poster={other.avatarPoster} animateOnHover avatarColor={other.avatarColor} size={32} />
-            : <span className="block size-8 rounded-full bg-fill-hover" />}
+            : isDirectPeerDeleted(conversation, state.me.userId)
+              ? <DeletedUserAvatar size={32} />
+              : <span className="block size-8 rounded-full bg-fill-hover" />}
           {inCall ? (
             <span className="absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full border-[3px] border-(--cutout) bg-green text-black">
               <PhoneIcon size={10} weight="fill" />
