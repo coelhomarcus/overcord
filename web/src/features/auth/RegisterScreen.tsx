@@ -8,7 +8,7 @@ import { Button } from '@/shared/ui/primitives/button';
 import { ERROR_CODES } from '@/shared/api/errorCodes';
 import { AuthField } from './AuthField';
 import { AuthCard, AuthHeading, AuthLink, PasswordToggle } from './AuthLayout';
-import { MAX_EMAIL_LEN, MAX_USERNAME_LEN } from './credentialRules';
+import { emailProblem, MAX_EMAIL_LEN, MAX_USERNAME_LEN, passwordProblem, usernameProblem } from './credentialRules';
 import type { RegisterDraft } from './registerDraft';
 
 interface RegisterFieldErrors {
@@ -36,9 +36,24 @@ export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup 
 }) {
   const { register } = useAuth();
   const { email, username, password, code } = draft;
-  const field = (name: keyof RegisterDraft) => (value: string) => onDraftChange({ ...draft, [name]: value });
   const [showPassword, setShowPassword] = useState(false);
+  // a field's required or server error, until the field is changed
   const [fieldErrors, setFieldErrors] = useState<RegisterFieldErrors>({});
+  // the fields left at least once (or all of them, once the form was sent): their rules then apply in full
+  const [left, setLeft] = useState<Partial<Record<keyof RegisterDraft, boolean>>>({});
+  const field = (name: keyof RegisterDraft) => (value: string) => {
+    onDraftChange({ ...draft, [name]: value });
+    if (fieldErrors[name]) setFieldErrors({ ...fieldErrors, [name]: undefined });
+  };
+  const leave = (name: keyof RegisterDraft) => () => { if (!left[name]) setLeft({ ...left, [name]: true }); };
+  // checked on every keystroke: a character the rules refuse shows at once, and sending waits until it is gone
+  const ruleErrors: RegisterFieldErrors = {
+    username: usernameProblem(username, left.username === true) ?? undefined,
+    email: emailProblem(email, left.email === true) ?? undefined,
+    password: passwordProblem(password, left.password === true) ?? undefined,
+  };
+  const blocked = Object.values(ruleErrors).some(Boolean);
+  const errorOf = (name: keyof RegisterFieldErrors) => ruleErrors[name] ?? fieldErrors[name];
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -53,8 +68,10 @@ export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup 
       code: code.trim() ? undefined : required,
     };
     setFieldErrors(missing);
+    setLeft({ username: true, email: true, password: true, code: true });
     setFormError(null);
-    if (Object.values(missing).some(Boolean)) return;
+    const broken = usernameProblem(username, true) || emailProblem(email, true) || passwordProblem(password, true);
+    if (Object.values(missing).some(Boolean) || broken) return;
     setPending(true);
     try {
       const signup = await register({ username, email, password, code });
@@ -87,7 +104,8 @@ export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup 
           hint="Use de 3 a 20 caracteres: letras, números, underlines _, pontos ou hífens."
           value={username}
           onChange={field('username')}
-          error={fieldErrors.username}
+          onBlur={leave('username')}
+          error={errorOf('username')}
         />
         <AuthField
           id="registerEmail"
@@ -98,7 +116,8 @@ export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup 
           maxLength={MAX_EMAIL_LEN}
           value={email}
           onChange={field('email')}
-          error={fieldErrors.email}
+          onBlur={leave('email')}
+          error={errorOf('email')}
         />
         <AuthField
           id="registerPassword"
@@ -110,7 +129,8 @@ export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup 
           rightSlot={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
           value={password}
           onChange={field('password')}
-          error={fieldErrors.password}
+          onBlur={leave('password')}
+          error={errorOf('password')}
         />
         <AuthField
           id="registerCode"
@@ -121,10 +141,11 @@ export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup 
           hint="Peça o código a quem te convidou para o Overcord."
           value={code}
           onChange={field('code')}
-          error={fieldErrors.code}
+          error={errorOf('code')}
         />
         {formError && <ErrorBanner>{formError}</ErrorBanner>}
-        <Button type="submit" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" disabled={pending}>
+        {/* blocked while a field breaks a rule: its message, under it, says what to fix */}
+        <Button type="submit" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" disabled={pending || blocked}>
           {pending && <CircleNotchIcon size={20} className="animate-spin" />}
           {pending ? 'Criando conta…' : 'Criar conta'}
         </Button>

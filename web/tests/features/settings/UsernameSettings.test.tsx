@@ -85,8 +85,17 @@ describe('UsernameSettings', () => {
     const user = userEvent.setup();
     renderSettings();
     await editTo(user, 'ana lima');
-    expect(screen.getByText('Use de 3 a 20 caracteres: letras, números, . _ -')).toBeInTheDocument();
+    expect(screen.getByText('O nome de usuário não pode ter espaços.')).toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(checkUsernameAvailability).not.toHaveBeenCalled();
+  });
+
+  it('names the accent to take off as it is typed', async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    await editTo(user, 'joão');
+    expect(screen.getByText('Sem acentos: troque “ã” por “a”.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Novo nome de usuário')).toHaveAttribute('aria-invalid', 'true');
     expect(checkUsernameAvailability).not.toHaveBeenCalled();
   });
 

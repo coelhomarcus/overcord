@@ -7,7 +7,7 @@ import { useRoom, useRoomState } from '@/state/RoomContext';
 import { ApiError, changeUsername } from '@/shared/api/api';
 import { describeApiError } from '@/shared/api/errorText';
 import { ERROR_CODES } from '@/shared/api/errorCodes';
-import { MAX_USERNAME_LEN, MIN_USERNAME_LEN } from '@/features/auth/credentialRules';
+import { MAX_USERNAME_LEN, MIN_USERNAME_LEN, usernameProblem } from '@/features/auth/credentialRules';
 import { FloatingBar } from '@/shared/FloatingBar';
 import { useSaveBar } from '@/shared/hooks/useSaveBar';
 import { Button } from '@/shared/ui/primitives/button';
@@ -159,7 +159,13 @@ function AvailabilityMessage({ status, error, name }: { status: ReturnType<typeo
         </span>
       );
     case 'invalid':
-      return <span className="text-red-text">{`Use de ${MIN_USERNAME_LEN} a ${MAX_USERNAME_LEN} caracteres: letras, números, . _ -`}</span>;
+      // what to fix, as the sign-up says it: the accent to take off, the space, the character not allowed
+      return (
+        <span className="flex items-center gap-1.5 text-red-text">
+          <WarningCircleIcon size={16} className="text-red" aria-hidden />
+          {usernameProblem(name, true) ?? `Use de ${MIN_USERNAME_LEN} a ${MAX_USERNAME_LEN} caracteres: letras, números, . _ -`}
+        </span>
+      );
     case 'error':
       return <span className="text-red-text">{error}</span>;
     default:
