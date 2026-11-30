@@ -19,6 +19,9 @@ const SECTION_TITLE = 'flex items-center gap-2 text-label font-semibold text-tex
 const TOP_PRESETS: ColorPreset[] = THEME_PRESETS.map(({ label, theme }) => ({ value: theme.primary, label, hex: theme.primary }));
 const BOTTOM_PRESETS: ColorPreset[] = THEME_PRESETS.map(({ label, theme }) => ({ value: theme.accent, label, hex: theme.accent }));
 
+// laid out on the border box: inside it, the gradient repeats under the border and its bottom edge shows the top colour
+const themeGradient = (theme: ProfileTheme) => `linear-gradient(180deg, ${theme.primary}, ${theme.accent}) border-box`;
+
 /** One end of the theme's gradient: a ring on the box that opens the colour picker. */
 function ThemeHandle({ label, color, presets, disabled, onChange }: { label: string; color: string; presets: ColorPreset[]; disabled?: boolean; onChange: (color: string) => void }) {
   return (
@@ -55,7 +58,7 @@ function ThemeEditor({ theme, disabled, onChange }: { theme: ProfileTheme | unde
       {/* the gradient as the profile draws it, with a handle at each end, as in Discord */}
       <div
         className="relative flex h-28 flex-col items-center justify-between rounded-lg border border-border-strong py-2.5"
-        style={{ background: `linear-gradient(180deg, ${theme.primary}, ${theme.accent})` }}
+        style={{ background: themeGradient(theme) }}
       >
         <ThemeHandle label="Cor de cima" color={theme.primary} presets={TOP_PRESETS} disabled={disabled} onChange={(primary) => onChange({ ...theme, primary })} />
         <ThemeHandle label="Cor de baixo" color={theme.accent} presets={BOTTOM_PRESETS} disabled={disabled} onChange={(accent) => onChange({ ...theme, accent })} />
@@ -83,7 +86,7 @@ function ThemeEditor({ theme, disabled, onChange }: { theme: ProfileTheme | unde
               disabled={disabled}
               onClick={() => onChange({ ...preset.theme })}
               className={cn('size-7 rounded-full transition-transform hover:scale-110 focus-ring disabled:opacity-60', selected && 'ring-2 ring-text-strong ring-offset-2 ring-offset-bg-modal')}
-              style={{ background: `linear-gradient(180deg, ${preset.theme.primary}, ${preset.theme.accent})`, color: contrastOn(preset.theme.primary) }}
+              style={{ background: themeGradient(preset.theme), color: contrastOn(preset.theme.primary) }}
             />
           );
         })}
@@ -188,7 +191,7 @@ export function ProfileCustomizePanel({
               onClick={() => unlock(() => setTheme({ ...THEME_PRESETS[0]!.theme }))}
               aria-label="Experimentar um tema de perfil"
               className="relative h-28 w-full overflow-hidden rounded-lg border border-border-strong transition-[filter] hover:brightness-110 focus-ring"
-              style={{ background: `linear-gradient(180deg, ${THEME_PRESETS[0]!.theme.primary}, ${THEME_PRESETS[0]!.theme.accent})` }}
+              style={{ background: themeGradient(THEME_PRESETS[0]!.theme) }}
             >
               <span aria-hidden className="absolute inset-0 flex items-center justify-center bg-black/35 text-white">
                 <LockSimpleIcon size={20} />
