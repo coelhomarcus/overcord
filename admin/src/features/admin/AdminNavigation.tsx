@@ -19,7 +19,7 @@ export function AdminNavigation({ onNavigate }: { onNavigate?: () => void }) {
                 <li key={section.id}>
                   <NavLink to={adminSectionPath(section)} end={section.id === 'overview'} onClick={onNavigate} className="admin-nav-link focus-ring">
                     <span className="admin-nav-icon"><Icon size={20} aria-hidden /></span>
-                    <span className="min-w-0 leading-snug wrap-anywhere">{section.label}</span>
+                    <span className="min-w-0 truncate">{section.label}</span>
                   </NavLink>
                 </li>
               );

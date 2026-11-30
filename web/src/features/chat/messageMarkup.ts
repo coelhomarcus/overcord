@@ -6,6 +6,9 @@
 //
 // server/src/modules/link-preview/messageLinks.ts mirrors the link part of
 // this (which links get a preview card): change both together.
+// admin/src/features/messages/messageMarkup.ts is a copy of this whole file,
+// so the official account's preview formats an announcement as the app will:
+// copy it over after changing this (a test in the admin fails until then).
 
 import { CUSTOM_EMOJI_TOKEN } from '@/features/emoji/customEmojiText';
 
@@ -22,7 +25,12 @@ export type Block =
   | { type: 'paragraph'; children: Inline[] }
   | { type: 'code'; lang: string | null; code: string }
   | { type: 'quote'; children: Inline[] }
-  | { type: 'list'; ordered: boolean; items: Inline[][] };
+  | { type: 'list'; ordered: boolean; items: Inline[][] }
+  // Blank lines beside a list, a quote or a code block. Inside a paragraph
+  // they are part of its text, but a paragraph's trailing newline draws
+  // nothing and a blank line between two blocks belongs to neither, so there
+  // they are kept as a block of their own.
+  | { type: 'gap'; lines: number };
 
 /** A role mention, Discord's way: `<@&roleId>`. The composer shows it as
  * `@Role name`; the token is what goes out, so a rename never breaks it.
@@ -113,9 +121,16 @@ export function parseMessage(text: string): Block[] {
   const lines = text.split('\n');
   const blocks: Block[] = [];
   let paragraph: string[] = [];
+  // blank lines with nothing drawn before them are the start of the message
+  const gap = (lines: number) => { if (lines > 0 && blocks.length) blocks.push({ type: 'gap', lines }); };
   const flush = () => {
-    const joined = paragraph.join('\n');
-    if (joined.trim()) blocks.push({ type: 'paragraph', children: parseInline(joined) });
+    let start = 0;
+    let end = paragraph.length;
+    while (start < end && !paragraph[start]!.trim()) start++;
+    while (end > start && !paragraph[end - 1]!.trim()) end--;
+    gap(start);
+    if (start < end) blocks.push({ type: 'paragraph', children: parseInline(paragraph.slice(start, end).join('\n')) });
+    if (start < end) gap(paragraph.length - end);
     paragraph = [];
   };
 
@@ -159,6 +174,8 @@ export function parseMessage(text: string): Block[] {
     paragraph.push(line);
   }
   flush();
+  // nothing comes after them: the end of the message
+  if (blocks[blocks.length - 1]?.type === 'gap') blocks.pop();
   return blocks;
 }
 

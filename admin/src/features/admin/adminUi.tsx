@@ -11,20 +11,8 @@ import { AppLink } from '@/shared/ui/app-link';
 import { SkeletonGroup } from '@/shared/ui/primitives/skeleton';
 import { AdminDetailSkeleton, AdminStackedSkeleton } from './AdminSkeletons';
 import { ArrowLeftIcon } from '@/shared/ui/icons';
+import { statusTone } from './statusTones';
 
-/** The colour of a state: a tinted pill with a dot, and the state written in it. */
-const TONES: Record<string, string> = {
-  active: 'var(--color-green)',
-  resolved: 'var(--color-green)',
-  suspended: 'var(--color-red)',
-  failed: 'var(--color-red)',
-  open: 'var(--color-yellow)',
-  reviewing: 'var(--color-blue)',
-  approved: 'var(--color-green)',
-  declined: 'var(--color-red)',
-  in_progress: 'var(--color-blue)',
-  admin: 'var(--color-text-strong)',
-};
 /** In-flow navigation that used to be a raw underlined `<AppLink>`. */
 export function AdminTextLink({ to, state, children, className }: {
   to: LinkProps['to'];
@@ -51,7 +39,7 @@ export function AdminBackLink({ to, state, children }: { to: LinkProps['to']; st
 
 /** `label` overrides the state's usual name, for a state whose wording differs by what it describes. */
 export function Badge({ value, label }: { value: string; label?: string }) {
-  const tone = TONES[value];
+  const tone = statusTone(value);
   return (
     <span
       className={cn('inline-flex flex-none items-center gap-1.5 rounded-md border px-2 py-0.5 text-caption font-medium', tone ? 'admin-badge-tone text-text-strong' : 'border-transparent bg-fill-hover text-text-secondary')}

@@ -152,7 +152,7 @@ export function ConfirmEmailStep({ signup, onEditEmail, onBack }: {
           title="Cadastro não encontrado"
           subtitle="Se você já confirmou o e-mail, entre com seu usuário e senha. Se não, cadastre-se de novo: nenhuma conta foi criada sem a confirmação."
         />
-        <Button type="button" size="lg" className="h-11 w-full text-body" onClick={onBack}>Ir para a entrada</Button>
+        <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" onClick={onBack}>Ir para a entrada</Button>
         {onEditEmail && <AuthLink className="mt-3 self-start" onClick={onEditEmail}>Cadastrar de novo</AuthLink>}
       </div>
     );
@@ -170,7 +170,7 @@ export function ConfirmEmailStep({ signup, onEditEmail, onBack }: {
       />
       {notice && <ErrorBanner className="mb-4">{notice}</ErrorBanner>}
       {current.expired ? (
-        <Button type="button" size="lg" className="h-11 w-full text-body" disabled={pending || resendIn > 0} onClick={() => void resend()}>
+        <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" disabled={pending || resendIn > 0} onClick={() => void resend()}>
           {pending && <CircleNotchIcon size={20} className="animate-spin" />}
           {resendIn > 0 ? `Reenviar em ${resendIn} s` : 'Enviar novo e-mail'}
         </Button>
@@ -190,7 +190,7 @@ export function ConfirmEmailStep({ signup, onEditEmail, onBack }: {
             autoFocus
             aria-label="Código de confirmação"
           />
-          <Button type="button" size="lg" className="mt-5 h-11 w-full text-body" disabled={pending} onClick={() => void submit()}>
+          <Button type="button" size="lg" className="mt-5 h-12 w-full rounded-xl text-body font-semibold" disabled={pending} onClick={() => void submit()}>
             {pending && <CircleNotchIcon size={20} className="animate-spin" />}
             {pending ? 'Confirmando…' : 'Confirmar'}
           </Button>

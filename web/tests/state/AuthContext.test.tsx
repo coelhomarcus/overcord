@@ -37,7 +37,7 @@ describe('AuthProvider sign-up', () => {
     const pending = { email: 'ana@example.com', username: 'ana', expired: false, emailSent: true };
     api.register.mockResolvedValue({ confirmation: pending });
     let result: unknown;
-    await act(async () => { result = await auth.register({ username: 'ana', displayName: '', email: 'ana@example.com', password: 'long password', code: 'x' }); });
+    await act(async () => { result = await auth.register({ username: 'ana', email: 'ana@example.com', password: 'long password', code: 'x' }); });
     expect(result).toEqual(pending);
     expect(auth.status).toBe('anon');
 
@@ -51,7 +51,7 @@ describe('AuthProvider sign-up', () => {
   it('signs in at once when the server creates the account without waiting', async () => {
     await mount();
     api.register.mockResolvedValue({ user: USER });
-    await act(async () => { expect(await auth.register({ username: 'ana', displayName: '', email: 'a@b.co', password: 'long password', code: 'x' })).toBeNull(); });
+    await act(async () => { expect(await auth.register({ username: 'ana', email: 'a@b.co', password: 'long password', code: 'x' })).toBeNull(); });
     expect(auth.status).toBe('authed');
   });
 

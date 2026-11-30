@@ -13,6 +13,7 @@ import { useAdminTableFits } from './useAdminMode';
 import { useAdminQuery } from './useAdminQuery';
 import type { QuerySchema } from './useAdminQuery';
 import { AppLink } from '@/shared/ui/app-link';
+import { Avatar } from '@/shared/Avatar';
 import { AdminStackedSkeleton, AdminTableSkeleton } from './AdminSkeletons';
 import { AdminPageTitle } from './AdminSection';
 import { plural } from '@/shared/lib/plural';
@@ -27,15 +28,29 @@ const QUERY: QuerySchema<'status' | 'category'> = {
 
 function TicketLink({ item, from }: { item: AdminSupportRow; from: { from: string } }) {
   return (
-    <AppLink to={`/admin/support/${item.id}`} state={from} className="block min-w-0 rounded-md focus-ring">
-      <span className="block truncate text-body font-medium text-text-primary">{item.subject}</span>
-      <span className="block truncate text-caption text-text-muted">{item.author ? `@${item.author}` : 'conta apagada'}</span>
+    <AppLink to={`/admin/support/${item.id}`} state={from} className="flex min-w-0 items-center gap-3 rounded-md focus-ring">
+      <Avatar id={item.authorId} name={item.author ?? '?'} avatar="" size={36} className="flex-none" />
+      <span className="min-w-0">
+        <span className="block truncate text-body font-medium text-text-primary">{item.subject}</span>
+        <span className="block truncate text-caption text-text-muted">{item.author ? `@${item.author}` : 'conta apagada'}</span>
+      </span>
     </AppLink>
   );
 }
 
 const lastWord = (item: AdminSupportRow) => (item.lastFromTeam ? 'Da equipe' : 'Do usuário');
-const messages = (item: AdminSupportRow) => `${item.messageCount} ${plural(item.messageCount, 'mensagem', 'mensagens')}`;
+const messages = (item: AdminSupportRow): string => `${item.messageCount} ${plural(item.messageCount, 'mensagem', 'mensagens')}`;
+/** the person wrote last and the ticket is still open: the team owes an answer */
+const awaitsTeam = (item: AdminSupportRow) => !item.lastFromTeam && item.status !== 'resolved';
+
+function LastMessage({ item }: { item: AdminSupportRow }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      {awaitsTeam(item) && <span className="size-2 flex-none rounded-full bg-accent-primary" aria-hidden title="Aguardando a equipe" />}
+      <span className={awaitsTeam(item) ? 'font-medium text-text-strong' : undefined}>{lastWord(item)} · {messages(item)}</span>
+    </span>
+  );
+}
 
 /** The support queue: the ticket with the most recent message first. */
 export function SupportPage() {
@@ -86,7 +101,7 @@ export function SupportPage() {
                   <AdminTd className="max-w-0 w-[36%]"><TicketLink item={item} from={origin} /></AdminTd>
                   <AdminTd>{supportCategoryLabel(item.category)}</AdminTd>
                   <AdminTd><Badge value={item.status} label={SUPPORT_STATUS_TEXT[item.status]} /></AdminTd>
-                  <AdminTd>{lastWord(item)} · {messages(item)}</AdminTd>
+                  <AdminTd><LastMessage item={item} /></AdminTd>
                   <AdminTd className="whitespace-nowrap">{formatWhenShort(item.lastMessageAt)}</AdminTd>
                 </AdminTr>
               ))}
@@ -100,7 +115,7 @@ export function SupportPage() {
                 <div className="flex flex-wrap items-center gap-2 text-caption text-text-muted">
                   <Badge value={item.status} label={SUPPORT_STATUS_TEXT[item.status]} />
                   <span>{supportCategoryLabel(item.category)}</span>
-                  <span>{lastWord(item)} · {messages(item)}</span>
+                  <LastMessage item={item} />
                   <span>{formatWhen(item.lastMessageAt)}</span>
                 </div>
               </li>

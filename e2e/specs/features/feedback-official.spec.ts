@@ -15,12 +15,16 @@ test.describe('feedback and the official account', () => {
     const a = await alice.app();
     await a.goto('/channels/@me');
     await a.page.getByRole('button', { name: 'Feedback', exact: true }).click();
-    await a.page.getByRole('radio', { name: /Problema/ }).click();
-    await a.page.getByLabel('Título').fill('Áudio cai no teste');
-    await a.page.getByLabel('Descrição').fill('O áudio cai quando troco de aba durante a chamada.');
-    await a.page.getByRole('button', { name: 'Enviar feedback' }).click();
-    await expect(a.page.getByText('Recebemos! Acompanhe abaixo.')).toBeVisible();
-    await expect(a.page.getByRole('listitem').filter({ hasText: 'Áudio cai no teste' }).getByText('Enviado')).toBeVisible();
+    await a.page.getByRole('button', { name: 'Novo feedback' }).click();
+    const form = a.page.getByRole('dialog', { name: 'Novo feedback' });
+    await form.getByRole('radio', { name: /Problema/ }).click();
+    await form.getByLabel('Título').fill('Áudio cai no teste');
+    await form.getByLabel('Descrição').fill('O áudio cai quando troco de aba durante a chamada.');
+    await form.getByRole('button', { name: 'Enviar feedback' }).click();
+    await expect(form).toBeHidden();
+    // each feedback is a row of the list; open, it holds its own list of messages
+    const sent = () => a.page.getByRole('list', { name: 'Seus feedbacks' }).locator(':scope > li').filter({ hasText: 'Áudio cai no teste' });
+    await expect(sent().getByText('Enviado')).toBeVisible();
 
     const list = await (await admin.api.get(`${ADMIN_URL}/api/admin/feedback?status=open`)).json() as { items: { id: string; title: string }[] };
     const item = list.items.find((f) => f.title === 'Áudio cai no teste');
@@ -34,7 +38,7 @@ test.describe('feedback and the official account', () => {
     expect(reviewed.ok(), await reviewed.text()).toBe(true);
     await expect(a.page.getByRole('button', { name: 'Feedback, resposta nova da equipe' })).toBeVisible();
     await a.page.getByRole('button', { name: 'Feedback, resposta nova da equipe' }).click();
-    const row = a.page.getByRole('listitem').filter({ hasText: 'Áudio cai no teste' });
+    const row = sent();
     await expect(row.getByText('Aprovado')).toBeVisible();
     await expect(row.getByText('Corrigido na próxima versão.')).toBeVisible();
     await expect(a.page.getByRole('button', { name: 'Feedback', exact: true })).toBeVisible();

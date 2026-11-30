@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { renderWithRoom } from '@tests/fixtures/roomContextFixture';
@@ -42,8 +42,8 @@ describe('FeedbackPage', () => {
   it('lists what was sent with its status, opens the news with the team answer and marks it read', async () => {
     serve([answered, waiting]);
     renderPage();
-    const list = await screen.findByRole('list');
-    expect(within(list).getByText('Fixar conversas')).toBeInTheDocument();
+    const list = await screen.findByRole('list', { name: 'Seus feedbacks' });
+    expect(within(list).getByRole('button', { name: /Fixar conversas/ })).toBeInTheDocument();
     expect(within(list).getByText('Aprovado')).toBeInTheDocument();
     expect(within(list).getByText('Enviado')).toBeInTheDocument();
     // the news is open at once, with the answer, and stays marked while the page is open
@@ -52,12 +52,14 @@ describe('FeedbackPage', () => {
     expect(apiFetch).toHaveBeenCalledWith('/api/feedback/seen', { method: 'POST' });
   });
 
-  it('sends a new one only once the title and description are long enough', async () => {
+  it('sends a new one from its dialog, only once the title and description are long enough', async () => {
     serve([]);
     const user = userEvent.setup();
     renderPage();
     expect(await screen.findByText('Nada enviado ainda')).toBeInTheDocument();
-    const send = screen.getByRole('button', { name: 'Enviar feedback' });
+    await user.click(screen.getByRole('button', { name: 'Novo feedback' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Novo feedback' });
+    const send = within(dialog).getByRole('button', { name: 'Enviar feedback' });
     expect(send).toBeDisabled();
 
     await user.click(screen.getByRole('radio', { name: /Problema/ }));
@@ -65,9 +67,9 @@ describe('FeedbackPage', () => {
     await user.type(screen.getByLabelText('Descrição'), 'O áudio cai ao trocar de aba.');
     await user.click(send);
 
-    expect(await screen.findByText('Recebemos! Acompanhe abaixo.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const post = apiFetch.mock.calls.find(([path, init]) => path === '/api/feedback' && init?.method === 'POST');
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({ category: 'problem', title: 'Áudio cai', body: 'O áudio cai ao trocar de aba.' });
-    expect(within(screen.getByRole('list')).getByText('Áudio cai')).toBeInTheDocument();
+    expect(within(await screen.findByRole('list', { name: 'Seus feedbacks' })).getByText('Áudio cai')).toBeInTheDocument();
   });
 });

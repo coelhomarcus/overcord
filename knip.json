@@ -1,4 +1,9 @@
 {
+  "ignoreIssues": {
+    "admin/src/features/messages/messageMarkup.ts": [
+      "exports"
+    ]
+  },
   "workspaces": {
     ".": {
       "entry": [

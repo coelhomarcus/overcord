@@ -107,7 +107,7 @@ test('the administration dashboard works on desktop and mobile', async ({ users 
   const nav = page.getByRole('navigation', { name: 'Navegação do Admin' });
   const clippedLabels = () => nav.getByRole('link').locator('span').evaluateAll((labels) =>
     labels.filter((label) => label.scrollWidth > label.clientWidth || label.scrollHeight > label.clientHeight).map((label) => label.textContent));
-  await expect(nav.getByRole('link', { name: 'Chamadas e transmissões' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Chamadas', exact: true })).toBeVisible();
   expect(await clippedLabels()).toEqual([]);
   await expect(page).toHaveURL(`${ADMIN_URL}/admin`);
   const main = page.getByRole('main');

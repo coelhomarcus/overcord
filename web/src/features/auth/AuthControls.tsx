@@ -4,8 +4,8 @@ import { cn } from '@/shared/lib/utils';
 
 export function AuthHeading({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-col items-center gap-2 text-center">
-      <h1 className="text-display font-semibold text-text-strong">{title}</h1>
+    <div className="mb-6 flex flex-col items-center gap-1.5 text-center">
+      <h1 className="text-display font-extrabold tracking-tight text-text-strong">{title}</h1>
       {subtitle && <p className="text-body text-text-secondary">{subtitle}</p>}
     </div>
   );
@@ -17,7 +17,7 @@ export function AuthLink({ className, ...props }: ComponentProps<'button'>) {
     <button
       type="button"
       {...props}
-      className={cn('rounded-sm text-label font-medium text-link hover:underline focus-ring disabled:pointer-events-none disabled:opacity-50', className)}
+      className={cn('rounded-sm text-label font-semibold text-link hover:underline focus-ring disabled:pointer-events-none disabled:opacity-50', className)}
     />
   );
 }

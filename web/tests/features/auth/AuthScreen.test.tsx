@@ -110,23 +110,22 @@ describe('AuthScreen registration', () => {
     expect(screen.getByRole('heading', { name: 'Criar uma conta' })).toBeInTheDocument();
   }
 
-  it('creates the account with the display name', async () => {
+  it('creates the account without asking for a display name', async () => {
     const user = userEvent.setup();
     auth.register.mockResolvedValue(undefined);
     await openRegister(user);
     await user.type(screen.getByLabelText('E-mail'), 'ana@example.com');
-    await user.type(screen.getByLabelText('Nome exibido'), 'Ana ✨');
     await user.type(screen.getByLabelText('Nome de usuário'), 'ana');
     await user.type(screen.getByLabelText('Senha'), 'long password');
     await user.type(screen.getByLabelText('Código de convite'), 'invite');
     await user.click(screen.getByRole('button', { name: 'Criar conta' }));
-    expect(auth.register).toHaveBeenCalledWith({ username: 'ana', displayName: 'Ana ✨', email: 'ana@example.com', password: 'long password', code: 'invite' });
+    expect(auth.register).toHaveBeenCalledWith({ username: 'ana', email: 'ana@example.com', password: 'long password', code: 'invite' });
+    expect(screen.queryByLabelText('Nome exibido')).not.toBeInTheDocument();
   });
 
-  it('explains the display name and username while they have focus', async () => {
+  it('explains the username', async () => {
     const user = userEvent.setup();
     await openRegister(user);
-    expect(screen.getByLabelText('Nome exibido')).toHaveAccessibleDescription('É assim que os outros veem você. Você pode usar caracteres especiais e emoji.');
     expect(screen.getByLabelText('Nome de usuário')).toHaveAccessibleDescription('Use de 3 a 20 caracteres: letras, números, underlines _, pontos ou hífens.');
   });
 
@@ -156,12 +155,63 @@ describe('AuthScreen registration', () => {
     expect(screen.getByLabelText('Senha')).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('requires everything but the display name', async () => {
+  it('asks for the username first, then the email, the password and the invite code', async () => {
+    const user = userEvent.setup();
+    await openRegister(user);
+    const labels = [...document.querySelectorAll('form label')].map((label) => label.textContent);
+    expect(labels).toEqual(['Nome de usuário', 'E-mail', 'Senha', 'Código de convite']);
+    expect(screen.getByLabelText('Nome de usuário')).toHaveFocus();
+  });
+
+  it('warns about an accent as it is typed and blocks sending until it is gone', async () => {
+    const user = userEvent.setup();
+    await openRegister(user);
+    await user.type(screen.getByLabelText('Nome de usuário'), 'joão');
+    expect(screen.getByRole('alert')).toHaveTextContent('Sem acentos: troque “ã” por “a”.');
+    expect(screen.getByLabelText('Nome de usuário')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('button', { name: 'Criar conta' })).toBeDisabled();
+
+    await user.type(screen.getByLabelText('Nome de usuário'), '{Backspace}{Backspace}ao');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Criar conta' })).toBeEnabled();
+  });
+
+  it('checks the email and the password once each field is left, and again as they are fixed', async () => {
+    const user = userEvent.setup();
+    await openRegister(user);
+    await user.type(screen.getByLabelText('E-mail'), 'ana@example');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(screen.getByLabelText('Senha'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Digite um e-mail válido, como nome@exemplo.com.');
+    expect(screen.getByRole('button', { name: 'Criar conta' })).toBeDisabled();
+
+    await user.type(screen.getByLabelText('Senha'), 'short');
+    await user.click(screen.getByLabelText('Código de convite'));
+    expect(screen.getByText('A senha precisa de pelo menos 8 caracteres.')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('E-mail'), '.com');
+    await user.type(screen.getByLabelText('Senha'), ' and longer');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Criar conta' })).toBeEnabled();
+    expect(auth.register).not.toHaveBeenCalled();
+  });
+
+  it('does not send a name that is too short', async () => {
+    const user = userEvent.setup();
+    await openRegister(user);
+    await user.type(screen.getByLabelText('Nome de usuário'), 'an');
+    await user.type(screen.getByLabelText('E-mail'), 'ana@example.com');
+    await user.type(screen.getByLabelText('Senha'), 'long password');
+    await user.type(screen.getByLabelText('Código de convite'), 'invite{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('Use pelo menos 3 caracteres.');
+    expect(auth.register).not.toHaveBeenCalled();
+  });
+
+  it('requires every field', async () => {
     const user = userEvent.setup();
     await openRegister(user);
     await user.click(screen.getByRole('button', { name: 'Criar conta' }));
     expect(screen.getAllByRole('alert')).toHaveLength(4);
-    expect(screen.getByLabelText('Nome exibido')).not.toHaveAttribute('aria-invalid');
     expect(auth.register).not.toHaveBeenCalled();
   });
 

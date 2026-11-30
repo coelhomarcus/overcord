@@ -1,30 +1,32 @@
 import { WindowsLogoIcon } from '@/shared/ui/icons';
-import { OvercordMark } from '@/shared/ui/OvercordMark';
 import type { DesktopAppOffer } from './useDesktopAppOffer';
 
-/** The column beside the login form: the app's mark, and the link to the Windows installer. Only on
- * a screen wide enough for two columns; a phone has no use for a Windows installer. */
+/** The row under the login form that links to the Windows installer. Only on a screen wide enough for
+ * a computer; a phone has no use for a Windows installer. */
 export function DesktopAppPanel({ offer }: { offer: Exclude<DesktopAppOffer, null> }) {
   return (
-    <aside aria-labelledby="desktopAppTitle" className="hidden w-60 flex-none flex-col items-center justify-center text-center md:flex">
-      <div className="relative mb-8 grid size-44 place-items-center rounded-lg bg-[linear-gradient(135deg,var(--color-accent-primary),color-mix(in_oklch,var(--color-accent-primary)_55%,black))] shadow-[0_2px_10px_0_rgb(0_0_0/0.25)]">
-        <OvercordMark className="w-28 text-white" />
-        <span aria-hidden className="absolute -bottom-3 -right-3 grid size-12 place-items-center rounded-full border-4 border-surface-panel bg-surface-raised text-text-strong">
-          <WindowsLogoIcon size={22} weight="fill" />
-        </span>
+    <aside aria-labelledby="desktopAppTitle" className="mt-6 hidden items-center gap-3 rounded-2xl border border-border-subtle bg-surface-app p-3 md:flex">
+      <span aria-hidden className="grid size-11 flex-none place-items-center rounded-xl bg-[linear-gradient(135deg,#2b99e7,#1365ad)] text-white shadow-[0_6px_14px_-6px_rgb(19_101_173/0.8)]">
+        <WindowsLogoIcon size={22} weight="fill" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 id="desktopAppTitle" className="text-label font-bold text-text-strong">Baixe o app para Windows</h2>
+        <p className="text-caption text-text-muted">
+          {offer === 'loading' ? 'Notificações mesmo com a janela fechada.' : `Versão ${offer.version} · notificações mesmo com a janela fechada.`}
+        </p>
       </div>
-      <h2 id="desktopAppTitle" className="mb-2 text-display font-semibold text-text-strong">Baixe o app para Windows</h2>
-      <p className="text-body text-text-secondary">Tenha o Overcord numa janela própria, com notificações mesmo com a janela fechada.</p>
       {offer === 'loading' ? (
-        // keeps the link's line, so the column does not jump when the release arrives
-        <span aria-hidden className="mt-2 h-10" />
+        // keeps the link's place, so the row does not jump when the release arrives
+        <span aria-hidden className="h-9 w-20 flex-none" />
       ) : (
-        <div className="mt-2 flex flex-col items-center">
-          <a href={offer.installer} download className="rounded-sm text-label font-medium text-link hover:underline focus-ring">
-            Baixar para Windows
-          </a>
-          <span className="text-caption text-text-muted">{`Versão ${offer.version}`}</span>
-        </div>
+        <a
+          href={offer.installer}
+          download
+          aria-label="Baixar para Windows"
+          className="flex h-9 flex-none items-center rounded-lg border border-border-control bg-surface-panel px-3.5 text-label font-semibold text-link transition-colors hover:bg-bg-control focus-ring"
+        >
+          Baixar
+        </a>
       )}
     </aside>
   );

@@ -55,8 +55,8 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 - A página Turbo fica logo abaixo de Amigos, na lista de mensagens diretas. Ela explica por que o Turbo existe, mostra o que ele libera, os planos e uma comparação do plano grátis com o Turbo, além das dúvidas mais comuns. Onde algo só existe com o Turbo, o Overcord marca com o selo Turbo e explica o que ele libera. O pagamento por Pix e cartão ainda vai abrir; por enquanto, a equipe concede o Turbo pelo painel de administração.
 
 **Feedback, suporte e avisos**
-- A página Feedback fica abaixo do Turbo, na lista de mensagens diretas. Nela você manda uma ideia, um problema ou outra coisa, e acompanha cada envio: a situação (enviado, em análise, aprovado ou recusado) e a resposta da equipe. Quando a equipe responde ou muda a situação, um ponto aparece no botão Feedback até você abrir a página.
-- Nas configurações, a seção Suporte (a última da lista) abre tickets para pedir ajuda ou tirar dúvidas, e também abre pelo ícone de suporte ao lado da Caixa de Entrada, na barra do topo. Cada ticket tem um tipo (dúvida, problema, conta ou outro), um assunto e uma conversa com a equipe, e mostra a situação: aberto, em andamento, aguardando você ou resolvido. Quando a equipe responde ou muda a situação, um ponto aparece no ícone de suporte até você ler. Responder um ticket resolvido o reabre.
+- A página Feedback fica abaixo do Turbo, na lista de mensagens diretas. Nela você manda uma ideia, um problema ou outra coisa pelo botão Novo feedback, e acompanha cada envio: a situação (enviado, em análise, aprovado ou recusado) e a resposta da equipe. Quando a equipe responde ou muda a situação, um ponto aparece no botão Feedback até você abrir a página.
+- Nas configurações, a seção Suporte (a última da lista) abre tickets para pedir ajuda ou tirar dúvidas, e também abre pelo ícone de suporte ao lado da Caixa de Entrada, na barra do topo. Cada ticket tem um tipo (dúvida, problema, conta ou outro), um assunto e uma conversa com a equipe, escrita como no chat (Enter envia, Shift+Enter quebra a linha), e mostra a situação: aberto, em andamento, aguardando você ou resolvido. Quando a equipe responde ou muda a situação, um ponto aparece no ícone de suporte até você ler. Responder um ticket resolvido o reabre.
 - A conta oficial do Overcord manda avisos e novidades para todo mundo, como a conta do sistema no Discord. As mensagens chegam numa DM com ela, com notificação e o selo OFICIAL ao lado do nome. Ela não recebe respostas, pedidos de amizade nem chamadas.
 
 **Notificações**
@@ -83,7 +83,7 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 - **Suporte** lista os tickets por situação e tipo, com a conversa mais recente primeiro. Em cada um, a equipe lê a conversa, responde e muda a situação; a pessoa vê a resposta no app na hora, assinada como Equipe Overcord.
 - **Feedback** lista o que as pessoas mandaram, por situação e tipo. Em cada um, a equipe muda a situação e escreve uma resposta, que a pessoa vê no app na hora.
 - No app, quem é administrador apaga qualquer mensagem que consegue ver e remove anexos e prévias de link de qualquer mensagem. Imagens, vídeos e arquivos removidos saem do armazenamento, como quando o próprio autor apaga. A mensagem não ganha a marca de editada, e cada remoção fica no histórico de auditoria do painel.
-- **Conta oficial** cria e edita a conta do Overcord (nome, foto e descrição) e envia anúncios para todas as contas ativas, com o andamento da entrega de cada um.
+- **Conta oficial** cria e edita a conta do Overcord (nome, foto, banner 16:9 e descrição) e envia anúncios para todas as contas ativas, com uma prévia da mensagem como as pessoas veem e o andamento da entrega de cada um.
 - Backups completos baixados pelo painel como um único ZIP do banco de dados e de todos os arquivos guardados, nunca mantido no servidor.
 
 ## 🚀 Desenvolvimento

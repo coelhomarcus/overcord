@@ -117,7 +117,7 @@ export function TwoFactorStep({ challenge, onBack, completeLogin, resendLoginCod
         aria-label="Código de verificação"
       />
       )}
-      <Button type="button" size="lg" className="mt-5 h-11 w-full text-body" disabled={pending} onClick={() => void submit()}>
+      <Button type="button" size="lg" className="mt-5 h-12 w-full rounded-xl text-body font-semibold" disabled={pending} onClick={() => void submit()}>
         {pending && <CircleNotchIcon size={20} className="animate-spin" />}
         {pending ? 'Entrando…' : 'Confirmar'}
       </Button>
