@@ -16,7 +16,7 @@ export interface AuditEntry {
   actor: AuditActor | null;
   action: string;
   // 'group' and 'bot' only on entries from before servers
-  targetType: 'user' | 'server' | 'webhook' | 'group' | 'bot' | 'message' | 'report' | 'system';
+  targetType: 'user' | 'server' | 'webhook' | 'group' | 'bot' | 'message' | 'report' | 'feedback' | 'support' | 'system';
   targetId?: string;
   targetLabel?: string;
   reason?: string;

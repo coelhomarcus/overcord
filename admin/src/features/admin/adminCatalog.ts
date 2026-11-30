@@ -1,6 +1,6 @@
-import { ClockCounterClockwiseIcon, DashboardIcon, FileArchiveIcon, FlagIcon, HardDrivesIcon, PlugConnectedIcon, ScrollIcon, SquaresFourIcon, UsersIcon, WebhooksLogoIcon, type IconComponent } from '@/shared/ui/icons';
+import { ClockCounterClockwiseIcon, DashboardIcon, FileArchiveIcon, FlagIcon, HardDrivesIcon, MegaphoneIcon, PersonFeedbackIcon, PlugConnectedIcon, ScrollIcon, SquaresFourIcon, SupportIcon, UsersIcon, WebhooksLogoIcon, type IconComponent } from '@/shared/ui/icons';
 export interface AdminSection {
-  id: 'overview' | 'call-metrics' | 'users' | 'servers' | 'webhooks' | 'connections' | 'reports' | 'audit' | 'system' | 'backup';
+  id: 'overview' | 'call-metrics' | 'users' | 'servers' | 'webhooks' | 'connections' | 'reports' | 'support' | 'feedback' | 'official' | 'audit' | 'system' | 'backup';
   label: string;
   icon: IconComponent;
 }
@@ -25,6 +25,14 @@ export const ADMIN_GROUPS: AdminGroup[] = [
   {
     label: 'Moderação',
     sections: [{ id: 'reports', label: 'Denúncias', icon: FlagIcon }],
+  },
+  {
+    label: 'Comunidade',
+    sections: [
+      { id: 'support', label: 'Suporte', icon: SupportIcon },
+      { id: 'feedback', label: 'Feedback', icon: PersonFeedbackIcon },
+      { id: 'official', label: 'Conta oficial', icon: MegaphoneIcon },
+    ],
   },
   {
     label: 'Operação',

@@ -2,19 +2,22 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { MARK_BODY } from './OvercordMark';
 
-// The accent supplies the pigment for every scene. Mixing with the local
-// surface keeps props visible in panels and dialogs in both light and dark themes.
-const ACCENT = 'var(--color-accent-primary)';
+// Empty states sit beside the text that explains them and must not outshine it,
+// so every scene takes one neutral pigment, the theme's muted text, and is drawn
+// at half opacity. Mixing with the local surface keeps props visible in panels
+// and dialogs in both light and dark themes.
+const PIGMENT = 'var(--color-text-muted)';
 const SURFACE = 'var(--surface-base, var(--color-surface-app))';
-const tone = (amount: number, base: string) => `color-mix(in oklab, ${ACCENT} ${amount}%, ${base})`;
+const tone = (amount: number, base: string) => `color-mix(in oklab, ${PIGMENT} ${amount}%, ${base})`;
 
 const PALETTE = {
+  opacity: 0.5,
   '--es-back': tone(23, SURFACE),
   '--es-obj': tone(29, SURFACE),
   '--es-front': tone(36, SURFACE),
   '--es-line': tone(54, SURFACE),
   '--es-detail': tone(77, SURFACE),
-  '--es-bold': ACCENT,
+  '--es-bold': PIGMENT,
   '--es-mid': tone(86, SURFACE),
   '--es-mascot': tone(84, 'white'),
   '--es-companion': tone(69, SURFACE),

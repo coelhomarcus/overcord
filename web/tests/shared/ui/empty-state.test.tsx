@@ -24,11 +24,15 @@ describe('EmptyState', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('uses the theme accent for the palette and the local surface for the backdrop', () => {
+  it('paints in the theme\'s muted text at half opacity, over the local surface', () => {
     const { container } = render(<EmptyState illustration="bell" title="All caught up" />);
     const svg = container.querySelector('svg')!;
-    for (const key of Array.from(svg.style)) {
-      expect(svg.style.getPropertyValue(key)).toContain('var(--color-accent-primary)');
+    expect(svg.style.opacity).toBe('0.5');
+    const tones = Array.from(svg.style).filter((key) => key.startsWith('--es-'));
+    expect(tones.length).toBeGreaterThan(0);
+    for (const key of tones) {
+      expect(svg.style.getPropertyValue(key)).toContain('var(--color-text-muted)');
+      expect(svg.style.getPropertyValue(key)).not.toContain('accent');
     }
     expect(svg.style.getPropertyValue('--es-back')).toContain('var(--surface-base, var(--color-surface-app))');
     const painted = [...container.querySelectorAll('svg *')].flatMap((node) => [node.getAttribute('fill'), node.getAttribute('stroke')]).filter((value): value is string => !!value && value !== 'none');

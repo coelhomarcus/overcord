@@ -1,6 +1,6 @@
 import Code from 'kubai-icons-react/icons/code';
+import Diamond from 'kubai-icons-react/icons/diamond';
 import Heart from 'kubai-icons-react/icons/heart';
-import Zap from 'kubai-icons-react/icons/zap';
 import type { KubaiIconComponent, KubaiIconProps } from 'kubai-icons-react';
 
 // The profile badges there are, in the order a profile shows them. Keep in step with the server
@@ -10,7 +10,7 @@ import type { KubaiIconComponent, KubaiIconProps } from 'kubai-icons-react';
 
 const BADGES = [
   {
-    id: 'turbo', icon: Zap, color: '#A35BFF',
+    id: 'turbo', icon: Diamond, color: '#A35BFF',
     name: 'Turbo', description: 'Assina o Turbo e ajuda a manter o Overcord no ar.',
   },
   {

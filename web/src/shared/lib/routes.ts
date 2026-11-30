@@ -1,6 +1,6 @@
 // Shared because the router and feature links need the same paths; features must not import app/.
 
-const SETTINGS_TABS = ['account', 'security', 'connections', 'activity', 'privacy', 'appearance', 'av', 'chat', 'notifications', 'downloads', 'desktop'] as const;
+const SETTINGS_TABS = ['account', 'security', 'connections', 'activity', 'privacy', 'appearance', 'av', 'chat', 'notifications', 'downloads', 'desktop', 'support'] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 /** Tabs that were split up: an old link (or a bookmark) still lands on the
@@ -38,6 +38,8 @@ export const ROUTES = {
   notifications: '/notifications',
   /** what Turbo, the paid tier, gives and costs: opened from the DM list, under Friends */
   turbo: '/turbo',
+  /** send the team an idea or a problem and follow the answers: opened from the DM list, under Turbo */
+  feedback: '/feedback',
   /** where the system share sheet lands: choose the conversation for what was shared */
   share: '/share',
   profile: '/profile',
@@ -54,6 +56,8 @@ export const ROUTES = {
   invite: (code: string) => `/invite/${encodeURIComponent(code)}`,
   /** the link in the old address's "email changed" notice, signed in or not; the token is the fragment */
   emailUndo: '/account/email/undo',
+  /** the link in a sign-up's confirmation email, signed in or not; the token is the fragment */
+  registerConfirm: '/register/confirm',
 } as const;
 
 /** Where a conversation lives: a DM under home, a channel under its server. */
@@ -104,9 +108,9 @@ export function callConversationIdFromPath(pathname: string): string | null {
   return match ? decode(match[1]) : null;
 }
 
-/** Home: the friends page, the Turbo page and the DMs. */
+/** Home: the friends page, the Turbo and Feedback pages and the DMs. */
 export function isHomePath(pathname: string): boolean {
-  return pathname === ROUTES.home || pathname.startsWith(`${ROUTES.home}/`) || pathname === ROUTES.friends || pathname === ROUTES.turbo;
+  return pathname === ROUTES.home || pathname.startsWith(`${ROUTES.home}/`) || pathname === ROUTES.friends || pathname === ROUTES.turbo || pathname === ROUTES.feedback;
 }
 
 export function isChannelsPath(pathname: string): boolean {

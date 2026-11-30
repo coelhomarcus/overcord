@@ -49,14 +49,21 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 - Insígnias de Desenvolvedor e Apoiador para quem contribuiu ou ajudou a manter o projeto, concedidas pelo painel de administração. Clicar numa insígnia lista todas as insígnias da conta.
 
 **Turbo**
-- O Turbo é o plano pago do Overcord, que ajuda a pagar os servidores, o armazenamento e as chamadas. Ele libera arquivos de até 256 MB, transmissão de tela em até 1440p a 60 fps, emojis, figurinhas e sons dos seus servidores em qualquer conversa, imagens sem compactar e uma insígnia Turbo no perfil, que aparece enquanto a assinatura durar, por R$ 14,90/mês.
-- A página Turbo fica logo abaixo de Amigos, na lista de mensagens diretas, e compara o plano grátis com o Turbo. Onde algo só existe com o Turbo, o Overcord marca com o selo Turbo e explica o que ele libera. A assinatura por cartão e Pix ainda vai abrir; por enquanto, a equipe concede o Turbo pelo painel de administração.
+- O Turbo é o plano pago do Overcord, que ajuda a pagar os servidores, o armazenamento e as chamadas. Ele libera arquivos de até 256 MB, transmissão de tela em até 1440p a 60 fps, emojis, figurinhas e sons dos seus servidores em qualquer conversa, imagens sem compactar e uma insígnia Turbo no perfil, que aparece enquanto o Turbo durar, por R$ 14,90 por mês.
+- Dá para pagar de duas formas: pagamento único, que libera 1 mês por Pix ou cartão e não renova sozinho, ou mensal, uma assinatura no cartão que renova todo mês até você cancelar.
+- A página Turbo fica logo abaixo de Amigos, na lista de mensagens diretas. Ela explica por que o Turbo existe, mostra o que ele libera, os planos e uma comparação do plano grátis com o Turbo, além das dúvidas mais comuns. Onde algo só existe com o Turbo, o Overcord marca com o selo Turbo e explica o que ele libera. O pagamento por Pix e cartão ainda vai abrir; por enquanto, a equipe concede o Turbo pelo painel de administração.
+
+**Feedback, suporte e avisos**
+- A página Feedback fica abaixo do Turbo, na lista de mensagens diretas. Nela você manda uma ideia, um problema ou outra coisa, e acompanha cada envio: a situação (enviado, em análise, aprovado ou recusado) e a resposta da equipe. Quando a equipe responde ou muda a situação, um ponto aparece no botão Feedback até você abrir a página.
+- Nas configurações, a seção Suporte (a última da lista) abre tickets para pedir ajuda ou tirar dúvidas, e também abre pelo ícone de suporte ao lado da Caixa de Entrada, na barra do topo. Cada ticket tem um tipo (dúvida, problema, conta ou outro), um assunto e uma conversa com a equipe, e mostra a situação: aberto, em andamento, aguardando você ou resolvido. Quando a equipe responde ou muda a situação, um ponto aparece no ícone de suporte até você ler. Responder um ticket resolvido o reabre.
+- A conta oficial do Overcord manda avisos e novidades para todo mundo, como a conta do sistema no Discord. As mensagens chegam numa DM com ela, com notificação e o selo OFICIAL ao lado do nome. Ela não recebe respostas, pedidos de amizade nem chamadas.
 
 **Notificações**
 - Web Push para mensagens, menções, pedidos de amizade e convites, além de um contador de não lidas no ícone do app.
 - Nível de notificação e silenciamento por servidor, canal e DM.
 
 **Conta**
+- O cadastro pode exigir a confirmação do e-mail: a conta só passa a existir quando a pessoa digita o código ou abre o link enviado. A tela de espera reenvia o e-mail, deixa corrigir um endereço digitado errado e entra sozinha quando o link é aberto em outro aparelho. Se o envio falhar ou o prazo de 24 horas passar, o cadastro continua guardado e basta pedir um novo e-mail. Contas que já existiam não precisam confirmar nada. [Como ativar](docs/DEPLOY.md#email-confirmation-at-sign-up)
 - Login em duas etapas com um app autenticador (Microsoft Authenticator, Google Authenticator e outros, com códigos de recuperação de uso único) ou por e-mail, avisos de login e uma lista de sessões ativas que você pode encerrar.
 - Sem o login em duas etapas, entrar por um navegador que não usou a conta nos últimos 30 dias pede um código enviado ao e-mail da conta antes de abrir a sessão. O navegador em que a conta foi criada ou a senha foi redefinida já fica lembrado.
 - Um navegador lembrado no login ainda consegue entrar ou recuperar a conta quando outras pessoas esgotaram o limite de tentativas da conta. [Limites contra força bruta](docs/DEVELOPMENT.md#brute-force-limits)
@@ -64,14 +71,17 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 - Troca de nome de usuário e de senha (o e-mail da conta é avisado de toda troca ou redefinição de senha), exclusão da conta e download dos seus dados, protegido pela senha.
 - Senhas que já apareceram em vazamentos de dados são recusadas no cadastro, na troca e na redefinição de senha. A verificação usa o [Have I Been Pwned](docs/INTEGRATIONS.md#have-i-been-pwned) sem enviar a senha.
 - Temas, densidade, fontes, formato de hora e sons de notificação, sincronizados entre os seus dispositivos.
-- Ilustrações de estado vazio feitas com tons da cor de destaque do tema escolhido.
+- Ilustrações de estado vazio discretas, em tons de cinza do tema escolhido e com opacidade reduzida.
 - Instalável como web app (PWA), com compartilhar para o Overcord no Android.
 - O web app abre na raiz do domínio. Links antigos com `/app` redirecionam para os endereços novos.
 
 **Administração**
 - Um painel de administração num endereço próprio, com login em duas etapas obrigatório por app autenticador, para gerenciar usuários, suas insígnias e o Turbo de cada conta (por 1 dia, 1 semana, 1 mês ou até uma data), servidores, webhooks, denúncias, histórico de auditoria e uploads. Cada conta tem uma prévia do perfil igual à que as pessoas veem no Overcord e a lista das suas conexões, que o painel pode sincronizar de novo ou remover. A página de conexões mostra quanto o servidor busca de Steam, Twitch, GitHub e dos outros serviços.
-- O painel abre com cartões de contas, contas online, chamadas ativas e servidores, com tendências de 30 dias. Os gráficos mostram contas novas por dia em 30 dias, medidores de capacidade de conexões e de armazenamento, os picos de chamadas da semana e a fila de denúncias por situação, ao lado da atividade recente de auditoria e da saúde dos serviços. A página Sistema acrescenta medidores de capacidade e contas por situação. Todo gráfico mostra o valor de um dia ao passar o mouse e lista seus valores para leitores de tela. O painel usa um tema escuro com destaque azul e estados por cor. A barra lateral mostra a foto de perfil da conta conectada e vira um menu de navegação em telas menores.
+- O painel abre com o total de contas e as contas novas por dia em 30 dias, ao lado de contas online, chamadas ativas e servidores. Os gráficos mostram medidores de capacidade de conexões e de armazenamento, os picos de chamadas da semana e a fila de denúncias por situação, ao lado da atividade recente de auditoria e da saúde dos serviços. A página Sistema acrescenta medidores de capacidade e contas por situação. Todo gráfico mostra o valor de um dia ao passar o mouse e lista seus valores para leitores de tela. O painel usa um tema claro, com painéis brancos sobre fundo cinza, destaque verde-limão e quantidades desenhadas com hachuras. A barra do topo mostra a foto de perfil da conta conectada, e a barra lateral vira um menu de navegação em telas menores.
 - **Chamadas e transmissões** mostra totais ao vivo de chamadas ativas, contas em chamadas e telas transmitindo vídeo. Vídeo pausado sai do total. Dois gráficos de linha mostram os maiores números observados em cada dia nos últimos sete dias, no fuso de Belém. Lacunas indicam dias sem observações. A aba Sistema mostra a capacidade de conexões e de armazenamento, notificações pendentes e com falha, e o tempo no ar do servidor.
+- **Suporte** lista os tickets por situação e tipo, com a conversa mais recente primeiro. Em cada um, a equipe lê a conversa, responde e muda a situação; a pessoa vê a resposta no app na hora, assinada como Equipe Overcord.
+- **Feedback** lista o que as pessoas mandaram, por situação e tipo. Em cada um, a equipe muda a situação e escreve uma resposta, que a pessoa vê no app na hora.
+- **Conta oficial** cria e edita a conta do Overcord (nome, foto e descrição) e envia anúncios para todas as contas ativas, com o andamento da entrega de cada um.
 - Backups completos baixados pelo painel como um único ZIP do banco de dados e de todos os arquivos guardados, nunca mantido no servidor.
 
 ## 🚀 Desenvolvimento

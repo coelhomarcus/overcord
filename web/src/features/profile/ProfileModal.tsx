@@ -139,6 +139,9 @@ export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: Pro
                         displayName={user.displayName}
                         onNavigate={onClose}
                         onReport={() => setReportOpen(true)}
+                        // the official account takes no friends and no messages
+                        showMessage={!user.official}
+                        showFriendRequestActions={!user.official}
                         className="p-0"
                       />
                     )}

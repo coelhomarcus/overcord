@@ -658,8 +658,9 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
               aria-label="Enviar mensagem"
               disabled={!canSubmit}
               onClick={() => void submit()}
-              // Discord's desktop composer sends on Enter alone; the button stays for touch
-              className="flex-none rounded-full transition-colors duration-100 md:hidden"
+              // A keyboard sends on Enter alone; phones and tablets (wide ones
+              // included, so not just below md) get the button
+              className="hidden flex-none rounded-full transition-colors duration-100 max-md:inline-flex touch-first:inline-flex"
             >
               <ArrowUpIcon size={20} weight="fill" />
             </Button>

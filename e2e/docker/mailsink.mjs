@@ -11,6 +11,10 @@ const BREACHED_PASSWORD = 'senha-vazada-e2e';
 const BREACHED_SHA1 = crypto.createHash('sha1').update(BREACHED_PASSWORD).digest('hex').toUpperCase();
 
 const messages = [];
+// A provider outage for one address: the first send to an address starting with FAIL_ONCE_PREFIX is refused with
+// a 503, and every later one goes through, so a spec can see a sign-up survive a failed email and resend it.
+const FAIL_ONCE_PREFIX = 'falha-uma-vez-';
+const failedOnce = new Set();
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://mailsink');
@@ -20,6 +24,12 @@ const server = http.createServer((req, res) => {
     req.on('end', () => {
       try {
         const mail = JSON.parse(body);
+        const first = Array.isArray(mail.to) ? String(mail.to[0] ?? '') : '';
+        if (first.startsWith(FAIL_ONCE_PREFIX) && !failedOnce.has(first)) {
+          failedOnce.add(first);
+          res.writeHead(503).end('unavailable');
+          return;
+        }
         messages.push({ to: mail.to, subject: mail.subject, text: mail.text, at: Date.now() });
         res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ id: String(messages.length) }));
       } catch {

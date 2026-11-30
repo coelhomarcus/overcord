@@ -3,31 +3,30 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { eq } from 'drizzle-orm';
 import { config } from '../../config/env.js';
 import { sendJson, sendError, jsonBody } from '../../http/respond.js';
-import { parseCookies, serializeCookie, clearCookie, isSecureRequest } from '../../http/cookies.js';
+import { parseCookies, clearCookie, isSecureRequest } from '../../http/cookies.js';
+import { deviceCookieOf, rememberThisBrowser, secureAuthCookie, setSessionCookie, setSignupTicket } from './authCookies.js';
+import { addTicket, unconfirmedByUsername, type PendingRegistration } from './pendingRegistrations.js';
 import { hashPassword, verifyPassword, needsRehash, DUMMY_HASH } from './password.js';
-import { isBreachedPassword } from './breachedPasswords.js';
 import { hasLiveUndo, isUndoToken, issueEmailChangeUndo, undoEmailChange } from './emailChangeUndo.js';
 import {
-  CODE_SEND_RULE, codeFailuresKey, confirmPassword, issueAndSendCode, maskEmail, purposeError, rateLimitedReply, secondFactorOf,
+  CODE_SEND_RULE, codeFailuresKey, confirmPassword, issueAndSendCode, maskEmail, purposeError, rateLimitedReply, refusedBreachedPassword, secondFactorOf,
   sendSecondFactorChallenge, verifySecondFactor, type SecondFactor,
 } from './accountConfirmation.js';
 import { acceptSecondFactorCode, authenticatorsAvailable, authenticatorStatus } from './authenticators.js';
 import {
-  ADMIN_SESSION_SECONDS, createSession, resolveSession, destroySession, destroyAdminSessionsForUser, destroyOtherSessions, destroySessionById, listSessionsForUser,
+  createSession, resolveSession, destroySession, destroyAdminSessionsForUser, destroyOtherSessions, destroySessionById, listSessionsForUser,
   type SessionOrigin, type SessionScope,
 } from './session.js';
 import { dropSessionConnections } from './sessionConnections.js';
 import { findByEmailLower, findById, findByUsernameLower, isValidEmail, normalizeEmail, privateUser } from '../users/users.js';
 import { getPreferences } from '../users/preferences.js';
-import { createUser, updateEmail, updatePassword, updateUsername } from './accounts.js';
+import { updateEmail, updatePassword, updateUsername } from './accounts.js';
 import { invalidUsernameMessage, isReservedUsername, isValidUsername } from './usernameRules.js';
 import { renameParticipants } from '../presence/participants.js';
-import { checkRegistrationAllowed } from './registrationLimits.js';
-import { sanitizeDisplayName } from '../profile/sanitize.js';
 import type { User } from '../../db/schema.js';
 import { consumeLoginChallenge, findLoginChallenge, hasLiveAuthCode, issueAuthChallenge, verifyAuthChallenge, verifyAuthCode } from './codes.js';
 import { isEmailDeliveryConfigured, sendEmailChangedEmail, sendPasswordChangedEmail } from './email.js';
-import { isKnownBrowser, KNOWN_LOGIN_SECONDS, noticeLogin, noticeRegistration, rememberBrowser } from './loginAlert.js';
+import { isKnownBrowser, noticeLogin } from './loginAlert.js';
 import { cancelScheduledDeletion, isPastDeletion, scheduleAccountDeletion } from './accountDeletion.js';
 import { clientIpOf, rateLimitSubjectOf, sessionOriginOf } from '../../http/clientInfo.js';
 import { recordAudit } from '../admin/auditLog.js';
@@ -74,48 +73,6 @@ function auditActor(sess: SessionUser) {
   return { id: sess.userId, username: sess.username };
 }
 
-/** Constant-time compare even when lengths differ — timingSafeEqual throws
- * in that case, so we still spend an equal-length compare to avoid leaking
- * the correct code's length via timing. */
-function safeCompare(a: unknown, b: unknown): boolean {
-  const bufA = Buffer.from(String(a));
-  const bufB = Buffer.from(String(b));
-  if (bufA.length !== bufB.length) {
-    crypto.timingSafeEqual(bufA, bufA);
-    return false;
-  }
-  return crypto.timingSafeEqual(bufA, bufB);
-}
-
-/** Answers the request when a new password is in a known breach (Have I Been Pwned), and says whether it did. */
-async function refusedBreachedPassword(reply: FastifyReply, password: string): Promise<boolean> {
-  if (!(await isBreachedPassword(password))) return false;
-  sendError(reply, 400, 'breached_password', 'Essa senha apareceu em vazamentos de dados de outros sites. Escolha uma senha diferente.');
-  return true;
-}
-
-function secureAuthCookie(request: FastifyRequest, scope: SessionScope): boolean {
-  return scope === 'admin' ? config.ADMIN_ORIGIN?.secure === true : isSecureRequest(request.raw);
-}
-
-function deviceCookieName(scope: SessionScope, secure: boolean): string {
-  const name = scope === 'admin' ? 'overcord-admin-device' : 'overcord-device';
-  return secure ? `__Host-${name}` : name;
-}
-
-function deviceCookieOf(request: FastifyRequest, scope: SessionScope): string | undefined {
-  return parseCookies(request.headers.cookie || '')[deviceCookieName(scope, secureAuthCookie(request, scope))];
-}
-
-function setSessionCookie(request: FastifyRequest, reply: FastifyReply, rawToken: string, scope: SessionScope = 'app'): void {
-  const admin = scope === 'admin';
-  const cookie = serializeCookie(admin ? adminCookieName() : config.SESSION_COOKIE, rawToken, {
-    maxAgeSec: admin ? ADMIN_SESSION_SECONDS : config.SESSION_TTL_DAYS * 24 * 60 * 60,
-    secure: secureAuthCookie(request, scope),
-  });
-  reply.header('Set-Cookie', cookie);
-}
-
 function adminIdentity(id: string, user: Pick<User, 'username' | 'avatar' | 'avatarColor'>) {
   return { id, username: user.username, avatar: user.avatar, avatarColor: user.avatarColor };
 }
@@ -124,90 +81,6 @@ function adminIdentity(id: string, user: Pick<User, 'username' | 'avatar' | 'ava
 // reset the password and receive the login code.
 function adminAuthenticatorRequired(reply: FastifyReply): void {
   sendError(reply, 403, 'admin_authenticator_required', 'Ative o app autenticador em Configurações → Segurança no Overcord.');
-}
-
-async function handleRegister(request: FastifyRequest, reply: FastifyReply): Promise<void> {
-  // REGISTRATION_CODE is the only gate keeping sign-ups closed —
-  // without a lockout here it's brute-forceable at unlimited
-  // speed. Same IP-lockout scheme as login (see ratelimit.ts, stored in Postgres), but its own
-  // key namespace so failed logins/registrations from one IP don't block
-  // the other.
-  const ipKey = `reg-ip:${rateLimitSubjectOf(request)}`;
-  const ipBlockedSec = await ratelimit.checkBlocked(ipKey);
-  if (ipBlockedSec) {
-    reply.header('Retry-After', String(ipBlockedSec));
-    return sendError(reply, 429, 'rate_limited', 'Muitas tentativas. Tente novamente mais tarde.');
-  }
-
-  const body = jsonBody(request.body);
-  const username = String(body.username == null ? '' : body.username).trim();
-  const email = normalizeEmail(String(body.email == null ? '' : body.email));
-  const password = String(body.password == null ? '' : body.password);
-  const confirmPassword = String(body.confirmPassword == null ? '' : body.confirmPassword);
-  const code = String(body.code == null ? '' : body.code);
-  // optional: an older client sends none, and an empty one shows the username
-  const displayName = sanitizeDisplayName(body.displayName);
-
-  // fail closed: no code configured means registration is closed — never
-  // "open by a forgotten config."
-  if (!config.REGISTRATION_CODE) return sendError(reply, 403, 'registration_closed', 'Registro fechado.');
-  if (!safeCompare(code, config.REGISTRATION_CODE)) {
-    await ratelimit.recordFailure(ipKey);
-    log.warn('registration with a wrong invite code', { ip: ipOfRequest(request) });
-    return sendError(reply, 403, 'invalid_code', 'Código de convite inválido.');
-  }
-  await ratelimit.reset(ipKey);
-
-  if (!isValidUsername(username)) return sendError(reply, 400, 'invalid_username', invalidUsernameMessage());
-  if (isReservedUsername(username)) {
-    return sendError(reply, 409, 'username_taken', 'Esse nome de usuário ou e-mail já está em uso.');
-  }
-  if (!isValidEmail(email)) return sendError(reply, 400, 'invalid_email', 'Informe um e-mail válido.');
-  if (password.length < config.MIN_PASSWORD_LEN || password.length > config.MAX_PASSWORD_LEN) {
-    return sendError(reply, 400, 'weak_password', `Senha deve ter pelo menos ${config.MIN_PASSWORD_LEN} caracteres.`);
-  }
-  if (confirmPassword !== password) {
-    return sendError(reply, 400, 'password_mismatch', 'As senhas não coincidem.');
-  }
-
-  const gate = await checkRegistrationAllowed(rateLimitSubjectOf(request));
-  if (gate !== 'ok') log.warn('registration refused', { gate, ip: ipOfRequest(request) });
-  if (gate === 'paused') {
-    reply.header('Retry-After', '900');
-    return sendError(reply, 429, 'registration_paused', 'Muitos cadastros no momento. Tente novamente mais tarde.');
-  }
-  if (gate === 'ip_limited') {
-    reply.header('Retry-After', '3600');
-    return sendError(reply, 429, 'rate_limited', 'Muitos cadastros deste endereço. Tente novamente mais tarde.');
-  }
-
-  if (await refusedBreachedPassword(reply, password)) return;
-
-  const passwordHash = await hashPassword(password);
-  // never 'admin' from a sign-up: administrators are provisioned explicitly
-  // (`bun run admin:grant`, or the /admin area) — a username is not a credential.
-  const role = 'user';
-
-  if (await findByEmailLower(email)) return sendError(reply, 409, 'email_taken', 'Esse e-mail já está em uso.');
-
-  let user;
-  try {
-    user = await createUser({ username, email, passwordHash, role, displayName });
-  } catch (err: unknown) {
-    if (err && (err as { code?: string }).code === 'account_identity_taken') return sendError(reply, 409, 'username_taken', 'Esse nome de usuário ou e-mail já está em uso.');
-    throw err;
-  }
-
-  const origin = sessionOriginOf(request);
-  const { rawToken } = await createSession(user.id, origin);
-  noticeRegistration(user.id, origin);
-  setSessionCookie(request, reply, rawToken);
-  // the browser that created the account is a known one: its next login asks no emailed code
-  await rememberThisBrowser(request, reply, user.id, 'app');
-  log.info('account registered', { userId: user.id, username: user.username });
-  // A new account has no friends or shared conversations, so scoped presence would deliver this
-  // event to nobody.
-  sendJson(reply, 201, { user: privateUser(user) });
 }
 
 async function handleLogin(request: FastifyRequest, reply: FastifyReply, scope: SessionScope = 'app'): Promise<void> {
@@ -232,7 +105,11 @@ async function handleLogin(request: FastifyRequest, reply: FastifyReply, scope: 
   // a nonexistent user still verifies against a fake hash, to spend the
   // same CPU time — and the response time doesn't reveal which usernames
   // exist. The error message is also IDENTICAL for both cases.
-  const ok = await verifyPassword(password, user ? user.passwordHash : DUMMY_HASH);
+  // A name with no account may be a sign-up still waiting for its email: its password is checked in place of the
+  // fake hash, at the same cost, so only the right password learns that it is waiting.
+  const pending = !user && scope === 'app' ? (await unconfirmedByUsername(username))[0] ?? null : null;
+  const ok = await verifyPassword(password, user ? user.passwordHash : pending ? pending.passwordHash : DUMMY_HASH);
+  if (pending && ok && !userBlockedSec) return unconfirmedSignupLogin(request, reply, pending);
 
   if (userBlockedSec && !(user && ok && knownBrowser)) {
     // Counted whether or not the password was right: the same work for both keeps this from telling them apart.
@@ -241,7 +118,8 @@ async function handleLogin(request: FastifyRequest, reply: FastifyReply, scope: 
     log.warn('login refused for a blocked account', { ...failedLoginName(user, username), ip: ipOfRequest(request) });
     return rateLimitedReply(reply, userBlockedSec);
   }
-  if (!user || !ok) {
+  // the official account matches no password, and is refused here anyway: nobody signs in to it
+  if (!user || !ok || user.official) {
     await ratelimit.recordFailure(ipKey);
     await ratelimit.recordFailure(userKey);
     log.warn('login failed', { ...failedLoginName(user, username), ip: ipOfRequest(request) });
@@ -279,17 +157,12 @@ async function handleLogin(request: FastifyRequest, reply: FastifyReply, scope: 
   return finishLogin(request, reply, user, scope);
 }
 
-/** Marks this browser as one the account uses (its device cookie), after it proved who it is. Best-effort. */
-async function rememberThisBrowser(request: FastifyRequest, reply: FastifyReply, userId: string, scope: SessionScope): Promise<{ known: boolean } | null> {
-  const device = await rememberBrowser(userId, scope, deviceCookieOf(request, scope)).catch((err) => {
-    log.warn('could not remember the browser', { userId, scope, err });
-    return null;
-  });
-  if (device) {
-    const secure = secureAuthCookie(request, scope);
-    reply.header('Set-Cookie', serializeCookie(deviceCookieName(scope, secure), device.token, { maxAgeSec: KNOWN_LOGIN_SECONDS, secure }));
-  }
-  return device;
+/** The right password of a sign-up that never confirmed its email: this browser gets the sign-up's ticket, so
+ * the confirmation screen can resend the email and sign it in once the address is confirmed. */
+async function unconfirmedSignupLogin(request: FastifyRequest, reply: FastifyReply, pending: PendingRegistration): Promise<void> {
+  setSignupTicket(request, reply, await addTicket(pending));
+  log.info('login for a sign-up waiting for its email', { pendingId: pending.id });
+  sendError(reply, 403, 'email_unconfirmed', `Confirme seu e-mail para entrar. Enviamos o link para ${maskEmail(pending.email)}.`);
 }
 
 /** `via`: the second step this login passed, if any. The sign-in alert still follows a code, as it always has
@@ -1032,7 +905,6 @@ export function registerAuthRoutes(fastify: FastifyInstance): void {
   fastify.post('/api/admin/auth/login/resend', adminOnly(handleLoginResend));
   fastify.post('/api/admin/auth/logout', adminOnly(handleLogout));
   fastify.get('/api/admin/auth/me', handleAdminMe);
-  fastify.post('/api/auth/register', handleRegister);
   fastify.post('/api/auth/login', handleLogin);
   fastify.post('/api/auth/login/verify', handleLoginVerify);
   fastify.post('/api/auth/login/resend', handleLoginResend);

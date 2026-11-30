@@ -124,11 +124,23 @@ export function useConversationsList(sendWs: (msg: ClientMessage) => void) {
     if (m.conversationId === activeConversationIdRef.current) clearActiveConversation();
   }, [clearActiveConversation]);
 
+  /** The server drops a deleted account's DM memberships with it, so a fresh
+   * list has only this account left in those DMs. Do the same here, or a
+   * client that was online would keep pointing the DM at an unknown user. */
+  const onUserDeleted = useCallback((m: Extract<ServerMessage, { t: 'user-deleted' }>) => {
+    if (!conversationsRef.current.some((c) => c.type === 'direct' && c.memberIds.includes(m.userId))) return;
+    const next = conversationsRef.current.map((c) => (
+      c.type === 'direct' && c.memberIds.includes(m.userId) ? { ...c, memberIds: c.memberIds.filter((id) => id !== m.userId) } : c
+    ));
+    conversationsRef.current = next;
+    setConversations(next);
+  }, []);
+
   return {
     conversations, conversationsRef, activeConversationId, activeConversationIdRef,
     setInitial, setActiveConversation, clearActiveConversation, removeConversation,
     openDirect,
     onConversationCreated, onConversationUpdated,
-    onConversationOpened, onConversationDeleted,
+    onConversationOpened, onConversationDeleted, onUserDeleted,
   };
 }

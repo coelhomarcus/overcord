@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
 import { queueShare } from '@/features/chat/pendingShare';
-import { conversationTitle, directUser } from '@/features/conversations/conversationUtils';
+import { conversationTitle, directUser, isDirectPeerDeleted } from '@/features/conversations/conversationUtils';
+import { DeletedUserAvatar } from '@/shared/deletedUser';
 import { GroupAvatar } from '@/features/conversations/GroupAvatar';
 import { ListSearch } from '@/features/friends/ListSearch';
 import { hasPermission, PERMISSIONS } from '@/features/servers/permissionBits';
@@ -118,7 +119,9 @@ function TargetPicker({ payload, onPick }: { payload: SharedPayload; onPick: (co
                     <TargetRow title={title} onPick={() => onPick(conversation, accountId)}>
                       {peer
                         ? <Avatar id={peer.id} name={peer.displayName} avatar={peer.avatar} avatarColor={peer.avatarColor} size={36} />
-                        : <GroupAvatar id={conversation.id} title={title} size={36} />}
+                        : isDirectPeerDeleted(conversation, state.me.userId)
+                          ? <DeletedUserAvatar size={36} />
+                          : <GroupAvatar id={conversation.id} title={title} size={36} />}
                     </TargetRow>
                   </li>
                 );

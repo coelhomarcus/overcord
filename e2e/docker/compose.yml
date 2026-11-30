@@ -70,6 +70,8 @@ services:
       RESEND_API_URL: http://mailsink:8025
       RESEND_API_KEY: e2e-not-a-real-key
       RESEND_FROM_EMAIL: Overcord <noreply@example.test>
+      # sign-ups wait for their email, as in production; an image that predates it ignores this
+      EMAIL_CONFIRMATION_REQUIRED: "1"
       # breached passwords are looked up in the mail sink's stand-in, never at Have I Been Pwned
       PWNED_PASSWORDS_URL: http://mailsink:8025
     extra_hosts:

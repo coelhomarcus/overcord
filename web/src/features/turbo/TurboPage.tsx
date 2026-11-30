@@ -1,157 +1,237 @@
-import { CaretDownIcon, CheckIcon, CreditCardIcon, QrCodeIcon, XIcon } from '@/shared/ui/icons';
-import { PageHeader } from '@/shared/PageHeader';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { CaretDownIcon } from '@/shared/ui/icons';
 import { Button } from '@/shared/ui/primitives/button';
-import { TurboBadge } from './TurboBadge';
+import { cn } from '@/shared/lib/utils';
+import { TurboCompare, TurboPlanCards } from './TurboPlans';
+import { TurboBestOf, TurboWhy } from './TurboShowcase';
 import { TurboIcon } from './TurboIcon';
-import { PERK_ICON, TURBO_UNTIL } from './turboPerks';
-import { useTurbo } from './useTurbo';
-import { TURBO_COMING_SOON, TURBO_NAME, TURBO_PAYMENT_SOON, TURBO_PRICE, TURBO_WHY, TURBO_WHY_TITLE, turboPerks, type TurboSizes } from './turboText';
+import { TurboOrnaments } from './TurboOrnaments';
+import { TurboSection } from './TurboSection';
+import { TURBO_CTA, TURBO_DISPLAY } from './turboStyles';
+import { openTurboCheckout } from './turboCheckout';
+import { TURBO_UNTIL } from './turboPerks';
+import { TURBO_NAME, TURBO_SUBSCRIBE } from './turboText';
 import { useTurboSizes } from './useAttachmentLimit';
+import { useTurbo } from './useTurbo';
 
-/** Grátis × Turbo, row by row: what each plan allows. */
-const comparison = (sizes: TurboSizes): readonly { label: string; free: string; turbo: string }[] => [
-  { label: 'Envio de arquivos', free: `Até ${sizes.free}`, turbo: `Até ${sizes.turbo}` },
-  { label: 'Transmissão de tela', free: '720p e 1080p a 30 fps', turbo: 'Até 1440p a 60 fps' },
-  { label: 'Emojis, figurinhas e sons', free: 'Só do servidor da conversa', turbo: 'De qualquer servidor seu, inclusive nas DMs' },
-  { label: 'Imagens enviadas', free: 'Sempre compactadas', turbo: 'Com ou sem compactação' },
-  { label: 'Insígnia no perfil', free: '', turbo: 'Insígnia Turbo' },
-];
-
-const PAYMENT_METHODS = [
-  { id: 'card', label: 'Cartão de crédito', detail: 'Renova todo mês, cancele quando quiser.', icon: CreditCardIcon },
-  { id: 'pix', label: 'Pix', detail: 'Pague um mês de cada vez.', icon: QrCodeIcon },
+// the page's parts, in order, as its tabs name them
+const SECTIONS = [
+  { id: 'turbo-inicio', label: 'Início' },
+  { id: 'turbo-por-que', label: 'Por que existe' },
+  { id: 'turbo-melhor', label: `Melhor do ${TURBO_NAME}` },
+  { id: 'turbo-planos', label: 'Planos' },
+  { id: 'turbo-comparar', label: 'Comparar' },
+  { id: 'turbo-duvidas', label: 'Dúvidas' },
 ] as const;
+type SectionId = (typeof SECTIONS)[number]['id'];
+const SECTION_IDS: readonly SectionId[] = SECTIONS.map((section) => section.id);
 
 const FAQ: readonly { question: string; answer: string }[] = [
+  {
+    question: 'Qual a diferença entre pagamento único e mensal?',
+    answer: 'O pagamento único libera 1 mês de Turbo, por Pix ou cartão, e não renova sozinho. O mensal é uma assinatura no cartão que renova todo mês até você cancelar.',
+  },
+  {
+    question: 'Posso cancelar quando quiser?',
+    answer: 'Sim. O mensal você cancela a qualquer momento, e o Turbo continua até o fim do mês já pago. O pagamento único não precisa ser cancelado: ele só acaba.',
+  },
   {
     question: 'O que acontece quando o Turbo acaba?',
     answer: 'Você volta aos limites do plano grátis. As mensagens que você já enviou continuam com os emojis e figurinhas de outros servidores; se editar uma delas, os que você não puder mais usar viram texto.',
   },
   {
-    question: 'Posso cancelar quando quiser?',
-    answer: 'Sim. Quando a assinatura abrir, você cancela a qualquer momento e o Turbo continua até o fim do período já pago.',
+    question: 'Para onde vai o dinheiro?',
+    answer: 'Para manter o Overcord no ar: os servidores, o armazenamento dos arquivos e as chamadas de voz e vídeo.',
   },
   {
     question: 'Como consigo o Turbo agora?',
-    answer: 'A assinatura ainda não está aberta. Por enquanto, a equipe do Overcord concede o Turbo a algumas contas.',
+    answer: 'O pagamento ainda não está aberto. Por enquanto, a equipe do Overcord concede o Turbo a algumas contas.',
   },
 ];
 
-/** What Turbo, the paid tier, gives and costs, and why it exists. Payment opens with Mercado Pago
- * (OVERCORD-187); until then every way to pay says "Em breve". */
+const prefersReducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function jumpTo(id: SectionId) {
+  const section = document.getElementById(id);
+  if (!section) return;
+  section.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  section.focus({ preventScroll: true });
+}
+
+/** The section a reader is in: the last one whose top has passed a third of the way down, or the last
+ * one once the page is scrolled to its end. */
+function useCurrentSection(scrollRef: RefObject<HTMLElement | null>): SectionId {
+  const [current, setCurrent] = useState<SectionId>(SECTION_IDS[0]!);
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (!root) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = root.getBoundingClientRect().top + root.clientHeight / 3;
+      let next = SECTION_IDS[0]!;
+      if (root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 2) next = SECTION_IDS[SECTION_IDS.length - 1]!;
+      else for (const id of SECTION_IDS) if ((document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= line) next = id;
+      setCurrent(next);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    onScroll();
+    root.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      root.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [scrollRef]);
+  return current;
+}
+
+/** Whether `target` is on screen inside `scrollRef`: the floating bar waits for the hero's buttons to leave. */
+function useInView(scrollRef: RefObject<HTMLElement | null>, target: RefObject<HTMLElement | null>): boolean {
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const element = target.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) => setInView(!!entry?.isIntersecting), { root: scrollRef.current });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [scrollRef, target]);
+  return inView;
+}
+
+/** What Turbo, the paid tier, gives and costs, and why it exists: tabs over a long page, the plans with a
+ * way to pay, a comparison and a floating subscribe bar. Payment opens with Mercado Pago
+ * (OVERCORD-187); until then the checkout ends in "Em breve". */
 export function TurboPage() {
   const turbo = useTurbo();
   const sizes = useTurboSizes();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const heroActionsRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const current = useCurrentSection(scrollRef);
+  // on a narrow screen the tabs scroll sideways: keep the current one in sight
+  useEffect(() => {
+    const nav = navRef.current;
+    const tab = nav?.querySelector<HTMLElement>('[aria-current]');
+    if (!nav || !tab) return;
+    if (tab.offsetLeft < nav.scrollLeft || tab.offsetLeft + tab.offsetWidth > nav.scrollLeft + nav.clientWidth) {
+      nav.scrollTo({ left: tab.offsetLeft - 16, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    }
+  }, [current]);
+  const heroActionsInView = useInView(scrollRef, heroActionsRef);
+  const showBar = !turbo.active && !heroActionsInView;
+
   return (
     <main className="flex h-full min-h-0 flex-col">
-      <PageHeader title={TURBO_NAME} />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-6 md:px-8 md:py-8">
-          <section aria-labelledby="turbo-hero" className="turbo-fill flex flex-col gap-5 rounded-2xl px-6 py-7 text-white md:px-8 md:py-9">
-            <span className="flex size-14 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25"><TurboIcon size={32} /></span>
-            <div className="flex flex-col gap-2">
-              <h2 id="turbo-hero" className="text-display leading-tight font-bold">
-                {turbo.active ? `Seu ${TURBO_NAME} está ativo` : `Mais Overcord com o ${TURBO_NAME}`}
-              </h2>
-              <p className="max-w-prose text-body text-white/85">
-                {turbo.active && turbo.until
-                  ? `Até ${TURBO_UNTIL.format(turbo.until)}. Arquivos maiores, transmissões em HD e suas expressões em qualquer lugar.`
-                  : 'Arquivos maiores, transmissões em HD e suas expressões em qualquer lugar, enquanto ajuda a manter o Overcord no ar.'}
-              </p>
-            </div>
+      <header className="flex h-header flex-none items-center gap-5 border-b border-border-subtle px-4">
+        <h1 className="flex flex-none items-center">
+          <TurboIcon size={26} trigger="hover" />
+          <span className="sr-only">{TURBO_NAME}</span>
+        </h1>
+        <nav ref={navRef} aria-label={`Seções do ${TURBO_NAME}`} className="relative flex min-w-0 flex-1 self-stretch overflow-x-auto [scrollbar-width:none]">
+          <ul className="flex items-stretch gap-5">
+            {SECTIONS.map(({ id, label }) => (
+              <li key={id} className="flex">
+                <button
+                  type="button"
+                  aria-current={current === id ? 'location' : undefined}
+                  onClick={() => jumpTo(id)}
+                  className={cn(
+                    'relative flex items-center rounded-sm text-label font-medium whitespace-nowrap transition-colors focus-ring motion-reduce:transition-none',
+                    'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:transition-colors',
+                    current === id ? 'text-text-strong after:bg-text-strong' : 'text-text-muted hover:text-text-primary after:bg-transparent',
+                  )}
+                >
+                  {label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        {!turbo.active && (
+          <Button type="button" size="sm" className="turbo-fill hidden flex-none border-0 font-semibold text-white hover:brightness-110 md:inline-flex" onClick={() => openTurboCheckout()}>
+            <TurboIcon size={16} onColor />
+            {TURBO_SUBSCRIBE}
+          </Button>
+        )}
+      </header>
+
+      <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto">
+        <section id="turbo-inicio" aria-labelledby="turbo-inicio-title" tabIndex={-1} className="turbo-hero relative isolate overflow-hidden px-4 pt-16 pb-20 text-center text-white outline-none md:pt-24 md:pb-24">
+          <TurboOrnaments set="hero" />
+          <h2 id="turbo-inicio-title" className={cn(TURBO_DISPLAY, 'mx-auto max-w-4xl text-[clamp(2.25rem,6.5vw,4.75rem)] leading-none drop-shadow-[0_4px_24px_rgb(0_0_0/0.25)]')}>
+            {turbo.active ? `Seu ${TURBO_NAME} está ativo` : `Mais Overcord com o ${TURBO_NAME}`}
+          </h2>
+          <p className="mx-auto mt-6 max-w-xl text-body text-white/90 md:text-title">
+            {turbo.active && turbo.until
+              ? `Até ${TURBO_UNTIL.format(turbo.until)}. Obrigado por ajudar a manter o Overcord no ar.`
+              : `Arquivos de até ${sizes.turbo}, transmissões em HD e suas expressões em qualquer lugar, enquanto você ajuda a manter o Overcord no ar.`}
+          </p>
+          <div ref={heroActionsRef} className="mt-7 flex flex-wrap items-center justify-center gap-3">
             {!turbo.active && (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <span className="text-title font-bold">{TURBO_PRICE}</span>
-                <Button type="button" size="lg" disabled className="bg-white text-(--color-turbo-from) disabled:opacity-80">{TURBO_COMING_SOON}</Button>
-                <span className="text-caption text-white/80">{TURBO_PAYMENT_SOON}</span>
-              </div>
+              <Button type="button" size="lg" className={cn(TURBO_CTA, 'h-12 px-6 text-body')} onClick={() => openTurboCheckout()}>
+                <TurboIcon size={20} />
+                {TURBO_SUBSCRIBE}
+              </Button>
             )}
-          </section>
+            <Button type="button" size="lg" className="h-12 border-0 bg-white/12 px-6 text-body font-semibold text-white ring-1 ring-white/20 hover:bg-white/20" onClick={() => jumpTo(turbo.active ? 'turbo-melhor' : 'turbo-planos')}>
+              {turbo.active ? 'Ver o que ele libera' : 'Ver planos'}
+            </Button>
+          </div>
+          {!turbo.active && <p className="mx-auto mt-4 max-w-md text-caption text-white/70">Pagamento único ou mensal, por Pix ou cartão. O mensal você cancela quando quiser.</p>}
+        </section>
+        <div aria-hidden className="h-16 bg-linear-to-b from-turbo-deep to-transparent" />
 
-          <section aria-labelledby="turbo-perks" className="flex flex-col gap-3">
-            <h2 id="turbo-perks" className="text-title font-semibold text-text-strong">{`O que o ${TURBO_NAME} libera`}</h2>
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {turboPerks(sizes).map((perk) => {
-                const Icon = PERK_ICON[perk.feature];
-                return (
-                  <li key={perk.feature} className="flex items-start gap-3 rounded-xl border border-border-default bg-bg-card p-4">
-                    <span aria-hidden className="flex size-9 flex-none items-center justify-center rounded-lg bg-fill-hover text-turbo-text"><Icon size={20} /></span>
-                    <span className="flex min-w-0 flex-col">
-                      <span className="text-label font-semibold text-text-strong">{perk.title}</span>
-                      <span className="text-caption text-text-muted">{perk.detail}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-
-          <section aria-labelledby="turbo-compare" className="flex flex-col gap-3">
-            <h2 id="turbo-compare" className="text-title font-semibold text-text-strong">{`Grátis e ${TURBO_NAME}`}</h2>
-            <div className="overflow-x-auto rounded-xl border border-border-default">
-              <table className="w-full min-w-[30rem] border-collapse text-left text-label">
-                <thead className="bg-fill-subtle text-caption text-text-muted">
-                  <tr>
-                    <th scope="col" className="px-4 py-2.5 font-medium"><span className="sr-only">Recurso</span></th>
-                    <th scope="col" className="px-4 py-2.5 font-medium">Grátis</th>
-                    <th scope="col" className="px-4 py-2.5 font-medium"><TurboBadge /></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-divider">
-                  {comparison(sizes).map((row) => (
-                    <tr key={row.label}>
-                      <th scope="row" className="px-4 py-3 font-medium text-text-strong">{row.label}</th>
-                      <td className="px-4 py-3 text-text-secondary">
-                        {row.free || <><XIcon aria-hidden size={14} className="text-text-faint" /><span className="sr-only">Não incluído</span></>}
-                      </td>
-                      <td className="px-4 py-3 text-text-strong">
-                        <span className="inline-flex items-center gap-1.5"><CheckIcon aria-hidden size={14} weight="fill" className="flex-none text-turbo-text" />{row.turbo}</span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section aria-labelledby="turbo-why" className="flex flex-col gap-2 rounded-xl bg-fill-subtle p-5">
-            <h2 id="turbo-why" className="text-title font-semibold text-text-strong">{TURBO_WHY_TITLE}</h2>
-            <p className="max-w-prose text-body text-text-secondary">{TURBO_WHY}</p>
-          </section>
-
-          {!turbo.active && (
-            <section aria-labelledby="turbo-pay" className="flex flex-col gap-3">
-              <h2 id="turbo-pay" className="text-title font-semibold text-text-strong">Formas de pagamento</h2>
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {PAYMENT_METHODS.map(({ id, label, detail, icon: Icon }) => (
-                  <li key={id} className="flex items-center gap-3 rounded-xl border border-border-default bg-bg-card p-4">
-                    <Icon aria-hidden size={22} className="flex-none text-text-secondary" />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-label font-semibold text-text-strong">{label}</span>
-                      <span className="text-caption text-text-muted">{detail}</span>
-                    </span>
-                    <Button type="button" size="sm" variant="secondary" disabled>{TURBO_COMING_SOON}</Button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <section aria-labelledby="turbo-faq" className="flex flex-col gap-2">
-            <h2 id="turbo-faq" className="text-title font-semibold text-text-strong">Perguntas frequentes</h2>
-            <div className="flex flex-col divide-y divide-border-divider rounded-xl border border-border-default">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-24 px-4 pt-10 pb-24 md:px-8">
+          <TurboWhy id="turbo-por-que" />
+          <TurboBestOf id="turbo-melhor" sizes={sizes} />
+          <TurboPlanCards id="turbo-planos" sizes={sizes} turbo={turbo} />
+          <TurboCompare id="turbo-comparar" sizes={sizes} />
+          <TurboSection id="turbo-duvidas" title="Dúvidas">
+            <div className="mx-auto flex w-full max-w-3xl flex-col divide-y divide-border-divider rounded-2xl border border-border-default bg-bg-card">
               {FAQ.map((item) => (
-                <details key={item.question} className="group px-4 py-3">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md text-label font-medium text-text-strong focus-ring [&::-webkit-details-marker]:hidden">
+                <details key={item.question} className="group px-5 py-4">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md text-body font-semibold text-text-strong focus-ring [&::-webkit-details-marker]:hidden">
                     {item.question}
-                    <CaretDownIcon aria-hidden size={16} className="flex-none text-text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                    <CaretDownIcon aria-hidden size={18} className="flex-none text-text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
                   </summary>
-                  <p className="mt-2 text-label text-text-secondary">{item.answer}</p>
+                  <p className="mt-2 text-body text-text-secondary">{item.answer}</p>
                 </details>
               ))}
             </div>
-          </section>
+          </TurboSection>
         </div>
+
+        <section aria-labelledby="turbo-cta-title" className="relative isolate overflow-hidden">
+          <div aria-hidden className="h-16 bg-linear-to-t from-turbo-deep to-transparent" />
+          <div className={cn('turbo-cta relative isolate flex flex-col items-center gap-6 px-4 pt-8 text-center text-white', turbo.active ? 'pb-20' : 'pb-36')}>
+            <TurboOrnaments set="cta" />
+            <span data-kubai-trigger className="drop-shadow-[0_16px_32px_rgb(0_0_0/0.35)]"><TurboIcon size={120} /></span>
+            <h2 id="turbo-cta-title" className={cn(TURBO_DISPLAY, 'max-w-3xl text-[clamp(2rem,5.5vw,4rem)] leading-none')}>
+              {turbo.active ? 'Valeu por manter o Overcord no ar!' : 'Bora manter o Overcord no ar?'}
+            </h2>
+          </div>
+        </section>
+
+        {!turbo.active && (
+          // sticks to the bottom while the hero's buttons are out of sight, and comes to rest inside the
+          // closing call at the end of the page
+          <div
+            inert={!showBar}
+            aria-hidden={!showBar}
+            className={cn(
+              'sticky bottom-4 z-10 mx-auto -mt-28 mb-12 flex w-fit gap-2 rounded-2xl bg-turbo-deep/85 p-2 ring-1 ring-white/12 shadow-popover backdrop-blur-md transition-[opacity,translate] duration-200 ease-out-expo motion-reduce:transition-none',
+              showBar ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0',
+            )}
+          >
+            <Button type="button" size="lg" className={cn(TURBO_CTA, 'h-11 px-5')} onClick={() => openTurboCheckout()}>
+              <TurboIcon size={18} />
+              {TURBO_SUBSCRIBE}
+            </Button>
+            <Button type="button" size="lg" className="h-11 border-0 bg-white/10 px-5 font-semibold text-white hover:bg-white/18" onClick={() => jumpTo('turbo-planos')}>
+              Ver planos
+            </Button>
+          </div>
+        )}
       </div>
     </main>
   );

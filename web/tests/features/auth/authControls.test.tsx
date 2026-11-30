@@ -11,6 +11,26 @@ describe('AuthField', () => {
     expect(onChange).toHaveBeenCalledWith('a');
   });
 
+  it('keeps its hint while focus goes to a button, so a click on the button below does not move', async () => {
+    const user = userEvent.setup();
+    render(
+      <form>
+        <AuthField id="invite" label="Código de convite" hint="Peça o código." value="" onChange={() => {}} />
+        <AuthField id="email" label="E-mail" hint="Seu e-mail." value="" onChange={() => {}} />
+        <button type="submit">Criar conta</button>
+      </form>,
+    );
+    const hint = screen.getByText('Peça o código.');
+    expect(hint).toHaveClass('hidden');
+    await user.click(screen.getByLabelText('Código de convite'));
+    expect(hint).not.toHaveClass('hidden');
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+    expect(hint).not.toHaveClass('hidden');
+    await user.click(screen.getByLabelText('E-mail'));
+    expect(hint).toHaveClass('hidden');
+    expect(screen.getByText('Seu e-mail.')).not.toHaveClass('hidden');
+  });
+
   it('a required field shows an asterisk that stays out of its name', () => {
     render(<AuthField id="user" label="Senha" required value="" onChange={() => {}} />);
     const field = screen.getByLabelText('Senha');

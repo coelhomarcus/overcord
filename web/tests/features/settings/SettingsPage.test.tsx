@@ -122,13 +122,13 @@ describe('SettingsPage — category navigation', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/settings/appearance');
   });
 
-  it('groups the categories under headings by topic: account, profile, display, communication, app', () => {
+  it('groups the categories under headings by topic: account, profile, display, communication, app, help', () => {
     renderSettings({ state: userState });
     const nav = screen.getByRole('navigation', { name: 'Categorias de ajustes' });
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Minha conta', 'Segurança', 'Dados e privacidade', 'Conexões', 'Atividade', 'Aparência', 'Voz e vídeo', 'Chat', 'Notificações', 'Baixar o app',
+      'Minha conta', 'Segurança', 'Dados e privacidade', 'Conexões', 'Atividade', 'Aparência', 'Voz e vídeo', 'Chat', 'Notificações', 'Baixar o app', 'Suporte',
     ]);
-    for (const heading of ['Conta', 'Perfil e social', 'Exibição', 'Voz, vídeo e chat', 'Aplicativo']) {
+    for (const heading of ['Conta', 'Perfil e social', 'Exibição', 'Voz, vídeo e chat', 'Aplicativo', 'Ajuda']) {
       expect(within(nav).getByText(heading)).toBeInTheDocument();
     }
   });
@@ -183,9 +183,9 @@ describe('SettingsPage — compact mode (index and detail)', () => {
     renderRouted({ state: userState }, '/settings');
     const nav = screen.getByRole('navigation', { name: 'Categorias de ajustes' });
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Minha conta', 'Segurança', 'Dados e privacidade', 'Conexões', 'Atividade', 'Aparência', 'Voz e vídeo', 'Chat', 'Notificações', 'Baixar o app',
+      'Minha conta', 'Segurança', 'Dados e privacidade', 'Conexões', 'Atividade', 'Aparência', 'Voz e vídeo', 'Chat', 'Notificações', 'Baixar o app', 'Suporte',
     ]);
-    for (const heading of ['Conta', 'Perfil e social', 'Exibição', 'Voz, vídeo e chat', 'Aplicativo']) {
+    for (const heading of ['Conta', 'Perfil e social', 'Exibição', 'Voz, vídeo e chat', 'Aplicativo', 'Ajuda']) {
       expect(within(nav).getByText(heading)).toBeInTheDocument();
     }
   });

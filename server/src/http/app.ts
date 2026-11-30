@@ -13,6 +13,7 @@ import { unwritableUploadDirs } from '../modules/attachments/uploadSession.js';
 import { securityHeaders } from './securityHeaders.js';
 import { adminSite } from './adminSite.js';
 import { registerAuthRoutes } from '../modules/auth/routes.js';
+import { registerRegistrationRoutes } from '../modules/auth/registrationRoutes.js';
 import { registerAttachmentRoutes } from '../modules/attachments/attachments.js';
 import { registerConnectionRoutes } from '../modules/connections/connections.js';
 import { registerProfileRoutes } from '../modules/profile/profile.js';
@@ -35,6 +36,8 @@ import { registerCspReportRoutes } from '../modules/logs/cspReports.js';
 import { registerLimitsRoutes } from '../modules/limits/limitsRoutes.js';
 import { registerDataExportRoutes } from '../modules/data-export/dataExportRoutes.js';
 import { registerReportRoutes } from '../modules/reports/reports.js';
+import { registerFeedbackRoutes } from '../modules/feedback/feedback.js';
+import { registerSupportRoutes } from '../modules/support/support.js';
 import { registerAdminRoutes } from '../modules/admin/adminRoutes.js';
 import { registerAuthenticatorRoutes } from '../modules/auth/authenticatorRoutes.js';
 import { registerSoundboardRoutes } from '../modules/soundboard/soundboard.js';
@@ -109,6 +112,7 @@ export function createApp(): FastifyInstance {
   }));
 
   registerAuthRoutes(fastify);
+  registerRegistrationRoutes(fastify);
   registerAuthenticatorRoutes(fastify);
   registerAttachmentRoutes(fastify);
   registerProfileRoutes(fastify);
@@ -137,6 +141,8 @@ export function createApp(): FastifyInstance {
   registerBotRoutes(fastify);
   registerWebhookIngressRoutes(fastify);
   registerReportRoutes(fastify);
+  registerFeedbackRoutes(fastify);
+  registerSupportRoutes(fastify);
   registerLimitsRoutes(fastify);
   registerDataExportRoutes(fastify);
   registerClientLogRoutes(fastify);

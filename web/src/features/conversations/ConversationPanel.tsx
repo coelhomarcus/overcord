@@ -13,7 +13,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/
 import { Avatar } from '@/shared/Avatar';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import { useCallRoster } from '@/features/calls/callRoster';
-import { callParticipantIds, conversationTitle, directUser } from './conversationUtils';
+import { DeletedUserAvatar } from '@/shared/deletedUser';
+import { callParticipantIds, conversationTitle, directUser, isDirectPeerDeleted } from './conversationUtils';
 import { ChatSurface } from '@/features/chat/ChatSurface';
 import { DmCallPane } from '@/features/calls/DmCallPane';
 import { useRelationship } from '@/features/friends/useRelationship';
@@ -28,6 +29,7 @@ import { useTimeFormat } from '@/shared/lib/timeFormat';
 import { PinsButton } from '@/features/pins/PinsButton';
 import { SearchField } from '@/features/search/SearchField';
 import { searchScopeOf } from '@/features/search/searchScope';
+import { OfficialTag } from '@/features/official/OfficialTag';
 import type { SearchQuery } from '@/features/search/searchQuery';
 
 // Discord's header icons: bare 24px glyphs, gray at rest, white while hovered
@@ -166,6 +168,8 @@ export function ConversationPanel({ onOpenProfile, onOpenCall, onOpenSearch, onO
                 <Avatar id={other.id} name={other.displayName} avatar={other.avatar} poster={other.avatarPoster} animateOnHover avatarColor={other.avatarColor} size={24} />
                 <StatusDot status={status} className="absolute -bottom-0.5 -right-0.5 size-2.5 border-2 text-surface-panel" />
               </button>
+            ) : isDirectPeerDeleted(conversation, state.me.userId) ? (
+              <DeletedUserAvatar size={24} className="flex-none" />
             ) : (
               <HashIcon size={24} className="flex-none text-text-muted" aria-hidden />
             )}
@@ -177,6 +181,7 @@ export function ConversationPanel({ onOpenProfile, onOpenCall, onOpenSearch, onO
                   <h2 className="truncate">{title}</h2>
                 </button>
               )}
+              {!isChannel && other?.official && <OfficialTag />}
               {subtitle && <span aria-hidden className="mx-1 h-6 w-px flex-none bg-border-default max-md:hidden" />}
               {subtitle && <p className="min-w-0 flex-1 basis-0 truncate text-label text-text-secondary max-md:hidden">{subtitle}</p>}
               {!isChannel && customStatus && (
@@ -187,8 +192,8 @@ export function ConversationPanel({ onOpenProfile, onOpenCall, onOpenSearch, onO
               )}
             </div>
             <div className="flex flex-none items-center gap-2">
-              {/* calls in a server happen in its voice channels */}
-              {isChannel ? null : callBlockedReason ? (
+              {/* calls in a server happen in its voice channels; the official account takes none */}
+              {isChannel || other?.official ? null : callBlockedReason ? (
                 <Tooltip>
                   {/* a disabled button gets no pointer events, so the tooltip hangs off a wrapper */}
                   <TooltipTrigger render={<span tabIndex={0} className="inline-flex rounded-lg focus-ring max-md:hidden" />}>

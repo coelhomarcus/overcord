@@ -20,6 +20,9 @@ const TONES: Record<string, string> = {
   failed: 'var(--color-red)',
   open: 'var(--color-yellow)',
   reviewing: 'var(--color-blue)',
+  approved: 'var(--color-green)',
+  declined: 'var(--color-red)',
+  in_progress: 'var(--color-blue)',
   admin: 'var(--color-text-strong)',
 };
 /** In-flow navigation that used to be a raw underlined `<AppLink>`. */
@@ -46,7 +49,8 @@ export function AdminBackLink({ to, state, children }: { to: LinkProps['to']; st
   );
 }
 
-export function Badge({ value }: { value: string }) {
+/** `label` overrides the state's usual name, for a state whose wording differs by what it describes. */
+export function Badge({ value, label }: { value: string; label?: string }) {
   const tone = TONES[value];
   return (
     <span
@@ -54,7 +58,7 @@ export function Badge({ value }: { value: string }) {
       style={tone ? { '--badge': tone } as CSSProperties : undefined}
     >
       <span aria-hidden className={cn('size-1.5 flex-none rounded-full', !tone && 'bg-text-muted')} style={tone ? { background: tone } : undefined} />
-      {STATUS_LABEL[value] ?? value}
+      {label ?? STATUS_LABEL[value] ?? value}
     </span>
   );
 }
@@ -65,6 +69,9 @@ const ACTION_DOT: Record<string, string> = {
   server: 'bg-chart-2',
   webhook: 'bg-chart-3',
   report: 'bg-chart-4',
+  feedback: 'bg-chart-3',
+  support: 'bg-chart-2',
+  official: 'bg-chart-1',
 };
 
 export function AuditList({ items, empty, compact }: { items: AuditRow[]; empty?: string; compact?: boolean }) {

@@ -2,8 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import type { ReactNode } from 'react';
 import { clearResourceCaches } from '@/shared/lib/resourceCache';
 import { clearNotificationIcons } from '@/shared/notificationIcon';
-import { fetchMe, login as apiLogin, logout as apiLogout, register as apiRegister, verifyLoginCode } from '@/shared/api/api';
-import type { ApiUser, LoginChallenge, RegisterInput, SignedIn } from '@/shared/api/api';
+import { confirmSignup, fetchMe, fetchSignupStatus, login as apiLogin, logout as apiLogout, register as apiRegister, verifyLoginCode } from '@/shared/api/api';
+import type { ApiUser, LoginChallenge, PendingSignup, RegisterInput, SignedIn } from '@/shared/api/api';
 import { clearAllDrafts } from '@/features/chat/conversationDrafts';
 import { clearPendingShares } from '@/features/chat/pendingShare';
 import { disablePush, restorePush } from '@/shared/pushNotifications';
@@ -24,7 +24,13 @@ interface AuthContextValue {
   /** null when signed in; a challenge when the account wants its emailed code first (`completeLogin`) */
   login: (username: string, password: string) => Promise<LoginChallenge | null>;
   completeLogin: (challenge: string, code: string) => Promise<void>;
-  register: (input: RegisterInput) => Promise<void>;
+  /** null when the account was created (and signed in); the sign-up waiting for its email otherwise */
+  register: (input: RegisterInput) => Promise<PendingSignup | null>;
+  /** The emailed code of this browser's sign-up: signs in to the new account. */
+  confirmSignupCode: (code: string) => Promise<void>;
+  /** Signs in when this browser's sign-up was confirmed (here or on another device); else what still waits,
+   * or null when there is no sign-up. */
+  checkSignup: () => Promise<PendingSignup | null | 'signedIn'>;
   logout: () => Promise<void>;
   /** The deletion was scheduled and the server already ended every session: leave like a logout. */
   leaveAfterDeletion: (dueAt: string) => Promise<void>;
@@ -113,12 +119,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [signIn]);
 
   const register = useCallback(async (input: RegisterInput) => {
-    const { user: u } = await apiRegister(input);
-    clearResourceCaches();
-    clearNotificationIcons();
-    setUser(u);
-    setStatus('authed');
-  }, []);
+    const result = await apiRegister(input);
+    if ('confirmation' in result) return result.confirmation;
+    signIn(result);
+    return null;
+  }, [signIn]);
+
+  const confirmSignupCode = useCallback(async (code: string) => {
+    const result = await confirmSignup({ code });
+    // the code is only taken from the browser holding the sign-up, which the server always signs in
+    if (!('user' in result)) throw new Error('signup confirmed without a session');
+    signIn(result);
+  }, [signIn]);
+
+  const checkSignup = useCallback(async () => {
+    const result = await fetchSignupStatus();
+    if ('user' in result) {
+      signIn(result);
+      return 'signedIn' as const;
+    }
+    if (result.confirmation) return result.confirmation;
+    // no sign-up left: another tab of this browser may have finished it (the link opened here) and signed in
+    try {
+      const { user: u, preferences } = await fetchMe();
+      if (preferences !== undefined) void syncAccountPreferences(u.id, preferences);
+      signIn({ user: u });
+      return 'signedIn' as const;
+    } catch {
+      return null;
+    }
+  }, [signIn]);
 
   const signOut = useCallback(async (endSession: boolean) => {
     await clearAppBadge();
@@ -144,7 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [signOut]);
 
   return (
-    <AuthContext.Provider value={{ status, user, login, completeLogin, register, logout, leaveAfterDeletion, accountNotice, clearAccountNotice, refresh }}>
+    <AuthContext.Provider value={{ status, user, login, completeLogin, register, confirmSignupCode, checkSignup, logout, leaveAfterDeletion, accountNotice, clearAccountNotice, refresh }}>
       {children}
     </AuthContext.Provider>
   );

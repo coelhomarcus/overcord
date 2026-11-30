@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EmailChangeUndoScreen } from '@/features/auth/EmailChangeUndoScreen';
-import { undoTokenOf } from '@/features/auth/credentialRules';
+import { linkTokenOf } from '@/features/auth/credentialRules';
 import { ApiError } from '@/shared/api/api';
 
 const api = vi.hoisted(() => ({ undoEmailChange: vi.fn() }));
@@ -19,9 +19,9 @@ beforeEach(() => {
 
 describe('EmailChangeUndoScreen', () => {
   it('reads the token from the fragment only when it is whole', () => {
-    expect(undoTokenOf(`#${TOKEN}`)).toBe(TOKEN);
-    expect(undoTokenOf(`#${TOKEN.slice(1)}`)).toBeNull();
-    expect(undoTokenOf('')).toBeNull();
+    expect(linkTokenOf(`#${TOKEN}`)).toBe(TOKEN);
+    expect(linkTokenOf(`#${TOKEN.slice(1)}`)).toBeNull();
+    expect(linkTokenOf('')).toBeNull();
   });
 
   it('undoes the change with a new password and says how to sign in', async () => {

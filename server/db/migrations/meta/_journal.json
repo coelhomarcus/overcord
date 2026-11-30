@@ -652,6 +652,27 @@
       "when": 1795960994125,
       "tag": "0092_turbo_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1795989498441,
+      "tag": "0093_official_feedback",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796002305523,
+      "tag": "0094_support_tickets",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796004210323,
+      "tag": "0095_pending_registrations",
+      "breakpoints": true
     }
   ]
 }

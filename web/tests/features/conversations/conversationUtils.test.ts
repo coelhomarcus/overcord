@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Conversation, PublicUser } from '@/shared/types/protocol';
-import { conversationDocumentTitle, conversationMatchesQuery, conversationTitle } from '@/features/conversations/conversationUtils';
+import { conversationDocumentTitle, conversationMatchesQuery, conversationTitle, isDirectPeerDeleted } from '@/features/conversations/conversationUtils';
 import { describeInviteOutcome } from '@/features/conversations/inviteOutcome';
 
 const bea: PublicUser = {
@@ -61,7 +61,15 @@ describe('conversation text', () => {
   it('falls back to a generic name for untitled conversations', () => {
     expect(conversationTitle(null, 'me', users)).toBe('Conversa');
     expect(conversationTitle(conv('g', { type: 'text', title: 'geral', serverId: 's' }), 'me', users)).toBe('geral');
-    expect(conversationTitle(conv('dm', { memberIds: ['me'] }), 'me', users)).toBe('Conversa direta');
+    expect(conversationTitle(conv('dm', { memberIds: ['me', 'u-ghost'] }), 'me', users)).toBe('Conversa direta');
+  });
+
+  it('names a DM whose other account was deleted, never after the viewer', () => {
+    const dm = conv('dm', { memberIds: ['me'] });
+    expect(conversationTitle(dm, 'me', users)).toBe('Usuário apagado');
+    expect(conversationDocumentTitle(dm, 'me', users)).toBe('Overcord | Usuário apagado');
+    expect(isDirectPeerDeleted(dm, 'me')).toBe(true);
+    expect(isDirectPeerDeleted(conv('dm'), 'me')).toBe(false);
   });
 
   it('describes invitation outcomes', () => {

@@ -10,6 +10,7 @@ import { LEGACY_SETTINGS_SECTIONS, LEGACY_SETTINGS_TABS, ROUTES, isSettingsTab }
 import type { SettingsTab } from '@/shared/lib/routes';
 import { ConnectionsSettings } from '@/features/profile/ConnectionsSettings';
 import { ActivitySettings } from '@/features/activity/ActivitySettings';
+import { SupportSettings } from '@/features/support/SupportSettings';
 import { AccountSettings } from './AccountSettings';
 import { AppearanceSettings } from './AppearanceSettings';
 import { AudioVideoSettings } from './AudioVideoSettings';
@@ -42,6 +43,7 @@ function CategoryPage({ tab, onOpenProfile }: { tab: SettingsTab; onOpenProfile:
     case 'notifications': return <NotificationsSettings />;
     case 'downloads': return <DownloadsSettings />;
     case 'desktop': return <DesktopSettings />;
+    case 'support': return <SupportSettings />;
   }
 }
 

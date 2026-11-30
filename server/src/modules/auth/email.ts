@@ -247,3 +247,21 @@ export async function sendDataExportReadyEmail(
     `O link vale até ${emailDate(expiresAt)}. Depois disso, peça uma nova cópia em Configurações → Dados e privacidade.`,
   ], link);
 }
+
+/** The email a sign-up waits for (pendingRegistrations.ts): a code to type where the person signed up and a
+ * link that works from any browser. A resend carries a new code and the same link. */
+export async function sendRegistrationConfirmationEmail(
+  { to, username, code, link }: { to: string; username: string; code: string; link: string },
+): Promise<void> {
+  const subject = 'Confirme seu e-mail para criar sua conta no Overcord';
+  const title = 'Confirme seu e-mail';
+  const intro = `Falta pouco para criar a conta "${username}". Abra o link abaixo ou digite este código na tela de cadastro:`;
+  const expires = 'O código e o link valem por 24 horas. Se expirarem, peça um novo e-mail na tela de cadastro. Se você não pediu uma conta no Overcord, ignore este e-mail: nenhuma conta é criada sem a confirmação.';
+
+  await deliverEmail({
+    to,
+    subject,
+    text: `${title}\n\n${intro}\n\n${code}\n\n${link}\n\n${expires}`,
+    html: `<h2>${escapeHtml(title)}</h2><p>${escapeHtml(intro)}</p><p style="font-size:32px;font-weight:700;letter-spacing:8px">${escapeHtml(code)}</p><p><a href="${escapeHtml(link)}">Confirmar e-mail</a></p><p style="color:#666">${escapeHtml(link)}</p><p>${escapeHtml(expires)}</p>`,
+  });
+}

@@ -67,10 +67,15 @@ export const users = pgTable('users', {
   // `deletionDueAt` cancels it; after it, the deletion sweep removes the account. Both null otherwise.
   deletionRequestedAt: timestamp('deletion_requested_at', { withTimezone: true }),
   deletionDueAt: timestamp('deletion_due_at', { withTimezone: true }),
+  // Overcord's own account (modules/official): the admin panel sets it up and announces through it. Nobody
+  // signs in to it, nobody befriends it, and its DMs are read-only; clients tag it OFICIAL.
+  official: boolean('official').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   index('users_status_idx').on(t.status),
+  // there is at most one official account
+  uniqueIndex('users_official_key').on(t.official).where(sql`${t.official}`),
   index('users_deletion_due_idx').on(t.deletionDueAt).where(sql`${t.deletionDueAt} IS NOT NULL`),
   index('users_created_at_id_idx').on(t.createdAt, t.id),
   // CASE-INSENSITIVE uniqueness: "Lune" and "lune" are the same person. The
@@ -130,6 +135,35 @@ export const authCodes = pgTable('auth_codes', {
   index('auth_codes_user_purpose_idx').on(t.userId, t.purpose),
   index('auth_codes_email_purpose_idx').on(t.email, t.purpose),
   index('auth_codes_challenge_hash_idx').on(t.challengeHash),
+]);
+
+/** A sign-up waiting for its email to be confirmed (modules/auth/pendingRegistrations.ts), used only while
+ * EMAIL_CONFIRMATION_REQUIRED is on. The account itself (`users`) is only created when the code or the link
+ * comes back, so nothing else in the app ever sees an unconfirmed person. `reservedUntil` is how long the code
+ * and the links work and the username stays held for this address; a resend renews it. `ticketHashes` are the
+ * browsers that typed the password (the signup cookie), which may sign in once the address is confirmed,
+ * wherever that happened. A confirmed row keeps `userId` so a used link reads as "already confirmed". */
+export const pendingRegistrations = pgTable('pending_registrations', {
+  id: text('id').primaryKey(),
+  email: varchar('email', { length: 320 }).notNull(),
+  username: varchar('username', { length: 20 }).notNull(),
+  displayName: varchar('display_name', { length: 32 }).notNull().default(''),
+  passwordHash: text('password_hash').notNull(),
+  // every link sent for this attempt (one per email, the latest last), so an older email's link still works
+  linkHashes: jsonb('link_hashes').$type<string[]>().notNull().default([]),
+  codeHash: text('code_hash').notNull(),
+  codeAttempts: integer('code_attempts').notNull().default(0),
+  ticketHashes: jsonb('ticket_hashes').$type<string[]>().notNull().default([]),
+  reservedUntil: timestamp('reserved_until', { withTimezone: true }).notNull(),
+  confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+  userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('pending_registrations_link_hashes_idx').using('gin', t.linkHashes),
+  index('pending_registrations_ticket_hashes_idx').using('gin', t.ticketHashes),
+  index('pending_registrations_email_idx').on(t.email),
+  index('pending_registrations_username_lower_idx').on(sql`lower(${t.username})`),
+  index('pending_registrations_reserved_until_idx').on(t.reservedUntil),
 ]);
 
 /** DMs are unique per sorted member pair; server channels share this table via `serverId`.
@@ -1188,4 +1222,87 @@ export const turboGrants = pgTable('turbo_grants', {
   uniqueIndex('turbo_grants_external_ref_key').on(t.externalRef).where(sql`${t.externalRef} IS NOT NULL`),
   check('turbo_grants_source_check', sql`${t.source} IN ('admin','payment')`),
   check('turbo_grants_period_check', sql`${t.endsAt} > ${t.startsAt}`),
+]);
+
+/** What someone sent through Feedback (modules/feedback): an idea, a problem or anything else, and where
+ * the team is with it. `teamUpdatedAt` is the last time an admin changed its status or answer and
+ * `seenAt` the last time its author opened their feedback after that, so the app can point out news.
+ * Goes with the author's account. */
+export const feedback = pgTable('feedback', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  category: varchar('category', { length: 16 }).$type<'idea' | 'problem' | 'other'>().notNull(),
+  title: varchar('title', { length: 100 }).notNull(),
+  body: text('body').notNull(),
+  status: varchar('status', { length: 16 }).$type<'open' | 'reviewing' | 'approved' | 'declined'>().notNull().default('open'),
+  response: text('response').notNull().default(''),
+  respondedBy: text('responded_by').references(() => users.id, { onDelete: 'set null' }),
+  respondedAt: timestamp('responded_at', { withTimezone: true }),
+  teamUpdatedAt: timestamp('team_updated_at', { withTimezone: true }),
+  seenAt: timestamp('seen_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('feedback_status_created_idx').on(t.status, t.createdAt, t.id),
+  index('feedback_user_created_idx').on(t.userId, t.createdAt),
+  check('feedback_category_check', sql`${t.category} IN ('idea','problem','other')`),
+  check('feedback_status_check', sql`${t.status} IN ('open','reviewing','approved','declined')`),
+]);
+
+/** A message the official account sent to every account (modules/official/announcements.ts), each copy
+ * in its DM with that account. `audienceCount` is how many active accounts existed when it was sent; the
+ * delivery runs in the background and resumes after a restart until `finishedAt` is set. */
+export const announcements = pgTable('announcements', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  authorId: text('author_id').references(() => users.id, { onDelete: 'set null' }),
+  text: text('text').notNull(),
+  audienceCount: integer('audience_count').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
+}, (t) => [
+  index('announcements_created_idx').on(t.createdAt),
+]);
+
+/** One account's copy of an announcement: what makes delivery resumable and never doubled. */
+export const announcementDeliveries = pgTable('announcement_deliveries', {
+  announcementId: uuid('announcement_id').notNull().references(() => announcements.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  messageId: integer('message_id').references(() => messages.id, { onDelete: 'set null' }),
+  deliveredAt: timestamp('delivered_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.announcementId, t.userId] }),
+]);
+
+/** A request for help someone opened from Support in the app's settings (modules/support): a subject and a
+ * conversation with the team in `support_messages`. `lastMessageAt` orders the queue; `teamUpdatedAt` is the
+ * last time an admin answered or changed its status and `seenAt` the last time its author read it after that,
+ * so the app can point out news. Goes with the author's account. */
+export const supportTickets = pgTable('support_tickets', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  category: varchar('category', { length: 16 }).$type<'question' | 'problem' | 'account' | 'other'>().notNull(),
+  subject: varchar('subject', { length: 100 }).notNull(),
+  status: varchar('status', { length: 16 }).$type<'open' | 'in_progress' | 'waiting_user' | 'resolved'>().notNull().default('open'),
+  lastMessageAt: timestamp('last_message_at', { withTimezone: true }).notNull().defaultNow(),
+  teamUpdatedAt: timestamp('team_updated_at', { withTimezone: true }),
+  seenAt: timestamp('seen_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('support_tickets_status_activity_idx').on(t.status, t.lastMessageAt, t.id),
+  index('support_tickets_activity_idx').on(t.lastMessageAt, t.id),
+  index('support_tickets_user_activity_idx').on(t.userId, t.lastMessageAt),
+  check('support_tickets_category_check', sql`${t.category} IN ('question','problem','account','other')`),
+  check('support_tickets_status_check', sql`${t.status} IN ('open','in_progress','waiting_user','resolved')`),
+]);
+
+/** One message of a support ticket, from its author or from the team (`fromTeam`). `authorId` is who wrote
+ * it; the author never learns which admin answered. */
+export const supportMessages = pgTable('support_messages', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ticketId: uuid('ticket_id').notNull().references(() => supportTickets.id, { onDelete: 'cascade' }),
+  authorId: text('author_id').references(() => users.id, { onDelete: 'set null' }),
+  fromTeam: boolean('from_team').notNull().default(false),
+  body: text('body').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('support_messages_ticket_created_idx').on(t.ticketId, t.createdAt),
 ]);

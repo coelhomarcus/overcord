@@ -28,8 +28,8 @@ export type ReactionEmoji = string;
 
 /** Wire protocol version this build speaks; the server refuses older ones
  * (client_outdated). Keep in sync with server/src/realtime/protocolVersion.ts
- * — version 40 adds Turbo: `welcome.turbo` and `my-turbo`. */
-export const PROTOCOL_VERSION = 40;
+ * — version 42 adds support tickets: `support-updated`. */
+export const PROTOCOL_VERSION = 42;
 
 /** Turbo, the paid tier: until when the account holds it (ISO date), null without it. Only for showing
  * what is locked; the server checks every limit on its own. */
@@ -390,6 +390,8 @@ export interface PublicUser {
   profileLinks: string[];
   role: 'user' | 'admin';
   lastSeenAt?: string | null;
+  /** Overcord's own account, the one announcements come from: tagged OFICIAL, and its DM is read-only */
+  official?: true;
 }
 
 /** Only the fields present are changed — everything else keeps its last
@@ -591,6 +593,11 @@ export type ServerMessage =
   | { t: 'my-preferences'; changes: Record<string, unknown> }
   // the account gained or lost Turbo (protocol 40), in this tab or from the administration site
   | ({ t: 'my-turbo' } & TurboStatus)
+  // the account's feedback changed (a new one, or the team's status or answer): read it again (protocol 41)
+  | { t: 'feedback-updated' }
+  // one of the account's support tickets changed (opened, a message from either side, its status, or read in
+  // another tab): read it again (protocol 42)
+  | { t: 'support-updated'; ticketId: string }
   // a sound of another server played without Turbo (protocol 40): only the one who played it hears this
   | { t: 'soundboard-refused'; soundId: string; code: 'turbo_required'; message: string }
   | { t: 'activity-settings-result'; requestId: string; ok: boolean }

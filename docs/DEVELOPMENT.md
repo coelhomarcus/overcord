@@ -86,7 +86,7 @@ RESEND_API_KEY=mail-sink
 RESEND_FROM_EMAIL=Overcord <noreply@localhost>
 ```
 
-Restart `bun run dev` and read the codes with `docker logs -f overcord-dev-mailsink`. With these set, signing in from a browser the account has not used lately also asks for an emailed code.
+Restart `bun run dev` and read the codes with `docker logs -f overcord-dev-mailsink`. With these set, signing in from a browser the account has not used lately also asks for an emailed code. Add `EMAIL_CONFIRMATION_REQUIRED=1` to make sign-ups wait for their email ([how it behaves](DEPLOY.md#email-confirmation-at-sign-up)); the sink's log has the code and the `/register/confirm#…` link, which works with `APP_URL` pointing at the web app.
 
 ## Sample data
 
@@ -202,7 +202,7 @@ The scripts behind `db:*`, `admin:*`, `backup*`, `restore` and `test:integration
 
 ## End-to-end tests
 
-`e2e/` drives the real app in Chrome with several accounts at once. The Docker stack runs the app behind Traefik alongside a LiveKit dev server, a disposable in-memory Postgres and a mail sink, which also stands in for Have I Been Pwned with one breached password, `senha-vazada-e2e`. Chrome connects to LiveKit through a published port, while the backend reaches the room management API on the Compose network. Stop `overcord-dev-livekit` and `overcord-dev-mailsink` before the tests if they are running, since those ports overlap. The app answers `http://localhost:8080` and, as the admin site, `http://127.0.0.1:8080`.
+`e2e/` drives the real app in Chrome with several accounts at once. The Docker stack runs the app behind Traefik alongside a LiveKit dev server, a disposable in-memory Postgres and a mail sink, which also stands in for Have I Been Pwned with one breached password, `senha-vazada-e2e`, and refuses the first email to any address starting with `falha-uma-vez-`. Sign-ups wait for their email (`EMAIL_CONFIRMATION_REQUIRED=1`). Chrome connects to LiveKit through a published port, while the backend reaches the room management API on the Compose network. Stop `overcord-dev-livekit` and `overcord-dev-mailsink` before the tests if they are running, since those ports overlap. The app answers `http://localhost:8080` and, as the admin site, `http://127.0.0.1:8080`.
 
 ```bash
 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 bun install --frozen-lockfile --cwd e2e   # once; uses the installed Chrome
@@ -220,7 +220,7 @@ Playwright runs on Bun and uses the installed Google Chrome. Its CLI scripts use
 ### How a spec runs
 
 1. Global setup builds the image and starts the stack (`e2e/stack/`). Tests share it and run one at a time.
-2. The `users` fixture (`e2e/fixtures/test.ts`) signs up real accounts, each in its own browser context. `users.create(prefix, { device: 'phone' })` makes it a touch phone. Chrome gets a fake camera and microphone, so calls carry real media through LiveKit.
+2. The `users` fixture (`e2e/fixtures/test.ts`) signs up real accounts, each in its own browser context, and confirms each one with the code from the sink. `users.create(prefix, { device: 'phone' })` makes it a touch phone. Chrome gets a fake camera and microphone, so calls carry real media through LiveKit.
 3. Data is set up through the app's HTTP routes (`e2e/fixtures/api.ts`), never by writing to the database, which the app caches in memory.
 4. The spec drives the UI by role and pt-BR label (`e2e/fixtures/app.ts`) and checks what a person would see. `waitForSocketEvent` waits for a server event in a tab, and emailed codes come from the sink (`waitForEmailCode` in `e2e/stack/stack.ts`). A Content-Security-Policy violation in any console fails the test.
 5. Restart and upgrade specs change the server under the open tabs: `deploy()` recreates the app container like a redeploy (and fixes the uploads owner as [DEPLOY.md](DEPLOY.md#folders-and-permissions) asks), `stopApp()`/`startApp()` keep it down for a while.
@@ -230,6 +230,7 @@ Playwright runs on Bun and uses the installed Google Chrome. Its CLI scripts use
 | Spec | What it checks |
 | --- | --- |
 | `features/auth` | Sign-up with and without the code, a new browser confirming its login by email and then remembered, a breached password refused at sign-up and in a password change, undoing an email change from the old address's link, login, logout with a remembered browser, password recovery by email, two-step login on and off, ending another session. |
+| `features/signup` | With email confirmation on: no account until the emailed code is typed (address typed with capitals and spaces, a reload on the waiting screen), the link opened on a phone confirming while the waiting tab signs in by itself and a reused link, a failed email resent, a mistyped address corrected, and a later login with the password leading to the waiting screen. |
 | `features/account-data` | A data export asked for with the password, built, emailed and downloaded; deleting the account and cancelling it by signing in. |
 | `features/friends` | Friend requests, including acceptance from the row menu. Messaging from the friends menu, blocking, and unblocking. |
 | `features/legacy-app-paths` | Permanent redirects for old `/app` links, including the friends view selected by a query and the settings section selected by a fragment. |
@@ -252,6 +253,8 @@ Playwright runs on Bun and uses the installed Google Chrome. Its CLI scripts use
 | `features/admin-site` | The admin site on its own host and session: mandatory email verification, fresh codes for granting and removing administrator access, account suspension, the retired public routes returning `404`, the dashboard and its phone navigation. |
 | `features/admin-call-metrics` | Administrator access to aggregate call metrics and both seven-day peak charts. With two accounts in a call, the live screen total follows start, pause, resume and stop, and the daily peak stays visible. |
 | `features/reports-admin` | A reported message reaching the admin, who deletes it for everyone. |
+| `features/feedback-official` | Feedback sent from the app, answered in the admin site and read back with its status; the official account created in the admin site announcing to everyone, tagged OFICIAL in a read-only DM. |
+| `features/support-tickets` | A support ticket opened from the top bar, answered in the admin site, read in the app at once and answered back, which reopens it for the team. |
 | `features/settings` | Theme following the account to another browser; text size staying on the device. |
 | `features/security` | No framing, a foreign script refused and reported, YouTube as a sandboxed iframe. |
 | `features/presence` | Status and custom status reaching other devices and friends, invisible, status kept across a reload. |
@@ -323,7 +326,7 @@ Failed logins, wrong reset codes, code requests, username checks, wrong invite c
 
 Each email code also has its own attempt limit. Verification counts the attempt and consumes the code in one database update when the code matches or the last attempt is spent. If the same correct code arrives concurrently, exactly one request succeeds.
 
-- **Limits:** 10 failures per account and per address in 15 minutes for logins, invite codes and reset codes; 10 code requests per address (recovery) or account (email change) in 15 minutes, and at most 5 code emails per account in 15 minutes; `REGISTRATIONS_PER_IP_PER_HOUR` sign-ups per address; 30 username checks per account per minute and 300 per day.
+- **Limits:** 10 failures per account and per address in 15 minutes for logins, invite codes and reset codes; 10 code requests per address (recovery) or account (email change) in 15 minutes, and at most 5 code emails per account in 15 minutes; `REGISTRATIONS_PER_IP_PER_HOUR` sign-ups per address (trying again with an address that already waits for its email does not count); a waiting sign-up's code allows 5 tries per email, and its resends wait 30 seconds after each email; 30 username checks per account per minute and 300 per day.
 - **Password recovery:** 10 wrong codes in 15 minutes block verification for the account for 15 minutes. If another window reaches the limit within 24 hours of the previous block ending, the duration doubles, up to 24 hours. A successful reset outside a block clears the history. Username and email share the account counter, and unknown identifiers follow the same escalation. The per-address limit uses a fixed window.
 - **Remembered browsers** can pass a blocked account counter with the right password or code and have their own budget for recovery emails. The address limits still apply. Completing a login, a sign-up or a password reset issues or renews a 30-day, HttpOnly device cookie that survives logout. Without one, an account without two-step login signs in only through a code to its email (`twoFactor.reason: 'new_browser'`). `known_logins` stores its hash per account and site (app or admin). Existing browsers get the cookie the next time they complete a login. Signing in to a different account replaces that site's cookie. The IP and user-agent fingerprint is used only for [sign-in alerts](INTEGRATIONS.md#resend).
 - **Fail closed:** if the database cannot answer, the attempt is refused with `503 rate_limit_unavailable`.
@@ -439,7 +442,29 @@ A server's emojis, stickers and sounds go only in that server's own conversation
 
 Screen shares follow the plan too (`web/src/features/calls/shareQualityPresets.ts`): without Turbo, 720p and 1080p at 30 fps (`FREE_SHARE_QUALITIES`, 1080p30 by default); with it, also 1080p60 and 1440p at 30 or 60 fps. A choice saved while the account had Turbo is kept and used again when Turbo comes back; until then the share uses 1080p30 (`effectiveShareQuality`). When Turbo ends during a share at a Turbo quality, the same capture is published again at 1080p30, without asking for the screen. LiveKit cannot cap what a publisher sends, so the server's 15-second room sweep (`callRoomSync.ts`) pauses (mutes) a screen track an account without Turbo reports above 1080p. The frame rate is not reported, so 60 fps is only held back by the page.
 
-A locked spot shows Turbo with the kit in `web/src/features/turbo/`: `TurboBadge` (the pill beside an option; with `feature` it opens the upsell), `TurboMenuGroup` with `TurboMenuItem` (a menu's options the account lacks, framed in Turbo's gradient border), and `openTurboUpsell(feature)`, which opens the one `TurboUpsellHost` mounted in `App`. Its words, the price and the perks are in `turboText.ts`; its colours are `--color-turbo-from`, `--color-turbo-to` and `--color-turbo-text`, with the `turbo-fill` and `turbo-border` utilities. The page at `/turbo` (`TurboPage`) opens from under Friends. Every payment button reads "Em breve" until payments open.
+A locked spot shows Turbo with the kit in `web/src/features/turbo/`: `TurboBadge` (the pill beside an option; with `feature` it opens the upsell), `TurboMenuGroup` with `TurboMenuItem` (a menu's options the account lacks, framed in Turbo's gradient border), and `openTurboUpsell(feature)`, which opens the one `TurboUpsellHost` mounted in `App`. Its words, the prices and the perks are in `turboText.ts`; its mark is `TurboIcon`, Kubai's `diamond` (the profile badge uses the same icon); its colours are `--color-turbo-from`, `--color-turbo-to`, `--color-turbo-text` and `--color-turbo-deep` (the night the page's hero, panels and cards fade into, the same in every theme), with the `turbo-fill`, `turbo-border`, `turbo-hero`, `turbo-cta`, `turbo-panel`, `turbo-card` and `turbo-glow` utilities.
+
+The page at `/turbo` (`TurboPage`) opens from under Friends. Its tabs jump to its sections (Início, Por que existe, Melhor do Turbo, Planos, Comparar, Dúvidas) and follow the scroll; a floating Assinar bar appears once the hero's buttons leave the screen and comes to rest in the closing call. Turbo is paid in one of two ways (`TURBO_PLANS`): a one-time payment for one month by Pix or card, which does not renew, or a monthly card subscription. Every Assinar, on the page and in the upsell, calls `openTurboCheckout(plan)`, which opens the one `TurboCheckoutHost` mounted in `App` with the way to pay chosen on the page's plan card; its last button reads "Em breve" until payments open.
+
+### Feedback
+
+People send feedback from the page at `/feedback` (`web/src/features/feedback/`), under Turbo in the DM list: a category (`idea`, `problem`, `other`), a title and a description, checked by `parseFeedbackInput` (`server/src/modules/feedback/feedbackPolicy.ts`) and limited to 10 an hour per account. `GET /api/feedback` lists the account's own feedback, never who on the team answered. An admin moves one between `open`, `reviewing`, `approved` and `declined` and writes the answer in the administration site (Feedback), through `POST /api/admin/feedback/:id/review`, recorded as `feedback.review`.
+
+Each change by the team sets `team_updated_at`; opening the page posts `/api/feedback/seen`, which sets `seen_at`. An item is news (`unseen`) while the first is newer, and the DM list's Feedback button shows a dot. The server sends `feedback-updated` (protocol 41) to the author's tabs on every change, and they read the list again (`reloadMyFeedback`).
+
+### Support
+
+People open tickets in Settings > Suporte (`/settings/support`, `web/src/features/support/`), the last category, also reached from the support icon beside the inbox in the top bar (`SupportButton`). A ticket has a category (`question`, `problem`, `account`, `other`), a subject and a conversation in `support_messages`, checked by `parseSupportTicketInput` and `parseSupportMessage` (`server/src/modules/support/supportPolicy.ts`). Opening one is limited to 5 an hour per account and messages to 60 an hour. `/api/support/tickets` lists, opens and reads the account's own tickets, and `/api/support/tickets/:id/messages` answers; the author never learns which admin wrote.
+
+A ticket is `open` (waiting for the team), `in_progress`, `waiting_user` or `resolved`. The author writing again sets it back to `open`, which reopens a resolved one. In the administration site (Suporte), an admin answers through `POST /api/admin/support/:id/reply` with the status the answer leaves (`waiting_user` unless chosen otherwise), recorded as `support.reply`, or changes only the status through `POST /api/admin/support/:id/status`, recorded as `support.status`. The queue is ordered by `last_message_at`.
+
+Each change by the team sets `team_updated_at`; opening the ticket posts `/api/support/tickets/:id/seen`, which sets `seen_at`, and the top bar's icon shows a dot while a ticket is `unseen`. The server sends `support-updated` with the `ticketId` (protocol 42) to the author's tabs on every change, and they read the list and that ticket again (`reloadSupportTicket`). The message the author sends shows at once and is taken back if the server refuses it.
+
+### Official account
+
+Overcord's own account is a `users` row with `official = true` (at most one, `users_official_key`), created and edited in the administration site (Conta oficial) through `/api/admin/official`, with its photo uploaded to `/api/admin/official/avatar` (`server/src/modules/official/officialAccount.ts`). Nobody signs in to it: its password hash matches no password and login refuses it anyway. Friend requests to it are answered `user_unavailable`, so nobody can write to its DMs, and the web app replaces the composer there with a notice and hides the call button. `PublicUser.official` (protocol 41) makes clients draw the OFICIAL tag beside its name (`web/src/features/official/OfficialTag.tsx`).
+
+An announcement (`POST /api/admin/official/announcements`, audited as `official.announce`) is a message from it in its DM with every active account that existed when it was sent (`server/src/modules/official/announcements.ts`). Delivery runs in the background in batches of 50: each copy is claimed in `announcement_deliveries` in the same transaction that writes the message and queues its push, so it never goes out twice, and startup resumes any announcement without `finished_at`. An online tab that has never seen the account gets a `presence-sync` with its profile before the DM arrives, and a profile change re-sends it to everyone online who knows the account. To try it, create the account in the panel, send an announcement and watch it arrive in another account's DM list.
 
 ## Sharing into the app (Web Share Target)
 

@@ -20,6 +20,8 @@ export interface PublicUser {
   profileLinks: string[];
   role: Role;
   lastSeenAt: string | null;
+  /** Overcord's own account (protocol 41): clients tag it OFICIAL. Absent on everyone else. */
+  official?: true;
 }
 
 export interface PrivateUser extends PublicUser {
@@ -40,6 +42,7 @@ export function publicUser(u: User): PublicUser {
     profileLinks: Array.isArray(u.profileLinks) ? u.profileLinks : [],
     role: u.role as Role,
     lastSeenAt: u.lastSeenAt ? u.lastSeenAt.toISOString() : null,
+    ...(u.official ? { official: true as const } : {}),
   };
 }
 

@@ -30,6 +30,7 @@ describe('settings catalog', () => {
       { heading: 'Exibição', ids: ['appearance'] },
       { heading: 'Voz, vídeo e chat', ids: ['av', 'chat', 'notifications'] },
       { heading: 'Aplicativo', ids: ['desktop', 'downloads'] },
+      { heading: 'Ajuda', ids: ['support'] },
     ]);
   });
 
@@ -39,6 +40,6 @@ describe('settings catalog', () => {
 
   it('keeps every public category id, so old links still open the same page', () => {
     const ids = SETTINGS_GROUPS.flatMap((group) => group.categories.map((category) => category.id));
-    expect([...ids].sort()).toEqual(['account', 'activity', 'av', 'chat', 'connections', 'desktop', 'downloads', 'notifications', 'privacy', 'security', 'appearance'].sort());
+    expect([...ids].sort()).toEqual(['account', 'activity', 'av', 'chat', 'connections', 'desktop', 'downloads', 'notifications', 'privacy', 'security', 'appearance', 'support'].sort());
   });
 });

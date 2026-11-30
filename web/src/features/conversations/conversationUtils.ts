@@ -1,10 +1,19 @@
+import { DELETED_USER_NAME } from '@/shared/deletedUser';
 import type { Conversation, Participant, PublicUser } from '@/shared/types/protocol';
+
+/** A DM whose other account was deleted. Its membership row went with the
+ * account, so only this account is left in `memberIds` (a self-DM cannot
+ * exist), and 'user-deleted' drops the id on a live client the same way. */
+export function isDirectPeerDeleted(conversation: Conversation | null | undefined, meUserId: string | null): boolean {
+  if (!conversation || conversation.type !== 'direct' || !meUserId) return false;
+  return !conversation.memberIds.some((id) => id !== meUserId);
+}
 
 export function conversationTitle(conversation: Conversation | null | undefined, meUserId: string | null, users: Map<string, PublicUser>): string {
   if (!conversation) return 'Conversa';
   if (conversation.type !== 'direct') return conversation.title;
-  const otherId = conversation.memberIds.find((id) => id !== meUserId) ?? conversation.memberIds[0];
-  const other = otherId ? users.get(otherId) : undefined;
+  if (isDirectPeerDeleted(conversation, meUserId)) return DELETED_USER_NAME;
+  const other = directUser(conversation, meUserId, users);
   return other?.displayName || other?.username || 'Conversa direta';
 }
 
@@ -15,6 +24,7 @@ export const APP_TITLE = 'Overcord';
 export function conversationDocumentTitle(conversation: Conversation | null | undefined, meUserId: string | null, users: Map<string, PublicUser>, serverName?: string): string {
   if (!conversation) return APP_TITLE;
   if (conversation.type === 'direct') {
+    if (isDirectPeerDeleted(conversation, meUserId)) return `${APP_TITLE} | ${DELETED_USER_NAME}`;
     const other = directUser(conversation, meUserId, users);
     const label = other?.username ? `@${other.username}` : other?.displayName;
     return label ? `${APP_TITLE} | ${label}` : APP_TITLE;

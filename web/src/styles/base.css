@@ -98,6 +98,10 @@
   --color-turbo-from: oklch(55% 0.22 292);
   --color-turbo-to: oklch(58% 0.22 345);
   --color-turbo-text: oklch(78% 0.13 312);
+  /* the night Turbo's page and cards fade into, the same in every theme so white text always reads;
+     -ink is a label on a white button */
+  --color-turbo-deep: oklch(19% 0.06 295);
+  --color-turbo-ink: oklch(30% 0.12 292);
 
   /* one lightness and chroma, only the hue moves, so no colour shouts over
      another and white initials clear 4.5:1 on all of them (chroma is capped
