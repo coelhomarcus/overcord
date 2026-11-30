@@ -44,7 +44,9 @@ export function CustomStatusBubble({ custom, onEdit, onClear, className }: {
           )}
         >
           <PlusCircleIcon size={18} weight="fill" className="flex-none" />
-          <span className="line-clamp-2 min-w-0 italic">Como está o seu dia?</span>
+          {/* line-clamp clips at the text's advance, and the italic's last letters lean past it: the padding
+              keeps the slant of the question mark inside the box */}
+          <span className="line-clamp-2 min-w-0 pr-0.5 italic">Como está o seu dia?</span>
         </button>
         {tail}
       </div>
