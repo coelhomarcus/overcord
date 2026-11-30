@@ -71,7 +71,7 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 - Troca de nome de usuário e de senha (o e-mail da conta é avisado de toda troca ou redefinição de senha), exclusão da conta e download dos seus dados, protegido pela senha.
 - Senhas que já apareceram em vazamentos de dados são recusadas no cadastro, na troca e na redefinição de senha. A verificação usa o [Have I Been Pwned](docs/INTEGRATIONS.md#have-i-been-pwned) sem enviar a senha.
 - Temas, densidade, fontes, formato de hora e sons de notificação, sincronizados entre os seus dispositivos.
-- Ilustrações de estado vazio feitas com tons da cor de destaque do tema escolhido.
+- Ilustrações de estado vazio discretas, em tons de cinza do tema escolhido e com opacidade reduzida.
 - Instalável como web app (PWA), com compartilhar para o Overcord no Android.
 - O web app abre na raiz do domínio. Links antigos com `/app` redirecionam para os endereços novos.
 
