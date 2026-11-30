@@ -29,7 +29,7 @@ import type { DisplayStatus } from '@/features/status/statusDisplay';
 import { useCustomStatusActions } from '@/features/status/useCustomStatusActions';
 import type { CustomStatus, ProfileStyle } from '@/shared/types/protocol';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
-import { PaintBrushIcon } from '@/shared/ui/icons';
+import { BrushIcon } from '@/shared/ui/icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
 import { useTurbo } from '@/features/turbo/useTurbo';
 import { openTurboCheckout } from '@/features/turbo/turboCheckout';
@@ -356,11 +356,11 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
                   type="button"
                   aria-label="Personalizar perfil"
                   onClick={() => setPanelCollapsed(false)}
-                  className="absolute top-4 right-full z-10 inline-flex size-11 items-center justify-center rounded-l-xl border border-r-0 border-border-default bg-bg-modal text-text-secondary transition-colors hover:text-text-primary focus-ring"
+                  className="absolute top-4 right-full z-10 inline-flex size-9 items-center justify-center rounded-l-[10px] border border-r-0 border-border-default bg-bg-modal text-text-secondary transition-colors hover:text-text-primary focus-ring"
                 />
               )}
             >
-              <PaintBrushIcon size={18} aria-hidden />
+              <BrushIcon size={18} aria-hidden />
             </TooltipTrigger>
             <TooltipContent side="bottom">Personalizar perfil</TooltipContent>
           </Tooltip>

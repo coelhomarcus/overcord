@@ -21,7 +21,8 @@ const packageVersion: string = require('@fluentui/svg-icons/package.json').versi
 
 const iconsDir = path.join(webRoot, 'src', 'shared', 'ui', 'icons');
 export const ICON_MODULE = path.join(iconsDir, 'fluent.ts');
-const BRAND_MODULE = path.join(iconsDir, 'brands.tsx');
+// brand logos (react-icons) and Overcord's own icons: drawn elsewhere, so never looked up in Fluent
+const OWN_MODULES = [path.join(iconsDir, 'brands.tsx'), path.join(iconsDir, 'custom', 'customIcons.tsx')];
 /** The app's weights and the Fluent style each one draws. */
 export const STYLES = { regular: 'regular', fill: 'filled' } as const;
 /** Fluent draws each icon per size; 20 is the one made for the 16 to 24 px the app shows. */
@@ -205,17 +206,17 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** Every icon imported by the web app, except the brand logos. */
+/** Every icon imported by the web app, except the brand logos and Overcord's own icons. */
 export function importedIconNames(roots = [
   path.join(webRoot, 'src'), path.join(webRoot, 'tests'),
 ]): string[] {
-  const brands = new Set([...fs.readFileSync(BRAND_MODULE, 'utf8').matchAll(/export const (\w+Icon)\b/g)].map((match) => match[1]));
+  const own = new Set(OWN_MODULES.flatMap((file) => [...fs.readFileSync(file, 'utf8').matchAll(/export const (\w+Icon)\b/g)].map((match) => match[1])));
   const names = new Set<string>();
   for (const file of roots.flatMap(sourceFiles)) {
     for (const match of fs.readFileSync(file, 'utf8').matchAll(IMPORT)) {
       for (const specifier of match[1]!.split(',')) {
         const name = specifier.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]!;
-        if (ICON_NAME.test(name) && !brands.has(name)) names.add(name);
+        if (ICON_NAME.test(name) && !own.has(name)) names.add(name);
       }
     }
   }

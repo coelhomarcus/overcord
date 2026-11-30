@@ -1,4 +1,4 @@
-import { SupportIcon } from '@/shared/ui/icons';
+import { HelpIcon } from '@/shared/ui/icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
 import { useNavigate } from 'react-router';
 import { ROUTES } from '@/shared/lib/routes';
@@ -18,7 +18,7 @@ export function SupportButton() {
         onClick={() => navigate(ROUTES.settingsTab('support'))}
         className="relative grid size-7 place-items-center rounded-md text-text-secondary transition-colors hover:text-text-primary focus-ring"
       >
-        <SupportIcon size={20} weight="fill" />
+        <HelpIcon size={20} aria-hidden />
         {news > 0 && <span aria-hidden data-testid="support-dot" className="absolute right-1 top-1 size-2 rounded-full bg-primary" />}
       </TooltipTrigger>
       <TooltipContent side="bottom">Suporte</TooltipContent>
