@@ -159,7 +159,7 @@ function DirectList({ onNavigate, onOpenProfile }: { onNavigate: () => void; onO
           <button type="button" onClick={() => { navigate(ROUTES.turbo); onNavigate(); }} aria-current={onTurbo ? 'page' : undefined}
             className={cn('relative isolate mt-0.5 flex h-[38px] w-full items-center gap-3 rounded-lg px-2 text-left text-body font-medium focus-ring', onTurbo ? 'text-text-primary' : 'text-text-muted hover:bg-nav-hover hover:text-text-primary')}>
             {onTurbo && <ActiveFill />}
-            <TurboIcon size={20} gradient />
+            <TurboIcon size={20} />
             <span className="flex-1">{TURBO_NAME}</span>
           </button>
           <button type="button" onClick={() => { navigate(ROUTES.feedback); onNavigate(); }} aria-current={onFeedback ? 'page' : undefined}

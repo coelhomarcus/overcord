@@ -9,7 +9,7 @@ const PILL = 'turbo-fill inline-flex flex-none items-center gap-1 rounded-full p
 /** The small "Turbo" pill beside an option Turbo unlocks. With `feature` it is a button that opens
  * the upsell on that perk (for a spot that is locked); without, a plain label (an unlocked spot, a title). */
 export function TurboBadge({ feature, className }: { feature?: TurboFeature; className?: string }) {
-  const content: ReactNode = <><TurboIcon size={11} />{TURBO_NAME}</>;
+  const content: ReactNode = <><TurboIcon size={11} onColor trigger="none" />{TURBO_NAME}</>;
   if (!feature) return <span className={cn(PILL, className)}>{content}</span>;
   return (
     <button

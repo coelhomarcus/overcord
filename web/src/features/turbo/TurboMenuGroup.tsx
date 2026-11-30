@@ -11,7 +11,7 @@ export function TurboMenuGroup({ children }: { children: ReactNode }) {
   return (
     <DropdownMenuGroup className="turbo-border mt-1 flex flex-col rounded-lg p-1 [--turbo-surface:var(--popover)]">
       <DropdownMenuLabel className="flex items-center gap-1.5 px-1.5 pt-1 font-semibold text-turbo-text">
-        <TurboIcon size={14} gradient />
+        <TurboIcon size={14} />
         {TURBO_NAME}
       </DropdownMenuLabel>
       {children}
