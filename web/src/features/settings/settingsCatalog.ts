@@ -1,4 +1,4 @@
-import { BellIcon, ChatCircleTextIcon, DesktopIcon, DownloadSimpleIcon, GameControllerIcon, IdentificationCardIcon, KeyIcon, LockIcon, MicrophoneIcon, PaintBrushIcon, PlugsConnectedIcon, type IconComponent } from '@/shared/ui/icons';
+import { BellIcon, ChatCircleTextIcon, DesktopIcon, DownloadSimpleIcon, GameControllerIcon, IdentificationCardIcon, KeyIcon, LockIcon, MicrophoneIcon, PaintBrushIcon, PlugsConnectedIcon, SupportIcon, type IconComponent } from '@/shared/ui/icons';
 
 import type { SettingsTab } from '@/shared/lib/routes';
 
@@ -53,6 +53,12 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     categories: [
       { id: 'desktop', label: 'Aplicativo', icon: DesktopIcon, desktopOnly: true },
       { id: 'downloads', label: 'Baixar o app', icon: DownloadSimpleIcon },
+    ],
+  },
+  {
+    label: 'Ajuda',
+    categories: [
+      { id: 'support', label: 'Suporte', icon: SupportIcon },
     ],
   },
 ];

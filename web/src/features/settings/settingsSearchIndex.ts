@@ -44,5 +44,6 @@ export const SETTINGS_SEARCH_INDEX: SearchEntry[] = [
   { categoryId: 'downloads', sectionId: 'web-app', title: 'Web app', keywords: 'instalar, instalação, app, pwa, tela de início, atalho, ícone, adicionar à tela de início, celular, iphone, android' },
   { categoryId: 'desktop', sectionId: 'desktop-startup', title: 'Iniciar com o computador', keywords: 'iniciar, inicialização, login, ligar, computador, sistema, minimizado, bandeja' },
   { categoryId: 'desktop', sectionId: 'desktop-window', title: 'Manter aberto ao fechar a janela', keywords: 'fechar, bandeja, barra de menus, segundo plano, janela, sair' },
+  { categoryId: 'support', sectionId: 'support-tickets', title: 'Suporte', keywords: 'ajuda, ticket, chamado, dúvida, problema, contato, equipe, atendimento, falar com o suporte' },
   { categoryId: 'desktop', sectionId: 'desktop-updates', title: 'Atualizações do aplicativo', keywords: 'atualizar, atualização, versão, novidades, baixar' },
 ];

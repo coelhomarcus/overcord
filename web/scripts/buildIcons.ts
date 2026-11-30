@@ -121,6 +121,8 @@ export const FLUENT_ICONS: Record<string, string> = {
   LightbulbIcon: 'lightbulb',
   BugIcon: 'bug',
   PersonFeedbackIcon: 'person_feedback',
+  QuestionIcon: 'question_circle',
+  SupportIcon: 'person_support',
   SealCheckIcon: 'checkmark_starburst',
   LightningIcon: 'flash',
   LinkBreakIcon: 'link_dismiss',

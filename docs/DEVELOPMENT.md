@@ -253,6 +253,7 @@ Playwright runs on Bun and uses the installed Google Chrome. Its CLI scripts use
 | `features/admin-call-metrics` | Administrator access to aggregate call metrics and both seven-day peak charts. With two accounts in a call, the live screen total follows start, pause, resume and stop, and the daily peak stays visible. |
 | `features/reports-admin` | A reported message reaching the admin, who deletes it for everyone. |
 | `features/feedback-official` | Feedback sent from the app, answered in the admin site and read back with its status; the official account created in the admin site announcing to everyone, tagged OFICIAL in a read-only DM. |
+| `features/support-tickets` | A support ticket opened from the top bar, answered in the admin site, read in the app at once and answered back, which reopens it for the team. |
 | `features/settings` | Theme following the account to another browser; text size staying on the device. |
 | `features/security` | No framing, a foreign script refused and reported, YouTube as a sandboxed iframe. |
 | `features/presence` | Status and custom status reaching other devices and friends, invisible, status kept across a reload. |
@@ -452,11 +453,11 @@ Each change by the team sets `team_updated_at`; opening the page posts `/api/fee
 
 ### Support
 
-A support ticket (`server/src/modules/support/`) has a category (`question`, `problem`, `account`, `other`), a subject and a conversation in `support_messages`, checked by `parseSupportTicketInput` and `parseSupportMessage` (`supportPolicy.ts`). Opening one is limited to 5 an hour per account and messages to 60 an hour. `/api/support/tickets` lists, opens and reads the account's own tickets, and `/api/support/tickets/:id/messages` answers; the author never learns which admin wrote.
+People open tickets in Settings > Suporte (`/settings/support`, `web/src/features/support/`), the last category, also reached from the support icon beside the inbox in the top bar (`SupportButton`). A ticket has a category (`question`, `problem`, `account`, `other`), a subject and a conversation in `support_messages`, checked by `parseSupportTicketInput` and `parseSupportMessage` (`server/src/modules/support/supportPolicy.ts`). Opening one is limited to 5 an hour per account and messages to 60 an hour. `/api/support/tickets` lists, opens and reads the account's own tickets, and `/api/support/tickets/:id/messages` answers; the author never learns which admin wrote.
 
 A ticket is `open` (waiting for the team), `in_progress`, `waiting_user` or `resolved`. The author writing again sets it back to `open`, which reopens a resolved one. In the administration site (Suporte), an admin answers through `POST /api/admin/support/:id/reply` with the status the answer leaves (`waiting_user` unless chosen otherwise), recorded as `support.reply`, or changes only the status through `POST /api/admin/support/:id/status`, recorded as `support.status`. The queue is ordered by `last_message_at`.
 
-Each change by the team sets `team_updated_at`; `POST /api/support/tickets/:id/seen` sets `seen_at`, and a ticket is `unseen` while the first is newer. The server sends `support-updated` with the `ticketId` (protocol 42) to the author's tabs on every change.
+Each change by the team sets `team_updated_at`; opening the ticket posts `/api/support/tickets/:id/seen`, which sets `seen_at`, and the top bar's icon shows a dot while a ticket is `unseen`. The server sends `support-updated` with the `ticketId` (protocol 42) to the author's tabs on every change, and they read the list and that ticket again (`reloadSupportTicket`). The message the author sends shows at once and is taken back if the server refuses it.
 
 ### Official account
 

@@ -53,8 +53,9 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 - Dá para pagar de duas formas: pagamento único, que libera 1 mês por Pix ou cartão e não renova sozinho, ou mensal, uma assinatura no cartão que renova todo mês até você cancelar.
 - A página Turbo fica logo abaixo de Amigos, na lista de mensagens diretas. Ela explica por que o Turbo existe, mostra o que ele libera, os planos e uma comparação do plano grátis com o Turbo, além das dúvidas mais comuns. Onde algo só existe com o Turbo, o Overcord marca com o selo Turbo e explica o que ele libera. O pagamento por Pix e cartão ainda vai abrir; por enquanto, a equipe concede o Turbo pelo painel de administração.
 
-**Feedback e avisos**
+**Feedback, suporte e avisos**
 - A página Feedback fica abaixo do Turbo, na lista de mensagens diretas. Nela você manda uma ideia, um problema ou outra coisa, e acompanha cada envio: a situação (enviado, em análise, aprovado ou recusado) e a resposta da equipe. Quando a equipe responde ou muda a situação, um ponto aparece no botão Feedback até você abrir a página.
+- Nas configurações, a seção Suporte (a última da lista) abre tickets para pedir ajuda ou tirar dúvidas, e também abre pelo ícone de suporte ao lado da Caixa de Entrada, na barra do topo. Cada ticket tem um tipo (dúvida, problema, conta ou outro), um assunto e uma conversa com a equipe, e mostra a situação: aberto, em andamento, aguardando você ou resolvido. Quando a equipe responde ou muda a situação, um ponto aparece no ícone de suporte até você ler. Responder um ticket resolvido o reabre.
 - A conta oficial do Overcord manda avisos e novidades para todo mundo, como a conta do sistema no Discord. As mensagens chegam numa DM com ela, com notificação e o selo OFICIAL ao lado do nome. Ela não recebe respostas, pedidos de amizade nem chamadas.
 
 **Notificações**
