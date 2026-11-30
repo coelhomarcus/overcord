@@ -159,7 +159,6 @@ export function endOtherSessions(): Promise<{ endedSessions: number }> {
 
 export interface RegisterInput {
   username: string;
-  displayName: string;
   email: string;
   password: string;
   /** the invite code */
@@ -180,9 +179,10 @@ export interface PendingSignup {
 }
 
 /** A new account (`user`), or with confirmation required, the sign-up that waits for its email. */
-export function register({ username, displayName, email, password, code }: RegisterInput): Promise<{ user: ApiUser } | { confirmation: PendingSignup }> {
+/** No display name: the account shows its username until its owner picks one in the profile. */
+export function register({ username, email, password, code }: RegisterInput): Promise<{ user: ApiUser } | { confirmation: PendingSignup }> {
   // the form asks for the password once; the server still checks a confirmation, so it gets the same value
-  return apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify({ username, displayName, email, password, confirmPassword: password, code }) });
+  return apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify({ username, email, password, confirmPassword: password, code }) });
 }
 
 /** This browser's sign-up: `user` once its email was confirmed anywhere (this browser is then signed in), the
