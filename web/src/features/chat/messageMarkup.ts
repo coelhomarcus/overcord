@@ -6,6 +6,9 @@
 //
 // server/src/modules/link-preview/messageLinks.ts mirrors the link part of
 // this (which links get a preview card): change both together.
+// admin/src/features/messages/messageMarkup.ts is a copy of this whole file,
+// so the official account's preview formats an announcement as the app will:
+// copy it over after changing this (a test in the admin fails until then).
 
 import { CUSTOM_EMOJI_TOKEN } from '@/features/emoji/customEmojiText';
 

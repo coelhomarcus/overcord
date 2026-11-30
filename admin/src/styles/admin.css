@@ -180,10 +180,12 @@
   }
 }
 
-/* The profile preview (features/profile-preview) is the app's profile modal as people see it, so it
-   wears the app's default dark palette and its 8px radius (web/src/styles/base.css), not the panel's.
-   Only the tokens its components use are restated here; keep them in step with the app. */
-.profile-preview {
+/* The profile preview (features/profile-preview) and the message previews (features/messages) show
+   the app as people see it, so they wear the app's default dark palette and its 8px radius
+   (web/src/styles/base.css), not the panel's. Only the tokens their components use are restated
+   here; keep them in step with the app. */
+.profile-preview,
+.app-preview {
   --color-surface-raised: oklch(23.00% 0.0040 275.00);
   --color-surface-overlay: oklch(26.50% 0.0040 275.00);
   --color-bg-secondary: var(--color-surface-raised);
@@ -202,9 +204,25 @@
   --color-green: oklch(73.29% 0.1941 153.87);
   --color-red: oklch(59.40% 0.1973 27.69);
   --color-yellow: oklch(82.03% 0.1392 79.40);
+  --color-surface-app: oklch(16.00% 0.0040 275.00);
+  --color-surface-panel: oklch(19.50% 0.0040 275.00);
+  --color-bg-card: var(--color-surface-raised);
+  --color-fill-inset: oklch(0% 0 0 / 0.25);
+  --color-fill-code: var(--color-fill-inset);
+  --color-text-faint: oklch(62.00% 0.0020 279.30);
+  --color-text-message: var(--color-text-secondary);
+  --color-message-hover: var(--color-fill-subtle);
+  --color-border-divider: var(--color-border-subtle);
+  --color-accent-primary: oklch(55.00% 0.1500 248.00);
+  --color-accent-text: oklch(76.00% 0.1200 240.00);
+  --color-link: var(--color-accent-text);
   --radius-lg: 8px;
   --radius-xl: 8px;
   color-scheme: dark;
+  color: var(--color-text-primary);
+}
+
+.profile-preview {
   overflow: hidden;
   border: 1px solid var(--color-border-default);
   border-radius: 12px;

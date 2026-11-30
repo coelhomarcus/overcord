@@ -25,6 +25,11 @@
   --color-fill-hover: rgb(255 255 255 / 0.065);
   --color-fill-active: rgb(255 255 255 / 0.1);
   --color-fill-inset: rgb(255 255 255 / 0.045);
+  /* message tokens, named as in the app (web/src/styles/base.css): only previews of a message draw with them */
+  --color-fill-code: var(--color-fill-inset);
+  --color-text-message: var(--color-text-secondary);
+  --color-message-hover: var(--color-fill-subtle);
+  --color-bg-card: var(--color-surface-raised);
   --color-nav-hover: #151517;
   --color-nav-active: #1a1a1d;
 
