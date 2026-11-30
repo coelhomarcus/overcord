@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt, isNull, lte, ne, sql } from 'drizzle-orm';
 import { db } from '../../db/client.js';
-import { announcementDeliveries, announcements, messages, users } from '../../db/schema.js';
+import { announcementDeliveries, announcements, conversations, messages, users } from '../../db/schema.js';
 import { config } from '../../config/env.js';
 import { getOrCreateDirect } from '../conversations/conversationsRepository.js';
 import { announceStoredMessage } from '../messages/messages.js';
@@ -76,7 +76,10 @@ async function deliverTo(announcement: typeof announcements.$inferSelect, offici
     if (!claim) return null;
     const { conversation } = await getOrCreateDirect(officialId, userId, officialId, tx);
     const [message] = await tx.insert(messages).values({ conversationId: conversation.id, authorId: officialId, text: announcement.text })
-      .returning({ id: messages.id });
+      .returning({ id: messages.id, createdAt: messages.createdAt });
+    // the DM has history from this commit on: known peers count only DMs with history, so the
+    // introduction below finds the official account, and a delivery cut short still leaves a DM that shows
+    await tx.update(conversations).set({ lastMessageAt: message!.createdAt, lastActivityAt: message!.createdAt }).where(eq(conversations.id, conversation.id));
     await tx.update(announcementDeliveries).set({ messageId: message!.id })
       .where(and(eq(announcementDeliveries.announcementId, announcement.id), eq(announcementDeliveries.userId, userId)));
     await queueChatPush(tx, { id: message!.id, conversationId: conversation.id, authorId: officialId });
