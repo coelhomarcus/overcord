@@ -1,5 +1,5 @@
-import { useEffect, useId, useState, type CSSProperties } from 'react';
-import { ArrowLeftIcon, CaretRightIcon, SupportIcon } from '@/shared/ui/icons';
+import { useEffect, useId, useState, type KeyboardEvent } from 'react';
+import { ArrowLeftIcon, ArrowUpIcon, CaretRightIcon } from '@/shared/ui/icons';
 import { Button } from '@/shared/ui/primitives/button';
 import { Input } from '@/shared/ui/primitives/input';
 import { Textarea } from '@/shared/ui/primitives/textarea';
@@ -9,11 +9,14 @@ import { ErrorBanner } from '@/shared/ErrorBanner';
 import { SettingsSection, SettingsSections } from '@/shared/ui/settings-layout';
 import { ApiError } from '@/shared/api/api';
 import { announce } from '@/shared/lib/announce';
+import { formatTime } from '@/shared/lib/formatChatTime';
 import { LOCALE } from '@/shared/lib/locale';
-import { plural } from '@/shared/lib/plural';
-import { timeOptions, useTimeFormat } from '@/shared/lib/timeFormat';
+import { useTimeFormat } from '@/shared/lib/timeFormat';
 import { cn } from '@/shared/lib/utils';
-import { SUPPORT_CATEGORIES, SUPPORT_STATUS, TEAM_NAME, supportCategoryLabel } from './supportText';
+import { SUPPORT_CATEGORIES, SUPPORT_STATUS, supportCategoryLabel } from './supportText';
+import { StatePill, TeamConversationMessage } from './TeamConversation';
+import { continuesRun } from './conversationRuns';
+import { CategoryPicker } from './CategoryPicker';
 import {
   SUPPORT_FIRST_MESSAGE_MIN, SUPPORT_MESSAGE_MAX, SUPPORT_SUBJECT_MAX, SUPPORT_SUBJECT_MIN,
   markTicketSeen, openTicket, replyToTicket, useMyTickets, useTicket, type OwnTicket, type SupportCategory, type SupportStatus,
@@ -50,15 +53,7 @@ function BackButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-function StatusPill({ status }: { status: SupportStatus }) {
-  const { label, tone } = SUPPORT_STATUS[status];
-  return (
-    <span className="inline-flex flex-none items-center gap-1.5 rounded-full border border-(--tone)/40 bg-(--tone)/12 px-2 py-0.5 text-caption font-semibold text-text-primary" style={{ '--tone': tone } as CSSProperties}>
-      <span aria-hidden className="size-1.5 rounded-full bg-(--tone)" />
-      {label}
-    </span>
-  );
-}
+const StatusPill = ({ status }: { status: SupportStatus }) => <StatePill label={SUPPORT_STATUS[status].label} tone={SUPPORT_STATUS[status].tone} />;
 
 function TicketList({ onNew, onOpen }: { onNew: () => void; onOpen: (id: string) => void }) {
   const tickets = useMyTickets();
@@ -70,47 +65,55 @@ function TicketList({ onNew, onOpen }: { onNew: () => void; onOpen: (id: string)
         title="Suporte"
         description="Precisa de ajuda ou tem uma dúvida? Abra um ticket e a equipe do Overcord responde por aqui. Você recebe um aviso quando chegar resposta."
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-label text-text-muted">{count > 0 ? `${count} ${plural(count, 'ticket', 'tickets')}` : 'Seus tickets'}</p>
-          <Button type="button" onClick={onNew}>Novo ticket</Button>
+        <div className="flex flex-col">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <p className="flex select-none items-baseline gap-1 text-label font-medium text-text-secondary">
+              Seus tickets{count > 0 && <><span aria-hidden>—</span><span>{count}</span></>}
+            </p>
+            <Button type="button" onClick={onNew}>Novo ticket</Button>
+          </div>
+          {tickets.status === 'loading' ? (
+            <SkeletonGroup label="Carregando seus tickets" className="flex flex-col gap-1">
+              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-[62px] w-full rounded-lg" />)}
+            </SkeletonGroup>
+          ) : tickets.status === 'error' ? (
+            <ErrorBanner>
+              Não foi possível carregar seus tickets.{' '}
+              <button type="button" onClick={tickets.retry} className="font-medium underline focus-ring">Tentar de novo</button>
+            </ErrorBanner>
+          ) : tickets.value && tickets.value.length > 0 ? (
+            <ul aria-label="Seus tickets" className="flex flex-col">
+              {tickets.value.map((ticket) => <TicketRow key={ticket.id} ticket={ticket} onOpen={() => onOpen(ticket.id)} />)}
+            </ul>
+          ) : (
+            <EmptyState illustration="chat" title="Nenhum ticket ainda" description="Quando você abrir um, ele aparece aqui com a situação e as respostas da equipe." />
+          )}
         </div>
-        {tickets.status === 'loading' ? (
-          <SkeletonGroup label="Carregando seus tickets" className="flex flex-col gap-2">
-            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full rounded-xl" />)}
-          </SkeletonGroup>
-        ) : tickets.status === 'error' ? (
-          <ErrorBanner>
-            Não foi possível carregar seus tickets.{' '}
-            <button type="button" onClick={tickets.retry} className="font-medium underline focus-ring">Tentar de novo</button>
-          </ErrorBanner>
-        ) : tickets.value && tickets.value.length > 0 ? (
-          <ul aria-label="Seus tickets" className="flex flex-col gap-2">
-            {tickets.value.map((ticket) => <TicketRow key={ticket.id} ticket={ticket} onOpen={() => onOpen(ticket.id)} />)}
-          </ul>
-        ) : (
-          <EmptyState size="compact" illustration="chat" title="Nenhum ticket ainda" description="Quando você abrir um, ele aparece aqui com a situação e as respostas da equipe." />
-        )}
       </SettingsSection>
     </SettingsSections>
   );
 }
 
+/** A ticket as a row of a list in the app (the friends list, the DMs): its kind's icon, the subject
+ * and when it last moved, a hairline above the next. Unread news shows like an unread conversation. */
 function TicketRow({ ticket, onOpen }: { ticket: OwnTicket; onOpen: () => void }) {
+  const timeFormat = useTimeFormat();
+  const Icon = SUPPORT_CATEGORIES.find((option) => option.value === ticket.category)?.icon ?? SUPPORT_CATEGORIES[0]!.icon;
   return (
-    <li>
+    <li className="border-t border-border-subtle first:border-t-0">
       <button type="button" onClick={onOpen}
-        className={cn('flex w-full items-center gap-3 rounded-xl border bg-bg-card px-4 py-3 text-left transition-colors focus-ring hover:bg-fill-hover', ticket.unseen ? 'border-accent-primary/60' : 'border-border-default')}>
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex min-w-0 items-center gap-2">
-            {ticket.unseen && <span className="flex-none rounded-full bg-accent-primary px-1.5 py-px text-micro font-bold uppercase text-white">Nova resposta</span>}
-            <span className="truncate text-body font-semibold text-text-strong">{ticket.subject}</span>
-          </span>
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-text-muted">
-            <span>{supportCategoryLabel(ticket.category)}</span>
-            <span aria-hidden>·</span>
-            <span>Aberto em <time dateTime={ticket.createdAt}>{DAY.format(new Date(ticket.createdAt))}</time></span>
+        className="group/row -mx-2.5 my-px flex min-h-[62px] w-[calc(100%+1.25rem)] items-center gap-3 rounded-lg px-2.5 text-left transition-colors focus-ring hover:bg-nav-hover">
+        <span className="relative flex-none">
+          <span aria-hidden className="grid size-10 place-items-center rounded-full bg-bg-secondary text-text-secondary"><Icon size={20} /></span>
+          {ticket.unseen && <span aria-hidden className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-surface-panel bg-accent-primary" />}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className={cn('truncate text-body', ticket.unseen ? 'font-semibold text-text-strong' : 'font-medium text-text-primary')}>{ticket.subject}</span>
+          <span className="truncate text-label text-text-secondary">
+            {supportCategoryLabel(ticket.category)} · <time dateTime={ticket.lastMessageAt}>{formatTime(Date.parse(ticket.lastMessageAt), timeFormat)}</time>
           </span>
         </span>
+        {ticket.unseen && <span className="flex-none rounded-full bg-accent-primary px-2 py-0.5 text-micro font-bold uppercase text-white max-sm:sr-only">Nova resposta</span>}
         <StatusPill status={ticket.status} />
         <CaretRightIcon size={16} aria-hidden className="flex-none text-text-muted" />
       </button>
@@ -128,6 +131,7 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (id: st
   const [error, setError] = useState<string | null>(null);
   const subjectOk = subject.trim().length >= SUPPORT_SUBJECT_MIN;
   const bodyOk = body.trim().length >= SUPPORT_FIRST_MESSAGE_MIN;
+  const chosen = SUPPORT_CATEGORIES.find((option) => option.value === category);
 
   async function submit() {
     if (!subjectOk || !bodyOk || sending) return;
@@ -147,30 +151,14 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (id: st
     <div className="flex flex-col">
       <BackButton onClick={onBack} />
       <SettingsSection title="Novo ticket" description="Conte o que aconteceu com o máximo de detalhes. A equipe responde aqui, nesta conversa.">
-        <form className="flex flex-col gap-5" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-          <div role="radiogroup" aria-label="Tipo" className="grid grid-cols-2 gap-2 @[560px]:grid-cols-4">
-            {SUPPORT_CATEGORIES.map((option) => {
-              const Icon = option.icon;
-              const checked = category === option.value;
-              return (
-                <button key={option.value} type="button" role="radio" aria-checked={checked} onClick={() => setCategory(option.value)}
-                  className={cn(
-                    'flex min-w-0 flex-col items-center gap-1 rounded-xl border px-2 py-3 text-center transition-colors focus-ring',
-                    checked ? 'border-accent-primary bg-accent-primary/12 text-text-primary' : 'border-border-default text-text-secondary hover:bg-fill-hover hover:text-text-primary',
-                  )}>
-                  <Icon size={22} weight={checked ? 'fill' : 'regular'} aria-hidden />
-                  <span className="text-label font-semibold">{option.label}</span>
-                  <span className="text-caption text-text-muted">{option.hint}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex flex-col gap-1.5">
+        <form className="flex flex-col gap-6" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+          <CategoryPicker options={SUPPORT_CATEGORIES} value={category} onChange={setCategory} hint={chosen?.hint} />
+          <div className="flex flex-col gap-2">
             <label htmlFor={subjectId} className="text-label font-medium text-text-secondary">Assunto</label>
             <Input id={subjectId} value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={SUPPORT_SUBJECT_MAX} disabled={sending}
               placeholder="Ex.: Não recebo o código de verificação" />
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <label htmlFor={bodyId} className="text-label font-medium text-text-secondary">Mensagem</label>
             <Textarea id={bodyId} value={body} onChange={(e) => setBody(e.target.value)} maxLength={SUPPORT_MESSAGE_MAX} rows={6} disabled={sending}
               placeholder="O que você tentou fazer, o que aconteceu e, se for um problema, como repetir." className="min-h-32 resize-y" />
@@ -189,8 +177,6 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (id: st
 
 function TicketConversationView({ id, onBack }: { id: string; onBack: () => void }) {
   const conversation = useTicket(id);
-  const timeFormat = useTimeFormat();
-  const sentAt = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', ...timeOptions(timeFormat) });
   const unseen = conversation.value?.ticket.unseen ?? false;
 
   // reading the conversation is reading its news: the top bar's dot goes, here and in other tabs
@@ -210,7 +196,7 @@ function TicketConversationView({ id, onBack }: { id: string; onBack: () => void
         ) : (
           <SkeletonGroup label="Carregando o ticket" className="flex flex-col gap-3">
             <Skeleton className="h-8 w-2/3 rounded-md" />
-            {[0, 1].map((i) => <Skeleton key={i} className="h-24 w-full rounded-xl" />)}
+            {[0, 1].map((i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}
           </SkeletonGroup>
         )}
       </div>
@@ -221,32 +207,32 @@ function TicketConversationView({ id, onBack }: { id: string; onBack: () => void
   return (
     <div className="flex flex-col">
       <BackButton onClick={onBack} />
-      <SettingsSection title={ticket.subject} description={`${supportCategoryLabel(ticket.category)} · Aberto em ${DAY.format(new Date(ticket.createdAt))}`}>
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border-default bg-bg-card px-4 py-3">
+      <header className="flex flex-col gap-2.5">
+        <h3 className="text-display font-semibold text-text-strong wrap-break-word">{ticket.subject}</h3>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-label text-text-muted">
           <StatusPill status={ticket.status} />
-          <p className="text-label text-text-secondary">{SUPPORT_STATUS[ticket.status].description}</p>
+          <span>{supportCategoryLabel(ticket.category)}</span>
+          <span aria-hidden>·</span>
+          <span>Aberto em <time dateTime={ticket.createdAt}>{DAY.format(new Date(ticket.createdAt))}</time></span>
         </div>
-        <ol aria-label="Mensagens" className="flex flex-col gap-3">
-          {messages.map((message) => (
-            <li key={message.id} className={cn('flex flex-col gap-1 rounded-xl px-4 py-3', message.fromTeam ? 'border-l-4 border-accent-primary bg-fill-subtle' : 'border border-border-default bg-bg-card', message.pending && 'opacity-60')}>
-              <p className="flex flex-wrap items-center gap-x-2 text-caption">
-                {message.fromTeam ? (
-                  <span className="inline-flex items-center gap-1 font-semibold text-accent-text"><SupportIcon size={14} weight="fill" aria-hidden />{TEAM_NAME}</span>
-                ) : (
-                  <span className="font-semibold text-text-primary">Você</span>
-                )}
-                <span className="text-text-muted">{message.pending ? 'Enviando…' : <time dateTime={message.createdAt}>{sentAt.format(new Date(message.createdAt))}</time>}</span>
-              </p>
-              <p className="whitespace-pre-wrap break-words text-label text-text-primary">{message.body}</p>
-            </li>
+        <p className="text-label text-text-secondary">{SUPPORT_STATUS[ticket.status].description}</p>
+      </header>
+      <div className="mt-6 flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface-app/40">
+        <ol aria-label="Mensagens" className="flex flex-col py-4">
+          {messages.map((message, index) => (
+            <TeamConversationMessage key={message.id} fromTeam={message.fromTeam} at={message.createdAt} pending={message.pending}
+              continued={continuesRun(messages[index - 1], message)}>
+              <p className="whitespace-pre-wrap wrap-break-word">{message.body}</p>
+            </TeamConversationMessage>
           ))}
         </ol>
         <ReplyForm id={id} resolved={ticket.status === 'resolved'} />
-      </SettingsSection>
+      </div>
     </div>
   );
 }
 
+/** The chat's composer, for the ticket: Enter sends, Shift+Enter breaks the line. */
 function ReplyForm({ id, resolved }: { id: string; resolved: boolean }) {
   const fieldId = useId();
   const [body, setBody] = useState('');
@@ -272,15 +258,24 @@ function ReplyForm({ id, resolved }: { id: string; resolved: boolean }) {
     }
   }
 
+  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    void submit();
+  }
+
   return (
-    <form className="flex flex-col gap-2" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <label htmlFor={fieldId} className="text-label font-medium text-text-secondary">{resolved ? 'Responder e reabrir' : 'Responder'}</label>
-      <Textarea id={fieldId} value={body} onChange={(e) => setBody(e.target.value)} maxLength={SUPPORT_MESSAGE_MAX} rows={4} disabled={sending}
-        placeholder="Escreva sua resposta para a equipe" className="min-h-24 resize-y" />
-      {error && <p role="alert" className="text-label text-red-text">{error}</p>}
-      <div className="flex justify-end">
-        <Button type="submit" disabled={!ok || sending}>{sending ? 'Enviando…' : 'Enviar resposta'}</Button>
+    <form className="flex flex-col gap-2 px-3 pb-3" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+      <label htmlFor={fieldId} className="sr-only">{resolved ? 'Responder e reabrir' : 'Responder'}</label>
+      <div className="flex items-end gap-1 rounded-lg border border-border-default bg-bg-card py-1.5 pr-1.5 pl-3 focus-within:border-border-strong">
+        <textarea id={fieldId} value={body} onChange={(e) => setBody(e.target.value)} onKeyDown={onKeyDown} maxLength={SUPPORT_MESSAGE_MAX} rows={1} disabled={sending}
+          placeholder={resolved ? 'Responder reabre o ticket' : 'Responder à equipe'}
+          className="field-sizing-content max-h-60 min-h-[34px] flex-1 resize-none bg-transparent py-1.5 text-body leading-message text-text-primary outline-none placeholder:text-text-muted disabled:opacity-50" />
+        <Button type="submit" size="icon" variant={ok ? 'default' : 'secondary'} aria-label="Enviar resposta" disabled={!ok || sending}>
+          <ArrowUpIcon size={20} aria-hidden />
+        </Button>
       </div>
+      {error && <p role="alert" className="px-1 text-label text-red-text">{error}</p>}
     </form>
   );
 }

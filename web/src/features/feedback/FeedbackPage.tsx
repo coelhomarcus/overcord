@@ -1,17 +1,19 @@
-import { useEffect, useId, useState, type CSSProperties } from 'react';
-import { CaretDownIcon, PersonFeedbackIcon } from '@/shared/ui/icons';
+import { useEffect, useId, useState } from 'react';
+import { CaretDownIcon, PlusIcon } from '@/shared/ui/icons';
 import { PageHeader } from '@/shared/PageHeader';
 import { Button } from '@/shared/ui/primitives/button';
 import { Input } from '@/shared/ui/primitives/input';
 import { Textarea } from '@/shared/ui/primitives/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/primitives/dialog';
 import { Skeleton, SkeletonGroup } from '@/shared/ui/primitives/skeleton';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { ErrorBanner } from '@/shared/ErrorBanner';
 import { ApiError } from '@/shared/api/api';
 import { announce } from '@/shared/lib/announce';
 import { LOCALE } from '@/shared/lib/locale';
-import { plural } from '@/shared/lib/plural';
 import { cn } from '@/shared/lib/utils';
+import { CategoryPicker } from '@/features/support/CategoryPicker';
+import { StatePill, TeamConversationMessage } from '@/features/support/TeamConversation';
 import { FEEDBACK_CATEGORIES, FEEDBACK_STATUS, feedbackCategoryLabel } from './feedbackText';
 import {
   FEEDBACK_BODY_MAX, FEEDBACK_BODY_MIN, FEEDBACK_TITLE_MAX, FEEDBACK_TITLE_MIN,
@@ -30,6 +32,10 @@ function describeError(err: unknown): string {
  * and the team's answer. Opening the page reads the news, which takes the sidebar's dot away. */
 export function FeedbackPage() {
   const feedback = useMyFeedback();
+  const [writing, setWriting] = useState(false);
+  // each opening of the dialog starts a fresh form
+  const [round, setRound] = useState(0);
+  const write = () => { setRound((n) => n + 1); setWriting(true); };
   // what was news when it arrived stays marked while the page is open, even after it is read
   const [news, setNews] = useState<ReadonlySet<string>>(() => new Set());
   const [newsKey, setNewsKey] = useState('');
@@ -44,52 +50,67 @@ export function FeedbackPage() {
     if (unseenKey) void markMyFeedbackSeen();
   }, [unseenKey]);
 
+  const count = feedback.value?.length ?? 0;
+  const newButton = (
+    <Button type="button" size="sm" onClick={write}>
+      <PlusIcon size={16} aria-hidden />
+      Novo feedback
+    </Button>
+  );
+
   return (
     <main className="flex h-full min-h-0 flex-col">
-      <PageHeader title="Feedback" />
+      <PageHeader title="Feedback" subtitle="Ideias, problemas e o que mais você quiser contar à equipe" actions={newButton} />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-6 md:px-8 md:py-8">
-          <section aria-labelledby="feedback-intro" className="flex items-start gap-4">
-            <span aria-hidden className="flex size-12 flex-none items-center justify-center rounded-2xl bg-accent-primary/15 text-accent-text"><PersonFeedbackIcon size={26} /></span>
-            <div className="flex min-w-0 flex-col gap-1">
-              <h2 id="feedback-intro" className="text-title font-semibold text-text-strong">Ajude a melhorar o Overcord</h2>
-              <p className="max-w-prose text-body text-text-secondary">Conte uma ideia, um problema ou o que achar. A equipe lê tudo, e você acompanha aqui o que aconteceu com cada um.</p>
-            </div>
-          </section>
-
-          <FeedbackForm />
-
-          <section aria-labelledby="feedback-history" className="flex flex-col gap-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 id="feedback-history" className="text-title font-semibold text-text-strong">Seus feedbacks</h2>
-              {feedback.value && feedback.value.length > 0 && (
-                <span className="text-label text-text-muted">{`${feedback.value.length} ${plural(feedback.value.length, 'enviado', 'enviados')}`}</span>
-              )}
-            </div>
-            {feedback.status === 'loading' ? (
-              <SkeletonGroup label="Carregando seus feedbacks" className="flex flex-col gap-2">
-                {[0, 1, 2].map((i) => <Skeleton key={i} className="h-[4.5rem] w-full rounded-xl" />)}
-              </SkeletonGroup>
-            ) : feedback.status === 'error' ? (
-              <ErrorBanner>
-                Não foi possível carregar seus feedbacks.{' '}
-                <button type="button" onClick={feedback.retry} className="font-medium underline focus-ring">Tentar de novo</button>
-              </ErrorBanner>
-            ) : feedback.value && feedback.value.length > 0 ? (
-              <ul className="flex flex-col gap-2">
-                {feedback.value.map((item) => <FeedbackItem key={item.id} item={item} isNew={news.has(item.id)} />)}
+        <div className="mx-auto flex w-full max-w-3xl flex-col px-4 py-4 md:px-8 md:py-6">
+          {feedback.status === 'loading' ? (
+            <SkeletonGroup label="Carregando seus feedbacks" className="flex flex-col gap-1 pt-10">
+              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-[62px] w-full rounded-lg" />)}
+            </SkeletonGroup>
+          ) : feedback.status === 'error' ? (
+            <ErrorBanner>
+              Não foi possível carregar seus feedbacks.{' '}
+              <button type="button" onClick={feedback.retry} className="font-medium underline focus-ring">Tentar de novo</button>
+            </ErrorBanner>
+          ) : count > 0 ? (
+            <section aria-labelledby="feedback-history" className="flex flex-col">
+              <div className="mb-2 flex select-none items-baseline gap-1 text-label font-medium text-text-secondary">
+                <h2 id="feedback-history">Seus feedbacks</h2>
+                <span aria-hidden>—</span><span>{count}</span>
+              </div>
+              <ul aria-label="Seus feedbacks" className="flex flex-col">
+                {feedback.value!.map((item) => <FeedbackItem key={item.id} item={item} isNew={news.has(item.id)} />)}
               </ul>
-            ) : (
-              <EmptyState size="compact" illustration="chat" title="Nada enviado ainda" description="O que você mandar aparece aqui, com a situação e a resposta da equipe." />
-            )}
-          </section>
+            </section>
+          ) : (
+            <EmptyState illustration="chat" title="Nada enviado ainda"
+              description="Conte uma ideia, um problema ou o que achar. A equipe lê tudo, e você acompanha aqui o que aconteceu com cada um."
+              action={<Button type="button" onClick={write}>Enviar um feedback</Button>} />
+          )}
         </div>
       </div>
+      <FeedbackDialog key={round} open={writing} onOpenChange={setWriting} />
     </main>
   );
 }
 
-function FeedbackForm() {
+/** Writing one; the page gives it a new key each time it opens, so it starts empty. */
+function FeedbackDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [sending, setSending] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (!sending) onOpenChange(next); }}>
+      <DialogContent className="gap-0 p-0 text-text-primary sm:max-w-lg">
+        <DialogHeader className="px-5 pt-5 pb-1">
+          <DialogTitle className="text-title">Novo feedback</DialogTitle>
+          <DialogDescription>A equipe lê tudo, e você acompanha aqui a situação e a resposta.</DialogDescription>
+        </DialogHeader>
+        <FeedbackForm onSending={setSending} onSent={() => onOpenChange(false)} onCancel={() => onOpenChange(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function FeedbackForm({ onSending, onSent, onCancel }: { onSending: (sending: boolean) => void; onSent: () => void; onCancel: () => void }) {
   const titleId = useId();
   const bodyId = useId();
   const [category, setCategory] = useState<FeedbackCategory>('idea');
@@ -97,120 +118,94 @@ function FeedbackForm() {
   const [body, setBody] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
   const titleOk = title.trim().length >= FEEDBACK_TITLE_MIN;
   const bodyOk = body.trim().length >= FEEDBACK_BODY_MIN;
+  const chosen = FEEDBACK_CATEGORIES.find((option) => option.value === category);
 
   async function submit() {
     if (!titleOk || !bodyOk || sending) return;
     setSending(true);
+    onSending(true);
     setError(null);
     try {
       await sendFeedback({ category, title: title.trim(), body: body.trim() });
-      setTitle('');
-      setBody('');
-      setSent(true);
-      announce('Feedback enviado');
+      announce('Feedback enviado. Acompanhe na lista.');
+      onSending(false);
+      onSent();
     } catch (err) {
       setError(describeError(err));
-    } finally {
       setSending(false);
+      onSending(false);
     }
   }
 
   return (
-    <section aria-labelledby="feedback-new" className="flex flex-col gap-4 rounded-2xl border border-border-default bg-bg-card p-4 md:p-5">
-      <h2 id="feedback-new" className="text-body font-semibold text-text-strong">Novo feedback</h2>
-      <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-        <div role="radiogroup" aria-label="Tipo" className="grid grid-cols-3 gap-2">
-          {FEEDBACK_CATEGORIES.map((option) => {
-            const Icon = option.icon;
-            const checked = category === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={checked}
-                onClick={() => { setCategory(option.value); setSent(false); }}
-                className={cn(
-                  'flex min-w-0 flex-col items-center gap-1 rounded-xl border px-2 py-3 text-center transition-colors focus-ring',
-                  checked ? 'border-accent-primary bg-accent-primary/12 text-text-primary' : 'border-border-default text-text-secondary hover:bg-fill-hover hover:text-text-primary',
-                )}
-              >
-                <Icon size={22} weight={checked ? 'fill' : 'regular'} aria-hidden />
-                <span className="text-label font-semibold">{option.label}</span>
-                <span className="text-caption text-text-muted max-sm:hidden">{option.hint}</span>
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex flex-col gap-1.5">
+    <form className="flex flex-col" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+      <div className="flex flex-col gap-5 px-5 py-4">
+        <CategoryPicker options={FEEDBACK_CATEGORIES} value={category} onChange={setCategory} hint={chosen?.hint} disabled={sending} />
+        <div className="flex flex-col gap-2">
           <label htmlFor={titleId} className="text-label font-medium text-text-secondary">Título</label>
-          <Input id={titleId} value={title} onChange={(e) => { setTitle(e.target.value); setSent(false); }} maxLength={FEEDBACK_TITLE_MAX} disabled={sending}
+          <Input id={titleId} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={FEEDBACK_TITLE_MAX} disabled={sending}
             placeholder={category === 'problem' ? 'Ex.: O áudio cai quando troco de aba' : 'Ex.: Poder fixar conversas no topo'} />
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <label htmlFor={bodyId} className="text-label font-medium text-text-secondary">Descrição</label>
-          <Textarea id={bodyId} value={body} onChange={(e) => { setBody(e.target.value); setSent(false); }} maxLength={FEEDBACK_BODY_MAX} rows={5} disabled={sending}
+          <Textarea id={bodyId} value={body} onChange={(e) => setBody(e.target.value)} maxLength={FEEDBACK_BODY_MAX} rows={5} disabled={sending}
             placeholder={category === 'problem' ? 'O que aconteceu, o que você esperava e como repetir.' : 'Conte com detalhes o que você gostaria.'}
             className="min-h-28 resize-y" />
           <span className="self-end text-caption tabular-nums text-text-muted">{body.length}/{FEEDBACK_BODY_MAX}</span>
         </div>
         {error && <p role="alert" className="text-label text-red-text">{error}</p>}
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          {sent && <span role="status" className="text-label text-green">Recebemos! Acompanhe abaixo.</span>}
-          <Button type="submit" disabled={!titleOk || !bodyOk || sending}>{sending ? 'Enviando…' : 'Enviar feedback'}</Button>
-        </div>
-      </form>
-    </section>
+      </div>
+      <DialogFooter className="border-t border-border px-5 py-4">
+        <Button type="button" variant="secondary" onClick={onCancel} disabled={sending}>Cancelar</Button>
+        <Button type="submit" disabled={!titleOk || !bodyOk || sending}>{sending ? 'Enviando…' : 'Enviar feedback'}</Button>
+      </DialogFooter>
+    </form>
   );
 }
 
-function StatusPill({ status }: { status: OwnFeedback['status'] }) {
-  const { label, tone } = FEEDBACK_STATUS[status];
-  return (
-    <span className="inline-flex flex-none items-center gap-1.5 rounded-full border border-(--tone)/40 bg-(--tone)/12 px-2 py-0.5 text-caption font-semibold text-text-primary" style={{ '--tone': tone } as CSSProperties}>
-      <span aria-hidden className="size-1.5 rounded-full bg-(--tone)" />
-      {label}
-    </span>
-  );
-}
+const StatusPill = ({ status }: { status: OwnFeedback['status'] }) => <StatePill label={FEEDBACK_STATUS[status].label} tone={FEEDBACK_STATUS[status].tone} />;
 
+/** A feedback as a row of a list in the app; open, it is the start of a conversation with the team:
+ * what was sent and, when there is one, the team's answer. */
 function FeedbackItem({ item, isNew }: { item: OwnFeedback; isNew: boolean }) {
   const [open, setOpen] = useState(isNew);
   const detailsId = useId();
+  const Icon = FEEDBACK_CATEGORIES.find((option) => option.value === item.category)?.icon ?? FEEDBACK_CATEGORIES[0]!.icon;
   return (
-    <li className={cn('rounded-xl border bg-bg-card transition-colors', isNew ? 'border-accent-primary/60' : 'border-border-default')}>
+    <li className="border-t border-border-subtle first:border-t-0">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={detailsId}
-        className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left focus-ring">
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex min-w-0 items-center gap-2">
-            {isNew && <span className="flex-none rounded-full bg-accent-primary px-1.5 py-px text-micro font-bold uppercase text-white">Novidade</span>}
-            <span className="truncate text-body font-semibold text-text-strong">{item.title}</span>
-          </span>
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-text-muted">
-            <span>{feedbackCategoryLabel(item.category)}</span>
-            <span aria-hidden>·</span>
-            <time dateTime={item.createdAt}>{SENT_AT.format(new Date(item.createdAt))}</time>
-            {item.response && <><span aria-hidden>·</span><span className="text-accent-text">Respondido</span></>}
+        className="-mx-2.5 my-px flex min-h-[62px] w-[calc(100%+1.25rem)] items-center gap-3 rounded-lg px-2.5 text-left transition-colors focus-ring hover:bg-nav-hover">
+        <span className="relative flex-none">
+          <span aria-hidden className="grid size-10 place-items-center rounded-full bg-bg-secondary text-text-secondary"><Icon size={20} /></span>
+          {isNew && <span aria-hidden className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-surface-panel bg-accent-primary" />}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className={cn('truncate text-body', isNew ? 'font-semibold text-text-strong' : 'font-medium text-text-primary')}>{item.title}</span>
+          <span className="truncate text-label text-text-secondary">
+            {feedbackCategoryLabel(item.category)} · <time dateTime={item.createdAt}>{SENT_AT.format(new Date(item.createdAt))}</time>
+            {item.response && <> · <span className="text-accent-text">Respondido</span></>}
           </span>
         </span>
+        {isNew && <span className="flex-none rounded-full bg-accent-primary px-2 py-0.5 text-micro font-bold uppercase text-white max-sm:sr-only">Novidade</span>}
         <StatusPill status={item.status} />
         <CaretDownIcon size={16} aria-hidden className={cn('flex-none text-text-muted transition-transform duration-150 motion-reduce:transition-none', open && 'rotate-180')} />
       </button>
       {open && (
-        <div id={detailsId} className="flex flex-col gap-3 border-t border-border-subtle px-4 py-3">
-          <p className="whitespace-pre-wrap break-words text-label text-text-secondary">{item.body}</p>
-          <p className="text-caption text-text-muted">{FEEDBACK_STATUS[item.status].description}</p>
-          {item.response && (
-            <div className="rounded-lg border-l-4 border-accent-primary bg-fill-subtle px-3 py-2">
-              <p className="text-caption font-semibold text-accent-text">
-                Resposta da equipe{item.respondedAt ? ` · ${SENT_AT.format(new Date(item.respondedAt))}` : ''}
-              </p>
-              <p className="mt-1 whitespace-pre-wrap break-words text-label text-text-primary">{item.response}</p>
-            </div>
-          )}
+        <div id={detailsId} className="mb-3 flex flex-col gap-3 rounded-xl border border-border-subtle bg-surface-app/40 py-3">
+          <ol aria-label="Conversa" className="flex flex-col">
+            <TeamConversationMessage fromTeam={false} at={item.createdAt}>
+              <p className="font-semibold text-text-primary wrap-break-word">{item.title}</p>
+              <p className="whitespace-pre-wrap wrap-break-word">{item.body}</p>
+            </TeamConversationMessage>
+            {item.response && (
+              <TeamConversationMessage fromTeam at={item.respondedAt ?? item.createdAt}>
+                <p className="whitespace-pre-wrap wrap-break-word">{item.response}</p>
+              </TeamConversationMessage>
+            )}
+          </ol>
+          <p className="px-4 text-caption text-text-muted">{FEEDBACK_STATUS[item.status].description}</p>
         </div>
       )}
     </li>
