@@ -50,15 +50,15 @@ export function AuthField({ id, label, value, onChange, rightSlot, hint, error, 
     <div ref={wrapperRef} className={cn('group/field flex flex-col', className)} onFocus={() => setHintShown(true)}>
       {/* the asterisk stays out of the label, so the field's name is the label alone */}
       <div className="mb-2 flex items-baseline gap-1">
-        <label htmlFor={id} className="text-label font-semibold text-text-strong">{label}</label>
+        <label htmlFor={id} className="text-label font-bold text-text-strong">{label}</label>
         {required && <span aria-hidden className="text-label font-semibold text-red">*</span>}
       </div>
       <div
         ref={fieldRef}
         className={cn(
-          'relative h-11 overflow-hidden rounded-lg border border-border-default bg-surface-app transition-colors duration-100',
-          'hover:border-border-strong focus-within:border-accent-primary focus-within:hover:border-accent-primary',
-          error && 'border-red hover:border-red focus-within:border-red focus-within:hover:border-red',
+          'relative h-12 overflow-hidden rounded-xl border-[1.5px] border-border-default bg-surface-app transition-[border-color,background-color,box-shadow] duration-150',
+          'hover:border-border-strong focus-within:border-accent-primary focus-within:bg-surface-panel focus-within:ring-4 focus-within:ring-accent-primary/15 focus-within:hover:border-accent-primary',
+          error && 'border-red hover:border-red focus-within:border-red focus-within:ring-red/15 focus-within:hover:border-red',
           disabled && 'opacity-60',
         )}
       >
@@ -72,13 +72,13 @@ export function AuthField({ id, label, value, onChange, rightSlot, hint, error, 
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            'size-full bg-transparent pl-3 text-body text-text-strong caret-text-strong outline-none placeholder:text-text-muted/70',
-            rightSlot ? 'pr-11' : 'pr-3',
+            'size-full bg-transparent pl-3.5 text-body text-text-strong caret-text-strong outline-none placeholder:text-text-muted/70',
+            rightSlot ? 'pr-12' : 'pr-3.5',
             disabled && 'cursor-not-allowed',
           )}
         />
         {rightSlot && (
-          <span className="absolute inset-y-0 right-0 flex items-center text-text-secondary [&_button]:grid [&_button]:size-11 [&_button]:place-items-center [&_button:hover]:text-text-strong [&_svg]:size-5">
+          <span className="absolute inset-y-0 right-0 flex items-center text-text-secondary [&_button]:grid [&_button]:size-12 [&_button]:place-items-center [&_button:hover]:text-text-strong [&_svg]:size-5">
             {rightSlot}
           </span>
         )}

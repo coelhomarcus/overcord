@@ -81,14 +81,14 @@ export function RegistrationConfirmScreen({ hash }: { hash: string }) {
               title={state.alreadyConfirmed ? 'E-mail já confirmado' : 'E-mail confirmado'}
               subtitle={`A conta @${state.username} está pronta. Entre com seu usuário e senha. Se a tela de cadastro ainda estiver aberta, ela entra sozinha.`}
             />
-            <Button type="button" size="lg" className="h-11 w-full text-body" autoFocus onClick={goToApp}>Entrar</Button>
+            <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" autoFocus onClick={goToApp}>Entrar</Button>
           </>
         )}
         {state.kind === 'expired' && (
           <>
             <AuthHeading title="O link expirou" subtitle="O link de confirmação vale por 24 horas. Peça um novo e-mail: seu cadastro continua guardado." />
             {state.error && <ErrorBanner className="mb-4">{state.error}</ErrorBanner>}
-            <Button type="button" size="lg" className="h-11 w-full text-body" disabled={state.resending} onClick={() => void resend()}>
+            <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" disabled={state.resending} onClick={() => void resend()}>
               {state.resending && <CircleNotchIcon size={20} className="animate-spin" />}
               {state.resending ? 'Enviando…' : 'Enviar novo e-mail'}
             </Button>
@@ -97,13 +97,13 @@ export function RegistrationConfirmScreen({ hash }: { hash: string }) {
         {state.kind === 'resent' && (
           <>
             <AuthHeading title="Enviamos um novo e-mail" subtitle={`Abra o link mais recente enviado para ${state.email} para concluir o cadastro.`} />
-            <Button type="button" size="lg" className="h-11 w-full text-body" onClick={goToApp}>Ir para a entrada</Button>
+            <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" onClick={goToApp}>Ir para a entrada</Button>
           </>
         )}
         {state.kind === 'failed' && (
           <>
             <AuthHeading title={state.title} subtitle={state.message} />
-            <Button type="button" size="lg" className="h-11 w-full text-body" onClick={goToApp}>Ir para a entrada</Button>
+            <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" onClick={goToApp}>Ir para a entrada</Button>
           </>
         )}
       </AuthCard>

@@ -74,7 +74,7 @@ export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup 
 
   return (
     <AuthCard>
-      <AuthHeading title="Criar uma conta" />
+      <AuthHeading title="Criar uma conta" subtitle="É rapidinho, e a turma já está te esperando." />
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
         <AuthField
           id="registerEmail"
@@ -134,12 +134,14 @@ export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup 
           error={fieldErrors.code}
         />
         {formError && <ErrorBanner>{formError}</ErrorBanner>}
-        <Button type="submit" size="lg" className="h-11 w-full text-body" disabled={pending}>
+        <Button type="submit" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" disabled={pending}>
           {pending && <CircleNotchIcon size={20} className="animate-spin" />}
           {pending ? 'Criando conta…' : 'Criar conta'}
         </Button>
       </form>
-      <AuthLink className="mt-5" onClick={onLogin}>Já tem uma conta? Entre aqui</AuthLink>
+      <p className="mt-4 text-center">
+        <AuthLink onClick={onLogin}>Já tem uma conta? Entre aqui</AuthLink>
+      </p>
     </AuthCard>
   );
 }

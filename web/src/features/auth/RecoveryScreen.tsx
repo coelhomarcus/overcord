@@ -82,7 +82,7 @@ export function RecoveryScreen({ onBack }: { onBack: () => void }) {
           <CheckCircleIcon size={56} weight="fill" />
         </div>
         <AuthHeading title="Senha alterada" subtitle="Pronto! Agora é só entrar com a senha nova." />
-        <Button type="button" size="lg" className="h-11 w-full text-body" autoFocus onClick={onBack}>
+        <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" autoFocus onClick={onBack}>
           Entrar
         </Button>
       </AuthCard>
@@ -107,7 +107,7 @@ export function RecoveryScreen({ onBack }: { onBack: () => void }) {
             error={identifierError}
           />
           {message && <ErrorBanner className="mt-4">{message}</ErrorBanner>}
-          <Button type="submit" size="lg" className="mt-5 h-11 w-full text-body" disabled={pending}>
+          <Button type="submit" size="lg" className="mt-5 h-12 w-full rounded-xl text-body font-semibold" disabled={pending}>
             {pending && <CircleNotchIcon size={20} className="animate-spin" />}
             {pending ? 'Enviando…' : 'Enviar código'}
           </Button>
@@ -155,7 +155,7 @@ export function RecoveryScreen({ onBack }: { onBack: () => void }) {
           onChange={setPassword}
           error={passwordError}
         />
-        <Button type="submit" size="lg" className="mt-5 h-11 w-full text-body" disabled={pending}>
+        <Button type="submit" size="lg" className="mt-5 h-12 w-full rounded-xl text-body font-semibold" disabled={pending}>
           {pending && <CircleNotchIcon size={20} className="animate-spin" />}
           {pending ? 'Salvando…' : 'Alterar senha'}
         </Button>

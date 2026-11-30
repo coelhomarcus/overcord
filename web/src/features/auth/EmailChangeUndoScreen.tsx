@@ -52,7 +52,7 @@ export function EmailChangeUndoScreen({ hash }: { hash: string }) {
             <CheckCircleIcon size={56} weight="fill" />
           </div>
           <AuthHeading title="E-mail restaurado" subtitle={`A conta @${username} voltou para este e-mail e todos os dispositivos foram desconectados. Entre com a senha nova.`} />
-          <Button type="button" size="lg" className="h-11 w-full text-body" autoFocus onClick={signIn}>Entrar</Button>
+          <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" autoFocus onClick={signIn}>Entrar</Button>
         </AuthCard>
       </AuthBackdrop>
     );
@@ -63,7 +63,7 @@ export function EmailChangeUndoScreen({ hash }: { hash: string }) {
       <AuthBackdrop>
         <AuthCard>
           <AuthHeading title="Link inválido" subtitle="Abra o link completo do e-mail que avisou sobre a troca. Se ele não funcionar, recupere a conta com &quot;Esqueceu sua senha?&quot; na tela de entrada." />
-          <Button type="button" size="lg" className="h-11 w-full text-body" onClick={signIn}>Ir para a entrada</Button>
+          <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" onClick={signIn}>Ir para a entrada</Button>
         </AuthCard>
       </AuthBackdrop>
     );
@@ -91,7 +91,7 @@ export function EmailChangeUndoScreen({ hash }: { hash: string }) {
             error={passwordError}
           />
           {message && <ErrorBanner className="mt-4">{message}</ErrorBanner>}
-          <Button type="submit" size="lg" className="mt-5 h-11 w-full text-body" disabled={pending}>
+          <Button type="submit" size="lg" className="mt-5 h-12 w-full rounded-xl text-body font-semibold" disabled={pending}>
             {pending && <CircleNotchIcon size={20} className="animate-spin" />}
             {pending ? 'Desfazendo…' : 'Desfazer troca'}
           </Button>

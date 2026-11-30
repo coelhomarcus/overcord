@@ -78,56 +78,52 @@ export function LoginScreen({ onRegister, onForgotPassword, onPendingSignup }: {
   }
 
   return (
-    <AuthCard wide={offer !== null}>
-      <div className="flex gap-16">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <AuthHeading title="Boas-vindas de volta!" subtitle="Que bom te ver de novo!" />
-          {accountNotice?.kind === 'deletionScheduled' && (
-            <div className="mb-5">
-              <SettingsNotice>
-                {`Sua conta será excluída em ${new Date(accountNotice.dueAt).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}. Para cancelar, é só entrar de novo antes dessa data.`}
-              </SettingsNotice>
-            </div>
-          )}
-          <form noValidate onSubmit={handleSubmit} className="flex flex-col">
-            <AuthField
-              id="loginUsername"
-              label="Nome de usuário"
-              required
-              autoFocus
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={username}
-              onChange={setUsername}
-              error={fieldErrors.username}
-            />
-            <AuthField
-              id="loginPassword"
-              className="mt-5"
-              label="Senha"
-              required
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
-              rightSlot={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
-              value={password}
-              onChange={setPassword}
-              error={fieldErrors.password}
-            />
-            <AuthLink className="mt-1 self-start" onClick={onForgotPassword}>Esqueceu sua senha?</AuthLink>
-            {error && <ErrorBanner className="mt-4">{error}</ErrorBanner>}
-            <Button type="submit" size="lg" className="mt-5 h-11 w-full text-body" disabled={pending}>
-              {pending && <CircleNotchIcon size={20} className="animate-spin" />}
-              {pending ? 'Entrando…' : 'Entrar'}
-            </Button>
-            <p className="mt-2 text-label text-text-muted">
-              Precisando de uma conta?{' '}
-              <AuthLink onClick={onRegister}>Registre-se</AuthLink>
-            </p>
-          </form>
+    <AuthCard>
+      <AuthHeading title="Boas-vindas de volta!" subtitle="Que bom te ver de novo!" />
+      {accountNotice?.kind === 'deletionScheduled' && (
+        <div className="mb-5">
+          <SettingsNotice>
+            {`Sua conta será excluída em ${new Date(accountNotice.dueAt).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}. Para cancelar, é só entrar de novo antes dessa data.`}
+          </SettingsNotice>
         </div>
-        {offer && <DesktopAppPanel offer={offer} />}
-      </div>
+      )}
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col">
+        <AuthField
+          id="loginUsername"
+          label="Nome de usuário"
+          required
+          autoFocus
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={username}
+          onChange={setUsername}
+          error={fieldErrors.username}
+        />
+        <AuthField
+          id="loginPassword"
+          className="mt-5"
+          label="Senha"
+          required
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="current-password"
+          rightSlot={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
+          value={password}
+          onChange={setPassword}
+          error={fieldErrors.password}
+        />
+        <AuthLink className="mt-2 self-start" onClick={onForgotPassword}>Esqueceu sua senha?</AuthLink>
+        {error && <ErrorBanner className="mt-4">{error}</ErrorBanner>}
+        <Button type="submit" size="lg" className="mt-5 h-12 w-full rounded-xl text-body font-semibold" disabled={pending}>
+          {pending && <CircleNotchIcon size={20} className="animate-spin" />}
+          {pending ? 'Entrando…' : 'Entrar'}
+        </Button>
+        <p className="mt-4 text-center text-label text-text-muted">
+          Precisando de uma conta?{' '}
+          <AuthLink onClick={onRegister}>Registre-se</AuthLink>
+        </p>
+      </form>
+      {offer && <DesktopAppPanel offer={offer} />}
     </AuthCard>
   );
 }

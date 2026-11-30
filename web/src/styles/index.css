@@ -271,34 +271,65 @@ button:not(:disabled) {
   cursor: pointer;
 }
 
-/* The signed-out screens (features/auth/AuthLayout.tsx): a night sky in the
-   theme's accent, deep on the left and bright on the right. Under a phone's
-   width the card fills the screen, so the backdrop is just the card's colour. */
-.auth-backdrop {
-  background:
-    radial-gradient(ellipse 55% 45% at 12% 30%, color-mix(in oklch, var(--color-accent-primary) 30%, transparent), transparent 70%),
-    radial-gradient(ellipse 60% 70% at 100% 100%, color-mix(in oklch, var(--color-accent-primary) 80%, white 8%), transparent 70%),
-    linear-gradient(115deg,
-      color-mix(in oklch, var(--color-accent-primary) 14%, #06061a) 0%,
-      color-mix(in oklch, var(--color-accent-primary) 45%, #0b0b30) 50%,
-      var(--color-accent-primary) 100%);
+/* The signed-out screens (features/auth/AuthLayout.tsx) have one light palette of their own,
+   whatever theme the browser last used: someone who has never signed in has no theme, and the
+   dark themes left the fields hard to tell from the card. The semantic tokens are set here
+   directly, not the surface steps under them, because :root already resolved those. */
+.auth-theme {
+  color-scheme: light;
+  --color-surface-app: #f1f5fa;
+  --color-surface-panel: #ffffff;
+  --color-surface-raised: #e7edf5;
+  --color-bg-control: #eef2f7;
+  --color-bg-control-hover: #e1e7ef;
+  --color-border-control: #c8d2df;
+
+  --color-text-strong: #0e1a2b;
+  --color-text-primary: #1c2738;
+  --color-text-secondary: #46536a;
+  --color-text-muted: #556076;
+  --color-text-faint: #66708a;
+
+  --color-fill-subtle: rgb(14 26 43 / 0.04);
+  --color-fill-hover: rgb(14 26 43 / 0.07);
+  --color-fill-active: rgb(14 26 43 / 0.11);
+
+  --color-border-subtle: #dbe2ec;
+  --color-border-divider: #dbe2ec;
+  --color-border-default: #c3cedc;
+  --color-border-strong: #8fa1b9;
+
+  /* the brand blue is too light for white labels; a darker step of it clears 4.5:1 */
+  --color-accent-primary: #1877c9;
+  --color-accent-hover: #1365ad;
+  --color-accent-text: #1365ad;
+  --color-border-accent: #1877c9;
+  --color-link: #1365ad;
+  --color-logo: #2b99e7;
+
+  --color-green: #1f8a4c;
+  --color-red: #d0303c;
+  --color-red-hover: #b52531;
+  --color-red-text: #b3202d;
+  --color-yellow: #c98410;
+
+  --foreground: var(--color-text-primary);
+  --primary: var(--color-accent-primary);
+  --primary-foreground: #ffffff;
+  --border: var(--color-border-default);
+  --input: var(--color-border-strong);
+  --ring: var(--color-accent-primary);
+  --destructive: var(--color-red);
 }
-@media (width < 40rem) {
-  .auth-backdrop { background: var(--color-surface-panel); }
+.auth-card {
+  background: rgb(255 255 255 / 0.94);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.8) inset,
+    0 30px 60px -20px rgb(8 40 90 / 0.45),
+    0 10px 24px -12px rgb(8 40 90 / 0.25);
 }
-.auth-orb {
-  border-radius: 9999px;
-  background: radial-gradient(circle at 62% 38%, rgb(255 255 255 / 0.35), color-mix(in oklch, var(--color-accent-primary) 45%, transparent) 45%, transparent 70%);
-  box-shadow: inset -6px -4px 18px rgb(255 255 255 / 0.12);
-  filter: blur(2px);
-}
-@keyframes auth-twinkle {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 1; }
-}
-.auth-twinkle { opacity: 0.6; }
-@media (prefers-reduced-motion: no-preference) {
-  .auth-twinkle { animation: auth-twinkle 4s ease-in-out infinite; }
+@supports (backdrop-filter: blur(1px)) {
+  .auth-card { background: rgb(255 255 255 / 0.86); backdrop-filter: blur(18px) saturate(1.4); }
 }
 
 /* Turbo's display name styles (features/profile/StyledName.tsx): the font and colours come in as variables
