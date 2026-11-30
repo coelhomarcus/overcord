@@ -5,7 +5,7 @@ import type { AppSocket, Participant } from '../../../src/types.js';
 import {
   participants, join, removeParticipant, handleClose, isUserOnline, setCallConversationId, publicParticipant,
   broadcastToKnownPeers, handlers, restoreCallParticipants, setCallPresenceStore, FLAG_UPDATE_INTERVAL_MS,
-  callHeldElsewhere, refuseCallElsewhere, releaseCallsElsewhere, setCallReplacedHook,
+  callHeldElsewhere, refuseCallElsewhere, releaseCallsElsewhere, setCallReplacedHook, setAccountTurboUntil,
   type CallPresenceStore, type RestorableCallParticipant,
 } from '../../../src/modules/presence/participants.js';
 
@@ -27,6 +27,8 @@ function fakeSocket(
     banner: string;
     bio: string;
     profileLinks: string[];
+    profileStyle: unknown;
+    turboUntil: Date | null;
     role: 'user' | 'admin';
   }> = {},
   ip = '127.0.0.1',
@@ -50,6 +52,8 @@ function fakeSocket(
       banner: overrides.banner ?? '',
       bio: overrides.bio ?? '',
       profileLinks: overrides.profileLinks ?? [],
+      profileStyle: overrides.profileStyle ?? null,
+      turboUntil: overrides.turboUntil ?? null,
       role: overrides.role ?? 'user',
     },
   } as unknown as AppSocket;
@@ -90,6 +94,25 @@ describe('join', () => {
 
     assert.equal(p.avatarColor, 'fuchsia');
     assert.equal(publicParticipant(p).avatarColor, 'fuchsia');
+  });
+
+  test('shows the profile style only while the account holds Turbo, and follows it ending', () => {
+    const profileStyle = { theme: { primary: '#d846bb', accent: '#431192' } };
+    const userId = `u-${Math.random()}`;
+    const p = joinP(fakeSocket(userId, { profileStyle, turboUntil: new Date(Date.now() + 60_000) }), {})!;
+    createdIds.push(p.id);
+    assert.deepEqual(publicParticipant(p).profileStyle, profileStyle);
+
+    setAccountTurboUntil(userId, null);
+    assert.equal(publicParticipant(p).profileStyle, null);
+    // kept for the next Turbo
+    assert.deepEqual(p.profileStyle, profileStyle);
+  });
+
+  test('drops a stored profile style that is not valid', () => {
+    const p = joinP(fakeSocket(`u-${Math.random()}`, { profileStyle: { theme: { primary: 'red' } }, turboUntil: new Date(Date.now() + 60_000) }), {})!;
+    createdIds.push(p.id);
+    assert.equal(p.profileStyle, null);
   });
 
   test('an invalid avatar color falls back to the safe default', () => {
@@ -746,7 +769,7 @@ function restorable(overrides: Partial<RestorableCallParticipant> & { userId?: s
     deafened: overrides.deafened ?? false,
     profile: {
       userId, username: userId, displayName: 'Restored', avatar: '', avatarPoster: '', avatarColor: 'blurple',
-      banner: '', bannerPoster: '', bio: '', profileLinks: [], role: 'user',
+      banner: '', bannerPoster: '', bio: '', profileLinks: [], profileStyle: null, turboUntil: null, role: 'user',
     },
   };
 }

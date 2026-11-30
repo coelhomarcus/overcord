@@ -12,6 +12,8 @@ export interface Participant {
   bannerPoster: string;
   bio: string;
   profileLinks: string[];
+  /** absent from a server before protocol 43 */
+  profileStyle?: ProfileStyle | null;
   role: 'user' | 'admin';
   deafened: boolean;
   callConversationId: string | null;
@@ -26,10 +28,20 @@ export interface Participant {
 
 export type ReactionEmoji = string;
 
+/** Turbo's profile customization (protocol 43): a theme of two colours, top to bottom, and a display
+ * name style. Mirrors server/src/modules/profile/profileStyle.ts; how each is drawn lives in
+ * features/profile/profileStyle.ts. The server sends it only while the account holds Turbo. */
+export type NameFont =
+  | 'default' | 'serif' | 'bubble' | 'brush' | 'rounded' | 'condensed' | 'pixel' | 'classic' | 'heavy' | 'tech' | 'gothic' | 'script';
+export type NameEffect = 'solid' | 'gradient' | 'neon' | 'toon' | 'pop' | 'gummy' | 'prism';
+export interface ProfileTheme { primary: string; accent: string }
+export interface NameStyle { font: NameFont; effect: NameEffect; colors: string[] }
+export interface ProfileStyle { theme?: ProfileTheme; name?: NameStyle }
+
 /** Wire protocol version this build speaks; the server refuses older ones
  * (client_outdated). Keep in sync with server/src/realtime/protocolVersion.ts
- * — version 42 adds support tickets: `support-updated`. */
-export const PROTOCOL_VERSION = 42;
+ * — version 43 adds Turbo's profile customization: `profileStyle`. */
+export const PROTOCOL_VERSION = 43;
 
 /** Turbo, the paid tier: until when the account holds it (ISO date), null without it. Only for showing
  * what is locked; the server checks every limit on its own. */
@@ -388,6 +400,7 @@ export interface PublicUser {
   banner: string;
   bio: string;
   profileLinks: string[];
+  profileStyle?: ProfileStyle | null;
   role: 'user' | 'admin';
   lastSeenAt?: string | null;
   /** Overcord's own account, the one announcements come from: tagged OFICIAL, and its DM is read-only */
@@ -401,6 +414,8 @@ export interface PublicUser {
 export type ProfilePatch = Partial<{
   avatar: string; avatarPoster: string; avatarColor: string; displayName: string;
   banner: string; bannerPoster: string; bio: string;
+  /** the whole Turbo style, or null to remove it; sent only when it changed */
+  profileStyle: ProfileStyle | null;
 }>;
 
 export type ClientMessage =
@@ -480,7 +495,7 @@ export type ServerMessage =
   | {
       t: 'welcome'; id: string; token: string;
       userId: string; name: string; displayName: string; avatar: string; avatarPoster: string; avatarColor: string;
-      banner: string; bannerPoster: string; bio: string; profileLinks: string[]; role: 'user' | 'admin';
+      banner: string; bannerPoster: string; bio: string; profileLinks: string[]; profileStyle?: ProfileStyle | null; role: 'user' | 'admin';
       maxParticipants: number; participants: Participant[];
       conversations: DirectSummary[]; servers: ServerSummary[]; knownUsers: PublicUser[]; onlineUserIds: string[]; friendIds: string[];
       // conversation id → unread count (capped at 100); absent from servers before persisted unread

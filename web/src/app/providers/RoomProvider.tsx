@@ -304,6 +304,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
           bannerPoster: m.bannerPoster,
           bio: m.bio,
           profileLinks: m.profileLinks,
+          profileStyle: m.profileStyle ?? null,
           role: m.role,
           participants: m.participants,
         });

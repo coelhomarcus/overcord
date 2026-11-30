@@ -45,6 +45,7 @@ import { useSwipeToReply } from './useSwipeToReply';
 import { SWIPE } from '@/shared/lib/swipe';
 import { PinNotice } from '@/features/pins/PinNotice';
 import { OfficialTag } from '@/features/official/OfficialTag';
+import { StyledName } from '@/features/profile/StyledName';
 import { useMessagePinConfirm } from '@/features/pins/useMessagePinConfirm';
 
 // A bot's message is usually something to acknowledge or flag — a deploy, an
@@ -324,7 +325,8 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
           <div className="flex items-baseline gap-2">
             {message.id ? (
               <button type="button" onClick={() => onOpenProfile(message.id!)} className="truncate rounded-sm text-body font-medium text-text-primary focus-ring hover:underline" style={authorRoleColor ? { color: authorRoleColor } : undefined}>
-                {displayedName}
+                {/* a server's channels keep the role's colour and take only the font, as in Discord */}
+                <StyledName name={displayedName} style={author?.profileStyle?.name} fontOnly={!!conversation?.serverId} color={authorRoleColor || undefined} />
               </button>
             ) : (
               <span className="select-none truncate text-body font-medium text-text-primary">{displayedName}</span>

@@ -12,6 +12,9 @@ import { OfficialTag } from '@/features/official/OfficialTag';
 import { ProfileMutuals } from './ProfileMutuals';
 import { UserCustomStatusBubble, UserStatusDot } from '@/features/status/UserStatus';
 import { UserActivityCard } from '@/features/activity/ActivityLine';
+import { cn } from '@/shared/lib/utils';
+import { profileThemeProps } from './profileStyle';
+import { StyledName } from './StyledName';
 
 const SECTION = 'flex flex-col gap-1';
 
@@ -54,12 +57,13 @@ function DirectProfileSkeleton({ label }: { label: string }) {
  * click away. */
 export function DirectProfilePanel({ user, onOpenProfile }: { user: PublicUser; onOpenProfile: (userId: string, tab?: ProfileTab) => void }) {
   const { status, details } = useProfileDetails(user.id);
+  const theme = profileThemeProps(user.profileStyle);
 
   return (
     // Discord's profile beside a DM: a card of its own, inset from the edges,
     // rather than a column ruled off from the chat
     <aside aria-label="Perfil do usuário" className="flex h-full w-[340px] flex-none flex-col p-2 pl-0">
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-border-subtle bg-bg-card">
+      <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-border-subtle bg-bg-card', theme.className)} style={theme.style}>
       {/* a failed read shows the panel without what it could not read, rather than a skeleton forever */}
       {status === 'loading' ? <DirectProfileSkeleton label="Carregando perfil…" /> : (<>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -76,7 +80,9 @@ export function DirectProfilePanel({ user, onOpenProfile }: { user: PublicUser; 
         </div>
         <div className="pt-12">
           <div className="flex min-w-0 items-center gap-2">
-            <h2 className="truncate text-heading font-bold text-text-strong">{user.displayName}</h2>
+            <h2 className="min-w-0 truncate text-heading font-bold text-text-strong">
+              <StyledName name={user.displayName} style={user.profileStyle?.name} motion="always" />
+            </h2>
             {user.official && <OfficialTag size="md" />}
           </div>
           {/* the same @ handle the profile modal draws, so the two read as one profile */}

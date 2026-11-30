@@ -583,3 +583,76 @@ describe('ProfileEditor — closing with a pending Wall draft', () => {
     expect(onClose).toHaveBeenCalled();
   });
 });
+
+describe('ProfileEditor — Turbo customization', () => {
+  const me = { ...initialRoomState.me, id: 'conn-1', userId: 'user-1', name: 'Fulana', displayName: 'Fulana', avatarColor: 'green' };
+  const state = { ...initialRoomState, me };
+  const TURBO_UNTIL = '2099-01-15T12:00:00.000Z';
+
+  it('with Turbo, saves a display name style picked in its dialog', async () => {
+    const user = userEvent.setup();
+    const updateProfile = vi.fn();
+    renderEditor({ state, updateProfile, turboUntil: TURBO_UNTIL });
+
+    await user.click(screen.getByRole('button', { name: /Alterar estilo do nome exibido/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Alterar estilo do nome exibido' });
+    await user.click(within(dialog).getByRole('button', { name: 'Pixel' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Neon' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Usar Verde' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Aplicar' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    await vi.waitFor(() => expect(updateProfile).toHaveBeenCalled());
+    expect(updateProfile.mock.calls[0]![0]).toMatchObject({
+      displayName: 'Fulana',
+      profileStyle: { name: { font: 'pixel', effect: 'neon', colors: ['#22e07a'] } },
+    });
+  });
+
+  it('with Turbo, saves a profile theme and paints the profile in it', async () => {
+    const user = userEvent.setup();
+    const updateProfile = vi.fn();
+    renderEditor({ state, updateProfile, turboUntil: TURBO_UNTIL });
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar tema' }));
+    await user.click(screen.getByRole('button', { name: 'Usar o tema Oceano' }));
+    expect(document.querySelector('.profile-theme')).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    await vi.waitFor(() => expect(updateProfile).toHaveBeenCalled());
+    expect(updateProfile.mock.calls[0]![0].profileStyle).toEqual({ theme: { primary: '#2bd2ff', accent: '#1b3a8a' } });
+  });
+
+  it('does not resend a style that did not change', async () => {
+    const user = userEvent.setup();
+    const updateProfile = vi.fn();
+    const styled = { ...state, me: { ...me, profileStyle: { theme: { primary: '#d846bb', accent: '#431192' } } } };
+    renderEditor({ state: styled, updateProfile, turboUntil: TURBO_UNTIL });
+
+    await user.type(screen.getByRole('textbox', { name: 'Bio' }), 'oi');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    await vi.waitFor(() => expect(updateProfile).toHaveBeenCalled());
+    expect(updateProfile.mock.calls[0]![0]).not.toHaveProperty('profileStyle');
+  });
+
+  it('without Turbo, only previews the customization: it never asks to save it, and leaving the preview drops it', async () => {
+    const user = userEvent.setup();
+    const updateProfile = vi.fn();
+    renderEditor({ state, updateProfile, turboUntil: null });
+
+    expect(screen.getByText('Eleve seu visual, somente com o Turbo')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Prévia do Turbo' }));
+    const bar = screen.getByRole('region', { name: 'Prévia do Turbo' });
+    expect(within(bar).getByRole('button', { name: /Obter o Turbo/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar tema' }));
+    expect(document.querySelector('.profile-theme')).not.toBeNull();
+    expect(screen.queryByRole('region', { name: 'Salvar alterações do perfil' })).not.toBeInTheDocument();
+
+    await user.click(within(bar).getByRole('button', { name: 'Sair da prévia' }));
+    expect(screen.queryByRole('region', { name: 'Prévia do Turbo' })).not.toBeInTheDocument();
+    expect(document.querySelector('.profile-theme')).toBeNull();
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+});

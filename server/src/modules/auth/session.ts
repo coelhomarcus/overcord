@@ -105,6 +105,8 @@ export async function resolveSession(rawToken: string | undefined | null, scope:
       bannerPoster: users.bannerPoster,
       bio: users.bio,
       profileLinks: users.profileLinks,
+      profileStyle: users.profileStyle,
+      turboUntil: users.turboUntil,
       role: users.role,
       status: users.status,
     })
@@ -149,6 +151,8 @@ export async function resolveSession(rawToken: string | undefined | null, scope:
     bannerPoster: row.bannerPoster,
     bio: row.bio,
     profileLinks: Array.isArray(row.profileLinks) ? row.profileLinks : [],
+    profileStyle: row.profileStyle ?? null,
+    turboUntil: row.turboUntil,
     role: row.role as SessionUser['role'],
   };
   if (scope === 'app') cacheSet(tokenHash, value);

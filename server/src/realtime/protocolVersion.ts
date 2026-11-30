@@ -134,9 +134,13 @@
 // Version 42 adds support tickets: `support-updated` (`{ ticketId }`) tells an account's tabs that one of its
 // tickets changed (a new one, a message from either side, a new status, or read in another tab) so they read
 // it again. An old tab ignores it and its author sees the change on the next visit, so the minimum stays at 7.
+// Version 43 adds Turbo's profile customization: `profileStyle` (a theme of two colours and a display name
+// style, null when there is none to show) on participants, known users, social users, the welcome and
+// `profile-result`, and a `profile` patch may carry one (refused with `turbo_required` without Turbo). An
+// old tab ignores the field and draws every profile and name plainly, so the minimum stays at 7.
 // Raising MIN_PROTOCOL_VERSION also drops open tabs out of their calls (they are refused and
 // disconnect), so keep it for changes an old client cannot tolerate.
-export const PROTOCOL_VERSION = 42;
+export const PROTOCOL_VERSION = 43;
 export const MIN_PROTOCOL_VERSION = 7;
 export const MIC_STARTING_PROTOCOL_VERSION = 18;
 export const CALL_ELSEWHERE_PROTOCOL_VERSION = 20;

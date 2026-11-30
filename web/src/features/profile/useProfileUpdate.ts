@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { DEFAULT_AVATAR_COLOR, normalizeAvatarColor } from '@/shared/Avatar';
 import { sanitizeDisplayName } from '@/shared/lib/displayName';
-import type { ClientMessage, ProfilePatch, PublicUser, ServerMessage } from '@/shared/types/protocol';
+import type { ClientMessage, ProfilePatch, ProfileStyle, PublicUser, ServerMessage } from '@/shared/types/protocol';
 import { MAX_BANNER_LEN, MAX_PROFILE_BIO_LEN } from '@/shared/types/protocol';
 import type { RoomAction } from '@/state/roomReducer';
 import type { CropRect } from '@/shared/lib/imageCrop';
@@ -92,7 +92,7 @@ export function useProfileUpdate(deps: ProfileUpdateDeps) {
       type: 'SET_LOCAL_PROFILE',
       avatar: profile.avatar ?? '', avatarPoster: profile.avatarPoster ?? '', avatarColor: profile.avatarColor ?? DEFAULT_AVATAR_COLOR,
       displayName: profile.displayName ?? name, banner: profile.banner ?? '', bannerPoster: profile.bannerPoster ?? '',
-      bio: profile.bio ?? '', profileLinks: profile.profileLinks ?? [],
+      bio: profile.bio ?? '', profileLinks: profile.profileLinks ?? [], profileStyle: profile.profileStyle ?? null,
     });
     setAllUsers((prev) => {
       const userId = myUserIdRef.current;
@@ -106,6 +106,7 @@ export function useProfileUpdate(deps: ProfileUpdateDeps) {
         avatarColor: profile.avatarColor ?? existing.avatarColor,
         displayName: profile.displayName ?? existing.displayName, banner: profile.banner ?? existing.banner,
         bio: profile.bio ?? existing.bio, profileLinks: profile.profileLinks ?? existing.profileLinks,
+        profileStyle: profile.profileStyle !== undefined ? profile.profileStyle : existing.profileStyle,
       });
       return next;
     });
@@ -136,7 +137,12 @@ export function useProfileUpdate(deps: ProfileUpdateDeps) {
   }, [isConnected, sendWs]);
 
   /** Connections are saved independently so a stale draft cannot overwrite them. */
-  const updateProfile = useCallback((profile: { avatar: string; avatarPoster: string; avatarColor: string; displayName: string; banner: string; bannerPoster: string; bio: string }) => sendPatch({
+  // `profileStyle` goes only when the caller passes it (it changed): resending one an expired Turbo no longer
+  // shows would be refused, and the rest of the profile with it
+  const updateProfile = useCallback((profile: {
+    avatar: string; avatarPoster: string; avatarColor: string; displayName: string; banner: string; bannerPoster: string; bio: string;
+    profileStyle?: ProfileStyle | null;
+  }) => sendPatch({
     avatar: profile.avatar.trim().slice(0, 500),
     avatarPoster: sanitizeImageUrl(profile.avatarPoster),
     avatarColor: normalizeAvatarColor(profile.avatarColor) || DEFAULT_AVATAR_COLOR,
@@ -144,6 +150,7 @@ export function useProfileUpdate(deps: ProfileUpdateDeps) {
     banner: sanitizeImageUrl(profile.banner),
     bannerPoster: sanitizeImageUrl(profile.bannerPoster),
     bio: sanitizeBio(profile.bio),
+    ...(profile.profileStyle !== undefined ? { profileStyle: profile.profileStyle } : {}),
   }), [sendPatch, name]);
 
   /** Persists just the image field(s) — no other key is ever present in this

@@ -3,8 +3,8 @@ import { act, renderHook } from '@testing-library/react';
 import { useProfileDraft } from '@/features/profile/useProfileDraft';
 import type { ProfileDraftFields } from '@/features/profile/useProfileDraft';
 
-const baselineA: ProfileDraftFields = { displayName: 'Fulana', avatarColor: 'green', bio: 'original bio' };
-const baselineB: ProfileDraftFields = { displayName: 'Other name', avatarColor: 'blue', bio: 'different bio' };
+const baselineA: ProfileDraftFields = { displayName: 'Fulana', avatarColor: 'green', bio: 'original bio', profileStyle: null };
+const baselineB: ProfileDraftFields = { displayName: 'Other name', avatarColor: 'blue', bio: 'different bio', profileStyle: null };
 
 function setup(baseline: ProfileDraftFields, save = vi.fn().mockResolvedValue(undefined)) {
   const { result, rerender } = renderHook(({ baseline: b }) => useProfileDraft({ baseline: b, save }), {

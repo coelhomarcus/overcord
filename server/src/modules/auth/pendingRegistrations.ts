@@ -20,7 +20,7 @@ import { isReservedUsername } from './usernameRules.js';
 // - an expired code or link renews with a resend, as long as the username and the address are still free;
 // - the row stays RETENTION_MS after its reservation lapses, so an old link still says what happened to it.
 
-export const RESERVATION_MS = 24 * 60 * 60 * 1000;
+const RESERVATION_MS = 24 * 60 * 60 * 1000;
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 // a person retrying a typo or two, not a script filling the table for one inbox
 const MAX_ATTEMPTS_PER_EMAIL = 5;

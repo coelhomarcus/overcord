@@ -3,6 +3,7 @@ import type { ErrorCode } from '../../http/errors.js';
 import { config } from '../../config/env.js';
 import { rateLimitSubject, resolveClientIp } from '../../http/clientInfo.js';
 import { updateProfile } from '../profile/profileRepository.js';
+import { sameProfileStyle, sanitizeProfileStyle, visibleProfileStyle, type ProfileStyle } from '../profile/profileStyle.js';
 import { isUploadedImage, sanitizeAvatar, sanitizeBanner, sanitizeAvatarColor, sanitizeDisplayName, sanitizeBio, sanitizeProfileLinks } from '../profile/sanitize.js';
 import { deleteAvatarFile, isOwnedProfileImage } from '../attachments/attachmentCleanup.js';
 import { recordUserLastSeen } from '../users/users.js';
@@ -27,7 +28,8 @@ const newToken = () => crypto.randomBytes(24).toString('hex');
 /** What a participant needs from an account — a login session at join time, a
  * database row when a restart rebuilds one. */
 type ParticipantProfile = Pick<SessionUser,
-  'userId' | 'username' | 'displayName' | 'avatar' | 'avatarPoster' | 'avatarColor' | 'banner' | 'bannerPoster' | 'bio' | 'profileLinks' | 'role'>;
+  'userId' | 'username' | 'displayName' | 'avatar' | 'avatarPoster' | 'avatarColor' | 'banner' | 'bannerPoster' | 'bio' | 'profileLinks'
+  | 'profileStyle' | 'turboUntil' | 'role'>;
 
 export interface RestorableCallParticipant {
   id: string;
@@ -88,6 +90,8 @@ function createParticipant(u: ParticipantProfile, id: string, token: string, soc
     bannerPoster: sanitizeBanner(u.bannerPoster),
     bio: sanitizeBio(u.bio),
     profileLinks: sanitizeProfileLinks(u.profileLinks),
+    profileStyle: sanitizeProfileStyle(u.profileStyle),
+    turboUntil: u.turboUntil ? u.turboUntil.getTime() : null,
     role: u.role,
     // always starts undeafened on a brand NEW connection (client starts
     // the same way); a resume reuses the existing participant and
@@ -137,7 +141,8 @@ export function publicParticipant(p: Participant): PublicParticipant {
   return {
     id: p.id, userId: p.userId, name: p.name, displayName: p.displayName,
     avatar: p.avatar, avatarPoster: p.avatarPoster, avatarColor: p.avatarColor,
-    banner: p.banner, bannerPoster: p.bannerPoster, bio: p.bio, profileLinks: p.profileLinks, role: p.role,
+    banner: p.banner, bannerPoster: p.bannerPoster, bio: p.bio, profileLinks: p.profileLinks,
+    profileStyle: visibleProfileStyle(p.profileStyle, p.turboUntil), role: p.role,
     deafened: p.deafened, callConversationId: p.callConversationId,
     micActivated: p.micActivated, micMuted: p.micMuted, micStarting: p.micStarting, cameraOn: p.cameraOn, sharing: p.sharing, speaking: p.speaking,
   };
@@ -289,6 +294,18 @@ export function broadcastToPeers(subjectUserId: string, obj: { t: string; [key: 
 
 /** Sends `obj` to every live connection of one account (multi-tab/device
  * fan-out for events only that account should see). */
+/** Tells the account's live connections when its Turbo ends now (null without one), and everyone who sees
+ * them, when that shows or hides its profile style. */
+export function setAccountTurboUntil(userId: string, until: Date | null): void {
+  const untilMs = until ? until.getTime() : null;
+  for (const p of participants.values()) {
+    if (p.userId !== userId || p.turboUntil === untilMs) continue;
+    const wasVisible = visibleProfileStyle(p.profileStyle, p.turboUntil) !== null;
+    p.turboUntil = untilMs;
+    if (wasVisible !== (visibleProfileStyle(p.profileStyle, p.turboUntil) !== null)) broadcastParticipantUpdate(p);
+  }
+}
+
 export function sendToUser(userId: string, obj: { t: string; [key: string]: unknown }): void {
   for (const p of participants.values()) {
     if (p.userId === userId) send(p.socket, obj);
@@ -513,7 +530,8 @@ export function join(socket: AppSocket, msg: JoinMessage): { participant: Partic
     }
     p = createParticipant({
       userId: u.userId, username: u.username, displayName: u.displayName, avatar: u.avatar, avatarPoster: u.avatarPoster,
-      avatarColor: u.avatarColor, banner: u.banner, bannerPoster: u.bannerPoster, bio: u.bio, profileLinks: u.profileLinks, role: u.role,
+      avatarColor: u.avatarColor, banner: u.banner, bannerPoster: u.bannerPoster, bio: u.bio, profileLinks: u.profileLinks,
+      profileStyle: u.profileStyle, turboUntil: u.turboUntil, role: u.role,
     }, newId(), newToken(), socket);
     participants.set(p.id, p);
   }
@@ -537,6 +555,8 @@ interface ProfilePatchBody {
   requestId?: unknown;
   avatar?: string; avatarPoster?: string; avatarColor?: string; displayName?: string;
   banner?: string; bannerPoster?: string; bio?: string; profileLinks?: string[];
+  /** the whole Turbo style (theme and name), or null to remove it (protocol 43) */
+  profileStyle?: unknown;
 }
 
 /** What an image field becomes after a patch. sanitizeAvatar/sanitizeBanner
@@ -596,10 +616,19 @@ async function handleProfile(socket: AppSocket, msg: ProfilePatchBody | null | u
       ? sanitizeBio(body.bio)
       : current.bio;
     let nextProfileLinks = current.profileLinks;
+    const nextProfileStyle: ProfileStyle | null = Object.prototype.hasOwnProperty.call(body, 'profileStyle')
+      ? sanitizeProfileStyle(body.profileStyle)
+      : current.profileStyle;
+    // choosing a style takes Turbo; removing one, or resending the one saved, never does
+    if (nextProfileStyle && !sameProfileStyle(nextProfileStyle, current.profileStyle) && !visibleProfileStyle(nextProfileStyle, current.turboUntil)) {
+      fail('turbo_required', 'O tema do perfil e o estilo do nome são do Turbo.');
+      return;
+    }
 
     const nextProfile = {
       avatar: nextAvatar, avatarPoster: nextAvatarPoster, avatarColor: nextAvatarColor, displayName: nextDisplayName,
       banner: nextBanner, bannerPoster: nextBannerPoster, bio: nextBio, profileLinks: nextProfileLinks,
+      profileStyle: nextProfileStyle,
     };
 
     // persisted BEFORE anything else sees it: a DB failure must not broadcast
@@ -630,9 +659,12 @@ async function handleProfile(socket: AppSocket, msg: ProfilePatchBody | null | u
       other.bannerPoster = nextBannerPoster;
       other.bio = nextBio;
       other.profileLinks = nextProfileLinks;
+      other.profileStyle = nextProfileStyle;
       broadcastParticipantUpdate(other);
     }
-    if (requestId) send(socket, { t: 'profile-result', requestId, ok: true, ...nextProfile });
+    if (requestId) {
+      send(socket, { t: 'profile-result', requestId, ok: true, ...nextProfile, profileStyle: visibleProfileStyle(nextProfileStyle, current.turboUntil) });
+    }
     // deletes the OLD photo file(s) if they were one of our uploads and
     // changed — otherwise each photo change would leave the previous one(s)
     // orphaned. Only reachable once the new ones are confirmed persisted.

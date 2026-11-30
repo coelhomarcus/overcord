@@ -90,7 +90,7 @@ describe('profile connections (real Postgres)', () => {
     assert.equal(denied.statusCode, 404);
     const edited = await app.inject({ method: 'PATCH', url: `/api/me/connections/${id}`, headers: auth, payload: { value: 'https://example.com/new' } });
     assert.equal(edited.statusCode, 200);
-    const saved = await updateProfile(owner.id, { avatar: '', avatarPoster: '', avatarColor: 'green', displayName: 'Owner', banner: '', bannerPoster: '', bio: 'bio', profileLinks: [] });
+    const saved = await updateProfile(owner.id, { avatar: '', avatarPoster: '', avatarColor: 'green', displayName: 'Owner', banner: '', bannerPoster: '', bio: 'bio', profileLinks: [], profileStyle: null });
     assert.deepEqual(saved?.profileLinks, ['https://example.com/new']);
     const removed = await app.inject({ method: 'DELETE', url: `/api/me/connections/${id}`, headers: auth });
     assert.equal(removed.statusCode, 200);

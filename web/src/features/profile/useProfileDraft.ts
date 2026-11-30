@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ProfileStyle } from '@/shared/types/protocol';
 import { describeProfileSaveError } from './useProfileUpdate';
+import { sameStyle } from './profileStyle';
 
 export interface ProfileDraftFields {
   displayName: string;
   avatarColor: string;
   bio: string;
+  /** the Turbo theme and name style; only a Turbo account edits it here (without one it is a preview) */
+  profileStyle: ProfileStyle | null;
 }
 
 function fieldsEqual(a: ProfileDraftFields, b: ProfileDraftFields): boolean {
   return a.displayName === b.displayName
     && a.avatarColor === b.avatarColor
-    && a.bio === b.bio;
+    && a.bio === b.bio
+    && sameStyle(a.profileStyle, b.profileStyle);
 }
 
 /** Map a confirmed profile-result (or the current draft on a void mock) into
@@ -22,6 +27,7 @@ function draftFromSaveResult(result: unknown, sent: ProfileDraftFields): Profile
     displayName: typeof patch.displayName === 'string' ? patch.displayName : sent.displayName,
     avatarColor: typeof patch.avatarColor === 'string' ? patch.avatarColor : sent.avatarColor,
     bio: typeof patch.bio === 'string' ? patch.bio : sent.bio,
+    profileStyle: patch.profileStyle !== undefined ? patch.profileStyle as ProfileStyle | null : sent.profileStyle,
   };
 }
 

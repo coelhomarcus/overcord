@@ -23,7 +23,7 @@ describe('Turbo upsell', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Transmita em 1440p a 60 fps' });
     expect(dialog).toHaveTextContent('R$ 14,90/mês');
     expect(dialog).toHaveTextContent('Por que o Turbo existe');
-    expect(within(within(dialog).getByRole('list', { name: 'O que o Turbo libera' })).getAllByRole('listitem')).toHaveLength(5);
+    expect(within(within(dialog).getByRole('list', { name: 'O que o Turbo libera' })).getAllByRole('listitem')).toHaveLength(7);
 
     await u.click(within(dialog).getByRole('button', { name: 'Assinar' }));
     const checkout = await screen.findByRole('dialog', { name: 'Finalização' });
@@ -51,6 +51,6 @@ describe('Turbo upsell', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Seu Turbo está ativo' });
     expect(dialog).toHaveTextContent('Até 15 de janeiro de 2099');
     expect(within(dialog).queryByRole('button', { name: 'Assinar' })).not.toBeInTheDocument();
-    expect(within(dialog).getAllByLabelText('Liberado')).toHaveLength(5);
+    expect(within(dialog).getAllByLabelText('Liberado')).toHaveLength(7);
   });
 });

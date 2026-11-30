@@ -10,6 +10,7 @@ import { useCopyToClipboard } from '@/shared/hooks/useCopyToClipboard';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import type { PresenceStatus } from '@/shared/types/protocol';
 import { ProfileCard } from '@/features/profile/ProfileCard';
+import { profileThemeProps } from '@/features/profile/profileStyle';
 import { StatusDot } from './StatusDot';
 import { STATUS_CHOICES, liveCustomStatus } from './statusDisplay';
 import { useCustomStatusActions } from './useCustomStatusActions';
@@ -83,6 +84,9 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
     items[next]?.focus();
   }
 
+  // the quick card is the profile in small: painted in its Turbo theme too
+  const theme = profileThemeProps(me.profileStyle);
+
   return (
     <>
       <Popover open={open} onOpenChange={setOpen}>
@@ -95,7 +99,8 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
           ref={popupRef}
           aria-label="Status e perfil"
           onKeyDownCapture={moveFocus}
-          className="scrollbar-none max-h-(--available-height) w-80 max-w-[calc(100vw-1rem)] gap-0 overflow-y-auto bg-bg-modal p-0"
+          className={cn('scrollbar-none max-h-(--available-height) w-80 max-w-[calc(100vw-1rem)] gap-0 overflow-y-auto bg-bg-modal p-0', theme.className)}
+          style={theme.style}
         >
           <ProfileCard
             bare
@@ -109,6 +114,7 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
               // the quick card leaves the bio to the full profile, one click away
               bio: '',
               profileLinks: me.profileLinks,
+              profileStyle: me.profileStyle,
             }}
             status={shown}
             customStatus={custom}

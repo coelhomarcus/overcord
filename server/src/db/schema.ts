@@ -1,6 +1,7 @@
 import type { ConnectionProvider, ConnectionSnapshot, WidgetType } from '../modules/connections/types.js';
 import type { GameList } from '../modules/games/types.js';
 import type { BadgeId, BadgeSource } from '../modules/badges/badgeCatalog.js';
+import type { ProfileStyle } from '../modules/profile/profileStyle.js';
 import { pgTable, uuid, text, varchar, timestamp, date, integer, bigint, jsonb, serial, boolean, uniqueIndex, index, primaryKey, check, customType, foreignKey, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { sql, type SQL } from 'drizzle-orm';
 import { messageSearchVector } from './textSearch.js';
@@ -35,6 +36,13 @@ export const users = pgTable('users', {
   bannerPoster: text('banner_poster').notNull().default(''),
   bio: text('bio').notNull().default(''),
   profileLinks: jsonb('profile_links').$type<string[]>().notNull().default([]),
+  // Turbo's theme and display name style (modules/profile/profileStyle.ts), null when none was chosen.
+  // Kept when Turbo ends, but only shown while `turboUntil` is ahead.
+  profileStyle: jsonb('profile_style').$type<ProfileStyle>(),
+  // When the account's current Turbo ends, null without one: a copy of turbo_grants that turboChanged()
+  // rewrites after every grant or revoke, so a profile read from a row knows at once whether to show
+  // `profileStyle`. Limits never read it: they ask turboRepository.ts.
+  turboUntil: timestamp('turbo_until', { withTimezone: true }),
   role: varchar('role', { length: 16 }).notNull().default('user'), // 'user' | 'admin'
   // 'active' | 'suspended'. A suspended account can't hold a session at all
   // (resolveSession returns null) — see modules/admin/adminUsers.ts.

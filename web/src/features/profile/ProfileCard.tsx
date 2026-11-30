@@ -15,8 +15,10 @@ import { ProfileColorPicker } from './ProfileColorPicker';
 import { StatusDot } from '@/features/status/StatusDot';
 import { CustomStatusBubble } from '@/features/status/CustomStatusBubble';
 import type { DisplayStatus } from '@/features/status/statusDisplay';
-import type { CustomStatus } from '@/shared/types/protocol';
+import type { CustomStatus, ProfileStyle } from '@/shared/types/protocol';
 import { OfficialTag } from '@/features/official/OfficialTag';
+import { drawableNameStyle, fontInfo, profileThemeProps } from './profileStyle';
+import { StyledName } from './StyledName';
 
 interface ProfileCardData {
   id: string;
@@ -27,6 +29,8 @@ interface ProfileCardData {
   banner: string;
   bio: string;
   profileLinks: string[];
+  /** the Turbo theme and name style; a bare card leaves the theme to what holds it */
+  profileStyle?: ProfileStyle | null;
   /** Overcord's own account: tagged OFICIAL beside the name */
   official?: true;
 }
@@ -109,9 +113,11 @@ export function ProfileCard({
   bare, fieldsDisabled, actions, nameAction, badges, footer, hideLinks,
 }: ProfileCardProps) {
   const links = (user.profileLinks ?? []).map(linkInfo).filter((item): item is LinkInfo => !!item);
+  const nameStyle = drawableNameStyle(user.profileStyle?.name);
+  const theme = bare ? {} : profileThemeProps(user.profileStyle);
 
   return (
-    <div className={cn('overflow-hidden bg-bg-modal', !bare && 'rounded-lg border border-border-strong', className)}>
+    <div className={cn('overflow-hidden', !bare && 'rounded-lg border border-border-strong bg-bg-modal', theme.className, className)} style={theme.style}>
       {onBannerUpload ? (
         <div className="group relative w-full" style={{ ...bannerStyle(user), aspectRatio: BANNER_ASPECT_RATIO }}>
           <DropdownMenu>
@@ -224,21 +230,34 @@ export function ProfileCard({
           {onDisplayNameChange ? (
             // the pencil and underline are the only hint that the name is a field
             <label className="group/name flex min-w-0 items-center gap-2 border-b border-transparent focus-within:border-primary/50 hover:border-border-strong">
-              <input
-                aria-label="Nome de exibição"
-                maxLength={MAX_DISPLAY_NAME_LEN}
-                placeholder={user.username}
-                disabled={fieldsDisabled}
-                value={user.displayName === user.username ? '' : user.displayName}
-                onChange={(e) => onDisplayNameChange(e.target.value)}
-                className="w-full min-w-0 bg-transparent text-display font-bold text-text-primary outline-none placeholder:text-text-muted/70 disabled:opacity-60"
-              />
+              {/* with a name style, the field shows the styled name over its own text until it takes focus,
+                  in the same font so the two line up */}
+              <span className="relative grid min-w-0 flex-1">
+                <input
+                  aria-label="Nome de exibição"
+                  maxLength={MAX_DISPLAY_NAME_LEN}
+                  placeholder={user.username}
+                  disabled={fieldsDisabled}
+                  value={user.displayName === user.username ? '' : user.displayName}
+                  onChange={(e) => onDisplayNameChange(e.target.value)}
+                  style={nameStyle ? { fontFamily: fontInfo(nameStyle.font).family, fontWeight: fontInfo(nameStyle.font).weight } : undefined}
+                  className={cn(
+                    'peer w-full min-w-0 bg-transparent text-display font-bold text-text-primary outline-none placeholder:text-text-muted/70 disabled:opacity-60',
+                    nameStyle && 'text-transparent caret-text-primary placeholder:text-transparent focus:text-text-primary focus:placeholder:text-text-muted/70',
+                  )}
+                />
+                {nameStyle && (
+                  <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center text-display font-bold peer-focus:invisible">
+                    <StyledName aria-hidden name={user.displayName} style={nameStyle} motion="always" className="block min-w-0 truncate" />
+                  </span>
+                )}
+              </span>
               <PencilSimpleIcon size={18} aria-hidden className="flex-none text-text-muted opacity-60 transition-opacity group-hover/name:opacity-100 group-focus-within/name:opacity-100" />
             </label>
           ) : (
             <div className="flex min-w-0 items-center gap-3">
               <h2 className="min-w-0 flex-1 text-display font-bold break-words text-text-primary">
-                {user.displayName}
+                <StyledName name={user.displayName} style={nameStyle} motion="always" />
                 {user.official && <OfficialTag size="md" className="ml-2 align-middle" />}
               </h2>
               {nameAction && <div className="flex-none">{nameAction}</div>}

@@ -43,6 +43,7 @@ describe('roomReducer', () => {
       bannerPoster: 'https://example.com/banner-poster.jpg',
       bio: 'Short bio',
       profileLinks: ['https://youtube.com/@jane'],
+      profileStyle: { theme: { primary: '#d846bb', accent: '#431192' } },
       role: 'admin',
       participants: [participant({ id: 'p2', userId: 'u2' })],
     });
@@ -59,6 +60,7 @@ describe('roomReducer', () => {
       bannerPoster: 'https://example.com/banner-poster.jpg',
       bio: 'Short bio',
       profileLinks: ['https://youtube.com/@jane'],
+      profileStyle: { theme: { primary: '#d846bb', accent: '#431192' } },
       role: 'admin',
     });
     expect(next.participants.get('p2')?.userId).toBe('u2');
@@ -205,6 +207,7 @@ describe('roomReducer', () => {
       bannerPoster: 'https://example.com/banner-poster.jpg',
       bio: 'Short bio',
       profileLinks: ['https://twitch.tv/jane'],
+      profileStyle: null,
     });
     expect(next.me.avatar).toBe('new.png');
     expect(next.me.avatarPoster).toBe('new-poster.jpg');
