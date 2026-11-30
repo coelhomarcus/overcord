@@ -39,6 +39,45 @@ test.describe('reports and administration', () => {
     await expect(b.message('compre agora, promoção imperdível')).toHaveCount(0);
   });
 
+  test("in the app, an admin removes someone else's attachment and message, and the file leaves storage", async ({ users }) => {
+    const alice = await users.create('alice');
+    const bob = await users.create('bob');
+    const admin = await users.create('admin');
+    // before the account's first signed-in request: the app keeps a session's role cached for a minute, and this
+    // writes the database directly instead of going through the panel, which would tell the open app
+    grantAdmin(admin.username);
+    await enableAuthenticator(admin);
+    const server = await createServer(alice.api, 'E2E app moderation');
+    await acceptInvite(bob.api, await createInvite(alice.api, server.id));
+    await acceptInvite(admin.api, await createInvite(alice.api, server.id));
+    const a = await alice.app();
+    const b = await bob.app();
+    const m = await admin.app();
+    for (const app of [a, b, m]) await app.openChannel(server.id, server.text.id);
+
+    await a.page.locator('input[type=file]:not([accept])').setInputFiles({ name: 'nota.txt', mimeType: 'text/plain', buffer: Buffer.from('conteúdo da nota') });
+    await a.send('com um documento');
+    await a.send('apague esta mensagem');
+    const download = b.message('com um documento').getByRole('link', { name: 'Baixar nota.txt' });
+    const fileUrl = await download.getAttribute('href');
+    expect(fileUrl, 'the attachment has an address').toBeTruthy();
+    expect((await bob.api.get(fileUrl!)).ok()).toBe(true);
+
+    await m.message('com um documento').getByTitle('nota.txt', { exact: true }).click({ button: 'right' });
+    await m.page.getByRole('menuitem', { name: 'Remover anexo' }).click();
+    await m.page.getByRole('dialog', { name: 'Remover anexo' }).getByRole('button', { name: 'Remover', exact: true }).click();
+    await expect(download).toHaveCount(0);
+    await expect(b.message('com um documento')).toBeVisible();
+    await expect.poll(async () => (await bob.api.get(fileUrl!)).status()).toBe(404);
+
+    const row = m.message('apague esta mensagem');
+    await row.hover();
+    await row.getByRole('button', { name: 'Apagar' }).click();
+    await m.page.getByRole('button', { name: 'Apagar', exact: true }).last().click();
+    await expect(a.message('apague esta mensagem')).toHaveCount(0);
+    await expect(b.message('apague esta mensagem')).toHaveCount(0);
+  });
+
   test('suspending an account ends its session; only an admin can do it', async ({ users }) => {
     const alice = await users.create('alice');
     const admin = await users.create('admin');

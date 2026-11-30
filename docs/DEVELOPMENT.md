@@ -252,7 +252,7 @@ Playwright runs on Bun and uses the installed Google Chrome. Its CLI scripts use
 | `features/activity` | Ranked activity and the summary published on the Wall from the desktop history. |
 | `features/admin-site` | The admin site on its own host and session: mandatory email verification, fresh codes for granting and removing administrator access, account suspension, the retired public routes returning `404`, the dashboard and its phone navigation. |
 | `features/admin-call-metrics` | Administrator access to aggregate call metrics and both seven-day peak charts. With two accounts in a call, the live screen total follows start, pause, resume and stop, and the daily peak stays visible. |
-| `features/reports-admin` | A reported message reaching the admin, who deletes it for everyone. |
+| `features/reports-admin` | A reported message reaching the admin, who deletes it for everyone; an admin in the main app removing another member's attachment (its file then answers `404`) and deleting their message. |
 | `features/feedback-official` | Feedback sent from the app, answered in the admin site and read back with its status; the official account created in the admin site announcing to everyone, tagged OFICIAL in a read-only DM. |
 | `features/support-tickets` | A support ticket opened from the top bar, answered in the admin site, read in the app at once and answered back, which reopens it for the team. |
 | `features/settings` | Theme following the account to another browser; text size staying on the device. |

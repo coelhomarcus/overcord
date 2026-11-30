@@ -53,6 +53,8 @@ import { customReactionId } from '../emojis/customEmojiTokens.js';
 import { emojiAccess, sanitizeCustomEmojis } from '../emojis/serverEmojis.js';
 import { isStickerId, loadStickerCards, usableSticker, type StickerCard } from '../stickers/serverStickers.js';
 import { parseSerialId } from '../../db/serialId.js';
+import { isActingAdmin } from '../admin/adminActor.js';
+import { recordAudit } from '../admin/auditLog.js';
 
 const log = logger.child({ component: 'audit' });
 
@@ -838,15 +840,30 @@ export async function broadcastChanged(row: Message, author: AuthorIdentity): Pr
   await broadcastToConversationMembers(row.conversationId, { t: 'chat-edited', message: rowToMessage(rowWithParticipant(row, author), attachment, reactionsByEmoji, undefined, undefined, sticker) });
 }
 
-/** An authored text message in a conversation the actor still belongs to. */
-async function removableTextMessage(p: Participant, rawId: unknown, what: string): Promise<{ row: Message } | ActionFailure> {
+/** A text message in a conversation the actor still sees, for what removing an attachment or a card requires:
+ * its author, or a platform admin acting on someone else's (`asAdmin`). */
+async function removableTextMessage(p: Participant, rawId: unknown, what: string): Promise<{ row: Message; asAdmin: boolean } | ActionFailure> {
   const msgId = parseSerialId(rawId);
   if (msgId === null) return { code: 'not_found', message: 'Essa mensagem não existe mais.' };
   const [row] = await db.select().from(messages).where(eq(messages.id, msgId)).limit(1);
   if (!row) return { code: 'not_found', message: 'Essa mensagem não existe mais.' };
-  if (row.kind !== 'text' || row.authorId !== p.userId) return { code: 'forbidden', message: `Você só pode remover ${what} das suas mensagens.` };
+  const asAdmin = row.kind === 'text' && row.authorId !== p.userId && await isActingAdmin(p.userId);
+  if (row.kind !== 'text' || (row.authorId !== p.userId && !asAdmin)) return { code: 'forbidden', message: `Você só pode remover ${what} das suas mensagens.` };
   if (!(await conversationExistsForUser(row.conversationId, p.userId))) return { code: 'conversation_not_found', message: 'Conversa não encontrada.' };
-  return { row };
+  return { row, asAdmin };
+}
+
+const MESSAGE_DELETE_AUDIT_ACTION = 'message.delete';
+const ATTACHMENT_REMOVE_AUDIT_ACTION = 'message.attachment.remove';
+const EMBED_REMOVE_AUDIT_ACTION = 'message.embed.remove';
+type AppModerationAction = typeof MESSAGE_DELETE_AUDIT_ACTION | typeof ATTACHMENT_REMOVE_AUDIT_ACTION | typeof EMBED_REMOVE_AUDIT_ACTION;
+
+/** Platform moderation from the app leaves a trail in the administration audit log: ids only, never the body. */
+async function recordAppModeration(p: Participant, action: AppModerationAction, row: { id: number; conversationId: string; authorId: string | null }, extra: Record<string, unknown> = {}): Promise<void> {
+  await recordAudit({
+    actor: { id: p.userId, username: p.name }, action, targetType: 'message', targetId: String(row.id),
+    detail: { conversationId: row.conversationId, authorId: row.authorId, via: 'app', ...extra },
+  }).catch((err) => log.error(action, err));
 }
 
 /** The identity to show on a message someone else changed. */
@@ -862,11 +879,12 @@ export async function authorIdentityOf(row: Message): Promise<AuthorIdentity> {
 }
 
 /** Takes one attachment out of a message (Discord's "remove attachment"):
- * the message has to keep text or another attachment. */
+ * the message has to keep text or another attachment. Its file leaves the
+ * storage with it, whoever removes it. */
 async function removeAttachment(p: Participant, msg: { msgId?: unknown; attachmentId?: unknown }): Promise<ActionFailure | null> {
   const found = await removableTextMessage(p, msg.msgId, 'anexos');
   if (!('row' in found)) return found;
-  const { row } = found;
+  const { row, asAdmin } = found;
   const attachmentId = typeof msg.attachmentId === 'string' ? msg.attachmentId : '';
   const current = (await attachments.getByMessageIds([row.id])).get(row.id) ?? [];
   if (!current.some((attachment) => attachment.id === attachmentId)) return { code: 'not_found', message: 'Esse anexo não existe mais.' };
@@ -874,6 +892,12 @@ async function removeAttachment(p: Participant, msg: { msgId?: unknown; attachme
     return { code: 'invalid_message', message: 'Esse anexo é tudo o que a mensagem tem. Para tirá-lo, apague a mensagem.' };
   }
   if (!(await deleteAttachmentOfMessage(row.id, attachmentId))) return { code: 'not_found', message: 'Esse anexo não existe mais.' };
+  if (asAdmin) {
+    // not something the author said: no "edited" mark, and the message keeps its author's identity
+    await recordAppModeration(p, ATTACHMENT_REMOVE_AUDIT_ACTION, row, { attachmentId });
+    await broadcastChanged(row, await authorIdentityOf(row));
+    return null;
+  }
   const [updated] = await db.update(messages).set({ editedAt: new Date() }).where(eq(messages.id, row.id)).returning();
   if (updated) await broadcastChanged(updated, p);
   return null;
@@ -885,13 +909,14 @@ async function removeAttachment(p: Participant, msg: { msgId?: unknown; attachme
 async function suppressEmbed(p: Participant, msg: { msgId?: unknown; url?: unknown }): Promise<ActionFailure | null> {
   const found = await removableTextMessage(p, msg.msgId, 'incorporações');
   if (!('row' in found)) return found;
-  const { row } = found;
+  const { row, asAdmin } = found;
   const url = typeof msg.url === 'string' ? msg.url : '';
   if (!previewableLinks(row.text).includes(url)) return { code: 'not_found', message: 'Esse link não está mais na mensagem.' };
   const suppressed = [...new Set([...suppressedLinksFor(row.text, row.suppressedEmbeds), url])];
   const kept = storedEmbedsFor(row.text, row.embeds, suppressed);
   const [updated] = await db.update(messages).set({ suppressedEmbeds: suppressed, embeds: kept.length ? kept : null }).where(eq(messages.id, row.id)).returning();
-  await broadcastChanged(updated!, p);
+  if (asAdmin) await recordAppModeration(p, EMBED_REMOVE_AUDIT_ACTION, row, { url });
+  await broadcastChanged(updated!, asAdmin ? await authorIdentityOf(row) : p);
   return null;
 }
 
@@ -960,7 +985,7 @@ async function handleChatReact(socket: AppSocket, msg: { msgId?: unknown; emoji?
   answerAction(socket, msg, null);
 }
 
-// Authors and channel moderators can delete a message.
+// Authors, channel moderators and platform admins can delete a message.
 async function deleteMessage(p: Participant, msg: { msgId?: unknown }): Promise<ActionFailure | null> {
   const msgId = parseSerialId(msg.msgId);
   if (msgId === null) return { code: 'not_found', message: 'Essa mensagem não existe mais.' };
@@ -978,7 +1003,9 @@ async function deleteMessage(p: Participant, msg: { msgId?: unknown }): Promise<
   // server, so it goes to the server's audit log rather than the instance's
   const isChannelModerator = isServerChannel(conversation)
     && hasPermission(await channelPermissions(conversation.serverId, conversation.id, p.userId), PERMISSIONS.MANAGE_MESSAGES);
-  if (!isAuthor && !isChannelModerator) return { code: 'forbidden', message: 'Você só pode apagar as suas mensagens.' };
+  // a platform admin removes anything they can see; their authority is re-read here, not taken from the connection
+  const asAdmin = !isAuthor && !isChannelModerator && await isActingAdmin(p.userId);
+  if (!isAuthor && !isChannelModerator && !asAdmin) return { code: 'forbidden', message: 'Você só pode apagar as suas mensagens.' };
   // before the row goes: a card that vanished while its invitation stayed
   // acceptable is exactly the desync this prevents
   if (existing.kind === 'server_invite' && existing.serverInvitationId) {
@@ -999,6 +1026,7 @@ async function deleteMessage(p: Participant, msg: { msgId?: unknown }): Promise<
       });
     }
   });
+  if (asAdmin) await recordAppModeration(p, MESSAGE_DELETE_AUDIT_ACTION, { id: msgId, ...existing });
   // the author's quota just got room back
   await recordConversationActivity(existing.conversationId);
   await broadcastToConversationMembers(existing.conversationId, {

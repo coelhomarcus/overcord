@@ -20,11 +20,14 @@ export interface MessagePermissions {
 
 /** What the viewer may do with a message — one answer for the hover
  * toolbar, the phone menu and the right-click menu, so they can't drift.
- * The server checks again; this only decides what to offer. */
+ * A platform admin (`isAdmin`) also removes anyone's message, attachment or
+ * link card wherever they can see it. The server checks again; this only
+ * decides what to offer. */
 export function messagePermissions(
   message: ChatMessage,
   userId: string | null,
   conversation?: Pick<Conversation, 'type' | 'permissions'> | null,
+  isAdmin = false,
 ): MessagePermissions {
   const isCallLog = message.kind === 'dm_call';
   const isNotice = message.kind === 'pin_notice';
@@ -33,6 +36,7 @@ export function messagePermissions(
   // in a channel the server's roles decide; a DM leaves the friendship gate to the server
   const channel = conversation?.permissions;
   const may = (bit: number) => channel === undefined || hasPermission(channel, bit);
+  const removesContent = isMine || isAdmin;
   return {
     react: !isInvite && may(PERMISSIONS.ADD_REACTIONS),
     reply: !isInvite && may(PERMISSIONS.SEND_MESSAGES),
@@ -41,12 +45,12 @@ export function messagePermissions(
     // longer send here may not rewrite either (the server refuses both)
     edit: isMine && !isInvite && message.sticker === undefined && may(PERMISSIONS.SEND_MESSAGES),
     // a pin notice is the pinner's to take back, like a message of theirs
-    delete: !isCallLog && (isMine || (channel !== undefined && hasPermission(channel, PERMISSIONS.MANAGE_MESSAGES))),
+    delete: !isCallLog && (removesContent || (channel !== undefined && hasPermission(channel, PERMISSIONS.MANAGE_MESSAGES))),
     report: !isMine && !isInvite && !!message.id,
     // An attachment-only message must keep at least one attachment.
-    removeAttachment: isMine && !isInvite
+    removeAttachment: removesContent && !isInvite
       && (!!message.text.trim() || (message.attachments?.length ?? 0) > 1),
-    removeEmbed: isMine && !isInvite,
+    removeEmbed: removesContent && !isInvite,
     // only a message: a card or a notice has nothing to come back to.
     // A DM leaves the friendship gate to the server, as replies do.
     pin: !isInvite && may(PERMISSIONS.PIN_MESSAGES),

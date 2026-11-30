@@ -95,7 +95,7 @@ export function GlobalContextMenu({ children }: GlobalContextMenuProps) {
     : undefined;
   // one source of truth with the row's toolbar and phone menu
   const can = targetMessage
-    ? messagePermissions(targetMessage, state.me.userId, conversations.find((c) => c.id === targetMessage.conversationId))
+    ? messagePermissions(targetMessage, state.me.userId, conversations.find((c) => c.id === targetMessage.conversationId), state.me.role === 'admin')
     : null;
   const hasReactions = !!targetMessage && Object.values(targetMessage.reactions ?? {}).some((ids) => ids && ids.length > 0);
   const targetAttachment = can?.removeAttachment ? targetMessage?.attachments?.find((a) => a.id === attachmentTarget) : undefined;

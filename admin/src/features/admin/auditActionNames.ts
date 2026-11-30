@@ -29,6 +29,7 @@ export const AUDIT_ACTION_NAMES: Record<string, string> = {
   'bot.revoke_webhook': 'Webhook revogado',
   'message.delete': 'Mensagem apagada',
   'message.attachment.remove': 'Anexo removido',
+  'message.embed.remove': 'Incorporação removida',
   'call.kick': 'Removido da chamada',
   'call.move': 'Movido de canal de voz',
   'report.view': 'Evidência aberta',
