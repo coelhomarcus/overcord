@@ -180,7 +180,7 @@ Every script runs from the repository root.
 | `bun run test:integration` | `server/tests/integration/*.itest.ts` against a throwaway database it creates and drops on your local Postgres. `bun run test:integration <name>` runs only the files whose name contains it. |
 | `bun run test:e2e` (and `:features`, `:restart`, `:upgrade`) | The browser suite ([End-to-end tests](#end-to-end-tests)). Needs Docker and Chrome. |
 | `bun run check:audit` | The dependency audit, part of `bun run check`. |
-| `bun run check:dead-code` | `knip`: unused files, exports and dependencies across `server/`, `web/`, `admin/`, `e2e/` and `desktop/` (all dependencies installed). Runs in CI, not in `bun run check`. |
+| `bun run check:dead-code` | `knip`: unused files, exports and dependencies across `server/`, `web/`, `admin/`, `e2e/` and `desktop/` (all dependencies installed). Runs in CI, not in `bun run check`. `knip.json` skips unused exports in the admin's copy of the chat parser, which has to stay identical to the web app's. |
 | `bun run db:migrate` | Applies pending migrations (the server also does it at boot unless `MIGRATE_ON_BOOT=0`). |
 | `bun run db:generate` | Generates a migration from `server/src/db/schema.ts`. Rename the file to describe the change. |
 | `bun run db:seed` | [Sample data](#sample-data). |
