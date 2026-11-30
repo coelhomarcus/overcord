@@ -17,7 +17,7 @@ import { CustomStatusBubble } from '@/features/status/CustomStatusBubble';
 import type { DisplayStatus } from '@/features/status/statusDisplay';
 import type { CustomStatus, ProfileStyle } from '@/shared/types/protocol';
 import { OfficialTag } from '@/features/official/OfficialTag';
-import { drawableNameStyle, fontInfo, profileThemeProps } from './profileStyle';
+import { THEME_HOLD, drawableNameStyle, fontInfo, profileThemeProps } from './profileStyle';
 import { StyledName } from './StyledName';
 
 interface ProfileCardData {
@@ -114,7 +114,7 @@ export function ProfileCard({
 }: ProfileCardProps) {
   const links = (user.profileLinks ?? []).map(linkInfo).filter((item): item is LinkInfo => !!item);
   const nameStyle = drawableNameStyle(user.profileStyle?.name);
-  const theme = bare ? {} : profileThemeProps(user.profileStyle);
+  const theme = bare ? {} : profileThemeProps(user.profileStyle, THEME_HOLD.status);
 
   return (
     <div className={cn('overflow-hidden', !bare && 'rounded-lg border border-border-strong bg-bg-modal', theme.className, className)} style={theme.style}>

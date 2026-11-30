@@ -10,7 +10,7 @@ import { useCopyToClipboard } from '@/shared/hooks/useCopyToClipboard';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import type { PresenceStatus } from '@/shared/types/protocol';
 import { ProfileCard } from '@/features/profile/ProfileCard';
-import { profileThemeProps } from '@/features/profile/profileStyle';
+import { THEME_HOLD, profileThemeProps } from '@/features/profile/profileStyle';
 import { StatusDot } from './StatusDot';
 import { STATUS_CHOICES, liveCustomStatus } from './statusDisplay';
 import { useCustomStatusActions } from './useCustomStatusActions';
@@ -85,7 +85,7 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
   }
 
   // the quick card is the profile in small: painted in its Turbo theme too
-  const theme = profileThemeProps(me.profileStyle);
+  const theme = profileThemeProps(me.profileStyle, THEME_HOLD.status);
 
   return (
     <>

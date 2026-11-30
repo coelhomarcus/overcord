@@ -201,11 +201,32 @@ export function profileThemeVars(theme: ProfileTheme): CSSProperties {
   } as CSSProperties;
 }
 
-/** What a container needs to be painted in a profile's theme: its class and variables, or nothing. */
-export function profileThemeProps(style: ProfileStyle | null | undefined): { className?: string; style?: CSSProperties } {
+/** What a container needs to be painted in a profile's theme: its class and variables, or nothing.
+ * `hold` is how far down the top colour holds before the gradient starts, a CSS length just past the
+ * avatar, so the ring around it matches the surface behind. */
+export function profileThemeProps(style: ProfileStyle | null | undefined, hold?: string): { className?: string; style?: CSSProperties } {
   const theme = drawableTheme(style?.theme);
-  return theme ? { className: 'profile-theme', style: profileThemeVars(theme) } : {};
+  if (!theme) return {};
+  return { className: 'profile-theme', style: { ...profileThemeVars(theme), ...(hold ? { '--profile-hold': hold } : {}) } as CSSProperties };
 }
+
+/** The colour the Wall's widgets draw with: the theme's top colour when there is a theme, the profile
+ * colour otherwise (WallWidgetCard makes either readable). */
+export function profileAccent(style: ProfileStyle | null | undefined, fallback: string): string {
+  return drawableTheme(style?.theme)?.primary ?? fallback;
+}
+
+// How far each surface holds the top colour: its banner (16:9 of its width) and the avatar hanging below it.
+export const THEME_HOLD = {
+  /** the profile modal and editor: the card column is 26rem wide, the whole screen on a phone */
+  profile: 'calc(min(100vw, 26rem) * 9 / 16 + 6rem)',
+  /** the server member card, 300px wide */
+  popout: 'calc(300px * 9 / 16 + 5.5rem)',
+  /** the panel beside a DM, 332px wide */
+  panel: 'calc(332px * 9 / 16 + 6rem)',
+  /** the status menu's card, 20rem wide */
+  status: 'calc(20rem * 9 / 16 + 6rem)',
+} as const;
 
 // ---- the editor's "Surpreenda-me" ----
 

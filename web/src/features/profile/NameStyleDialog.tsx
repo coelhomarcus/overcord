@@ -92,7 +92,8 @@ function ColorChoices({ style, onChange }: { style: NameStyle; onChange: (style:
 
 /** The editor's preview: the name on a small profile, in a message and in a list, as Discord shows it. */
 function NamePreview({ user, style, theme }: { user: NameStylePreviewUser; style: NameStyle; theme: ProfileTheme | undefined }) {
-  const themed = profileThemeProps(theme ? { theme } : null);
+  // the card's banner is 16:9 of its 20rem, a little flatter, with a 64px avatar under it
+  const themed = profileThemeProps(theme ? { theme } : null, 'calc(20rem * 9 / 16 / 1.4 + 3rem)');
   return (
     <div aria-hidden className="flex w-full max-w-80 flex-col gap-3">
       <div className={cn('overflow-hidden rounded-xl border border-border-strong bg-bg-modal shadow-popover', themed.className)} style={themed.style}>

@@ -13,7 +13,7 @@ import { ProfileMutuals } from './ProfileMutuals';
 import { UserCustomStatusBubble, UserStatusDot } from '@/features/status/UserStatus';
 import { UserActivityCard } from '@/features/activity/ActivityLine';
 import { cn } from '@/shared/lib/utils';
-import { profileThemeProps } from './profileStyle';
+import { THEME_HOLD, profileThemeProps } from './profileStyle';
 import { StyledName } from './StyledName';
 
 const SECTION = 'flex flex-col gap-1';
@@ -57,7 +57,7 @@ function DirectProfileSkeleton({ label }: { label: string }) {
  * click away. */
 export function DirectProfilePanel({ user, onOpenProfile }: { user: PublicUser; onOpenProfile: (userId: string, tab?: ProfileTab) => void }) {
   const { status, details } = useProfileDetails(user.id);
-  const theme = profileThemeProps(user.profileStyle);
+  const theme = profileThemeProps(user.profileStyle, THEME_HOLD.panel);
 
   return (
     // Discord's profile beside a DM: a card of its own, inset from the edges,
