@@ -255,6 +255,9 @@ export function ChatMessageText({ text, mentionLookup, myUserId, onOpenProfile, 
             return <CodeBlock key={index} code={block.code} lang={block.lang} />;
           case 'quote':
             return <blockquote key={index} className="my-0.5 whitespace-pre-wrap wrap-break-word border-l-4 border-border-strong pl-3 text-text-muted">{renderInline(block.children, ctx)}</blockquote>;
+          case 'gap':
+            // one empty line of text per blank line, as inside a paragraph
+            return <div key={index} aria-hidden>{Array.from({ length: block.lines }, (_, line) => <br key={line} />)}</div>;
           case 'list': {
             const List = block.ordered ? 'ol' : 'ul';
             return (

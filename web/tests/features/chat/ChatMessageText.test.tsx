@@ -23,6 +23,13 @@ describe('ChatMessageText', () => {
     expect(container.querySelector('a')).toBeNull();
   });
 
+  it('draws a blank line before a list as an empty line, as between paragraphs', () => {
+    const { container } = render(<ChatMessageText text={'Novidade\n\n- um\n- dois'} />);
+    const gap = container.querySelector('p + div');
+    expect(gap).toHaveAttribute('aria-hidden');
+    expect(gap?.querySelectorAll('br')).toHaveLength(1);
+    expect(gap?.nextElementSibling?.tagName).toBe('UL');
+  });
 });
 
 describe('ChatMessageText — spoilers', () => {

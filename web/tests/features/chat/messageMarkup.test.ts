@@ -81,6 +81,23 @@ describe('parseMessage', () => {
   it("an old plain message doesn't change: line breaks preserved, no headings", () => {
     expect(parseMessage('# nao e titulo\nlinha 2')).toEqual([{ type: 'paragraph', children: [{ type: 'text', text: '# nao e titulo\nlinha 2' }] }]);
   });
+
+  it('keeps a blank line between paragraphs inside the paragraph', () => {
+    expect(parseMessage('um\n\ndois')).toEqual([{ type: 'paragraph', children: [{ type: 'text', text: 'um\n\ndois' }] }]);
+  });
+
+  it('keeps the blank lines beside a list, a quote or a code block as gaps', () => {
+    const types = (text: string) => parseMessage(text).map((b) => (b.type === 'gap' ? `gap ${b.lines}` : b.type));
+    expect(types('Novidade\n\n- um\n\n- dois\n\nfim')).toEqual(['paragraph', 'gap 1', 'list', 'gap 1', 'list', 'gap 1', 'paragraph']);
+    expect(types('> citado\n\n\n> outro')).toEqual(['quote', 'gap 2', 'quote']);
+    expect(types('```\ncódigo\n```\n\nfim')).toEqual(['code', 'gap 1', 'paragraph']);
+    expect(parseMessage('Novidade\n\n- um')[0]).toEqual({ type: 'paragraph', children: [{ type: 'text', text: 'Novidade' }] });
+  });
+
+  it('puts no gap where nothing was skipped, nor at the edges of the message', () => {
+    expect(parseMessage('um\n- a').map((b) => b.type)).toEqual(['paragraph', 'list']);
+    expect(parseMessage('\n\n- a\n\n').map((b) => b.type)).toEqual(['list']);
+  });
 });
 
 describe('previewableLinks', () => {

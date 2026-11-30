@@ -64,6 +64,8 @@ export function MessageText({ text }: { text: string }) {
             );
           case 'quote':
             return <blockquote key={index} className="my-0.5 whitespace-pre-wrap wrap-break-word border-l-4 border-border-strong pl-3 text-text-muted">{renderInline(block.children)}</blockquote>;
+          case 'gap':
+            return <div key={index} aria-hidden>{Array.from({ length: block.lines }, (_, line) => <br key={line} />)}</div>;
           case 'list': {
             const List = block.ordered ? 'ol' : 'ul';
             return (
