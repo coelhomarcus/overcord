@@ -7,12 +7,14 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/
 import { cn } from '@/shared/lib/utils';
 import { useOptionalRoomSelector } from '@/state/RoomContext';
 import { TurboIcon } from './TurboIcon';
+import { TurboWordmark } from './TurboWordmark';
+import { openTurboCheckout } from './turboCheckout';
 import { closeTurboUpsell, useTurboUpsell } from './turboUpsell';
 import { useTurbo } from './useTurbo';
 import { useTurboSizes } from './useAttachmentLimit';
 import { PERK_ICON, TURBO_UNTIL } from './turboPerks';
 import {
-  TURBO_COMING_SOON, TURBO_NAME, TURBO_PAYMENT_SOON, TURBO_PRICE, TURBO_WHY, TURBO_WHY_TITLE, turboHeadline, turboPerks,
+  TURBO_NAME, TURBO_PRICE, TURBO_SUBSCRIBE, TURBO_WHY, TURBO_WHY_TITLE, turboHeadline, turboPerks,
   type TurboFeature,
 } from './turboText';
 
@@ -40,11 +42,12 @@ function TurboUpsell({ feature }: { feature: TurboFeature }) {
     : turboHeadline(feature, sizes);
   return (
     <>
-      <div className="turbo-fill relative flex flex-col items-start gap-3 px-6 pt-7 pb-6 text-white">
-        <span className="flex size-11 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
-          <TurboIcon size={26} />
+      <div data-kubai-trigger className="turbo-card relative flex flex-col items-start gap-4 px-6 pt-7 pb-6 text-white">
+        <span className="flex items-center gap-2">
+          <TurboIcon size={26} onColor />
+          <TurboWordmark />
         </span>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 pr-6">
           <DialogTitle className="text-title leading-tight font-bold text-white">{headline.title}</DialogTitle>
           <DialogDescription className="text-label text-white/85">{headline.body}</DialogDescription>
         </div>
@@ -82,15 +85,14 @@ function TurboUpsell({ feature }: { feature: TurboFeature }) {
         {turbo.active ? (
           <Button type="button" variant="secondary" className="self-end" onClick={closeTurboUpsell}>Fechar</Button>
         ) : (
-          <>
-            <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3">
               <span className="text-body font-semibold text-text-strong">{TURBO_PRICE}</span>
               <Button type="button" variant="quiet" className="ml-auto" onClick={() => { closeTurboUpsell(); navigate(ROUTES.turbo); }}>Saiba mais</Button>
-              {/* the payment arrives with Mercado Pago (OVERCORD-187): until then nothing can be bought */}
-              <Button type="button" size="lg" disabled className="turbo-fill border-0 text-white">{TURBO_COMING_SOON}</Button>
-            </div>
-            <p className="text-caption text-text-muted">{TURBO_PAYMENT_SOON}</p>
-          </>
+              <Button type="button" size="lg" className="turbo-fill border-0 font-semibold text-white hover:brightness-110" onClick={() => { closeTurboUpsell(); openTurboCheckout(); }}>
+                <TurboIcon size={18} onColor />
+                {TURBO_SUBSCRIBE}
+              </Button>
+          </div>
         )}
       </div>
     </>

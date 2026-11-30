@@ -132,6 +132,46 @@
   background-image: linear-gradient(135deg, var(--color-turbo-from), var(--color-turbo-to));
 }
 
+/* Turbo's page: the hero glows pink at the top and settles into the night; the closing call does the
+   same upside down. A panel is the night with a glow, behind a card's illustration. */
+@utility turbo-hero {
+  background:
+    radial-gradient(70% 60% at 50% 0%, color-mix(in oklch, var(--color-turbo-to) 85%, white), transparent 70%),
+    linear-gradient(180deg, var(--color-turbo-from), color-mix(in oklch, var(--color-turbo-from) 40%, var(--color-turbo-deep)) 65%, var(--color-turbo-deep));
+}
+@utility turbo-cta {
+  background:
+    radial-gradient(70% 60% at 50% 100%, color-mix(in oklch, var(--color-turbo-to) 85%, white), transparent 70%),
+    linear-gradient(0deg, var(--color-turbo-from), color-mix(in oklch, var(--color-turbo-from) 40%, var(--color-turbo-deep)) 65%, var(--color-turbo-deep));
+}
+@utility turbo-panel {
+  background:
+    radial-gradient(circle at 25% 15%, color-mix(in oklch, var(--color-turbo-to) 40%, transparent), transparent 60%),
+    linear-gradient(160deg, color-mix(in oklch, var(--color-turbo-from) 55%, var(--color-turbo-deep)), var(--color-turbo-deep));
+}
+@utility turbo-card {
+  background:
+    radial-gradient(90% 50% at 85% 0%, color-mix(in oklch, var(--color-turbo-to) 45%, transparent), transparent 70%),
+    linear-gradient(170deg, color-mix(in oklch, var(--color-turbo-from) 70%, var(--color-turbo-deep)), var(--color-turbo-deep) 80%);
+}
+/* the white subscribe button's halo */
+@utility turbo-glow {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.6),
+    0 0 22px -4px color-mix(in oklch, var(--color-turbo-to) 80%, transparent),
+    0 0 36px -8px color-mix(in oklch, var(--color-turbo-from) 90%, transparent);
+}
+
+/* The page's floating ornaments bob gently, each with its own tilt and delay; still under reduced motion. */
+@keyframes turbo-float {
+  0%, 100% { transform: translateY(0) rotate(var(--turbo-tilt, 0deg)); }
+  50% { transform: translateY(-12px) rotate(calc(var(--turbo-tilt, 0deg) * -1)); }
+}
+.turbo-float { transform: rotate(var(--turbo-tilt, 0deg)); }
+@media (prefers-reduced-motion: no-preference) {
+  .turbo-float { animation: turbo-float 7s ease-in-out var(--turbo-delay, 0s) infinite; }
+}
+
 /* A gradient border around a box that keeps its surface: the surface paints the padding box and the
    gradient only shows through the transparent border. --turbo-surface names the surface when it is
    neither the container's --surface-base nor the panel (a menu, a popover). */

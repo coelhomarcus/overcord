@@ -49,8 +49,9 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 - Insígnias de Desenvolvedor e Apoiador para quem contribuiu ou ajudou a manter o projeto, concedidas pelo painel de administração. Clicar numa insígnia lista todas as insígnias da conta.
 
 **Turbo**
-- O Turbo é o plano pago do Overcord, que ajuda a pagar os servidores, o armazenamento e as chamadas. Ele libera arquivos de até 256 MB, transmissão de tela em até 1440p a 60 fps, emojis, figurinhas e sons dos seus servidores em qualquer conversa, imagens sem compactar e uma insígnia Turbo no perfil, que aparece enquanto a assinatura durar, por R$ 14,90/mês.
-- A página Turbo fica logo abaixo de Amigos, na lista de mensagens diretas, e compara o plano grátis com o Turbo. Onde algo só existe com o Turbo, o Overcord marca com o selo Turbo e explica o que ele libera. A assinatura por cartão e Pix ainda vai abrir; por enquanto, a equipe concede o Turbo pelo painel de administração.
+- O Turbo é o plano pago do Overcord, que ajuda a pagar os servidores, o armazenamento e as chamadas. Ele libera arquivos de até 256 MB, transmissão de tela em até 1440p a 60 fps, emojis, figurinhas e sons dos seus servidores em qualquer conversa, imagens sem compactar e uma insígnia Turbo no perfil, que aparece enquanto o Turbo durar, por R$ 14,90 por mês.
+- Dá para pagar de duas formas: pagamento único, que libera 1 mês por Pix ou cartão e não renova sozinho, ou mensal, uma assinatura no cartão que renova todo mês até você cancelar.
+- A página Turbo fica logo abaixo de Amigos, na lista de mensagens diretas. Ela explica por que o Turbo existe, mostra o que ele libera, os planos e uma comparação do plano grátis com o Turbo, além das dúvidas mais comuns. Onde algo só existe com o Turbo, o Overcord marca com o selo Turbo e explica o que ele libera. O pagamento por Pix e cartão ainda vai abrir; por enquanto, a equipe concede o Turbo pelo painel de administração.
 
 **Feedback e avisos**
 - A página Feedback fica abaixo do Turbo, na lista de mensagens diretas. Nela você manda uma ideia, um problema ou outra coisa, e acompanha cada envio: a situação (enviado, em análise, aprovado ou recusado) e a resposta da equipe. Quando a equipe responde ou muda a situação, um ponto aparece no botão Feedback até você abrir a página.

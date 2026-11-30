@@ -52,6 +52,7 @@ import { EmojiUploadHost } from '@/features/emoji/EmojiUploadHost';
 import { StickerEditorHost } from '@/features/stickers/StickerEditorHost';
 import { ReactionSheetHost } from '@/features/chat/ReactionSheetHost';
 import { TurboUpsellHost } from '@/features/turbo/TurboUpsellHost';
+import { TurboCheckoutHost } from '@/features/turbo/TurboCheckoutHost';
 import { TurboPage } from '@/features/turbo/TurboPage';
 import { FeedbackPage } from '@/features/feedback/FeedbackPage';
 import { ProfileModal } from '@/features/profile/ProfileModal';
@@ -458,6 +459,7 @@ function Shell() {
         <StickerEditorHost />
         <ReactionSheetHost />
         <TurboUpsellHost />
+        <TurboCheckoutHost />
         {searchScope && (
           <>
             {!wide && (

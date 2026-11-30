@@ -1,16 +1,65 @@
-// Every word Turbo says, in one place: the badge, the locked options, the upsell and (later) its page.
+import { LOCALE } from '@/shared/lib/locale';
+
+// Every word Turbo says, in one place: the badge, the locked options, the upsell, its page and checkout.
 
 /** What a locked spot asks Turbo for; the upsell opens on that perk. */
 export type TurboFeature = 'uploads' | 'uncompressed' | 'streamQuality' | 'expressions' | 'general';
 
 export const TURBO_NAME = 'Turbo';
-export const TURBO_PRICE = 'R$ 14,90/mês';
 export const TURBO_LOCKED_LABEL = 'Disponível com o Turbo';
+export const TURBO_SUBSCRIBE = 'Assinar';
 export const TURBO_COMING_SOON = 'Em breve';
-export const TURBO_PAYMENT_SOON = 'A assinatura por cartão e Pix chega em breve.';
+export const TURBO_PAYMENT_SOON = 'O pagamento por Pix e cartão chega em breve.';
+
+const BRL = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'BRL' });
+/** "R$ 14,90" from 1490 */
+export const formatBrl = (cents: number): string => BRL.format(cents / 100);
+
+/** How Turbo is paid: one month at a time, renewed by hand, or a subscription that renews itself. */
+export type TurboPlan = 'once' | 'monthly';
+
+export interface TurboPlanInfo {
+  label: string;
+  /** what one payment costs, in centavos */
+  cents: number;
+  /** after the price in the total: "R$ 14,90 / mês" */
+  per: string;
+  /** under the price on an option */
+  detail: string;
+  /** how it is paid, beside the name */
+  methods: string;
+  /** what choosing it means, under the total */
+  terms: string;
+}
+
+export const TURBO_PLANS: Record<TurboPlan, TurboPlanInfo> = {
+  once: {
+    label: 'Pagamento único',
+    cents: 1490,
+    per: '1 mês',
+    detail: '1 mês de Turbo, sem renovação',
+    methods: 'Pix ou cartão',
+    terms: 'O pagamento único libera 1 mês de Turbo e não renova sozinho. Quando acabar, é só pagar de novo.',
+  },
+  monthly: {
+    label: 'Mensal',
+    cents: 1490,
+    per: 'mês',
+    detail: 'Cobrado todo mês',
+    methods: 'Cartão de crédito',
+    terms: 'O Turbo mensal é uma assinatura automática. Cancele quando quiser: ele continua até o fim do mês já pago.',
+  },
+};
+
+/** The order the options are offered in, and the one chosen until the user picks. */
+export const TURBO_PLAN_ORDER: readonly TurboPlan[] = ['once', 'monthly'];
+export const TURBO_DEFAULT_PLAN: TurboPlan = 'monthly';
+
+/** "R$ 14,90/mês": the price a short spot quotes. */
+export const TURBO_PRICE = `${formatBrl(TURBO_PLANS.monthly.cents)}/mês`;
 
 export const TURBO_WHY_TITLE = 'Por que o Turbo existe';
-export const TURBO_WHY = 'O Overcord não tem anúncios nem vende seus dados. Servidores, armazenamento e chamadas custam caro, e cada assinatura ajuda a manter tudo no ar para todo mundo.';
+export const TURBO_WHY = 'Servidores, armazenamento e chamadas custam caro. Cada assinatura ajuda a pagar essas contas e a manter o Overcord no ar para todo mundo.';
 
 /** Each plan's largest file, as written (`8MB`): the server sets them, so they are read from it. */
 export interface TurboSizes { free: string; turbo: string }
