@@ -29,7 +29,8 @@ import type { DisplayStatus } from '@/features/status/statusDisplay';
 import { useCustomStatusActions } from '@/features/status/useCustomStatusActions';
 import type { CustomStatus, ProfileStyle } from '@/shared/types/protocol';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
-import { CaretDoubleRightIcon } from '@/shared/ui/icons';
+import { PaintBrushIcon } from '@/shared/ui/icons';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
 import { useTurbo } from '@/features/turbo/useTurbo';
 import { openTurboCheckout } from '@/features/turbo/turboCheckout';
 import { TurboIcon } from '@/features/turbo/TurboIcon';
@@ -115,6 +116,14 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
   // a wide screen gives the customization a column of its own, which folds away; a narrow one lists it under the card
   const wide = useMediaQuery('(min-width: 1024px)');
   const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const customizeColumn = wide && !panelCollapsed;
+  const expandButtonRef = useRef<HTMLButtonElement>(null);
+  const focusExpandButton = useRef(false);
+  useEffect(() => {
+    if (!panelCollapsed || !focusExpandButton.current) return;
+    focusExpandButton.current = false;
+    expandButtonRef.current?.focus();
+  }, [panelCollapsed]);
 
   // Avatar and banner save immediately; text fields use the draft flow.
   const baseline = useMemo(() => ({
@@ -326,23 +335,44 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
         onFocusCapture={rememberTouched}
         className={cn(
           'scrollbar-none min-h-0 overflow-y-auto md:grid md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden',
-          wide && (panelCollapsed ? 'lg:grid-cols-[3rem_minmax(0,26rem)_minmax(0,1fr)]' : 'lg:grid-cols-[16rem_minmax(0,26rem)_minmax(0,1fr)]'),
+          // the modal stops clipping on wide screens so the brush tab can hang outside it: the form rounds itself
+          // instead. It stays unpositioned, so the tab's box is the modal and the form does not clip it either.
+          'lg:rounded-[11px]',
+          customizeColumn && 'lg:grid-cols-[16rem_minmax(0,26rem)_minmax(0,1fr)]',
           (showBar || previewing) && 'pb-20 md:pb-0 [&_*]:scroll-mb-24',
           theme.className,
         )}
         style={theme.style}
+        // ProfileModal widens by the column's width while it shows, so the Wall keeps its own
+        data-profile-customize={customizeColumn || undefined}
       >
         {wide && (panelCollapsed ? (
-          <div className="flex min-h-0 flex-col items-center border-r border-border py-3">
-            <Button type="button" variant="ghost" size="icon-sm" aria-label="Abrir personalização" onClick={() => setPanelCollapsed(false)}>
-              <CaretDoubleRightIcon size={16} />
-            </Button>
-          </div>
+          // folded away, the column leaves only this tab, hanging off the modal's left edge as in Discord
+          <Tooltip>
+            <TooltipTrigger
+              render={(
+                <button
+                  ref={expandButtonRef}
+                  type="button"
+                  aria-label="Personalizar perfil"
+                  onClick={() => setPanelCollapsed(false)}
+                  className="absolute top-4 right-full z-10 inline-flex size-11 items-center justify-center rounded-l-xl border border-r-0 border-border-default bg-bg-modal text-text-secondary transition-colors hover:text-text-primary focus-ring"
+                />
+              )}
+            >
+              <PaintBrushIcon size={18} aria-hidden />
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Personalizar perfil</TooltipContent>
+          </Tooltip>
         ) : (
           <ProfileCustomizePanel
             className={cn('border-r border-border', (showBar || previewing) && '[&>div:first-child]:pb-24')}
             {...customizeProps()}
-            onCollapse={() => setPanelCollapsed(true)}
+            onCollapse={() => {
+              // the collapse button goes with the column: keep the keyboard where the column can come back from
+              focusExpandButton.current = true;
+              setPanelCollapsed(true);
+            }}
           />
         ))}
         <div className={cn('scrollbar-none min-w-0 md:min-h-0 md:overflow-y-auto md:border-r md:border-border', (showBar || previewing) && 'md:pb-20')}>

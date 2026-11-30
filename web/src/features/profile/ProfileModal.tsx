@@ -117,8 +117,10 @@ export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: Pro
         </DialogContent>
       )}
       {user && (
-        // your own profile has the customization column too, so it gets wider where that column shows
-        <DialogContent className={cn(FULL_PROFILE, owner && 'lg:max-w-6xl')}>
+        // your own profile has the customization column too: the modal grows by its width while it shows
+        // (ProfileEditor marks itself), and folding it away gives that width back instead of to the Wall. Wide
+        // screens do not clip it, so the tab that brings the column back can hang off its left edge.
+        <DialogContent className={cn(FULL_PROFILE, owner && 'lg:overflow-visible lg:has-data-profile-customize:max-w-6xl')}>
           <DialogHeader className="sr-only">
             <DialogTitle>{`Perfil de ${user.displayName}`}</DialogTitle>
           </DialogHeader>

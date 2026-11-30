@@ -56,7 +56,6 @@ export const FLUENT_ICONS: Record<string, string> = {
   CameraIcon: 'camera',
   CardsIcon: 'card_ui',
   CaretDoubleLeftIcon: 'chevron_double_left',
-  CaretDoubleRightIcon: 'chevron_double_right',
   CaretDownIcon: 'chevron_down',
   CaretLeftIcon: 'chevron_left',
   CaretRightIcon: 'chevron_right',
