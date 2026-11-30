@@ -17,7 +17,7 @@ export function AdminEntityHeader({ avatar, square, title, subtitle, id, badges 
   return (
     <header className="admin-panel overflow-hidden">
       {/* a band of the panels' hatched blocks across the top, so a detail page reads as a profile at a glance */}
-      <div aria-hidden className="relative h-20 overflow-hidden bg-[color-mix(in_oklab,var(--color-chart-1)_14%,white)]">
+      <div aria-hidden className="relative h-20 overflow-hidden bg-[color-mix(in_oklab,var(--color-chart-1)_18%,var(--color-surface-panel))]">
         <div className="absolute inset-y-0 right-0 grid grid-flow-col grid-rows-3 gap-1 p-1.5 opacity-90">
           {['chart-1', 'chart-4', 'chart-1', 'chart-2', 'chart-1', 'chart-rest', 'chart-3', 'chart-1', 'chart-2', 'chart-rest', 'chart-1', 'chart-1'].map((tone, i) => (
             <span key={i} className="admin-hatch size-5 rounded-[5px]" style={{ backgroundColor: `var(--color-${tone})` }} />

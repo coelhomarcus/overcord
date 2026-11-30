@@ -66,8 +66,8 @@ export function AdminLayout({ viewer, onSignOut, signingOut, signOutFailed }: {
   // screen-reader-only label in a table, a popup anchor) would otherwise take #root, the fixed
   // box around the app, as its containing block and stretch #root's own scroll past the panel.
   return (
-    <div ref={areaRef} className="admin-frame relative flex h-full min-h-0 min-w-0 overflow-hidden">
-      <div className="admin-shell flex min-h-0 min-w-0 flex-1 overflow-hidden">
+    <div ref={areaRef} className="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-surface-app">
+      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <aside className="admin-sidebar hidden w-66 shrink-0 flex-col min-[960px]:flex">
           <Link to={ADMIN_PATH} className="mx-5 mt-6 mb-5 flex min-h-10 shrink-0 items-center rounded-md px-1 focus-ring"><AdminBrand /></Link>
           <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-6"><AdminNavigation /></div>

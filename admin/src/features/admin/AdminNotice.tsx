@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import { cn } from '@/shared/lib/utils';
 
 const NOTICE_TONES = {
-  info: { box: 'bg-[color-mix(in_oklab,var(--color-chart-1)_16%,white)]', icon: 'text-green' },
-  warning: { box: 'bg-[color-mix(in_oklab,var(--color-chart-2)_16%,white)]', icon: 'text-yellow' },
-  danger: { box: 'bg-[color-mix(in_oklab,var(--color-red)_10%,white)]', icon: 'text-red' },
+  info: { box: 'bg-[color-mix(in_oklab,var(--color-chart-1)_14%,var(--color-surface-panel))]', icon: 'text-green' },
+  warning: { box: 'bg-[color-mix(in_oklab,var(--color-chart-2)_14%,var(--color-surface-panel))]', icon: 'text-yellow' },
+  danger: { box: 'bg-[color-mix(in_oklab,var(--color-red)_16%,var(--color-surface-panel))]', icon: 'text-red' },
 } as const;
 
 /** Shows feedback at the top of a section, with room for a retry action. */

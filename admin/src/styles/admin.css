@@ -4,35 +4,15 @@
 @import "./base.css";
 
 @layer components {
-  /* On a wide screen the app is one white card inset on a grey page, its corners rounded,
-     with the work area a grey well inside it; narrower, the card fills the screen. */
-  .admin-shell {
-    background: var(--color-surface-rail);
-  }
-
-  @media (width >= 960px) {
-    .admin-frame {
-      padding: 0.75rem;
-      background: var(--color-surface-page);
-    }
-
-    .admin-shell {
-      border-radius: var(--radius-3xl);
-      box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 24px 48px -32px rgb(0 0 0 / 0.18);
-    }
-
-    .admin-well {
-      margin: 0.5rem 0.5rem 0.5rem 0;
-      border-radius: calc(var(--radius-3xl) - 0.375rem);
-    }
-  }
-
+  /* The app fills the window edge to edge: the sidebar and the work area sit on the same dark
+     page, a hairline between them, with no frame or inset card around either. */
   .admin-well {
     background: var(--color-surface-app);
   }
 
   .admin-sidebar {
     background: var(--color-surface-rail);
+    border-right: 1px solid var(--color-border-subtle);
   }
 
   .admin-topbar {
@@ -40,8 +20,9 @@
     border-bottom: 1px solid var(--color-border-subtle);
   }
 
-  /* A pill per page. The open page's icon sits on a near-black rounded tile, the panel's one dark
-     accent, drawn with the same radii as everything else rather than as a bar on the pill's edge. */
+  /* A pill per page, its label always on one line. The open page's icon sits on a near-white
+     rounded tile, the panel's one bright accent, drawn with the same radii as everything else
+     rather than as a bar on the pill's edge. */
   .admin-nav-link {
     position: relative;
     display: flex;
@@ -85,9 +66,9 @@
   }
 
   .admin-nav-link[aria-current="page"] .admin-nav-icon {
-    color: #ffffff;
+    color: var(--color-surface-app);
     background: var(--color-text-strong);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 4px 10px -4px rgb(0 0 0 / 0.35);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px -4px rgb(255 255 255 / 0.12);
   }
 
   .admin-page-heading {
@@ -122,7 +103,7 @@
     place-items: center;
     border-radius: var(--radius-lg);
     color: var(--color-text-strong);
-    background: color-mix(in oklab, var(--tile-color, var(--color-accent-primary)) 22%, white);
+    background: color-mix(in oklab, var(--tile-color, var(--color-accent-primary)) 24%, var(--color-surface-panel));
   }
 
   /* Diagonal hatching over a coloured fill: the panels' way of drawing a quantity. */
@@ -195,7 +176,7 @@
 @layer components {
   .admin-badge-tone {
     border-color: transparent;
-    background: color-mix(in oklab, var(--badge) 14%, white);
+    background: color-mix(in oklab, var(--badge) 22%, var(--color-surface-panel));
   }
 }
 
@@ -229,7 +210,7 @@
   border-radius: 12px;
   background: var(--color-bg-modal);
   color: var(--color-text-primary);
-  box-shadow: 0 18px 60px rgb(0 0 0 / 0.25);
+  box-shadow: 0 18px 60px rgb(0 0 0 / 0.6);
 }
 
 /* the modal's width (max-w-4xl) and, once both columns fit beside each other, its height
