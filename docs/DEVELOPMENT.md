@@ -450,6 +450,14 @@ People send feedback from the page at `/feedback` (`web/src/features/feedback/`)
 
 Each change by the team sets `team_updated_at`; opening the page posts `/api/feedback/seen`, which sets `seen_at`. An item is news (`unseen`) while the first is newer, and the DM list's Feedback button shows a dot. The server sends `feedback-updated` (protocol 41) to the author's tabs on every change, and they read the list again (`reloadMyFeedback`).
 
+### Support
+
+A support ticket (`server/src/modules/support/`) has a category (`question`, `problem`, `account`, `other`), a subject and a conversation in `support_messages`, checked by `parseSupportTicketInput` and `parseSupportMessage` (`supportPolicy.ts`). Opening one is limited to 5 an hour per account and messages to 60 an hour. `/api/support/tickets` lists, opens and reads the account's own tickets, and `/api/support/tickets/:id/messages` answers; the author never learns which admin wrote.
+
+A ticket is `open` (waiting for the team), `in_progress`, `waiting_user` or `resolved`. The author writing again sets it back to `open`, which reopens a resolved one. An admin answers through `POST /api/admin/support/:id/reply` with the status the answer leaves (`waiting_user` unless chosen otherwise), recorded as `support.reply`, or changes only the status through `POST /api/admin/support/:id/status`, recorded as `support.status`. The queue is ordered by `last_message_at`.
+
+Each change by the team sets `team_updated_at`; `POST /api/support/tickets/:id/seen` sets `seen_at`, and a ticket is `unseen` while the first is newer. The server sends `support-updated` with the `ticketId` (protocol 42) to the author's tabs on every change.
+
 ### Official account
 
 Overcord's own account is a `users` row with `official = true` (at most one, `users_official_key`), created and edited in the administration site (Conta oficial) through `/api/admin/official`, with its photo uploaded to `/api/admin/official/avatar` (`server/src/modules/official/officialAccount.ts`). Nobody signs in to it: its password hash matches no password and login refuses it anyway. Friend requests to it are answered `user_unavailable`, so nobody can write to its DMs, and the web app replaces the composer there with a notice and hides the call button. `PublicUser.official` (protocol 41) makes clients draw the OFICIAL tag beside its name (`web/src/features/official/OfficialTag.tsx`).

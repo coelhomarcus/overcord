@@ -131,9 +131,12 @@
 // that its feedback changed (a new one, or the team's status or answer) so they read it again. An old tab
 // shows the official account as a plain one whose DM it cannot write to, and ignores the event, so the
 // minimum stays at 7.
+// Version 42 adds support tickets: `support-updated` (`{ ticketId }`) tells an account's tabs that one of its
+// tickets changed (a new one, a message from either side, a new status, or read in another tab) so they read
+// it again. An old tab ignores it and its author sees the change on the next visit, so the minimum stays at 7.
 // Raising MIN_PROTOCOL_VERSION also drops open tabs out of their calls (they are refused and
 // disconnect), so keep it for changes an old client cannot tolerate.
-export const PROTOCOL_VERSION = 41;
+export const PROTOCOL_VERSION = 42;
 export const MIN_PROTOCOL_VERSION = 7;
 export const MIC_STARTING_PROTOCOL_VERSION = 18;
 export const CALL_ELSEWHERE_PROTOCOL_VERSION = 20;

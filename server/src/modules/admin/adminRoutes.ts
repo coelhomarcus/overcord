@@ -22,6 +22,8 @@ import { getAdminConnectionsOverview, getAdminUserProfile, removeUserConnection,
 import { claimReport, getAdminReport, listAdminReports, resolveReport, type ReportActionResult } from './adminReports.js';
 import { getAdminFeedback, listAdminFeedback, reviewFeedback } from './adminFeedback.js';
 import { parseFeedbackReview } from '../feedback/feedbackPolicy.js';
+import { getAdminSupportTicket, listAdminSupport, replyToTicket, setTicketStatus } from './adminSupport.js';
+import { MAX_SUPPORT_MESSAGE, isSupportStatus, parseSupportReply } from '../support/supportPolicy.js';
 import { createOfficialAccount, findOfficialUser, getOfficialAccount, updateOfficialProfile, type OfficialActionResult } from '../official/officialAccount.js';
 import { createAnnouncement, listAnnouncements } from '../official/announcements.js';
 import { encodeAndStoreProfileImage, ProfileImageProcessingError } from '../profile/avatarUpload.js';
@@ -322,6 +324,26 @@ export function registerAdminRoutes(fastify: FastifyInstance): void {
     const result = await reviewFeedback({ actor: a.actor, requestId: request.id }, request.params.id, review);
     if (result.code === 'ok') return sendJson(reply, 200, { ok: true });
     respond(reply, result);
+  });
+
+  // support tickets (modules/support): the queue, a ticket's conversation, answering and its status
+  fastify.get('/api/admin/support', (request: FastifyRequest<{ Querystring: Query }>, reply) => reading(request, reply, () => {
+    const { status, category, cursor } = request.query;
+    return listAdminSupport({ status, category }, cursor);
+  }));
+  fastify.get('/api/admin/support/:id', (request: FastifyRequest<{ Params: IdParams }>, reply) => reading(request, reply, () => getAdminSupportTicket(request.params.id)));
+  fastify.post('/api/admin/support/:id/reply', async (request: FastifyRequest<{ Params: IdParams }>, reply) => {
+    const a = await acting(request, reply);
+    if (!a) return;
+    const answer = parseSupportReply(a.body);
+    if (!answer) return sendError(reply, 400, 'invalid_ticket', `Escreva a resposta (até ${MAX_SUPPORT_MESSAGE} caracteres) e escolha uma situação válida.`);
+    respond(reply, await replyToTicket({ actor: a.actor, requestId: request.id }, request.params.id, answer));
+  });
+  fastify.post('/api/admin/support/:id/status', async (request: FastifyRequest<{ Params: IdParams }>, reply) => {
+    const a = await acting(request, reply);
+    if (!a) return;
+    if (!isSupportStatus(a.body.status)) return sendError(reply, 400, 'invalid_ticket', 'Escolha uma situação válida.');
+    respond(reply, await setTicketStatus({ actor: a.actor, requestId: request.id }, request.params.id, a.body.status));
   });
 
   // Overcord's own account and its announcements (modules/official)

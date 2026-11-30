@@ -1242,3 +1242,38 @@ export const announcementDeliveries = pgTable('announcement_deliveries', {
 }, (t) => [
   primaryKey({ columns: [t.announcementId, t.userId] }),
 ]);
+
+/** A request for help someone opened from Support in the app's settings (modules/support): a subject and a
+ * conversation with the team in `support_messages`. `lastMessageAt` orders the queue; `teamUpdatedAt` is the
+ * last time an admin answered or changed its status and `seenAt` the last time its author read it after that,
+ * so the app can point out news. Goes with the author's account. */
+export const supportTickets = pgTable('support_tickets', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  category: varchar('category', { length: 16 }).$type<'question' | 'problem' | 'account' | 'other'>().notNull(),
+  subject: varchar('subject', { length: 100 }).notNull(),
+  status: varchar('status', { length: 16 }).$type<'open' | 'in_progress' | 'waiting_user' | 'resolved'>().notNull().default('open'),
+  lastMessageAt: timestamp('last_message_at', { withTimezone: true }).notNull().defaultNow(),
+  teamUpdatedAt: timestamp('team_updated_at', { withTimezone: true }),
+  seenAt: timestamp('seen_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('support_tickets_status_activity_idx').on(t.status, t.lastMessageAt, t.id),
+  index('support_tickets_activity_idx').on(t.lastMessageAt, t.id),
+  index('support_tickets_user_activity_idx').on(t.userId, t.lastMessageAt),
+  check('support_tickets_category_check', sql`${t.category} IN ('question','problem','account','other')`),
+  check('support_tickets_status_check', sql`${t.status} IN ('open','in_progress','waiting_user','resolved')`),
+]);
+
+/** One message of a support ticket, from its author or from the team (`fromTeam`). `authorId` is who wrote
+ * it; the author never learns which admin answered. */
+export const supportMessages = pgTable('support_messages', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ticketId: uuid('ticket_id').notNull().references(() => supportTickets.id, { onDelete: 'cascade' }),
+  authorId: text('author_id').references(() => users.id, { onDelete: 'set null' }),
+  fromTeam: boolean('from_team').notNull().default(false),
+  body: text('body').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('support_messages_ticket_created_idx').on(t.ticketId, t.createdAt),
+]);

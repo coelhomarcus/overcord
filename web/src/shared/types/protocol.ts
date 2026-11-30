@@ -28,8 +28,8 @@ export type ReactionEmoji = string;
 
 /** Wire protocol version this build speaks; the server refuses older ones
  * (client_outdated). Keep in sync with server/src/realtime/protocolVersion.ts
- * — version 41 adds the official account (`PublicUser.official`) and `feedback-updated`. */
-export const PROTOCOL_VERSION = 41;
+ * — version 42 adds support tickets: `support-updated`. */
+export const PROTOCOL_VERSION = 42;
 
 /** Turbo, the paid tier: until when the account holds it (ISO date), null without it. Only for showing
  * what is locked; the server checks every limit on its own. */
@@ -595,6 +595,9 @@ export type ServerMessage =
   | ({ t: 'my-turbo' } & TurboStatus)
   // the account's feedback changed (a new one, or the team's status or answer): read it again (protocol 41)
   | { t: 'feedback-updated' }
+  // one of the account's support tickets changed (opened, a message from either side, its status, or read in
+  // another tab): read it again (protocol 42)
+  | { t: 'support-updated'; ticketId: string }
   // a sound of another server played without Turbo (protocol 40): only the one who played it hears this
   | { t: 'soundboard-refused'; soundId: string; code: 'turbo_required'; message: string }
   | { t: 'activity-settings-result'; requestId: string; ok: boolean }

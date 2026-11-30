@@ -132,6 +132,7 @@ export const ERROR_REGISTRY = {
   invalid_crop: { statuses: [400], channel: 'http' },
   invalid_report: { statuses: [400], channel: 'http' },
   invalid_feedback: { statuses: [400], channel: 'http' },
+  invalid_ticket: { statuses: [400], channel: 'http' },
   official_exists: { statuses: [409], channel: 'http' },
   no_official_account: { statuses: [409], channel: 'http' },
 
