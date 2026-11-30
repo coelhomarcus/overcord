@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { after, describe, it } from 'node:test';
-import { eq } from 'drizzle-orm';
-import { attachments, messages } from '../../src/db/schema.js';
+import { and, eq } from 'drizzle-orm';
+import { adminAuditLogs, attachments, messages, users } from '../../src/db/schema.js';
 import { handlers } from '../../src/modules/messages/messages.js';
 import { filePathFor } from '../../src/modules/attachments/attachmentStorage.js';
 import { cleanupParticipant, db, joinNew, makeServerWithMembers, makeUser, pool } from './helpers.js';
@@ -99,44 +99,115 @@ describe('removing an attachment from a message (real Postgres)', () => {
 });
 
 describe("moderation from an administrator's app session (real Postgres)", () => {
-  async function withAdmin<T>(fn: (ctx: { adminSocket: any; adminSent: Sent; conversationId: string; authorId: string; bystanderSocket: any; bystanderSent: Sent }) => Promise<T>): Promise<T> {
-    const author = await makeUser('au'); const admin = await makeUser('ad', 'admin'); const bystander = await makeUser('by');
-    const conversationId = (await makeServerWithMembers(author.id, [admin.id, bystander.id])).textChannelId;
-    const adminJoin = joinNew(admin); const bystanderJoin = joinNew(bystander);
+  const auditOf = (msgId: number) => db.select().from(adminAuditLogs).where(and(eq(adminAuditLogs.targetType, 'message'), eq(adminAuditLogs.targetId, String(msgId))));
+
+  async function withAdmin<T>(fn: (ctx: { adminId: string; adminSocket: any; adminSent: Sent; conversationId: string; authorId: string; bystanderSocket: any; bystanderSent: Sent }) => Promise<T>, admin?: { id: string; username: string }): Promise<T> {
+    const author = await makeUser('au'); const bystander = await makeUser('by');
+    const acting = admin ?? await makeUser('ad', 'admin');
+    const conversationId = (await makeServerWithMembers(author.id, [acting.id, bystander.id])).textChannelId;
+    const adminJoin = joinNew(acting); const bystanderJoin = joinNew(bystander);
     try {
-      return await fn({ adminSocket: adminJoin.socket, adminSent: adminJoin.sent, conversationId, authorId: author.id, bystanderSocket: bystanderJoin.socket, bystanderSent: bystanderJoin.sent });
+      return await fn({ adminId: acting.id, adminSocket: adminJoin.socket, adminSent: adminJoin.sent, conversationId, authorId: author.id, bystanderSocket: bystanderJoin.socket, bystanderSent: bystanderJoin.sent });
     } finally {
       cleanupParticipant(adminJoin.participant); cleanupParticipant(bystanderJoin.participant);
     }
   }
 
-  it('keeps messages and attachments owned by another member', () => withAdmin(async ({ adminSocket, adminSent, conversationId, authorId }) => {
+  it("removes someone else's attachment and its files, keeps the author's message unedited, and leaves a trail", () => withAdmin(async ({ adminId, adminSocket, adminSent, conversationId, authorId }) => {
     const msgId = await message(conversationId, authorId, 'olha a foto');
-    const { id } = await attach(msgId);
+    const { id, thumbId } = await attach(msgId, true);
 
     await handlers['chat-remove-attachment']!(adminSocket, { msgId, attachmentId: id, requestId: 'r1' });
-    await handlers['chat-delete']!(adminSocket, { msgId, requestId: 'r2' });
 
-    assert.equal(resultOf(adminSent, 'r1').error.code, 'forbidden');
-    assert.equal(resultOf(adminSent, 'r2').error.code, 'forbidden');
-    assert.equal((await db.select().from(attachments).where(eq(attachments.messageId, msgId))).length, 1);
+    assert.equal(resultOf(adminSent, 'r1').error, undefined);
+    assert.equal((await db.select().from(attachments).where(eq(attachments.messageId, msgId))).length, 0);
+    assert.equal(fs.existsSync(filePathFor(id)), false);
+    assert.equal(fs.existsSync(filePathFor(thumbId!)), false);
+    const [row] = await db.select().from(messages).where(eq(messages.id, msgId));
+    assert.equal(row!.editedAt, null);
+    const [edited] = editedBroadcasts(adminSent);
+    assert.equal(edited.id, authorId);
+    assert.equal(edited.attachments, undefined);
+    const [entry] = await auditOf(msgId);
+    assert.equal(entry!.action, 'message.attachment.remove');
+    assert.equal(entry!.actorId, adminId);
+    assert.deepEqual(entry!.detail, { conversationId, authorId, via: 'app', attachmentId: id });
+  }));
+
+  it("deletes someone else's message with its files, for everyone, and leaves a trail", () => withAdmin(async ({ adminId, adminSocket, adminSent, conversationId, authorId, bystanderSent }) => {
+    const msgId = await message(conversationId, authorId, '');
+    const first = await attach(msgId, true); const second = await attach(msgId);
+
+    await handlers['chat-delete']!(adminSocket, { msgId, requestId: 'r1' });
+
+    assert.equal(resultOf(adminSent, 'r1').error, undefined);
+    assert.equal((await db.select().from(messages).where(eq(messages.id, msgId))).length, 0);
+    for (const file of [first.id, first.thumbId!, second.id]) assert.equal(fs.existsSync(filePathFor(file)), false, file);
+    assert.ok(bystanderSent.some((s) => s.event === 'chat-deleted' && s.payload.msgId === msgId));
+    const [entry] = await auditOf(msgId);
+    assert.equal(entry!.action, 'message.delete');
+    assert.equal(entry!.actorId, adminId);
+    assert.deepEqual(entry!.detail, { conversationId, authorId, via: 'app' });
+  }));
+
+  it("takes the card off someone else's link without marking an edit", () => withAdmin(async ({ adminSocket, adminSent, conversationId, authorId }) => {
+    const url = 'https://exemplo.com/a';
+    const msgId = await message(conversationId, authorId, url);
+    await handlers['chat-suppress-embed']!(adminSocket, { msgId, url, requestId: 'r1' });
+    assert.equal(resultOf(adminSent, 'r1').error, undefined);
+    const [row] = await db.select().from(messages).where(eq(messages.id, msgId));
+    assert.deepEqual(row!.suppressedEmbeds, [url]);
+    assert.equal(row!.editedAt, null);
+    assert.equal(editedBroadcasts(adminSent)[0].id, authorId);
+    assert.equal((await auditOf(msgId))[0]!.action, 'message.embed.remove');
+  }));
+
+  it('still keeps the only attachment a message has: that is deleting it', () => withAdmin(async ({ adminSocket, adminSent, conversationId, authorId }) => {
+    const msgId = await message(conversationId, authorId, '');
+    const { id } = await attach(msgId);
+    await handlers['chat-remove-attachment']!(adminSocket, { msgId, attachmentId: id, requestId: 'r1' });
+    assert.equal(resultOf(adminSent, 'r1').error.code, 'invalid_message');
     assert.equal(fs.existsSync(filePathFor(id)), true);
-    assert.equal((await db.select().from(messages).where(eq(messages.id, msgId))).length, 1);
   }));
 
   it('an ordinary member still cannot', () => withAdmin(async ({ bystanderSocket, bystanderSent, conversationId, authorId }) => {
     const msgId = await message(conversationId, authorId, 'minha');
     const { id } = await attach(msgId);
     await handlers['chat-remove-attachment']!(bystanderSocket, { msgId, attachmentId: id, requestId: 'r1' });
+    await handlers['chat-delete']!(bystanderSocket, { msgId, requestId: 'r2' });
     assert.equal(resultOf(bystanderSent, 'r1').error.code, 'forbidden');
+    assert.equal(resultOf(bystanderSent, 'r2').error.code, 'forbidden');
     assert.equal((await db.select().from(attachments).where(eq(attachments.id, id))).length, 1);
+    assert.equal(fs.existsSync(filePathFor(id)), true);
   }));
 
-  it('an admin still cannot take a card off someone else\'s link', () => withAdmin(async ({ adminSocket, adminSent, conversationId, authorId }) => {
-    const url = 'https://exemplo.com/a';
-    const msgId = await message(conversationId, authorId, url);
-    await handlers['chat-suppress-embed']!(adminSocket, { msgId, url, requestId: 'r1' });
-    assert.equal(resultOf(adminSent, 'r1').error.code, 'forbidden');
+  it('an admin without an authenticator app, or demoted after joining, cannot', async () => {
+    const withoutApp = await makeUser('noapp');
+    await db.update(users).set({ role: 'admin' }).where(eq(users.id, withoutApp.id));
+    const demoted = await makeUser('dem', 'admin');
+    for (const account of [withoutApp, demoted]) {
+      await withAdmin(async ({ adminId, adminSocket, adminSent, conversationId, authorId }) => {
+        // the connection joined as an admin; the role is re-read for the action
+        if (adminId === demoted.id) await db.update(users).set({ role: 'user' }).where(eq(users.id, demoted.id));
+        const msgId = await message(conversationId, authorId, 'dele');
+        const { id } = await attach(msgId);
+        await handlers['chat-remove-attachment']!(adminSocket, { msgId, attachmentId: id, requestId: 'r1' });
+        await handlers['chat-delete']!(adminSocket, { msgId, requestId: 'r2' });
+        assert.equal(resultOf(adminSent, 'r1').error.code, 'forbidden');
+        assert.equal(resultOf(adminSent, 'r2').error.code, 'forbidden');
+        assert.equal((await db.select().from(messages).where(eq(messages.id, msgId))).length, 1);
+        assert.equal(fs.existsSync(filePathFor(id)), true);
+      }, account);
+    }
+  });
+
+  it('only where the admin can see: a channel outside their servers is not found', () => withAdmin(async ({ adminSocket, adminSent }) => {
+    const owner = await makeUser('ow');
+    const elsewhere = (await makeServerWithMembers(owner.id, [])).textChannelId;
+    const msgId = await message(elsewhere, owner.id, 'longe');
+    await handlers['chat-delete']!(adminSocket, { msgId, requestId: 'r1' });
+    assert.equal(resultOf(adminSent, 'r1').error.code, 'conversation_not_found');
+    assert.equal((await db.select().from(messages).where(eq(messages.id, msgId))).length, 1);
   }));
 });
 

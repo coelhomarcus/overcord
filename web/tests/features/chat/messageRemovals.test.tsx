@@ -61,12 +61,21 @@ describe('removing a link card', () => {
     expect(suppressChatEmbed).toHaveBeenCalledWith(7, 'https://b.com/y');
   });
 
-  it("no one removes a card from someone else's message, not even an admin", async () => {
-    const admin = { ...me, me: { ...me.me, role: 'admin' as const } };
-    renderInMenu({ id: 'other', name: 'Outro', text: 'veja https://a.com/x' }, admin);
+  it("no one else removes a card from someone else's message", async () => {
+    renderInMenu({ id: 'other', name: 'Outro', text: 'veja https://a.com/x' });
     fireEvent.contextMenu(screen.getByTestId('card'));
     await screen.findByRole('menu');
     expect(screen.queryByRole('menuitem', { name: 'Remover incorporação' })).not.toBeInTheDocument();
+  });
+
+  it("an administrator removes the card from someone else's message", async () => {
+    const admin = { ...me, me: { ...me.me, role: 'admin' as const } };
+    const { suppressChatEmbed } = renderInMenu({ id: 'other', name: 'Outro', text: 'veja https://a.com/x' }, admin);
+    const user = userEvent.setup();
+    fireEvent.contextMenu(screen.getByTestId('card'));
+    await user.click(await screen.findByRole('menuitem', { name: 'Remover incorporação' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remover' }));
+    expect(suppressChatEmbed).toHaveBeenCalledWith(7, 'https://a.com/x');
   });
 });
 
@@ -120,11 +129,22 @@ describe('removing an attachment', () => {
     expect(screen.queryByRole('menuitem', { name: 'Remover anexo' })).not.toBeInTheDocument();
   });
 
-  it("an administrator's app session cannot remove someone else's attachment", async () => {
+  it("an administrator removes someone else's attachment after confirming", async () => {
     const admin = { ...me, me: { ...me.me, role: 'admin' as const } };
-    renderInMenu({ id: 'other', name: 'Outro', text: 'a foto', attachments: [photo('f1')] }, admin);
+    const { removeChatAttachment } = renderInMenu({ id: 'other', name: 'Outro', text: 'a foto', attachments: [photo('f1')] }, admin);
+    const user = userEvent.setup();
     await openMenuOn(/^Abrir f1\.png/);
-    expect(screen.queryByRole('menuitem', { name: 'Remover anexo' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Remover anexo' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remover' }));
+    expect(removeChatAttachment).toHaveBeenCalledWith(7, 'f1');
+  });
+
+  it("an administrator is offered deleting someone else's message", async () => {
+    const admin = { ...me, me: { ...me.me, role: 'admin' as const } };
+    renderInMenu({ id: 'other', name: 'Outro', text: 'a foto' }, admin);
+    fireEvent.contextMenu(screen.getByText('a foto'));
+    await screen.findByRole('menu');
+    expect(screen.getByRole('menuitem', { name: 'Apagar' })).toBeInTheDocument();
   });
 
   it('on a phone, holding the attachment opens the menu that removes it', async () => {

@@ -51,6 +51,17 @@ describe('messagePermissions', () => {
     expect(messagePermissions(msg(), 'autor').removeEmbed).toBe(true);
   });
 
+  it("a platform admin removes anyone's message, attachment or link card, but never edits it", () => {
+    const photo = { id: 'f1', name: 'f1.png', mime: 'image/png', size: 1 };
+    const readOnly = { type: 'text' as const, permissions: PERMISSIONS.VIEW_CHANNEL };
+    expect(messagePermissions(msg({ attachments: [photo] }), 'admin', readOnly, true)).toMatchObject({ delete: true, removeAttachment: true, removeEmbed: true, edit: false, report: true });
+    expect(messagePermissions(msg({ id: null, bot: true }), 'admin', undefined, true).delete).toBe(true);
+    // the last thing a message has goes with the message, and a call line stays
+    expect(messagePermissions(msg({ text: '', attachments: [photo] }), 'admin', undefined, true).removeAttachment).toBe(false);
+    expect(messagePermissions(msg({ kind: 'dm_call', text: '', callDurationSeconds: null }), 'admin', undefined, true).delete).toBe(false);
+    expect(messagePermissions(msg({ kind: 'server_invite', text: '' }), 'admin', undefined, true)).toMatchObject({ delete: true, removeAttachment: false, removeEmbed: false });
+  });
+
   it('a channel where the author can no longer send: no edit, delete stays', () => {
     const readOnly = { type: 'text' as const, permissions: PERMISSIONS.VIEW_CHANNEL };
     expect(messagePermissions(msg(), 'autor', readOnly)).toMatchObject({ edit: false, delete: true, reply: false });
