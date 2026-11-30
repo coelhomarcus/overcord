@@ -137,6 +137,35 @@ export const authCodes = pgTable('auth_codes', {
   index('auth_codes_challenge_hash_idx').on(t.challengeHash),
 ]);
 
+/** A sign-up waiting for its email to be confirmed (modules/auth/pendingRegistrations.ts), used only while
+ * EMAIL_CONFIRMATION_REQUIRED is on. The account itself (`users`) is only created when the code or the link
+ * comes back, so nothing else in the app ever sees an unconfirmed person. `reservedUntil` is how long the code
+ * and the links work and the username stays held for this address; a resend renews it. `ticketHashes` are the
+ * browsers that typed the password (the signup cookie), which may sign in once the address is confirmed,
+ * wherever that happened. A confirmed row keeps `userId` so a used link reads as "already confirmed". */
+export const pendingRegistrations = pgTable('pending_registrations', {
+  id: text('id').primaryKey(),
+  email: varchar('email', { length: 320 }).notNull(),
+  username: varchar('username', { length: 20 }).notNull(),
+  displayName: varchar('display_name', { length: 32 }).notNull().default(''),
+  passwordHash: text('password_hash').notNull(),
+  // every link sent for this attempt (one per email, the latest last), so an older email's link still works
+  linkHashes: jsonb('link_hashes').$type<string[]>().notNull().default([]),
+  codeHash: text('code_hash').notNull(),
+  codeAttempts: integer('code_attempts').notNull().default(0),
+  ticketHashes: jsonb('ticket_hashes').$type<string[]>().notNull().default([]),
+  reservedUntil: timestamp('reserved_until', { withTimezone: true }).notNull(),
+  confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+  userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('pending_registrations_link_hashes_idx').using('gin', t.linkHashes),
+  index('pending_registrations_ticket_hashes_idx').using('gin', t.ticketHashes),
+  index('pending_registrations_email_idx').on(t.email),
+  index('pending_registrations_username_lower_idx').on(sql`lower(${t.username})`),
+  index('pending_registrations_reserved_until_idx').on(t.reservedUntil),
+]);
+
 /** DMs are unique per sorted member pair; server channels share this table via `serverId`.
  * Keep the timestamps distinct: `lastMessageAt` controls DM visibility/order, `updatedAt`
  * tracks row edits, and `lastActivityAt` records broader activity without affecting either. */

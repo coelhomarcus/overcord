@@ -56,6 +56,8 @@ export const ROUTES = {
   invite: (code: string) => `/invite/${encodeURIComponent(code)}`,
   /** the link in the old address's "email changed" notice, signed in or not; the token is the fragment */
   emailUndo: '/account/email/undo',
+  /** the link in a sign-up's confirmation email, signed in or not; the token is the fragment */
+  registerConfirm: '/register/confirm',
 } as const;
 
 /** Where a conversation lives: a DM under home, a channel under its server. */

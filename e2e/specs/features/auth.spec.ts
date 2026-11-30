@@ -38,6 +38,9 @@ test.describe('auth', () => {
     await expect(page.getByText(refusal)).toBeVisible();
     await page.getByLabel('Senha', { exact: true }).fill(`${breached}-nao`);
     await page.getByRole('button', { name: 'Criar conta', exact: true }).click();
+    // the stack waits for the email to be confirmed (signup.spec.ts covers that step)
+    await page.getByLabel('Código de confirmação').pressSequentially(await waitForEmailCode(`${username}@example.test`, 0));
+    await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeHidden();
     await expect(page.getByText(username).first()).toBeVisible();
     await context.close();
 

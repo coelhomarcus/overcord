@@ -23,6 +23,7 @@ describe('addressFor', () => {
     expect(addressFor('/settings/profile')).toBe('/settings/profile');
     expect(addressFor('/invite/abc')).toBe('/invite/abc');
     expect(addressFor('/account/email/undo')).toBe('/account/email/undo');
+    expect(addressFor('/register/confirm')).toBe('/register/confirm');
   });
 });
 

@@ -21,10 +21,11 @@ export function recoveryIdentifierOf(value: string): RecoveryIdentifier {
   return { type: trimmed.includes('@') ? 'email' : 'username', value: trimmed };
 }
 
-const UNDO_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+const LINK_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 
-/** The token of an email change's undo link, which travels in the URL's fragment (`#<token>`), or null. */
-export function undoTokenOf(hash: string): string | null {
+/** The token of an emailed link (an email change's undo, a sign-up's confirmation), which travels in the URL's
+ * fragment (`#<token>`), or null. */
+export function linkTokenOf(hash: string): string | null {
   const token = hash.replace(/^#/, '');
-  return UNDO_TOKEN_RE.test(token) ? token : null;
+  return LINK_TOKEN_RE.test(token) ? token : null;
 }

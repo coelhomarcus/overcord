@@ -10,6 +10,7 @@ import { useCallRoster } from '@/features/calls/callRoster';
 import { AuthProvider, useAuth } from '@/state/AuthContext';
 import { AuthScreen } from '@/features/auth/AuthScreen';
 import { EmailChangeUndoScreen } from '@/features/auth/EmailChangeUndoScreen';
+import { RegistrationConfirmScreen } from '@/features/auth/RegistrationConfirmScreen';
 import { EmailRequiredModal } from '@/features/auth/EmailRequiredModal';
 import { RoomErrorScreen } from '@/app/layout/RoomErrorScreen';
 import { OutdatedClientScreen } from '@/app/layout/OutdatedClientScreen';
@@ -503,6 +504,8 @@ function AuthGate() {
   const location = useLocation();
   // reached from an email, whoever is signed in here: the undo signs every session out
   if (location.pathname === ROUTES.emailUndo) return <EmailChangeUndoScreen hash={location.hash} />;
+  // reached from a sign-up's confirmation email, on whichever browser or device opens it
+  if (location.pathname === ROUTES.registerConfirm) return <RegistrationConfirmScreen hash={location.hash} />;
   if (status === 'loading') return <LoadingScreen />;
   if (status === 'anon' || !user) return <AuthScreen />;
   if (!user.email) return <EmailRequiredModal />;

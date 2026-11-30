@@ -79,12 +79,21 @@ export const test = base.extend<{ users: Users }>({
         track(context);
         const username = `${prefix.slice(0, 8)}${randomBytes(4).toString('hex')}`;
         const password = randomBytes(12).toString('hex');
+        const email = `${username}@example.test`;
         const response = await context.request.post('/api/auth/register', {
-          data: { username, email: `${username}@example.test`, password, confirmPassword: password, code: registrationCode() },
+          data: { username, email, password, confirmPassword: password, code: registrationCode() },
         });
         if (!response.ok()) throw new Error(`register ${username}: HTTP ${response.status()} ${await response.text()}`);
-        const { user } = await response.json() as { user: { id: string } };
-        return wrap(user.id, username, password, context);
+        let body = await response.json() as { user?: { id: string }; confirmation?: unknown };
+        // with email confirmation on, the account exists once the emailed code comes back (a version from before
+        // that step, or one with it off, answers with the account right away)
+        if (body.confirmation) {
+          const confirmed = await context.request.post('/api/auth/register/confirm', { data: { code: await waitForEmailCode(email, 0) } });
+          if (!confirmed.ok()) throw new Error(`confirm ${username}: HTTP ${confirmed.status()} ${await confirmed.text()}`);
+          body = await confirmed.json() as typeof body;
+        }
+        if (!body.user) throw new Error(`register ${username}: no account`);
+        return wrap(body.user.id, username, password, context);
       },
       async login(username, password) {
         const context = await newContext(browser);

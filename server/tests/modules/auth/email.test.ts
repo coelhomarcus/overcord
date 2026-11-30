@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import { config } from '../../../src/config/env.js';
-import { sendAuthCodeEmail, sendPasswordChangedEmail } from '../../../src/modules/auth/email.js';
+import { sendAuthCodeEmail, sendPasswordChangedEmail, sendRegistrationConfirmationEmail } from '../../../src/modules/auth/email.js';
 
 describe('auth emails', () => {
   const saved = { key: config.RESEND_API_KEY, from: config.RESEND_FROM_EMAIL, appUrl: config.APP_URL };
@@ -31,6 +31,17 @@ describe('auth emails', () => {
     assert.ok(!sent.html.includes('<i>'), 'the username must not become markup');
     assert.ok(sent.html.includes('x&#34;&#38;&#60;i&#62;'));
     assert.ok(sent.text.includes('x"&<i>'), 'the plain text part stays as written');
+  });
+
+  it('sends a sign-up both the code and the link, and says nothing exists without it', async () => {
+    const link = 'https://chat.example.test/register/confirm#abc';
+    await sendRegistrationConfirmationEmail({ to: 'ana@example.test', username: 'ana<b>', code: '654321', link });
+    assert.ok(sent);
+    assert.equal(sent.subject, 'Confirme seu e-mail para criar sua conta no Overcord');
+    assert.ok(sent.text.includes('654321') && sent.text.includes(link));
+    assert.ok(sent.html.includes(`href="${link}"`));
+    assert.ok(!sent.html.includes('<b>'), 'the username must not become markup');
+    assert.match(sent.text, /nenhuma conta é criada sem a confirmação/);
   });
 
   it('writes the app link line', async () => {

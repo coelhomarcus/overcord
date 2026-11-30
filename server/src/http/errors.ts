@@ -106,6 +106,10 @@ export const ERROR_REGISTRY = {
   weak_password: { statuses: [400], channel: 'http' },
   breached_password: { statuses: [400], channel: 'http' },
   undo_link_invalid: { statuses: [400], channel: 'http' },
+  // the right password of a sign-up whose email was never confirmed (EMAIL_CONFIRMATION_REQUIRED)
+  email_unconfirmed: { statuses: [403], channel: 'http' },
+  // a sign-up confirmation asked for by a browser that holds no attempt, or a link that matches none
+  registration_not_found: { statuses: [404], channel: 'http' },
   password_mismatch: { statuses: [400], channel: 'http' },
   forbidden_origin: { statuses: [403], channel: 'both' },
 

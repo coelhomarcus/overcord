@@ -144,6 +144,10 @@ const MAX_USERNAME_LEN = 20;
 const MAX_DISPLAY_NAME_LEN = 32;
 const MIN_PASSWORD_LEN = 8;
 const MAX_PASSWORD_LEN = 200; // hygiene cap — hashing a 1MB password would be a DoS vector
+// '1' makes a sign-up wait for its email to be confirmed (by an emailed code or link) before the account
+// exists (modules/auth/pendingRegistrations.ts). It only takes effect while email delivery is configured: without
+// the RESEND_* settings, sign-ups go through right away rather than wait for an email that cannot be sent.
+const EMAIL_CONFIRMATION_REQUIRED = process.env.EMAIL_CONFIRMATION_REQUIRED === '1';
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const RESEND_FROM_EMAIL = process.env.RESEND_FROM_EMAIL || '';
 // Only the end-to-end stack changes this, to a local mail sink that records what would be sent.
@@ -315,7 +319,7 @@ export const config = {
   UPLOAD_DIR, FREE_MAX_ATTACHMENT_BYTES, TURBO_MAX_ATTACHMENT_BYTES, MAX_STORAGE_BYTES, MAX_AVATAR_BYTES,
   UPLOAD_CHUNK_BYTES, UPLOAD_SESSION_TTL_MS, UPLOAD_IDLE_TTL_MS, MAX_OPEN_UPLOADS_PER_USER, MAX_PENDING_UPLOAD_BYTES_PER_USER, EXPORT_DIR, DATA_EXPORT_TTL_MS, DATA_EXPORT_INTERVAL_MS, ACCOUNT_DELETION_GRACE_DAYS,
   DATABASE_URL, DATABASE_SSL, DATABASE_SSL_CA, DATABASE_POOL_MAX, MIGRATE_ON_BOOT,
-  SESSION_COOKIE, SESSION_TTL_DAYS, SESSION_IDLE_DAYS, REGISTRATION_CODE,
+  SESSION_COOKIE, SESSION_TTL_DAYS, SESSION_IDLE_DAYS, REGISTRATION_CODE, EMAIL_CONFIRMATION_REQUIRED,
   COOKIE_SECURE, MAX_BODY_BYTES,
   MIN_USERNAME_LEN, MAX_USERNAME_LEN, MAX_DISPLAY_NAME_LEN, MIN_PASSWORD_LEN, MAX_PASSWORD_LEN,
   RESEND_API_KEY, RESEND_FROM_EMAIL, RESEND_API_URL, PWNED_PASSWORDS_URL, APP_URL, ADMIN_ORIGIN, AUTH_CODE_TTL_MS, AUTH_CODE_MAX_ATTEMPTS, LOGIN_CODE_TTL_MS,

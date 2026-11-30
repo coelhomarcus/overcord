@@ -8,7 +8,7 @@ import { ErrorBanner } from '@/shared/ErrorBanner';
 import { Button } from '@/shared/ui/primitives/button';
 import { AuthField } from './AuthField';
 import { AuthBackdrop, AuthCard, AuthHeading, PasswordToggle } from './AuthLayout';
-import { MIN_PASSWORD_LEN, undoTokenOf } from './credentialRules';
+import { MIN_PASSWORD_LEN, linkTokenOf } from './credentialRules';
 
 // Signing in again goes through a full load: the undo ended this browser's session too.
 const signIn = () => window.location.assign('/');
@@ -16,7 +16,7 @@ const signIn = () => window.location.assign('/');
 /** Where the link in the old address's "email changed" notice lands, signed in or not. A new password goes
  * with the undo, since whoever changed the email knew the old one. */
 export function EmailChangeUndoScreen({ hash }: { hash: string }) {
-  const token = undoTokenOf(hash);
+  const token = linkTokenOf(hash);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [passwordError, setPasswordError] = useState<string | undefined>();

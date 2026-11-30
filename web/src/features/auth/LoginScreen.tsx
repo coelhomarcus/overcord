@@ -2,8 +2,9 @@ import { CircleNotchIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useAuth } from '@/state/AuthContext';
-import type { LoginChallenge } from '@/shared/api/api';
-import { resendLoginCode } from '@/shared/api/api';
+import type { LoginChallenge, PendingSignup } from '@/shared/api/api';
+import { ApiError, resendLoginCode } from '@/shared/api/api';
+import { ERROR_CODES } from '@/shared/api/errorCodes';
 import { ErrorBanner } from '@/shared/ErrorBanner';
 import { SettingsNotice } from '@/shared/ui/settings-layout';
 import { describeApiError } from '@/shared/api/errorText';
@@ -20,8 +21,13 @@ interface LoginFieldErrors {
   password?: string;
 }
 
-export function LoginScreen({ onRegister, onForgotPassword }: { onRegister: () => void; onForgotPassword: () => void }) {
-  const { login, completeLogin, accountNotice } = useAuth();
+export function LoginScreen({ onRegister, onForgotPassword, onPendingSignup }: {
+  onRegister: () => void;
+  onForgotPassword: () => void;
+  /** the password belongs to a sign-up whose email was never confirmed */
+  onPendingSignup: (signup: PendingSignup) => void;
+}) {
+  const { login, completeLogin, checkSignup, accountNotice } = useAuth();
   const offer = useDesktopAppOffer();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -46,7 +52,10 @@ export function LoginScreen({ onRegister, onForgotPassword }: { onRegister: () =
       const next = await login(username, password);
       if (next) setChallenge(next);
     } catch (err) {
-      setError(describeApiError(err, 'Não foi possível entrar.'));
+      // the answer set this browser's sign-up cookie: the confirmation screen picks it up
+      const signup = err instanceof ApiError && err.code === ERROR_CODES.email_unconfirmed ? await checkSignup().catch(() => null) : null;
+      if (signup && signup !== 'signedIn') { onPendingSignup(signup); return; }
+      if (signup !== 'signedIn') setError(describeApiError(err, 'Não foi possível entrar.'));
     }
     setPending(false);
   }

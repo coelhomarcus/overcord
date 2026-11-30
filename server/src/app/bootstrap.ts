@@ -14,6 +14,7 @@ import { createWsServer } from '../realtime/socket.js';
 import { describeBlockedMigration, runMigrations } from '../db/migrate.js';
 import { sweepExpiredSessions, touchSessions } from '../modules/auth/session.js';
 import { sweepKnownLogins } from '../modules/auth/loginAlert.js';
+import { confirmationRequired, sweepPendingRegistrations } from '../modules/auth/pendingRegistrations.js';
 import { DeletionSweepInProgressError, sweepDueAccountDeletions } from '../modules/auth/accountDeletion.js';
 import { kickExportJob, requeueInterruptedExports, sweepDataExports } from '../modules/data-export/dataExport.js';
 import { liveSessionTokenHashes } from '../modules/auth/sessionConnections.js';
@@ -117,6 +118,9 @@ export async function bootstrap(): Promise<void> {
   if (!config.LIVEKIT_URL || !config.LIVEKIT_API_KEY || !config.LIVEKIT_API_SECRET) {
     log.warn('LiveKit is not configured: calls, camera and screen sharing will fail');
   }
+  if (config.EMAIL_CONFIRMATION_REQUIRED && !confirmationRequired()) {
+    log.warn('EMAIL_CONFIRMATION_REQUIRED is on but email delivery is not configured: sign-ups are created without confirming the email');
+  }
 
   // announcements a restart interrupted resume where they stopped (modules/official/announcements.ts)
   void runAnnouncementDeliveries();
@@ -136,6 +140,7 @@ export async function bootstrap(): Promise<void> {
     touchSessions(liveSessionTokenHashes())
       .then(() => sweepExpiredSessions())
       .then(() => sweepKnownLogins())
+      .then(() => sweepPendingRegistrations())
       .catch((err) => log.error('failed to clean up expired sessions', err));
   }, 60 * 60 * 1000);
   sessionSweepTimer.unref();

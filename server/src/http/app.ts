@@ -13,6 +13,7 @@ import { unwritableUploadDirs } from '../modules/attachments/uploadSession.js';
 import { securityHeaders } from './securityHeaders.js';
 import { adminSite } from './adminSite.js';
 import { registerAuthRoutes } from '../modules/auth/routes.js';
+import { registerRegistrationRoutes } from '../modules/auth/registrationRoutes.js';
 import { registerAttachmentRoutes } from '../modules/attachments/attachments.js';
 import { registerConnectionRoutes } from '../modules/connections/connections.js';
 import { registerProfileRoutes } from '../modules/profile/profile.js';
@@ -111,6 +112,7 @@ export function createApp(): FastifyInstance {
   }));
 
   registerAuthRoutes(fastify);
+  registerRegistrationRoutes(fastify);
   registerAuthenticatorRoutes(fastify);
   registerAttachmentRoutes(fastify);
   registerProfileRoutes(fastify);

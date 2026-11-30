@@ -2,6 +2,7 @@ import { gte, sql } from 'drizzle-orm';
 import { config } from '../../config/env.js';
 import { db } from '../../db/client.js';
 import { users } from '../../db/schema.js';
+import { countRecentAttempts } from './pendingRegistrations.js';
 import { consume } from './ratelimit.js';
 
 export type RegistrationGate = 'ok' | 'ip_limited' | 'paused';
@@ -24,7 +25,8 @@ export function isRegistrationPaused(recentAccounts: number, cap = config.MAX_NE
 export async function checkRegistrationAllowed(subject: string): Promise<RegistrationGate> {
   const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(users)
     .where(gte(users.createdAt, new Date(Date.now() - HOUR_MS)));
-  if (isRegistrationPaused(row?.n ?? 0)) return 'paused';
+  // sign-ups still waiting for their email count too: each one already sent an email
+  if (isRegistrationPaused((row?.n ?? 0) + await countRecentAttempts(HOUR_MS))) return 'paused';
   const perIp = await consume(`register:${subject}`, { windowMs: HOUR_MS, max: config.REGISTRATIONS_PER_IP_PER_HOUR });
   if (!perIp.allowed) return 'ip_limited';
   return 'ok';

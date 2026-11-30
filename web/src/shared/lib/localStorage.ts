@@ -27,6 +27,8 @@ export const LOCAL_STORAGE_KEYS = {
   dmCallHeight: 'ss-dm-call-height',
   legacyNoiseSuppression: 'ss-noise-suppression',
   autoIdleMinutes: 'ss-auto-idle-minutes',
+  /** this browser started a sign-up that waits for its email (features/auth/pendingSignup.ts) */
+  pendingSignup: 'overcord.pendingSignup',
   /** the recent searches of one server, or of one DM */
   searchHistory: (contextId: string) => `ss-search-history:${contextId}` as const,
 } as const;

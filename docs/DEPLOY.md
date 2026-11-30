@@ -34,9 +34,17 @@ Start with [`.env.example`](../.env.example) and set the values production uses.
 | `REGISTRATION_CODE` | Empty means nobody can sign up. Set a code and share it with the people you invite. |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | The URL browsers really use to reach LiveKit (`wss://…`). The CSP only lets the browser connect there. |
 
-For optional settings, copy the entries you need from [`.env.optional.example`](../.env.optional.example) and uncomment them. Configure [Resend](INTEGRATIONS.md#resend) for password recovery and two-step login, and [Web Push](INTEGRATIONS.md#web-push) for browser push notifications. Set `TOTP_ENCRYPTION_KEY` (`openssl rand -base64 32`) to offer two-step login with an authenticator app. It seals each app's secret in the database and is not part of [backups](#backups), so keep it with your other secrets: without it, or with a different one, every account's authenticator stops working and its owner signs in with a recovery code.
+For optional settings, copy the entries you need from [`.env.optional.example`](../.env.optional.example) and uncomment them. Configure [Resend](INTEGRATIONS.md#resend) for password recovery, two-step login and [email confirmation at sign-up](#email-confirmation-at-sign-up), and [Web Push](INTEGRATIONS.md#web-push) for browser push notifications. Set `TOTP_ENCRYPTION_KEY` (`openssl rand -base64 32`) to offer two-step login with an authenticator app. It seals each app's secret in the database and is not part of [backups](#backups), so keep it with your other secrets: without it, or with a different one, every account's authenticator stops working and its owner signs in with a recovery code.
 
 After the first start, follow [administrator provisioning](#administration-site) to set up the first account.
+
+## Email confirmation at sign-up
+
+`EMAIL_CONFIRMATION_REQUIRED=1` makes a new sign-up wait for its email: the account is created only when the person types the emailed code on the waiting screen or opens the emailed link, on any device. It is off by default, and switching it takes a restart.
+
+- **What waits:** the username, display name, address and password hash, in `pending_registrations`. Nothing else in the app sees the person until the account exists. The address holds its username for 24 hours against other addresses (the same password can move it to a corrected address), and the code and link work for those 24 hours. A resend renews both. Attempts are forgotten a week after they lapse.
+- **Who is not affected:** accounts that existed before, and accounts made by `bun run db:seed`, the official account or an administrator. Turning it off later does not strand anyone: a waiting sign-up can still be confirmed, and signing in with its password still leads to the waiting screen.
+- **When email fails:** without the `RESEND_*` settings, sign-ups go through at once rather than wait for an email that cannot be sent, and the server logs `EMAIL_CONFIRMATION_REQUIRED is on but email delivery is not configured` at boot. When Resend rejects a send, the sign-up stays waiting and its screen offers the resend. [Resend](INTEGRATIONS.md#resend)
 
 ## The image on its own
 

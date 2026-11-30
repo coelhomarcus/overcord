@@ -166,9 +166,40 @@ export interface RegisterInput {
   code: string;
 }
 
-export function register({ username, displayName, email, password, code }: RegisterInput): Promise<{ user: ApiUser }> {
+/** A sign-up waiting for its email to be confirmed (with EMAIL_CONFIRMATION_REQUIRED on the server): no account
+ * yet. `email` is in full right after the sign-up and masked when restored later. `expired`: the code and the
+ * link no longer work, and a resend renews them. */
+export interface PendingSignup {
+  email: string;
+  username: string;
+  expired: boolean;
+  /** absent when restored: only a send reports how it went */
+  emailSent?: boolean;
+  sendFailure?: 'rate_limited' | 'failed';
+  resendAfterSec?: number;
+}
+
+/** A new account (`user`), or with confirmation required, the sign-up that waits for its email. */
+export function register({ username, displayName, email, password, code }: RegisterInput): Promise<{ user: ApiUser } | { confirmation: PendingSignup }> {
   // the form asks for the password once; the server still checks a confirmation, so it gets the same value
   return apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify({ username, displayName, email, password, confirmPassword: password, code }) });
+}
+
+/** This browser's sign-up: `user` once its email was confirmed anywhere (this browser is then signed in), the
+ * attempt while it waits, or `confirmation: null` when there is none. */
+export function fetchSignupStatus(): Promise<{ user: ApiUser } | { confirmation: PendingSignup | null }> {
+  return apiFetch('/api/auth/register/status', { method: 'POST', body: '{}' });
+}
+
+/** Sends the confirmation email again: for this browser's sign-up, or the one a link (`token`) names. */
+export function resendSignupEmail(token?: string): Promise<{ confirmation: PendingSignup } | { confirmed: true; username: string }> {
+  return apiFetch('/api/auth/register/resend', { method: 'POST', body: JSON.stringify(token ? { token } : {}) });
+}
+
+/** Confirms a sign-up with the emailed code (this browser's) or the link's token (any browser). The browser that
+ * signed up gets the account (`user`); another one only learns it is confirmed. */
+export function confirmSignup(proof: { code: string } | { token: string }): Promise<{ user: ApiUser } | { confirmed: true; username: string; alreadyConfirmed: boolean }> {
+  return apiFetch('/api/auth/register/confirm', { method: 'POST', body: JSON.stringify(proof) });
 }
 
 export type RecoveryIdentifier = { type: 'email'; value: string } | { type: 'username'; value: string };

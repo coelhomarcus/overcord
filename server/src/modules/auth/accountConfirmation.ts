@@ -9,6 +9,7 @@ import { issueAuthChallenge, issueAuthCode, verifyAuthChallenge, verifyAuthCode,
 import { acceptSecondFactorCode, hasAuthenticator } from './authenticators.js';
 import { isEmailDeliveryConfigured, sendAuthCodeEmail } from './email.js';
 import { verifyPassword } from './password.js';
+import { isBreachedPassword } from './breachedPasswords.js';
 import * as ratelimit from './ratelimit.js';
 
 const log = logger.child({ component: 'auth' });
@@ -32,6 +33,13 @@ export function maskEmail(email: string): string {
   const at = email.lastIndexOf('@');
   if (at <= 0) return '***';
   return `${email[0]}${'*'.repeat(Math.max(2, at - 1))}${email.slice(at)}`;
+}
+
+/** Answers the request when a new password is in a known breach (Have I Been Pwned), and says whether it did. */
+export async function refusedBreachedPassword(reply: FastifyReply, password: string): Promise<boolean> {
+  if (!(await isBreachedPassword(password))) return false;
+  sendError(reply, 400, 'breached_password', 'Essa senha apareceu em vazamentos de dados de outros sites. Escolha uma senha diferente.');
+  return true;
 }
 
 export function rateLimitedReply(reply: FastifyReply, retryAfterSec: number, message = 'Muitas tentativas. Tente novamente mais tarde.'): void {

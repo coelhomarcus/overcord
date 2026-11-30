@@ -86,7 +86,7 @@ RESEND_API_KEY=mail-sink
 RESEND_FROM_EMAIL=Overcord <noreply@localhost>
 ```
 
-Restart `bun run dev` and read the codes with `docker logs -f overcord-dev-mailsink`. With these set, signing in from a browser the account has not used lately also asks for an emailed code.
+Restart `bun run dev` and read the codes with `docker logs -f overcord-dev-mailsink`. With these set, signing in from a browser the account has not used lately also asks for an emailed code. Add `EMAIL_CONFIRMATION_REQUIRED=1` to make sign-ups wait for their email ([how it behaves](DEPLOY.md#email-confirmation-at-sign-up)); the sink's log has the code and the `/register/confirm#…` link, which works with `APP_URL` pointing at the web app.
 
 ## Sample data
 
@@ -202,7 +202,7 @@ The scripts behind `db:*`, `admin:*`, `backup*`, `restore` and `test:integration
 
 ## End-to-end tests
 
-`e2e/` drives the real app in Chrome with several accounts at once. The Docker stack runs the app behind Traefik alongside a LiveKit dev server, a disposable in-memory Postgres and a mail sink, which also stands in for Have I Been Pwned with one breached password, `senha-vazada-e2e`. Chrome connects to LiveKit through a published port, while the backend reaches the room management API on the Compose network. Stop `overcord-dev-livekit` and `overcord-dev-mailsink` before the tests if they are running, since those ports overlap. The app answers `http://localhost:8080` and, as the admin site, `http://127.0.0.1:8080`.
+`e2e/` drives the real app in Chrome with several accounts at once. The Docker stack runs the app behind Traefik alongside a LiveKit dev server, a disposable in-memory Postgres and a mail sink, which also stands in for Have I Been Pwned with one breached password, `senha-vazada-e2e`, and refuses the first email to any address starting with `falha-uma-vez-`. Sign-ups wait for their email (`EMAIL_CONFIRMATION_REQUIRED=1`). Chrome connects to LiveKit through a published port, while the backend reaches the room management API on the Compose network. Stop `overcord-dev-livekit` and `overcord-dev-mailsink` before the tests if they are running, since those ports overlap. The app answers `http://localhost:8080` and, as the admin site, `http://127.0.0.1:8080`.
 
 ```bash
 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 bun install --frozen-lockfile --cwd e2e   # once; uses the installed Chrome
@@ -220,7 +220,7 @@ Playwright runs on Bun and uses the installed Google Chrome. Its CLI scripts use
 ### How a spec runs
 
 1. Global setup builds the image and starts the stack (`e2e/stack/`). Tests share it and run one at a time.
-2. The `users` fixture (`e2e/fixtures/test.ts`) signs up real accounts, each in its own browser context. `users.create(prefix, { device: 'phone' })` makes it a touch phone. Chrome gets a fake camera and microphone, so calls carry real media through LiveKit.
+2. The `users` fixture (`e2e/fixtures/test.ts`) signs up real accounts, each in its own browser context, and confirms each one with the code from the sink. `users.create(prefix, { device: 'phone' })` makes it a touch phone. Chrome gets a fake camera and microphone, so calls carry real media through LiveKit.
 3. Data is set up through the app's HTTP routes (`e2e/fixtures/api.ts`), never by writing to the database, which the app caches in memory.
 4. The spec drives the UI by role and pt-BR label (`e2e/fixtures/app.ts`) and checks what a person would see. `waitForSocketEvent` waits for a server event in a tab, and emailed codes come from the sink (`waitForEmailCode` in `e2e/stack/stack.ts`). A Content-Security-Policy violation in any console fails the test.
 5. Restart and upgrade specs change the server under the open tabs: `deploy()` recreates the app container like a redeploy (and fixes the uploads owner as [DEPLOY.md](DEPLOY.md#folders-and-permissions) asks), `stopApp()`/`startApp()` keep it down for a while.
@@ -230,6 +230,7 @@ Playwright runs on Bun and uses the installed Google Chrome. Its CLI scripts use
 | Spec | What it checks |
 | --- | --- |
 | `features/auth` | Sign-up with and without the code, a new browser confirming its login by email and then remembered, a breached password refused at sign-up and in a password change, undoing an email change from the old address's link, login, logout with a remembered browser, password recovery by email, two-step login on and off, ending another session. |
+| `features/signup` | With email confirmation on: no account until the emailed code is typed (address typed with capitals and spaces, a reload on the waiting screen), the link opened on a phone confirming while the waiting tab signs in by itself and a reused link, a failed email resent, a mistyped address corrected, and a later login with the password leading to the waiting screen. |
 | `features/account-data` | A data export asked for with the password, built, emailed and downloaded; deleting the account and cancelling it by signing in. |
 | `features/friends` | Friend requests, including acceptance from the row menu. Messaging from the friends menu, blocking, and unblocking. |
 | `features/legacy-app-paths` | Permanent redirects for old `/app` links, including the friends view selected by a query and the settings section selected by a fragment. |
@@ -325,7 +326,7 @@ Failed logins, wrong reset codes, code requests, username checks, wrong invite c
 
 Each email code also has its own attempt limit. Verification counts the attempt and consumes the code in one database update when the code matches or the last attempt is spent. If the same correct code arrives concurrently, exactly one request succeeds.
 
-- **Limits:** 10 failures per account and per address in 15 minutes for logins, invite codes and reset codes; 10 code requests per address (recovery) or account (email change) in 15 minutes, and at most 5 code emails per account in 15 minutes; `REGISTRATIONS_PER_IP_PER_HOUR` sign-ups per address; 30 username checks per account per minute and 300 per day.
+- **Limits:** 10 failures per account and per address in 15 minutes for logins, invite codes and reset codes; 10 code requests per address (recovery) or account (email change) in 15 minutes, and at most 5 code emails per account in 15 minutes; `REGISTRATIONS_PER_IP_PER_HOUR` sign-ups per address (trying again with an address that already waits for its email does not count); a waiting sign-up's code allows 5 tries per email, and its resends wait 30 seconds after each email; 30 username checks per account per minute and 300 per day.
 - **Password recovery:** 10 wrong codes in 15 minutes block verification for the account for 15 minutes. If another window reaches the limit within 24 hours of the previous block ending, the duration doubles, up to 24 hours. A successful reset outside a block clears the history. Username and email share the account counter, and unknown identifiers follow the same escalation. The per-address limit uses a fixed window.
 - **Remembered browsers** can pass a blocked account counter with the right password or code and have their own budget for recovery emails. The address limits still apply. Completing a login, a sign-up or a password reset issues or renews a 30-day, HttpOnly device cookie that survives logout. Without one, an account without two-step login signs in only through a code to its email (`twoFactor.reason: 'new_browser'`). `known_logins` stores its hash per account and site (app or admin). Existing browsers get the cookie the next time they complete a login. Signing in to a different account replaces that site's cookie. The IP and user-agent fingerprint is used only for [sign-in alerts](INTEGRATIONS.md#resend).
 - **Fail closed:** if the database cannot answer, the attempt is refused with `503 rate_limit_unavailable`.

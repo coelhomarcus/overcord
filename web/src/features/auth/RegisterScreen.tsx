@@ -2,7 +2,7 @@ import { CircleNotchIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useAuth } from '@/state/AuthContext';
-import { ApiError } from '@/shared/api/api';
+import { ApiError, type PendingSignup } from '@/shared/api/api';
 import { ErrorBanner } from '@/shared/ErrorBanner';
 import { Button } from '@/shared/ui/primitives/button';
 import { ERROR_CODES } from '@/shared/api/errorCodes';
@@ -10,6 +10,7 @@ import { AuthField } from './AuthField';
 import { AuthCard, AuthHeading, AuthLink, PasswordToggle } from './AuthLayout';
 import { MAX_DISPLAY_NAME_LEN } from '@/shared/lib/displayName';
 import { MAX_EMAIL_LEN, MAX_USERNAME_LEN } from './credentialRules';
+import type { RegisterDraft } from './registerDraft';
 
 interface RegisterFieldErrors {
   email?: string;
@@ -27,13 +28,16 @@ function fieldOfError(code: string): keyof RegisterFieldErrors | null {
   return null;
 }
 
-export function RegisterScreen({ onLogin }: { onLogin: () => void }) {
+export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup }: {
+  draft: RegisterDraft;
+  onDraftChange: (draft: RegisterDraft) => void;
+  onLogin: () => void;
+  /** the server waits for the email to be confirmed before the account exists */
+  onPendingSignup: (signup: PendingSignup) => void;
+}) {
   const { register } = useAuth();
-  const [email, setEmail] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [code, setCode] = useState('');
+  const { email, displayName, username, password, code } = draft;
+  const field = (name: keyof RegisterDraft) => (value: string) => onDraftChange({ ...draft, [name]: value });
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<RegisterFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -54,7 +58,12 @@ export function RegisterScreen({ onLogin }: { onLogin: () => void }) {
     if (Object.values(missing).some(Boolean)) return;
     setPending(true);
     try {
-      await register({ username, displayName, email, password, code });
+      const signup = await register({ username, displayName, email, password, code });
+      if (signup) {
+        setPending(false);
+        onPendingSignup(signup);
+        return;
+      }
     } catch (err) {
       const field = err instanceof ApiError ? fieldOfError(err.code) : null;
       if (field) setFieldErrors({ [field]: (err as ApiError).message });
@@ -76,7 +85,7 @@ export function RegisterScreen({ onLogin }: { onLogin: () => void }) {
           autoComplete="email"
           maxLength={MAX_EMAIL_LEN}
           value={email}
-          onChange={setEmail}
+          onChange={field('email')}
           error={fieldErrors.email}
         />
         <AuthField
@@ -86,7 +95,7 @@ export function RegisterScreen({ onLogin }: { onLogin: () => void }) {
           maxLength={MAX_DISPLAY_NAME_LEN}
           hint="É assim que os outros veem você. Você pode usar caracteres especiais e emoji."
           value={displayName}
-          onChange={setDisplayName}
+          onChange={field('displayName')}
         />
         <AuthField
           id="registerUsername"
@@ -98,7 +107,7 @@ export function RegisterScreen({ onLogin }: { onLogin: () => void }) {
           maxLength={MAX_USERNAME_LEN}
           hint="Use de 3 a 20 caracteres: letras, números, underlines _, pontos ou hífens."
           value={username}
-          onChange={setUsername}
+          onChange={field('username')}
           error={fieldErrors.username}
         />
         <AuthField
@@ -110,7 +119,7 @@ export function RegisterScreen({ onLogin }: { onLogin: () => void }) {
           hint="Use pelo menos 8 caracteres."
           rightSlot={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
           value={password}
-          onChange={setPassword}
+          onChange={field('password')}
           error={fieldErrors.password}
         />
         <AuthField
@@ -121,7 +130,7 @@ export function RegisterScreen({ onLogin }: { onLogin: () => void }) {
           spellCheck={false}
           hint="Peça o código a quem te convidou para o Overcord."
           value={code}
-          onChange={setCode}
+          onChange={field('code')}
           error={fieldErrors.code}
         />
         {formError && <ErrorBanner>{formError}</ErrorBanner>}
