@@ -11,6 +11,9 @@ import Sticker from 'kubai-icons-react/icons/sticker';
 import VideoCall from 'kubai-icons-react/icons/video-call';
 import type { KubaiIconComponent } from 'kubai-icons-react';
 import { BadgeIcon } from '@/features/badges/badgeCatalog';
+import { profileThemeProps } from '@/features/profile/profileStyle';
+import { StyledName } from '@/features/profile/StyledName';
+import type { NameStyle, ProfileStyle } from '@/shared/types/protocol';
 import { cn } from '@/shared/lib/utils';
 import { CheckIcon } from '@/shared/ui/icons';
 import { TurboPanel, TurboSection } from './TurboSection';
@@ -33,6 +36,55 @@ function FeatureCard({ title, body, visual, layout }: { title: string; body: str
       </div>
       <div className={cn(!wide && 'order-1', layout === 'right' && 'md:order-1')}>{visual}</div>
     </article>
+  );
+}
+
+// names as the editor could style them, one effect each, moving as they do on a profile
+const SAMPLE_NAMES: readonly { name: string; style: NameStyle }[] = [
+  { name: 'Luna', style: { font: 'pixel', effect: 'neon', colors: ['#c026ff'] } },
+  { name: 'Caio', style: { font: 'tech', effect: 'prism', colors: ['#ff4d4d', '#ffb84d', '#f9f871', '#4dff88', '#4da6ff'] } },
+  { name: 'Bia', style: { font: 'bubble', effect: 'gummy', colors: ['#a7e8ff', '#ffc4e6', '#c8ffd4'] } },
+  { name: 'Rafa', style: { font: 'condensed', effect: 'pop', colors: ['#22e07a'] } },
+];
+
+function NameStyleVisual() {
+  return (
+    <TurboPanel>
+      <div className="grid w-[84%] grid-cols-2 gap-2.5">
+        {SAMPLE_NAMES.map(({ name, style }) => (
+          <div key={name} className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3 py-2.5 ring-1 ring-white/10 backdrop-blur-sm">
+            <span className="size-8 flex-none rounded-full" style={{ background: `linear-gradient(135deg, ${style.colors[0]}, ${style.colors.at(-1)})` }} />
+            <StyledName name={name} style={style} motion="always" className="truncate text-heading font-bold" />
+          </div>
+        ))}
+      </div>
+    </TurboPanel>
+  );
+}
+
+const SAMPLE_PROFILE: ProfileStyle = {
+  theme: { primary: '#d846bb', accent: '#431192' },
+  name: { font: 'serif', effect: 'gradient', colors: ['#ffffff', '#ffc4e6'] },
+};
+
+function ProfileThemeVisual() {
+  const theme = profileThemeProps(SAMPLE_PROFILE);
+  return (
+    <TurboPanel>
+      <div className={cn('w-[58%] overflow-hidden rounded-xl ring-1 ring-white/20 shadow-[0_18px_40px_rgb(0_0_0/0.45)]', theme.className)} style={theme.style}>
+        <div className="h-14 bg-[linear-gradient(135deg,#ff7ad9,#7a5cff)]" />
+        <div className="flex flex-col gap-2 px-4 pb-4">
+          <span className="-mt-8 size-14 rounded-full bg-[linear-gradient(135deg,#ffb86b,#ff5fa2)] ring-4 ring-(--profile-top)" />
+          <StyledName name="Você" style={SAMPLE_PROFILE.name} motion="always" className="text-heading font-bold" />
+          <span className="h-7 w-24 rounded-md bg-(--profile-button)" />
+          <span className="h-2 w-3/4 rounded-full bg-white/15" />
+          <span className="h-2 w-1/2 rounded-full bg-white/15" />
+        </div>
+      </div>
+      <div className="absolute top-4 right-4 flex flex-col gap-1.5">
+        {['#d846bb', '#431192'].map((color) => <span key={color} className="size-6 rounded-md ring-2 ring-white" style={{ background: color }} />)}
+      </div>
+    </TurboPanel>
   );
 }
 
@@ -134,6 +186,8 @@ function BadgeVisual() {
 }
 
 const visuals = (sizes: TurboSizes): Record<TurboPerk['feature'], ReactNode> => ({
+  nameStyle: <NameStyleVisual />,
+  profileTheme: <ProfileThemeVisual />,
   uploads: <UploadsVisual sizes={sizes} />,
   streamQuality: <StreamVisual />,
   expressions: <ExpressionsVisual />,
@@ -141,17 +195,20 @@ const visuals = (sizes: TurboSizes): Record<TurboPerk['feature'], ReactNode> => 
   badge: <BadgeVisual />,
 });
 
-/** What Turbo gives, one card per perk: two wide, two side by side, then the badge wide again. */
+/** What Turbo gives, one card per perk: the profile's two first and wide, then the rest, two side by side
+ * in the middle and the badge wide again at the end. */
 export function TurboBestOf({ id, sizes }: { id: string; sizes: TurboSizes }) {
   const perks = turboPerks(sizes);
   const pictures = visuals(sizes);
   const card = (perk: TurboPerk, layout: 'left' | 'right' | 'stacked') => (
     <FeatureCard key={perk.feature} title={perk.title} body={perk.detail} visual={pictures[perk.feature]} layout={layout} />
   );
-  const [uploads, stream, expressions, images, badge] = perks;
+  const [nameStyle, profileTheme, uploads, stream, expressions, images, badge] = perks;
   return (
     <TurboSection id={id} title={`Melhor do ${TURBO_NAME}`}>
       <div className="flex flex-col gap-6">
+        {nameStyle && card(nameStyle, 'left')}
+        {profileTheme && card(profileTheme, 'right')}
         {uploads && card(uploads, 'left')}
         {stream && card(stream, 'right')}
         <div className="grid gap-6 md:grid-cols-2">

@@ -2,7 +2,8 @@ import { and, desc, eq, gt, isNull, lte, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '../../db/client.js';
 import { turboGrants, users } from '../../db/schema.js';
-import { sendToUser } from '../presence/participants.js';
+import { setAccountTurboUntil, sendToUser } from '../presence/participants.js';
+import { invalidateSessionsForUser } from '../auth/session.js';
 import type { Tx } from '../users/userPairLock.js';
 import { coverageEnd, coverageStart, nextGrantStart, type TurboPeriod } from './turboCoverage.js';
 
@@ -136,9 +137,19 @@ export async function listTurboGrants(userId: string, limit = 50, now = new Date
   }));
 }
 
+/** Copies when the account's Turbo ends to its row (users.turbo_until, what a profile read from a row
+ * shows its style by) and to its live connections. */
+export async function publishTurboUntil(userId: string, until: Date | null): Promise<void> {
+  await db.update(users).set({ turboUntil: until }).where(eq(users.id, userId));
+  invalidateSessionsForUser(userId);
+  setAccountTurboUntil(userId, until);
+}
+
 /** After a grant or revoke commits: forgets the cached grants and tells every tab of the account. */
 export async function turboChanged(userId: string): Promise<void> {
   generation += 1;
   cache.delete(userId);
-  sendToUser(userId, { t: 'my-turbo', ...turboPayload(await turboUntil(userId)) });
+  const until = await turboUntil(userId);
+  await publishTurboUntil(userId, until);
+  sendToUser(userId, { t: 'my-turbo', ...turboPayload(until) });
 }

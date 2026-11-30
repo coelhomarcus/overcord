@@ -11,13 +11,14 @@ function mergeUserFromParticipant(prev: Map<string, PublicUser>, participant: Pa
     && existing.banner === participant.banner
     && existing.bio === participant.bio
     && JSON.stringify(existing.profileLinks) === JSON.stringify(participant.profileLinks)
+    && JSON.stringify(existing.profileStyle ?? null) === JSON.stringify(participant.profileStyle ?? null)
     && existing.role === participant.role
   )) return prev;
   const next = new Map(prev);
   next.set(participant.userId, {
     ...existing, avatar: participant.avatar, avatarPoster: participant.avatarPoster, avatarColor: participant.avatarColor,
     displayName: participant.displayName, banner: participant.banner, bio: participant.bio,
-    profileLinks: participant.profileLinks, role: participant.role,
+    profileLinks: participant.profileLinks, profileStyle: participant.profileStyle ?? null, role: participant.role,
   });
   return next;
 }

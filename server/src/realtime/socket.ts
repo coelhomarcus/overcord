@@ -33,7 +33,8 @@ import { parseCookies } from '../http/cookies.js';
 import { resolveSession } from '../modules/auth/session.js';
 import { isSocketOriginAllowed } from '../http/originGuard.js';
 import { isClientCompatible, PROTOCOL_VERSION } from './protocolVersion.js';
-import { turboPayload, turboUntil } from '../modules/turbo/turboRepository.js';
+import { publishTurboUntil, turboPayload, turboUntil } from '../modules/turbo/turboRepository.js';
+import { visibleProfileStyle } from '../modules/profile/profileStyle.js';
 import { attachmentLimits, maxAttachmentBytesFor } from '../modules/turbo/turboLimits.js';
 import type { AppSocket, HandlerTable } from '../types.js';
 import { logger } from '../lib/logger.js';
@@ -179,6 +180,10 @@ async function handleJoin(socket: AppSocket, msg: JoinMessage): Promise<void> {
     return;
   }
   const { participant: p, justCameOnline } = joined;
+  // the row's copy of the Turbo end only changes after a grant or revoke: should that write ever have been
+  // missed, this join puts it right, from the grants
+  const turboEnd = await turboUntil(p.userId);
+  if ((turboEnd?.getTime() ?? null) !== p.turboUntil) await publishTurboUntil(p.userId, turboEnd);
   await applyPeerVisibility(p);
   // LiveKit token is NOT minted here for merely being online. A voice channel
   // gets one from call-join. A DM gets one only after the other person accepts,
@@ -200,6 +205,7 @@ async function handleJoin(socket: AppSocket, msg: JoinMessage): Promise<void> {
     bannerPoster: p.bannerPoster,
     bio: p.bio,
     profileLinks: p.profileLinks,
+    profileStyle: visibleProfileStyle(p.profileStyle, p.turboUntil),
     role: p.role,
     maxParticipants: config.MAX_PARTICIPANTS,
     // participants / knownUsers / onlineUserIds are scoped to knownPeerIds
@@ -226,7 +232,7 @@ async function handleJoin(socket: AppSocket, msg: JoinMessage): Promise<void> {
     attachmentLimits: attachmentLimits(),
     // until when the account holds Turbo, null without it (protocol 40), kept current by `my-turbo`.
     // The page only uses it to show what is locked; the server checks every limit on its own.
-    turbo: turboPayload(await turboUntil(p.userId)),
+    turbo: turboPayload(turboEnd),
     // tabs from protocol 37 offer to create a playground unless this says no; there are none any more
     playgroundEnabled: false,
     // tabs from before accounts lost their storage quota (protocol 7) read this; nothing counts it any more

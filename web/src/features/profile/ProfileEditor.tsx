@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import type { Area } from 'react-easy-crop';
 import { useNavigate } from 'react-router';
+import { createPortal } from 'react-dom';
 
 import { ImageCropDialog } from '@/shared/ImageCropDialog';
 import { useRoom, useRoomState } from '@/state/RoomContext';
@@ -26,7 +27,15 @@ import type { useProfileDetails } from './useProfileDetails';
 import { useProfileDraft, type ProfileDraftFields } from './useProfileDraft';
 import type { DisplayStatus } from '@/features/status/statusDisplay';
 import { useCustomStatusActions } from '@/features/status/useCustomStatusActions';
-import type { CustomStatus } from '@/shared/types/protocol';
+import type { CustomStatus, ProfileStyle } from '@/shared/types/protocol';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
+import { CaretDoubleRightIcon } from '@/shared/ui/icons';
+import { useTurbo } from '@/features/turbo/useTurbo';
+import { openTurboCheckout } from '@/features/turbo/turboCheckout';
+import { TurboIcon } from '@/features/turbo/TurboIcon';
+import { TURBO_NAME } from '@/features/turbo/turboText';
+import { ProfileCustomizePanel } from './ProfileCustomizePanel';
+import { profileThemeProps, sameStyle } from './profileStyle';
 
 const EDITOR_UPLOAD_FAILED = {
   avatar: 'Falha ao enviar a foto.',
@@ -39,6 +48,22 @@ const EDITOR_REMOVE_FAILED = {
 } as const;
 
 type ProfileCropTarget = { field: 'avatar' | 'banner'; file: File; src: string };
+
+/** Says the profile shows a Turbo preview, with the way out and the way in. */
+function TurboPreviewBar({ onExit }: { onExit: () => void }) {
+  return (
+    <div role="region" aria-label={`Prévia do ${TURBO_NAME}`} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-border-strong bg-bg-floating/95 px-4 py-3 shadow-popover backdrop-blur-xl">
+      <p className="min-w-0 flex-1 text-label text-text-secondary">Você está vendo uma prévia de como seu perfil poderia ficar com o {TURBO_NAME}.</p>
+      <div className="ml-auto flex gap-2">
+        <Button type="button" variant="secondary" size="sm" className="touch-target relative" onClick={onExit}>Sair da prévia</Button>
+        <Button type="button" size="sm" className="turbo-fill touch-target relative border-0 font-semibold text-white hover:brightness-110" onClick={() => openTurboCheckout()}>
+          <TurboIcon size={14} onColor />
+          Obter o {TURBO_NAME}
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 /** Answers whether the profile modal may close now; `false` means the editor
  * is asking about unsaved changes first and closes it itself once answered. */
@@ -82,21 +107,39 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
   const [wallSaving, setWallSaving] = useState(false);
   const [wallSaveError, setWallSaveError] = useState<string | null>(null);
   const customStatusActions = useCustomStatusActions(setCustomStatusError);
+  const turbo = useTurbo().active;
+  // Without Turbo the theme and the name style can only be tried on: the preview shows them here and
+  // nowhere else, and leaving it (or the profile) drops them. Nothing about it is ever saved.
+  const [previewStyle, setPreviewStyle] = useState<ProfileStyle | null | undefined>(undefined);
+  const previewing = !turbo && previewStyle !== undefined;
+  // a wide screen gives the customization a column of its own, which folds away; a narrow one lists it under the card
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const [panelCollapsed, setPanelCollapsed] = useState(false);
 
   // Avatar and banner save immediately; text fields use the draft flow.
   const baseline = useMemo(() => ({
     displayName: state.me.displayName,
     avatarColor: normalizeAvatarColor(state.me.avatarColor) || DEFAULT_AVATAR_COLOR,
     bio: state.me.bio,
-  }), [state.me.displayName, state.me.avatarColor, state.me.bio]);
+    profileStyle: state.me.profileStyle,
+  }), [state.me.displayName, state.me.avatarColor, state.me.bio, state.me.profileStyle]);
 
   const { draft, setField, dirty, saveState, error: saveError, conflict, save, discard, applyIncoming } = useProfileDraft({
     baseline,
-    save: (fields) => updateProfile({
+    save: ({ profileStyle, ...fields }) => updateProfile({
       avatar, avatarPoster, banner, bannerPoster,
       ...fields,
+      // only a changed style goes, and only with Turbo (the server refuses a new one without it)
+      ...(turbo && !sameStyle(profileStyle, baseline.profileStyle) ? { profileStyle } : {}),
     }),
   });
+  // what the profile shows of the style: the draft with Turbo, the preview without
+  const shownStyle = previewing ? previewStyle ?? null : turbo ? draft.profileStyle : state.me.profileStyle;
+  const theme = profileThemeProps(shownStyle);
+  function changeStyle(next: ProfileStyle | null) {
+    if (turbo) edit('profileStyle', next);
+    else setPreviewStyle(next);
+  }
   const saving = saveState === 'saving';
 
   useEffect(() => {
@@ -257,6 +300,24 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
   const userId = state.me.userId;
   const [barSlot, setBarSlot] = useState<HTMLElement | null>(null);
 
+  function customizeProps() {
+    return {
+      user: {
+        id: userId ?? state.me.id ?? 'preview', displayName: draft.displayName || state.me.name, username: state.me.name,
+        avatar, avatarColor: draft.avatarColor, banner,
+      },
+      avatarColor: draft.avatarColor,
+      onAvatarColorChange: (value: string) => edit('avatarColor', value),
+      style: shownStyle,
+      onStyleChange: changeStyle,
+      disabled: saving,
+      turbo,
+      previewing,
+      onStartPreview: () => setPreviewStyle(previewStyle ?? null),
+      onExitPreview: () => setPreviewStyle(undefined),
+    };
+  }
+
   return (
     <FloatingBarSlotProvider value={barSlot}>
       <form
@@ -265,10 +326,26 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
         onFocusCapture={rememberTouched}
         className={cn(
           'scrollbar-none min-h-0 overflow-y-auto md:grid md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden',
-          showBar && 'pb-20 md:pb-0 [&_*]:scroll-mb-24',
+          wide && (panelCollapsed ? 'lg:grid-cols-[3rem_minmax(0,26rem)_minmax(0,1fr)]' : 'lg:grid-cols-[16rem_minmax(0,26rem)_minmax(0,1fr)]'),
+          (showBar || previewing) && 'pb-20 md:pb-0 [&_*]:scroll-mb-24',
+          theme.className,
         )}
+        style={theme.style}
       >
-        <div className={cn('scrollbar-none min-w-0 md:min-h-0 md:overflow-y-auto md:border-r md:border-border', showBar && 'md:pb-20')}>
+        {wide && (panelCollapsed ? (
+          <div className="flex min-h-0 flex-col items-center border-r border-border py-3">
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="Abrir personalização" onClick={() => setPanelCollapsed(false)}>
+              <CaretDoubleRightIcon size={16} />
+            </Button>
+          </div>
+        ) : (
+          <ProfileCustomizePanel
+            className={cn('border-r border-border', (showBar || previewing) && '[&>div:first-child]:pb-24')}
+            {...customizeProps()}
+            onCollapse={() => setPanelCollapsed(true)}
+          />
+        ))}
+        <div className={cn('scrollbar-none min-w-0 md:min-h-0 md:overflow-y-auto md:border-r md:border-border', (showBar || previewing) && 'md:pb-20')}>
           <ProfileCard
             bare
             user={{
@@ -277,6 +354,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
               username: state.me.name,
               avatar, avatarColor: draft.avatarColor, banner, bio: draft.bio,
               profileLinks: state.me.profileLinks,
+              profileStyle: shownStyle,
             }}
             status={status}
             customStatus={customStatus}
@@ -291,7 +369,6 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
             bannerUploading={uploadingBanner}
             onDisplayNameChange={(value) => edit('displayName', value)}
             onBioChange={(value) => edit('bio', value)}
-            onAvatarColorChange={(value) => edit('avatarColor', value)}
             hideLinks
             fieldsDisabled={saving}
             footer={(
@@ -323,6 +400,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
               </div>
             )}
           />
+          {!wide && <ProfileCustomizePanel className="border-t border-border" {...customizeProps()} />}
         </div>
         {userId && (
           <div className="flex min-h-80 min-w-0 flex-col border-t border-border md:min-h-0 md:border-t-0">
@@ -364,6 +442,8 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
           error={saveError}
           onReset={dirty ? discard : undefined}
         />
+        {/* the preview's own bar, stacked with the save one when both wait: a preview is never saved, only left or bought */}
+        {previewing && barSlot && createPortal(<TurboPreviewBar onExit={() => setPreviewStyle(undefined)} />, barSlot)}
         {/* a phone's modal runs under the home indicator: the bars rest above it */}
         <div ref={setBarSlot} className={cn(FLOATING_BAR_SLOT_CLASS, 'bottom-[calc(1rem+var(--safe-bottom))] md:bottom-4')} />
       </form>

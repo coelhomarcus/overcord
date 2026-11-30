@@ -2,6 +2,7 @@ import { eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { users, type User } from '../../db/schema.js';
 import type { Role } from '../../types.js';
+import { visibleProfileStyle, type ProfileStyle } from '../profile/profileStyle.js';
 
 // Account CRUD. Username uniqueness is case-insensitive (index on
 // lower(username) in the schema) — every username lookup must use the
@@ -18,6 +19,8 @@ export interface PublicUser {
   banner: string;
   bio: string;
   profileLinks: string[];
+  /** the Turbo theme and name style, null when there is none to show (protocol 43) */
+  profileStyle: ProfileStyle | null;
   role: Role;
   lastSeenAt: string | null;
   /** Overcord's own account (protocol 41): clients tag it OFICIAL. Absent on everyone else. */
@@ -40,6 +43,7 @@ export function publicUser(u: User): PublicUser {
     id: u.id, username: u.username, displayName: resolveDisplayName(u.displayName, u.username),
     avatar: u.avatar, avatarPoster: u.avatarPoster, avatarColor: u.avatarColor, banner: u.banner, bio: u.bio,
     profileLinks: Array.isArray(u.profileLinks) ? u.profileLinks : [],
+    profileStyle: visibleProfileStyle(u.profileStyle ?? null, u.turboUntil),
     role: u.role as Role,
     lastSeenAt: u.lastSeenAt ? u.lastSeenAt.toISOString() : null,
     ...(u.official ? { official: true as const } : {}),
@@ -64,12 +68,14 @@ export interface SocialUser {
   displayName: string;
   avatar: string;
   avatarColor: string;
+  /** the name style is drawn in lists too (member lists, friends): the theme rides along with it */
+  profileStyle: ProfileStyle | null;
 }
 
 export function toSocialUser(u: User): SocialUser {
   return {
     id: u.id, username: u.username, displayName: resolveDisplayName(u.displayName, u.username),
-    avatar: u.avatar, avatarColor: u.avatarColor,
+    avatar: u.avatar, avatarColor: u.avatarColor, profileStyle: visibleProfileStyle(u.profileStyle ?? null, u.turboUntil),
   };
 }
 

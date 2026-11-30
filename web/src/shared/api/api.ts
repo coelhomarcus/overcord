@@ -1,6 +1,6 @@
 
 import type { HeldBadge } from '@/features/badges/badgeCatalog';
-import type { InvitationCard, PublicUser } from '@/shared/types/protocol';
+import type { InvitationCard, ProfileStyle, PublicUser } from '@/shared/types/protocol';
 import { apiFetch, type LoginChallenge } from '@/shared/api/transport';
 
 export { ApiError, apiFetch, type LoginChallenge } from '@/shared/api/transport';
@@ -350,6 +350,8 @@ export interface SocialUser {
   displayName: string;
   avatar: string;
   avatarColor: string;
+  /** the Turbo name style (and theme), absent from a server before protocol 43 */
+  profileStyle?: ProfileStyle | null;
 }
 
 /** A server two accounts are both members of, as a profile lists it. */

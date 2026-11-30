@@ -23,6 +23,9 @@ export interface SessionUser {
   bannerPoster: string;
   bio: string;
   profileLinks: string[];
+  /** the stored Turbo style, shown only while `turboUntil` is ahead (see profileStyle.ts) */
+  profileStyle: ProfileStyle | null;
+  turboUntil: Date | null;
   role: Role;
 }
 
@@ -30,6 +33,7 @@ export interface SessionUser {
  * per-CONNECTION (not per-account) — see the note in participants.ts.
  * `socket` is null during the reconnect grace window. */
 import type { Activity } from './modules/presence/activity.js';
+import type { ProfileStyle } from './modules/profile/profileStyle.js';
 
 export interface Participant {
   id: string;
@@ -47,6 +51,10 @@ export interface Participant {
   bannerPoster: string;
   bio: string;
   profileLinks: string[];
+  // the stored Turbo style and when the account's Turbo ends (ms, null without it): publicParticipant
+  // shows the style only while that is ahead
+  profileStyle: ProfileStyle | null;
+  turboUntil: number | null;
   role: Role;
   deafened: boolean;
   // Which call (voice channel or DM) they're in now, or null — set explicitly by
@@ -107,6 +115,8 @@ export interface PublicParticipant {
   bannerPoster: string;
   bio: string;
   profileLinks: string[];
+  /** the Turbo theme and name style, null when there is none to show (protocol 43) */
+  profileStyle: ProfileStyle | null;
   role: Role;
   deafened: boolean;
   callConversationId: string | null;

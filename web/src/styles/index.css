@@ -294,3 +294,110 @@ button:not(:disabled) {
 @media (prefers-reduced-motion: no-preference) {
   .auth-twinkle { animation: auth-twinkle 4s ease-in-out infinite; }
 }
+
+/* Turbo's display name styles (features/profile/StyledName.tsx): the font and colours come in as variables
+   from profileStyle.ts, the effect is named by data-fx. Pop bobs, Gummy's letters swell one after another
+   and Prism's rainbow slides; a name in a list (data-motion="hover") moves only under the pointer, its own or
+   that of the row marked data-name-host. */
+.name-fx { font-synthesis: none; }
+.name-fx[data-fx="solid"] { color: var(--name-c0); }
+.name-fx:is([data-fx="gradient"], [data-fx="prism"]) {
+  background-image: var(--name-fill);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.name-fx[data-fx="prism"] { background-size: 200% 100%; animation: name-prism 4s linear infinite; }
+.name-fx[data-fx="neon"] {
+  color: #ffffff;
+  text-shadow: 0 0 1px var(--name-c0), 0 0 4px var(--name-c0), 0 0 10px var(--name-c0), 0 0 18px color-mix(in oklch, var(--name-c0) 70%, transparent);
+}
+.name-fx[data-fx="toon"] {
+  color: var(--name-c0);
+  -webkit-text-stroke: 0.14em var(--name-dark);
+  paint-order: stroke fill;
+  text-shadow: 0.04em 0.07em 0 var(--name-dark);
+}
+/* relative and `top`, not a transform: it also moves an inline name, and keeps a truncated one's ellipsis */
+.name-fx[data-fx="pop"] {
+  position: relative;
+  color: var(--name-c0);
+  text-shadow: 0 0.04em 0 var(--name-dark);
+  animation: name-pop 1.6s ease-in-out infinite;
+}
+.name-fx[data-fx="gummy"] .name-fx-letter {
+  display: inline-block;
+  animation: name-gummy 1.4s ease-in-out calc(var(--i, 0) * 90ms) infinite;
+}
+@keyframes name-prism { to { background-position: -100% 0; } }
+@keyframes name-pop {
+  0%, 100% { top: 0; text-shadow: 0 0.04em 0 var(--name-dark); }
+  50% { top: -0.1em; text-shadow: 0 0.14em 0 var(--name-dark); }
+}
+@keyframes name-gummy {
+  0%, 60%, 100% { transform: scale(1); }
+  30% { transform: scale(1.18, 1.12); }
+}
+.name-fx[data-motion="none"], .name-fx[data-motion="none"] * { animation: none; }
+.name-fx[data-motion="hover"], .name-fx[data-motion="hover"] * { animation-play-state: paused; }
+:is(:hover, :focus-visible) > .name-fx[data-motion="hover"],
+:is(:hover, :focus-visible) > .name-fx[data-motion="hover"] *,
+[data-name-host]:is(:hover, :focus-visible) .name-fx[data-motion="hover"],
+[data-name-host]:is(:hover, :focus-visible) .name-fx[data-motion="hover"] *,
+.name-fx[data-motion="hover"]:hover,
+.name-fx[data-motion="hover"]:hover * { animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) {
+  .name-fx, .name-fx * { animation: none !important; }
+}
+
+/* Turbo's profile theme (profileStyle.ts#profileThemeVars): the profile is painted top to bottom in its
+   owner's two colours, taken dark enough for light text, and every surface inside turns into a veil over
+   that gradient. Always dark, whatever the app's theme, so the tokens a theme sets are set again here
+   (the shadcn ones too: they were resolved on :root). The avatar's ring takes the top colour. */
+.profile-theme {
+  background: linear-gradient(180deg, var(--profile-top), var(--profile-bottom));
+  color: var(--color-text-primary);
+  color-scheme: dark;
+  --color-bg-modal: var(--profile-top);
+  --color-bg-card: var(--profile-top);
+  --color-bg-tertiary: oklch(0% 0 0 / 0.3);
+  --color-bg-textarea: oklch(0% 0 0 / 0.3);
+  --color-bg-floating: oklch(0% 0 0 / 0.45);
+  --color-bg-control: oklch(100% 0 0 / 0.12);
+  --color-bg-control-hover: oklch(100% 0 0 / 0.18);
+  --color-bg-hover: oklch(100% 0 0 / 0.1);
+  --color-bg-selected: oklch(100% 0 0 / 0.14);
+  --color-fill-subtle: oklch(100% 0 0 / 0.05);
+  --color-fill-hover: oklch(100% 0 0 / 0.09);
+  --color-fill-active: oklch(100% 0 0 / 0.14);
+  --color-fill-inset: oklch(0% 0 0 / 0.3);
+  --color-nav-hover: var(--color-fill-hover);
+  --color-nav-active: var(--color-fill-active);
+  --color-message-hover: var(--color-fill-subtle);
+  --cutout-hover: color-mix(in srgb, var(--profile-top), white 9%);
+  --cutout-active: color-mix(in srgb, var(--profile-top), white 14%);
+  --color-border-subtle: oklch(100% 0 0 / 0.08);
+  --color-border-default: oklch(100% 0 0 / 0.12);
+  --color-border-strong: oklch(100% 0 0 / 0.18);
+  --color-border-divider: oklch(100% 0 0 / 0.1);
+  --color-border-control: oklch(100% 0 0 / 0.14);
+  --color-border-panel: oklch(100% 0 0 / 0.12);
+  --color-text-strong: #ffffff;
+  --color-text-primary: oklch(97% 0 0);
+  --color-text-secondary: oklch(100% 0 0 / 0.84);
+  --color-text-muted: oklch(100% 0 0 / 0.66);
+  --color-text-faint: oklch(100% 0 0 / 0.52);
+  --color-accent-text: var(--profile-link);
+  --color-link: var(--profile-link);
+  --color-accent-primary: var(--profile-button);
+  --color-accent-hover: color-mix(in oklch, var(--profile-button) 85%, black);
+  --primary: var(--profile-button);
+  --ring: var(--profile-link);
+  --border: var(--color-border-default);
+  --input: var(--color-border-strong);
+  --secondary: var(--color-bg-selected);
+  --muted: var(--color-bg-hover);
+  --accent: var(--color-bg-selected);
+  --foreground: var(--color-text-primary);
+  --muted-foreground: var(--color-text-muted);
+}

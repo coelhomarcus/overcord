@@ -20,6 +20,8 @@ import { BANNER_ASPECT_RATIO } from './profileLinks';
 import { useCustomStatus, useUserStatus } from '@/features/status/statusDisplay';
 import { UserActivityCard } from '@/features/activity/ActivityLine';
 import { ProfileBadges } from './ProfileBadges';
+import { profileThemeProps } from './profileStyle';
+import { cn } from '@/shared/lib/utils';
 
 // one row: the header is sr-only (absolutely positioned, no row of its own), so
 // the content takes the whole height and scrolls inside it. On a phone it is the
@@ -74,6 +76,7 @@ export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: Pro
   const owner = !!user && user.id === state.me.userId;
   const status = useUserStatus(user?.id);
   const customStatus = useCustomStatus(user?.id);
+  const theme = profileThemeProps(user?.profileStyle);
   // set while your own profile is open as the editor, which may hold the
   // modal open to ask about unsaved changes
   const leaveGuard = useRef<LeaveGuard | null>(null);
@@ -114,7 +117,8 @@ export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: Pro
         </DialogContent>
       )}
       {user && (
-        <DialogContent className={FULL_PROFILE}>
+        // your own profile has the customization column too, so it gets wider where that column shows
+        <DialogContent className={cn(FULL_PROFILE, owner && 'lg:max-w-6xl')}>
           <DialogHeader className="sr-only">
             <DialogTitle>{`Perfil de ${user.displayName}`}</DialogTitle>
           </DialogHeader>
@@ -124,7 +128,10 @@ export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: Pro
           ) : (
             <>
               {/* Each column scrolls independently on desktop; mobile uses one scroll container. */}
-              <div className="scrollbar-none min-h-0 overflow-y-auto md:grid md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden">
+              <div
+                className={cn('scrollbar-none min-h-0 overflow-y-auto md:grid md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden', theme.className)}
+                style={theme.style}
+              >
                 <div className="scrollbar-none md:min-h-0 md:overflow-y-auto md:border-r md:border-border">
                   <ProfileCard
                     bare

@@ -1,4 +1,4 @@
-import type { Participant } from '@/shared/types/protocol';
+import type { Participant, ProfileStyle } from '@/shared/types/protocol';
 
 interface Me {
   id: string | null;
@@ -12,6 +12,8 @@ interface Me {
   bannerPoster: string;
   bio: string;
   profileLinks: string[];
+  /** the Turbo theme and name style the server shows, null without one */
+  profileStyle: ProfileStyle | null;
   role: 'user' | 'admin';
   sharing: boolean;
   cameraOn: boolean;
@@ -56,7 +58,7 @@ export type MicProblem = 'not-found' | 'denied' | 'unavailable' | null;
 export const initialRoomState: RoomState = {
   me: {
     id: null, userId: null, name: '', displayName: '', avatar: '', avatarPoster: '', avatarColor: '',
-    banner: '', bannerPoster: '', bio: '', profileLinks: [], role: 'user',
+    banner: '', bannerPoster: '', bio: '', profileLinks: [], profileStyle: null, role: 'user',
     sharing: false, cameraOn: false, sharingSince: null,
   },
   participants: new Map(),
@@ -78,7 +80,7 @@ export type RoomAction =
   | {
       type: 'WELCOME'; id: string; userId: string; name: string; displayName: string;
       avatar: string; avatarPoster: string; avatarColor: string; banner: string; bannerPoster: string; bio: string; profileLinks: string[];
-      role: 'user' | 'admin'; participants: Participant[];
+      profileStyle: ProfileStyle | null; role: 'user' | 'admin'; participants: Participant[];
     }
   // replaces the whole map — the server re-scoped who this connection may see
   | { type: 'PARTICIPANTS_SYNC'; participants: Participant[] }
@@ -87,7 +89,10 @@ export type RoomAction =
   | { type: 'PARTICIPANT_LEFT'; id: string }
   | { type: 'SET_RECONNECTING'; value: boolean }
   | { type: 'SET_LOCAL_AVATAR'; avatar: string }
-  | { type: 'SET_LOCAL_PROFILE'; avatar: string; avatarPoster: string; avatarColor: string; displayName: string; banner: string; bannerPoster: string; bio: string; profileLinks: string[] }
+  | {
+      type: 'SET_LOCAL_PROFILE'; avatar: string; avatarPoster: string; avatarColor: string; displayName: string; banner: string; bannerPoster: string; bio: string;
+      profileLinks: string[]; profileStyle: ProfileStyle | null;
+    }
   | { type: 'SET_ROOM_ERROR'; message: string | null }
   | { type: 'SET_LOCAL_SHARING'; sharing: boolean }
   | { type: 'SET_ROLE'; role: 'user' | 'admin' }
@@ -127,6 +132,7 @@ export function roomReducer(state: RoomState, action: RoomAction): RoomState {
           bannerPoster: action.bannerPoster,
           bio: action.bio,
           profileLinks: action.profileLinks,
+          profileStyle: action.profileStyle,
           role: action.role,
         },
         participants,
@@ -209,6 +215,7 @@ export function roomReducer(state: RoomState, action: RoomAction): RoomState {
           bannerPoster: action.bannerPoster,
           bio: action.bio,
           profileLinks: action.profileLinks,
+          profileStyle: action.profileStyle,
         },
       };
     case 'SET_ROOM_ERROR':

@@ -114,4 +114,15 @@ describe('DirectProfilePanel', () => {
     expect(await screen.findByRole('heading', { name: 'Bea' })).toBeInTheDocument();
     expect(screen.queryByText('Membro desde')).not.toBeInTheDocument();
   });
+
+  it('paints the panel in the Turbo theme and draws the name in its style', async () => {
+    const styled: PublicUser = {
+      ...bea,
+      profileStyle: { theme: { primary: '#d846bb', accent: '#431192' }, name: { font: 'pixel', effect: 'neon', colors: ['#c026ff'] } },
+    };
+    renderWithRoom(<MemoryRouter><DirectProfilePanel user={styled} onOpenProfile={vi.fn()} /></MemoryRouter>, {});
+    const name = await screen.findByText('Bea', { selector: '[data-fx]' });
+    expect(name).toHaveAttribute('data-fx', 'neon');
+    expect(screen.getByRole('complementary', { name: 'Perfil do usuário' }).querySelector('.profile-theme')).not.toBeNull();
+  });
 });

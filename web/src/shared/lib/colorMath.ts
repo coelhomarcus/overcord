@@ -84,6 +84,16 @@ export function withMinLightness(hex: string, minLightness: number): string {
   return oklchToHex(minLightness, chroma, h);
 }
 
+/** `hex` with its perceived lightness lowered to at most `maxLightness`, same hue, chroma giving way where
+ * the darker colour falls outside sRGB. */
+export function withMaxLightness(hex: string, maxLightness: number): string {
+  const { l, c, h } = hexToOklch(hex);
+  if (l <= maxLightness) return parseHex(hex) ?? hex;
+  let chroma = c;
+  while (chroma > 0 && oklchToLinear(maxLightness, chroma, h).some((x) => x < 0 || x > 1)) chroma = Math.max(0, chroma - 0.005);
+  return oklchToHex(maxLightness, chroma, h);
+}
+
 /** Black or white, whichever reads better on `hex`: for the tick drawn over a swatch. */
 export function contrastOn(hex: string): '#000000' | '#ffffff' {
   const { s, v, h } = hexToHsv(hex);

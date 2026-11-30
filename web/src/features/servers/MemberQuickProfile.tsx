@@ -13,6 +13,8 @@ import { bannerStyle } from '@/features/profile/profileLinks';
 import { rememberProfilePreview, useUserProfile } from '@/features/profile/profileCache';
 import { ProfileMutuals } from '@/features/profile/ProfileMutuals';
 import { ProfileBadges } from '@/features/profile/ProfileBadges';
+import { profileThemeProps } from '@/features/profile/profileStyle';
+import { StyledName } from '@/features/profile/StyledName';
 import type { ProfileTab } from '@/features/profile/ProfileSidebar';
 import { useProfileDetails } from '@/features/profile/useProfileDetails';
 import { useRoom, useRoomState } from '@/state/RoomContext';
@@ -85,6 +87,9 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
   const ready = profileReady && detailsRead.status !== 'loading';
   const banner = currentUser?.banner || fetched?.banner || '';
   const bio = currentUser?.bio || fetched?.bio || '';
+  // a known user's style is current; one only seen in the member list is as fresh as that list
+  const profileStyle = currentUser ? currentUser.profileStyle : fetched?.profileStyle ?? member.user.profileStyle;
+  const theme = profileThemeProps(profileStyle);
   const avatarPoster = 'avatarPoster' in user && typeof user.avatarPoster === 'string' ? user.avatarPoster : undefined;
   const assignable = [...server.roles].filter((role) => !role.isDefault).sort((a, b) => b.position - a.position);
   const color = memberColor(server, member.roleIds);
@@ -155,7 +160,8 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
           {!offline && <UserStatusDot userId={user.id} className="absolute -bottom-0.5 -right-0.5 size-3.5 border-[3px] text-(--cutout)" />}
         </span>
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-body font-medium text-text-primary" style={color ? { color } : undefined}>{user.displayName}</span>
+          {/* inside a server the role's colour wins: only the font of a name style shows, as in Discord */}
+          <StyledName name={user.displayName} style={profileStyle?.name} fontOnly color={color || undefined} className="block truncate text-body font-medium text-text-primary" />
           {/* what they are playing takes the custom status's place, as in Discord */}
           {!offline && (activity
             ? <UserActivityInline userId={user.id} />
@@ -163,7 +169,13 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
         </span>
         {member.isOwner && <CrownIcon size={14} weight="fill" className="flex-none text-yellow" aria-label="Dono do servidor" />}
       </PopoverTrigger>
-      <PopoverContent side="left" align="start" sideOffset={8} className="w-[min(300px,calc(100vw-1rem))] gap-0 overflow-hidden rounded-xl border-border-default bg-bg-modal p-0">
+      <PopoverContent
+        side="left"
+        align="start"
+        sideOffset={8}
+        className={cn('w-[min(300px,calc(100vw-1rem))] gap-0 overflow-hidden rounded-xl border-border-default p-0', theme.className ?? 'bg-bg-modal')}
+        style={theme.style}
+      >
         {ready ? (<>
         <div className={cn('relative', BANNER)} style={bannerStyle({ id: user.id, avatarColor: user.avatarColor, banner })}>
           <button
@@ -198,7 +210,7 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
           <div className="mt-1.5 flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="flex min-w-0 items-center gap-1.5 text-heading font-bold text-text-primary">
-                <span className="truncate">{user.displayName}</span>
+                <StyledName name={user.displayName} style={profileStyle?.name} motion="always" className="truncate" />
                 {member.isOwner && <CrownIcon size={14} weight="fill" className="flex-none text-yellow" aria-label="Dono do servidor" />}
               </h2>
               <p className="truncate text-label text-text-secondary">@{user.username}</p>

@@ -33,6 +33,7 @@ import { CustomStatusText } from '@/features/status/CustomStatusText';
 import { useCustomStatus, useUserStatus } from '@/features/status/statusDisplay';
 import { useUserActivity } from '@/features/activity/activityDisplay';
 import { UserActivityInline } from '@/features/activity/ActivityLine';
+import { StyledName } from '@/features/profile/StyledName';
 
 function DirectRow({ conversation, active, onClick, onClose, onOpenProfile }: {
   conversation: Conversation; active: boolean; onClick: () => void; onClose: () => void; onOpenProfile: (userId: string) => void;
@@ -55,6 +56,7 @@ function DirectRow({ conversation, active, onClick, onClose, onOpenProfile }: {
         type="button"
         onClick={onClick}
         data-avatar-hover
+        data-name-host
         aria-label={`${unread > 0 ? `${title}, ${unread} não lidas` : title}${muted ? `, Silenciado` : ''}`}
         aria-current={active ? 'page' : undefined}
         className={cn(
@@ -81,7 +83,11 @@ function DirectRow({ conversation, active, onClick, onClose, onOpenProfile }: {
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-1">
-            <span className={cn('truncate text-body', unread ? 'font-semibold' : 'font-medium', muted && !active && !unread && 'opacity-60')}>{title}</span>
+            {other && title === other.displayName ? (
+              <StyledName name={title} style={other.profileStyle?.name} className={cn('truncate text-body', unread ? 'font-semibold' : 'font-medium', muted && !active && !unread && 'opacity-60')} />
+            ) : (
+              <span className={cn('truncate text-body', unread ? 'font-semibold' : 'font-medium', muted && !active && !unread && 'opacity-60')}>{title}</span>
+            )}
             {other?.official && <OfficialTag />}
             {muted && <BellSlashIcon size={14} className="flex-none text-text-muted" aria-label="Silenciado" role="img" />}
           </span>

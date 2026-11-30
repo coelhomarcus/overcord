@@ -209,6 +209,7 @@ export async function writeExportArchive(userId: string, destination: string, no
     profile: {
       avatar: user.avatar, avatarFile: profileFiles.avatar, avatarColor: user.avatarColor,
       banner: user.banner, bannerFile: profileFiles.banner, bio: user.bio, links: user.profileLinks,
+      style: user.profileStyle ?? null,
       customStatus: user.customStatusText || user.customStatusEmoji
         ? { emoji: user.customStatusEmoji, text: user.customStatusText, expiresAt: iso(user.customStatusExpiresAt) }
         : null,

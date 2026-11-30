@@ -164,7 +164,7 @@ export function TurboPage() {
           <p className="mx-auto mt-6 max-w-xl text-body text-white/90 md:text-title">
             {turbo.active && turbo.until
               ? `Até ${TURBO_UNTIL.format(turbo.until)}. Obrigado por ajudar a manter o Overcord no ar.`
-              : `Arquivos de até ${sizes.turbo}, transmissões em HD e suas expressões em qualquer lugar, enquanto você ajuda a manter o Overcord no ar.`}
+              : `Um perfil com a sua cara, arquivos de até ${sizes.turbo}, transmissões em HD e suas expressões em qualquer lugar, enquanto você ajuda a manter o Overcord no ar.`}
           </p>
           <div ref={heroActionsRef} className="mt-7 flex flex-wrap items-center justify-center gap-3">
             {!turbo.active && (
