@@ -2,10 +2,10 @@
 // No DB here.
 
 export const FEEDBACK_CATEGORIES = ['idea', 'problem', 'other'] as const;
-export type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number];
+type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number];
 
 export const FEEDBACK_STATUSES = ['open', 'reviewing', 'approved', 'declined'] as const;
-export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
+type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
 
 export const MAX_FEEDBACK_TITLE = 100;
 export const MAX_FEEDBACK_BODY = 2000;
@@ -18,7 +18,7 @@ export interface FeedbackInput { category: FeedbackCategory; title: string; body
 const oneLine = (value: unknown) => String(value ?? '').replace(/\s+/g, ' ').trim();
 const multiLine = (value: unknown) => String(value ?? '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 
-export function isFeedbackStatus(value: unknown): value is FeedbackStatus {
+function isFeedbackStatus(value: unknown): value is FeedbackStatus {
   return typeof value === 'string' && (FEEDBACK_STATUSES as readonly string[]).includes(value);
 }
 

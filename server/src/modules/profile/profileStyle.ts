@@ -2,17 +2,17 @@
 // and a display name style (a font, an effect and the effect's colours). Kept in sync with
 // web/src/features/profile/profileStyle.ts, which draws them (no shared package between server and web).
 
-export const NAME_FONTS = [
+const NAME_FONTS = [
   'default', 'serif', 'bubble', 'brush', 'rounded', 'condensed', 'pixel', 'classic', 'heavy', 'tech', 'gothic', 'script',
 ] as const;
-export type NameFont = (typeof NAME_FONTS)[number];
+type NameFont = (typeof NAME_FONTS)[number];
 
 /** Each effect and how many colours it is painted with. */
-export const NAME_EFFECT_COLORS = { solid: 1, gradient: 2, neon: 1, toon: 1, pop: 1, gummy: 3, prism: 5 } as const;
-export type NameEffect = keyof typeof NAME_EFFECT_COLORS;
+const NAME_EFFECT_COLORS = { solid: 1, gradient: 2, neon: 1, toon: 1, pop: 1, gummy: 3, prism: 5 } as const;
+type NameEffect = keyof typeof NAME_EFFECT_COLORS;
 
-export interface ProfileTheme { primary: string; accent: string }
-export interface NameStyle { font: NameFont; effect: NameEffect; colors: string[] }
+interface ProfileTheme { primary: string; accent: string }
+interface NameStyle { font: NameFont; effect: NameEffect; colors: string[] }
 
 /** What an account chose. Either part may be missing: the profile then looks as it does without Turbo. */
 export interface ProfileStyle { theme?: ProfileTheme; name?: NameStyle }
