@@ -241,7 +241,8 @@ async function handleLogin(request: FastifyRequest, reply: FastifyReply, scope: 
     log.warn('login refused for a blocked account', { ...failedLoginName(user, username), ip: ipOfRequest(request) });
     return rateLimitedReply(reply, userBlockedSec);
   }
-  if (!user || !ok) {
+  // the official account matches no password, and is refused here anyway: nobody signs in to it
+  if (!user || !ok || user.official) {
     await ratelimit.recordFailure(ipKey);
     await ratelimit.recordFailure(userKey);
     log.warn('login failed', { ...failedLoginName(user, username), ip: ipOfRequest(request) });

@@ -35,6 +35,7 @@ import { registerCspReportRoutes } from '../modules/logs/cspReports.js';
 import { registerLimitsRoutes } from '../modules/limits/limitsRoutes.js';
 import { registerDataExportRoutes } from '../modules/data-export/dataExportRoutes.js';
 import { registerReportRoutes } from '../modules/reports/reports.js';
+import { registerFeedbackRoutes } from '../modules/feedback/feedback.js';
 import { registerAdminRoutes } from '../modules/admin/adminRoutes.js';
 import { registerAuthenticatorRoutes } from '../modules/auth/authenticatorRoutes.js';
 import { registerSoundboardRoutes } from '../modules/soundboard/soundboard.js';
@@ -137,6 +138,7 @@ export function createApp(): FastifyInstance {
   registerBotRoutes(fastify);
   registerWebhookIngressRoutes(fastify);
   registerReportRoutes(fastify);
+  registerFeedbackRoutes(fastify);
   registerLimitsRoutes(fastify);
   registerDataExportRoutes(fastify);
   registerClientLogRoutes(fastify);

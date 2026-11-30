@@ -208,7 +208,8 @@ async function recordFriendshipEvent(tx: Tx, recipientId: string, kind: 'friend_
 export async function requestFriendship(fromUserId: string, toUsername: string): Promise<FriendshipResult> {
   const target = await findByUsernameLower(toUsername);
   // A nonexistent account and a reverse block must have the same visible result.
-  if (!target || target.status !== 'active' || target.id === fromUserId || await isBlockedEitherWay(fromUserId, target.id)) {
+  // the official account takes no friends: its DMs stay read-only (modules/official)
+  if (!target || target.status !== 'active' || target.official || target.id === fromUserId || await isBlockedEitherWay(fromUserId, target.id)) {
     return { code: 'user_unavailable' };
   }
   const toUserId = target.id;

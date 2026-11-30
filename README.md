@@ -52,6 +52,10 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 - O Turbo é o plano pago do Overcord, que ajuda a pagar os servidores, o armazenamento e as chamadas. Ele libera arquivos de até 256 MB, transmissão de tela em até 1440p a 60 fps, emojis, figurinhas e sons dos seus servidores em qualquer conversa, imagens sem compactar e uma insígnia Turbo no perfil, que aparece enquanto a assinatura durar, por R$ 14,90/mês.
 - A página Turbo fica logo abaixo de Amigos, na lista de mensagens diretas, e compara o plano grátis com o Turbo. Onde algo só existe com o Turbo, o Overcord marca com o selo Turbo e explica o que ele libera. A assinatura por cartão e Pix ainda vai abrir; por enquanto, a equipe concede o Turbo pelo painel de administração.
 
+**Feedback e avisos**
+- A página Feedback fica abaixo do Turbo, na lista de mensagens diretas. Nela você manda uma ideia, um problema ou outra coisa, e acompanha cada envio: a situação (enviado, em análise, aprovado ou recusado) e a resposta da equipe. Quando a equipe responde ou muda a situação, um ponto aparece no botão Feedback até você abrir a página.
+- A conta oficial do Overcord manda avisos e novidades para todo mundo, como a conta do sistema no Discord. As mensagens chegam numa DM com ela, com notificação e o selo OFICIAL ao lado do nome. Ela não recebe respostas, pedidos de amizade nem chamadas.
+
 **Notificações**
 - Web Push para mensagens, menções, pedidos de amizade e convites, além de um contador de não lidas no ícone do app.
 - Nível de notificação e silenciamento por servidor, canal e DM.
@@ -72,6 +76,8 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 - Um painel de administração num endereço próprio, com login em duas etapas obrigatório por app autenticador, para gerenciar usuários, suas insígnias e o Turbo de cada conta (por 1 dia, 1 semana, 1 mês ou até uma data), servidores, webhooks, denúncias, histórico de auditoria e uploads. Cada conta tem uma prévia do perfil igual à que as pessoas veem no Overcord e a lista das suas conexões, que o painel pode sincronizar de novo ou remover. A página de conexões mostra quanto o servidor busca de Steam, Twitch, GitHub e dos outros serviços.
 - O painel abre com o total de contas e as contas novas por dia em 30 dias, ao lado de contas online, chamadas ativas e servidores. Os gráficos mostram medidores de capacidade de conexões e de armazenamento, os picos de chamadas da semana e a fila de denúncias por situação, ao lado da atividade recente de auditoria e da saúde dos serviços. A página Sistema acrescenta medidores de capacidade e contas por situação. Todo gráfico mostra o valor de um dia ao passar o mouse e lista seus valores para leitores de tela. O painel usa um tema claro, com painéis brancos sobre fundo cinza, destaque verde-limão e quantidades desenhadas com hachuras. A barra do topo mostra a foto de perfil da conta conectada, e a barra lateral vira um menu de navegação em telas menores.
 - **Chamadas e transmissões** mostra totais ao vivo de chamadas ativas, contas em chamadas e telas transmitindo vídeo. Vídeo pausado sai do total. Dois gráficos de linha mostram os maiores números observados em cada dia nos últimos sete dias, no fuso de Belém. Lacunas indicam dias sem observações. A aba Sistema mostra a capacidade de conexões e de armazenamento, notificações pendentes e com falha, e o tempo no ar do servidor.
+- **Feedback** lista o que as pessoas mandaram, por situação e tipo. Em cada um, a equipe muda a situação e escreve uma resposta, que a pessoa vê no app na hora.
+- **Conta oficial** cria e edita a conta do Overcord (nome, foto e descrição) e envia anúncios para todas as contas ativas, com o andamento da entrega de cada um.
 - Backups completos baixados pelo painel como um único ZIP do banco de dados e de todos os arquivos guardados, nunca mantido no servidor.
 
 ## 🚀 Desenvolvimento

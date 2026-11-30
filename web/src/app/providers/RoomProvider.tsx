@@ -46,6 +46,7 @@ import { notifyLiveNotice, setNotificationClickHandler } from '@/shared/notifica
 import { DEFAULT_MAX_ATTACHMENT_BYTES } from '@/shared/types/protocol';
 import { useTurboActiveFor } from '@/features/turbo/useTurbo';
 import { openTurboUpsell } from '@/features/turbo/turboUpsell';
+import { reloadMyFeedback } from '@/features/feedback/myFeedback';
 import type { AttachmentLimits, ClientMessage, Conversation, ServerMessage } from '@/shared/types/protocol';
 import { logger } from '@/shared/lib/logger';
 import { ERROR_CODES } from '@/shared/api/errorCodes';
@@ -545,6 +546,9 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         break;
       case 'my-turbo':
         setTurboUntil(m.until);
+        break;
+      case 'feedback-updated':
+        reloadMyFeedback();
         break;
       case 'soundboard-refused':
         // a page that offered the sound anyway (it had Turbo a moment ago): say what would play it

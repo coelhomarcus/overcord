@@ -43,6 +43,7 @@ import { Emoji, EmojiText } from '@/features/emoji/Emoji';
 import { useSwipeToReply } from './useSwipeToReply';
 import { SWIPE } from '@/shared/lib/swipe';
 import { PinNotice } from '@/features/pins/PinNotice';
+import { OfficialTag } from '@/features/official/OfficialTag';
 import { useMessagePinConfirm } from '@/features/pins/useMessagePinConfirm';
 
 // A bot's message is usually something to acknowledge or flag — a deploy, an
@@ -328,6 +329,7 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
             ) : (
               <span className="select-none truncate text-body font-medium text-text-primary">{displayedName}</span>
             )}
+            {message.id && allUsers.get(message.id)?.official && <OfficialTag />}
             {message.bot && (
               // a webhook is no account: tagged the way Discord tags its apps
               <span className="inline-flex h-[15px] flex-none select-none items-center self-center rounded-[4px] bg-accent-primary px-[5px] text-micro font-semibold uppercase leading-none tracking-[0.02em] text-primary-foreground">Webhook</span>

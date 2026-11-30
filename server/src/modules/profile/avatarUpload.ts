@@ -40,7 +40,7 @@ type ProfileImageErrorCode = 'crop_failed' | 'invalid_crop' | 'image_too_large';
 
 const ERROR_STATUS: Record<ProfileImageErrorCode, number> = { crop_failed: 400, invalid_crop: 400, image_too_large: 413 };
 
-class ProfileImageProcessingError extends Error {
+export class ProfileImageProcessingError extends Error {
   readonly code: ProfileImageErrorCode;
 
   constructor(code: ProfileImageErrorCode, message: string) {

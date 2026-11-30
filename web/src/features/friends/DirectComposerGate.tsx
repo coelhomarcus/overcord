@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { SealCheckIcon } from '@/shared/ui/icons';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import { ProfileActions } from './ProfileActions';
 import { useRelationship } from './useRelationship';
@@ -11,9 +12,18 @@ export function DirectComposerGate({ conversationId, children }: { conversationI
   const peerId = conversation?.type === 'direct' ? (conversation.memberIds.find((id) => id !== state.me.userId) ?? null) : null;
   const { state: relationship } = useRelationship(peerId);
 
+  const peer = peerId ? allUsers.get(peerId) : undefined;
+  // Overcord's own account only announces: nobody writes back (the server refuses it too)
+  if (peer?.official) {
+    return (
+      <div className="mx-3 mb-3 flex items-center gap-3 rounded-lg border border-border bg-bg-secondary px-4 py-3 md:mx-4 md:mb-4">
+        <SealCheckIcon size={20} weight="fill" aria-hidden className="flex-none text-accent-text" />
+        <p className="text-label text-text-muted">Esta é a conta oficial do Overcord. Ela só envia avisos e novidades, e não recebe respostas. Para falar com a equipe, use o Feedback.</p>
+      </div>
+    );
+  }
   if (!peerId || relationship.status !== 'ready' || relationship.value.relation === 'friends') return <>{children}</>;
 
-  const peer = allUsers.get(peerId);
   const blocked = relationship.value.relation === 'blocked';
   return (
     <div className="mx-3 mb-3 rounded-lg border border-border bg-bg-secondary p-3 md:mx-4 md:mb-4">

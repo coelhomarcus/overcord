@@ -20,6 +20,13 @@ import {
 import { getAdminWebhook, listAdminWebhooks, revokeWebhook, type WebhookActionResult } from './adminWebhooks.js';
 import { getAdminConnectionsOverview, getAdminUserProfile, removeUserConnection, resyncUserConnection, type ConnectionActionResult } from './adminConnections.js';
 import { claimReport, getAdminReport, listAdminReports, resolveReport, type ReportActionResult } from './adminReports.js';
+import { getAdminFeedback, listAdminFeedback, reviewFeedback } from './adminFeedback.js';
+import { parseFeedbackReview } from '../feedback/feedbackPolicy.js';
+import { createOfficialAccount, findOfficialUser, getOfficialAccount, updateOfficialProfile, type OfficialActionResult } from '../official/officialAccount.js';
+import { createAnnouncement, listAnnouncements } from '../official/announcements.js';
+import { encodeAndStoreProfileImage, ProfileImageProcessingError } from '../profile/avatarUpload.js';
+import { hasRoomFor } from '../attachments/attachmentQuota.js';
+import { config } from '../../config/env.js';
 import { getSystemInfo } from './adminSystem.js';
 import { getAdminCallMetrics } from './adminCallMetrics.js';
 import { getAdminInsights } from './adminInsights.js';
@@ -66,7 +73,35 @@ async function runSweep(reply: FastifyReply, opts: Parameters<typeof sweepOrphan
   }
 }
 
-function respond(reply: FastifyReply, result: UserActionResult | ServerActionResult | WebhookActionResult | ReportActionResult | AdminRoleResult | BadgeActionResult | TurboActionResult | ConnectionActionResult): void {
+const OFFICIAL_ERRORS: Record<Exclude<OfficialActionResult['code'], 'ok'>, [number, ErrorCode, string]> = {
+  forbidden: [403, 'forbidden', 'Você não tem mais permissão de administrador.'],
+  official_exists: [409, 'official_exists', 'A conta oficial já existe.'],
+  invalid_username: [400, 'invalid_username', 'Nome de usuário inválido (letras, números, . _ -).'],
+  username_taken: [409, 'username_taken', 'Esse nome de usuário já está em uso.'],
+  not_found: [409, 'no_official_account', 'Crie a conta oficial primeiro.'],
+};
+
+function respondOfficial(reply: FastifyReply, result: OfficialActionResult): void {
+  if (result.code === 'ok') return sendJson(reply, 200, { account: result.account });
+  const [status, code, message] = OFFICIAL_ERRORS[result.code];
+  sendError(reply, status, code, message);
+}
+
+/** The preamble of an action that changes content rather than restricts anyone (answering feedback,
+ * the official account): an active admin right now, inside the action rate limit, with no reason asked,
+ * since the content itself is what gets audited. */
+async function acting(request: FastifyRequest, reply: FastifyReply) {
+  const session = await requireAdminSession(request, reply);
+  if (!session) return null;
+  const actor = { id: session.userId, username: session.username };
+  if (!floodControl.allow(`admin-action:${actor.id}`, { windowMs: 60_000, max: 30 })) {
+    sendError(reply, 429, 'rate_limited', 'Muitas ações seguidas. Espere um pouco.');
+    return null;
+  }
+  return { actor, body: request.body == null || Buffer.isBuffer(request.body) ? {} : jsonBody(request.body) };
+}
+
+function respond(reply: FastifyReply, result: UserActionResult | ServerActionResult | WebhookActionResult | ReportActionResult | AdminRoleResult | BadgeActionResult | TurboActionResult | ConnectionActionResult | { code: 'ok' | 'not_found' | 'forbidden' }): void {
   if (result.code === 'ok') return sendJson(reply, 200, { ok: true });
   const [status, code, message] = ERRORS[result.code] ?? [500, 'internal_error', 'Erro interno.'];
   sendError(reply, status, code, message);
@@ -271,6 +306,74 @@ export function registerAdminRoutes(fastify: FastifyInstance): void {
       return sendError(reply, 400, 'invalid_action', 'Ação inválida.');
     }
     respond(reply, await resolveReport({ actor: m.actor, reason: m.reason, requestId: request.id }, request.params.id, { dismiss: m.body.dismiss === true, action }));
+  });
+
+  fastify.get('/api/admin/feedback', (request: FastifyRequest<{ Querystring: Query }>, reply) => reading(request, reply, () => {
+    const { status, category, cursor } = request.query;
+    return listAdminFeedback({ status, category }, cursor);
+  }));
+  fastify.get('/api/admin/feedback/:id', (request: FastifyRequest<{ Params: IdParams }>, reply) => reading(request, reply, () => getAdminFeedback(request.params.id)));
+  // the status and the answer the author reads, set together
+  fastify.post('/api/admin/feedback/:id/review', async (request: FastifyRequest<{ Params: IdParams }>, reply) => {
+    const a = await acting(request, reply);
+    if (!a) return;
+    const review = parseFeedbackReview(a.body);
+    if (!review) return sendError(reply, 400, 'invalid_feedback', 'Escolha uma situação válida; a resposta vai até 2000 caracteres.');
+    const result = await reviewFeedback({ actor: a.actor, requestId: request.id }, request.params.id, review);
+    if (result.code === 'ok') return sendJson(reply, 200, { ok: true });
+    respond(reply, result);
+  });
+
+  // Overcord's own account and its announcements (modules/official)
+  fastify.get('/api/admin/official', (request, reply) => reading(request, reply, async () => ({
+    account: await getOfficialAccount(), announcements: await listAnnouncements(),
+  })));
+  fastify.post('/api/admin/official', async (request, reply) => {
+    const a = await acting(request, reply);
+    if (!a) return;
+    respondOfficial(reply, await createOfficialAccount({ actor: a.actor, requestId: request.id }, {
+      username: String(a.body.username ?? ''), displayName: String(a.body.displayName ?? ''),
+    }));
+  });
+  fastify.patch('/api/admin/official', async (request, reply) => {
+    const a = await acting(request, reply);
+    if (!a) return;
+    respondOfficial(reply, await updateOfficialProfile({ actor: a.actor, requestId: request.id }, {
+      displayName: a.body.displayName, bio: a.body.bio, avatarColor: a.body.avatarColor,
+      // only clearing goes through here; a new photo is the upload below
+      avatar: a.body.avatar === '' ? '' : undefined,
+    }));
+  });
+  fastify.register(async (scoped) => {
+    scoped.addContentTypeParser('*', { parseAs: 'buffer' }, (_req, payload, done) => done(null, payload));
+    scoped.post('/api/admin/official/avatar', { bodyLimit: config.MAX_AVATAR_BYTES }, async (request, reply) => {
+      const a = await acting(request, reply);
+      if (!a) return;
+      const official = await findOfficialUser();
+      if (!official) return sendError(reply, 409, 'no_official_account', 'Crie a conta oficial primeiro.');
+      const buffer = request.body as Buffer;
+      if (!Buffer.isBuffer(buffer) || buffer.length === 0) return sendError(reply, 400, 'empty_file', 'Arquivo vazio.');
+      if (!(await hasRoomFor(buffer.length))) return sendError(reply, 400, 'storage_full', 'Armazenamento cheio. Tente novamente mais tarde.');
+      let stored;
+      try {
+        // stored as sent: the panel offers no crop, and a square picture is asked for
+        stored = await encodeAndStoreProfileImage(buffer, official.id);
+      } catch (err) {
+        if (err instanceof ProfileImageProcessingError) return err.code === 'image_too_large' ? sendError(reply, 413, 'image_too_large', err.message) : sendError(reply, 400, 'crop_failed', err.message);
+        throw err;
+      }
+      const result = await updateOfficialProfile({ actor: a.actor, requestId: request.id }, { avatar: stored.avatar });
+      respondOfficial(reply, result);
+    });
+  });
+  fastify.post('/api/admin/official/announcements', async (request, reply) => {
+    const a = await acting(request, reply);
+    if (!a) return;
+    const result = await createAnnouncement({ actor: a.actor, requestId: request.id }, String(a.body.text ?? ''));
+    if (result.code === 'ok') return sendJson(reply, 201, { id: result.id });
+    if (result.code === 'no_official_account') return sendError(reply, 409, 'no_official_account', 'Crie a conta oficial primeiro.');
+    if (result.code === 'invalid_message') return sendError(reply, 400, 'invalid_message', `Escreva o anúncio (até ${config.MAX_CHAT_LEN} caracteres).`);
+    respond(reply, { code: result.code });
   });
 
   fastify.get('/api/admin/system', async (request, reply) => {

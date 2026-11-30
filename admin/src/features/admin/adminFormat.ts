@@ -95,4 +95,5 @@ export function reportResolutionLabel(value: string | null | undefined): string 
 export const STATUS_LABEL: Partial<Record<string, string>> = {
   active: 'Ativo', suspended: 'Suspenso', open: 'Aberta', reviewing: 'Em análise', resolved: 'Resolvida', dismissed: 'Dispensada',
   admin: 'Admin', user: 'Usuário', failed: 'falhou',
+  approved: 'Aprovado', declined: 'Recusado',
 };

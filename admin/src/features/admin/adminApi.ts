@@ -227,6 +227,41 @@ export const fetchAdminWebhooks = (filters: { q?: string }, cursor: string | nul
 export const fetchAdminWebhook = (id: string) => adminFetch<AdminWebhookDetail>(`/api/admin/webhooks/${encodeURIComponent(id)}`);
 export const revokeWebhook = (id: string, reason: string) => post(`/api/admin/webhooks/${encodeURIComponent(id)}/revoke`, { reason });
 
+// ---- feedback ----------------------------------------------------------------
+
+export type FeedbackStatus = 'open' | 'reviewing' | 'approved' | 'declined';
+export interface AdminFeedbackRow {
+  id: string; category: string; title: string; status: FeedbackStatus; author: string | null; authorId: string;
+  answered: boolean; createdAt: string;
+}
+export interface AdminFeedbackDetail {
+  feedback: AdminFeedbackRow & { body: string; response: string; responder: string | null; respondedAt: string | null };
+  history: AuditRow[];
+}
+
+export const fetchAdminFeedbackList = (filters: { status?: string; category?: string }, cursor: string | null) =>
+  adminFetch<Page<AdminFeedbackRow>>(`/api/admin/feedback${qs({ ...filters, cursor })}`);
+export const fetchAdminFeedback = (id: string) => adminFetch<AdminFeedbackDetail>(`/api/admin/feedback/${encodeURIComponent(id)}`);
+export const reviewFeedback = (id: string, input: { status: FeedbackStatus; response: string }) =>
+  post(`/api/admin/feedback/${encodeURIComponent(id)}/review`, input);
+
+// ---- official account ----------------------------------------------------------
+
+export interface OfficialAccount { id: string; username: string; displayName: string; avatar: string; avatarColor: string; bio: string }
+export interface Announcement {
+  id: string; text: string; author: string | null; audienceCount: number; deliveredCount: number; createdAt: string; finishedAt: string | null;
+}
+export interface OfficialOverview { account: OfficialAccount | null; announcements: Announcement[] }
+
+export const fetchOfficial = () => adminFetch<OfficialOverview>('/api/admin/official');
+export const createOfficialAccount = (input: { username: string; displayName: string }) =>
+  post<{ account: OfficialAccount }>('/api/admin/official', input);
+export const updateOfficialAccount = (input: { displayName?: string; bio?: string; avatar?: '' }) =>
+  adminFetch<{ account: OfficialAccount }>('/api/admin/official', { method: 'PATCH', body: JSON.stringify(input) });
+export const uploadOfficialAvatar = (file: File) =>
+  adminFetch<{ account: OfficialAccount }>('/api/admin/official/avatar', { method: 'POST', body: file, headers: { 'Content-Type': file.type } });
+export const sendAnnouncement = (text: string) => post<{ id: string }>('/api/admin/official/announcements', { text });
+
 // ---- reports -----------------------------------------------------------------
 
 export interface AdminReportRow {

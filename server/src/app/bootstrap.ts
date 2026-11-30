@@ -19,6 +19,7 @@ import { kickExportJob, requeueInterruptedExports, sweepDataExports } from '../m
 import { liveSessionTokenHashes } from '../modules/auth/sessionConnections.js';
 import { sweepExpiredRateLimits } from '../modules/auth/ratelimit.js';
 import { sweepSendOperations } from '../modules/messages/sendOperations.js';
+import { runDeliveries as runAnnouncementDeliveries } from '../modules/official/announcements.js';
 import { sweepExpiredStaged } from '../modules/attachments/stagedAttachments.js';
 import { ensureUploadDir, sweepStaleUploads, unwritableUploadDirs } from '../modules/attachments/uploadSession.js';
 import { SweepInProgressError, sweepOrphans } from '../modules/attachments/orphanSweeper.js';
@@ -116,6 +117,9 @@ export async function bootstrap(): Promise<void> {
   if (!config.LIVEKIT_URL || !config.LIVEKIT_API_KEY || !config.LIVEKIT_API_SECRET) {
     log.warn('LiveKit is not configured: calls, camera and screen sharing will fail');
   }
+
+  // announcements a restart interrupted resume where they stopped (modules/official/announcements.ts)
+  void runAnnouncementDeliveries();
 
   const runConnectionSync = () => syncConnections().catch((err) => log.error('failed to sync profile connections', err));
   void runConnectionSync();

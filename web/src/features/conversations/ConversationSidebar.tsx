@@ -1,4 +1,4 @@
-import { BellSlashIcon, PhoneIcon, PlusIcon, UsersIcon, XIcon } from '@/shared/ui/icons';
+import { BellSlashIcon, PersonFeedbackIcon, PhoneIcon, PlusIcon, UsersIcon, XIcon } from '@/shared/ui/icons';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -20,10 +20,12 @@ import { ROUTES, conversationIdFromPath, isHomePath, serverIdFromPath } from '@/
 import { TurboIcon } from '@/features/turbo/TurboIcon';
 import { TURBO_NAME } from '@/features/turbo/turboText';
 import { useFriends } from '@/features/friends/FriendsContext';
+import { useFeedbackNews } from '@/features/feedback/myFeedback';
 import { ServerRail } from '@/features/servers/ServerRail';
 import { ChannelList } from '@/features/servers/ChannelList';
 import { conversationMatchesQuery, conversationTitle, directUser } from './conversationUtils';
 import { DirectMenuItems } from './DirectMenuItems';
+import { OfficialTag } from '@/features/official/OfficialTag';
 import { NewDirectDialog } from './NewDirectDialog';
 import { StatusDot } from '@/features/status/StatusDot';
 import { CustomStatusText } from '@/features/status/CustomStatusText';
@@ -77,6 +79,7 @@ function DirectRow({ conversation, active, onClick, onClose, onOpenProfile }: {
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-1">
             <span className={cn('truncate text-body', unread ? 'font-semibold' : 'font-medium', muted && !active && !unread && 'opacity-60')}>{title}</span>
+            {other?.official && <OfficialTag />}
             {muted && <BellSlashIcon size={14} className="flex-none text-text-muted" aria-label="Silenciado" role="img" />}
           </span>
           {inCall ? (
@@ -124,6 +127,8 @@ function DirectList({ onNavigate, onOpenProfile }: { onNavigate: () => void; onO
   );
   const onFriends = pathname === ROUTES.home || pathname === ROUTES.friends;
   const onTurbo = pathname === ROUTES.turbo;
+  const onFeedback = pathname === ROUTES.feedback;
+  const feedbackNews = useFeedbackNews();
 
   function select(conversationId: string) {
     // the phone's Voltar returns to this exact entry (see ConversationPanel)
@@ -156,6 +161,15 @@ function DirectList({ onNavigate, onOpenProfile }: { onNavigate: () => void; onO
             {onTurbo && <ActiveFill />}
             <TurboIcon size={20} gradient />
             <span className="flex-1">{TURBO_NAME}</span>
+          </button>
+          <button type="button" onClick={() => { navigate(ROUTES.feedback); onNavigate(); }} aria-current={onFeedback ? 'page' : undefined}
+            aria-label={feedbackNews ? 'Feedback, resposta nova da equipe' : undefined}
+            className={cn('relative isolate mt-0.5 flex h-[38px] w-full items-center gap-3 rounded-lg px-2 text-left text-body font-medium focus-ring', onFeedback ? 'text-text-primary' : 'text-text-muted hover:bg-nav-hover hover:text-text-primary')}>
+            {onFeedback && <ActiveFill />}
+            <PersonFeedbackIcon size={20} weight="fill" />
+            <span className="flex-1">Feedback</span>
+            {/* the team answered or moved one the author has not looked at yet */}
+            {feedbackNews && <span aria-hidden className="size-2 flex-none rounded-full bg-red" />}
           </button>
         </div>
         <div aria-hidden className="mx-2 my-2 h-px bg-border-subtle" />

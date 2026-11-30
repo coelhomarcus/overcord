@@ -252,6 +252,7 @@ Playwright runs on Bun and uses the installed Google Chrome. Its CLI scripts use
 | `features/admin-site` | The admin site on its own host and session: mandatory email verification, fresh codes for granting and removing administrator access, account suspension, the retired public routes returning `404`, the dashboard and its phone navigation. |
 | `features/admin-call-metrics` | Administrator access to aggregate call metrics and both seven-day peak charts. With two accounts in a call, the live screen total follows start, pause, resume and stop, and the daily peak stays visible. |
 | `features/reports-admin` | A reported message reaching the admin, who deletes it for everyone. |
+| `features/feedback-official` | Feedback sent from the app, answered in the admin site and read back with its status; the official account created in the admin site announcing to everyone, tagged OFICIAL in a read-only DM. |
 | `features/settings` | Theme following the account to another browser; text size staying on the device. |
 | `features/security` | No framing, a foreign script refused and reported, YouTube as a sandboxed iframe. |
 | `features/presence` | Status and custom status reaching other devices and friends, invisible, status kept across a reload. |
@@ -440,6 +441,18 @@ A server's emojis, stickers and sounds go only in that server's own conversation
 Screen shares follow the plan too (`web/src/features/calls/shareQualityPresets.ts`): without Turbo, 720p and 1080p at 30 fps (`FREE_SHARE_QUALITIES`, 1080p30 by default); with it, also 1080p60 and 1440p at 30 or 60 fps. A choice saved while the account had Turbo is kept and used again when Turbo comes back; until then the share uses 1080p30 (`effectiveShareQuality`). When Turbo ends during a share at a Turbo quality, the same capture is published again at 1080p30, without asking for the screen. LiveKit cannot cap what a publisher sends, so the server's 15-second room sweep (`callRoomSync.ts`) pauses (mutes) a screen track an account without Turbo reports above 1080p. The frame rate is not reported, so 60 fps is only held back by the page.
 
 A locked spot shows Turbo with the kit in `web/src/features/turbo/`: `TurboBadge` (the pill beside an option; with `feature` it opens the upsell), `TurboMenuGroup` with `TurboMenuItem` (a menu's options the account lacks, framed in Turbo's gradient border), and `openTurboUpsell(feature)`, which opens the one `TurboUpsellHost` mounted in `App`. Its words, the price and the perks are in `turboText.ts`; its colours are `--color-turbo-from`, `--color-turbo-to` and `--color-turbo-text`, with the `turbo-fill` and `turbo-border` utilities. The page at `/turbo` (`TurboPage`) opens from under Friends. Every payment button reads "Em breve" until payments open.
+
+### Feedback
+
+People send feedback from the page at `/feedback` (`web/src/features/feedback/`), under Turbo in the DM list: a category (`idea`, `problem`, `other`), a title and a description, checked by `parseFeedbackInput` (`server/src/modules/feedback/feedbackPolicy.ts`) and limited to 10 an hour per account. `GET /api/feedback` lists the account's own feedback, never who on the team answered. An admin moves one between `open`, `reviewing`, `approved` and `declined` and writes the answer in the administration site (Feedback), through `POST /api/admin/feedback/:id/review`, recorded as `feedback.review`.
+
+Each change by the team sets `team_updated_at`; opening the page posts `/api/feedback/seen`, which sets `seen_at`. An item is news (`unseen`) while the first is newer, and the DM list's Feedback button shows a dot. The server sends `feedback-updated` (protocol 41) to the author's tabs on every change, and they read the list again (`reloadMyFeedback`).
+
+### Official account
+
+Overcord's own account is a `users` row with `official = true` (at most one, `users_official_key`), created and edited in the administration site (Conta oficial) through `/api/admin/official`, with its photo uploaded to `/api/admin/official/avatar` (`server/src/modules/official/officialAccount.ts`). Nobody signs in to it: its password hash matches no password and login refuses it anyway. Friend requests to it are answered `user_unavailable`, so nobody can write to its DMs, and the web app replaces the composer there with a notice and hides the call button. `PublicUser.official` (protocol 41) makes clients draw the OFICIAL tag beside its name (`web/src/features/official/OfficialTag.tsx`).
+
+An announcement (`POST /api/admin/official/announcements`, audited as `official.announce`) is a message from it in its DM with every active account that existed when it was sent (`server/src/modules/official/announcements.ts`). Delivery runs in the background in batches of 50: each copy is claimed in `announcement_deliveries` in the same transaction that writes the message and queues its push, so it never goes out twice, and startup resumes any announcement without `finished_at`. An online tab that has never seen the account gets a `presence-sync` with its profile before the DM arrives, and a profile change re-sends it to everyone online who knows the account. To try it, create the account in the panel, send an announcement and watch it arrive in another account's DM list.
 
 ## Sharing into the app (Web Share Target)
 

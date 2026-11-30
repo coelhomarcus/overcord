@@ -53,6 +53,7 @@ import { StickerEditorHost } from '@/features/stickers/StickerEditorHost';
 import { ReactionSheetHost } from '@/features/chat/ReactionSheetHost';
 import { TurboUpsellHost } from '@/features/turbo/TurboUpsellHost';
 import { TurboPage } from '@/features/turbo/TurboPage';
+import { FeedbackPage } from '@/features/feedback/FeedbackPage';
 import { ProfileModal } from '@/features/profile/ProfileModal';
 import type { ProfileTab } from '@/features/profile/ProfileSidebar';
 import { FriendsProvider } from '@/features/friends/FriendsContext';
@@ -330,6 +331,7 @@ function Shell() {
   // the pages a phone reaches from its tab bar (the column pages count: home and a server's channel list)
   const mobileListPage = contentLocation.pathname === ROUTES.home || (!!currentServer && !conversationIdFromPath(contentLocation.pathname));
   const mobileMainPage = mobileListPage || contentLocation.pathname === ROUTES.friends || contentLocation.pathname === ROUTES.turbo
+    || contentLocation.pathname === ROUTES.feedback
     || contentLocation.pathname === ROUTES.notifications || contentLocation.pathname === ROUTES.profile;
   useEffect(() => {
     document.title = tabTitle;
@@ -418,6 +420,7 @@ function Shell() {
             <Route path="/invite/:code" element={<InvitePage />} />
             <Route path={ROUTES.notifications} element={<NotificationsPage />} />
             <Route path={ROUTES.turbo} element={<TurboPage />} />
+            <Route path={ROUTES.feedback} element={<FeedbackPage />} />
             <Route path={ROUTES.share} element={<SharePage />} />
             <Route path={ROUTES.profile} element={<ProfilePage onOpenProfile={openProfile} />} />
             <Route path={ROUTES.requests} element={<RequestsRedirect />} />

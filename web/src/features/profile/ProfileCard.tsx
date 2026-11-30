@@ -16,6 +16,7 @@ import { StatusDot } from '@/features/status/StatusDot';
 import { CustomStatusBubble } from '@/features/status/CustomStatusBubble';
 import type { DisplayStatus } from '@/features/status/statusDisplay';
 import type { CustomStatus } from '@/shared/types/protocol';
+import { OfficialTag } from '@/features/official/OfficialTag';
 
 interface ProfileCardData {
   id: string;
@@ -26,6 +27,8 @@ interface ProfileCardData {
   banner: string;
   bio: string;
   profileLinks: string[];
+  /** Overcord's own account: tagged OFICIAL beside the name */
+  official?: true;
 }
 
 interface ProfileCardProps {
@@ -234,7 +237,10 @@ export function ProfileCard({
             </label>
           ) : (
             <div className="flex min-w-0 items-center gap-3">
-              <h2 className="min-w-0 flex-1 text-display font-bold break-words text-text-primary">{user.displayName}</h2>
+              <h2 className="min-w-0 flex-1 text-display font-bold break-words text-text-primary">
+                {user.displayName}
+                {user.official && <OfficialTag size="md" className="ml-2 align-middle" />}
+              </h2>
               {nameAction && <div className="flex-none">{nameAction}</div>}
             </div>
           )}

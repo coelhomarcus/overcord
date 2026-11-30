@@ -66,6 +66,18 @@ describe('DirectComposerGate', () => {
     expect(screen.queryByText(/precisam ser amigos/)).not.toBeInTheDocument();
   });
 
+  it('official account: a read-only notice replaces the composer, with no friend action', async () => {
+    mocked.fetchRelationship.mockResolvedValue({ relation: 'none', retryAfter: null });
+    const official: PublicUser = { ...peer, official: true };
+    renderSocial(
+      <DirectComposerGate conversationId="c1"><p>compositor</p></DirectComposerGate>,
+      { room: { state: me, conversations: [conversation({})], allUsers: new Map([[official.id, official]]) } },
+    );
+    expect(screen.getByText(/conta oficial do Overcord/)).toBeInTheDocument();
+    expect(screen.queryByText('compositor')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Adicionar amigo' })).not.toBeInTheDocument();
+  });
+
   it('group: never queries the relationship nor shows a warning', () => {
     renderGate(conversation({ type: 'text', serverId: 's1', memberIds: ['me', 'peer', 'other'] }));
     expect(screen.getByText('compositor')).toBeInTheDocument();
