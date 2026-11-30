@@ -245,6 +245,27 @@ export const fetchAdminFeedback = (id: string) => adminFetch<AdminFeedbackDetail
 export const reviewFeedback = (id: string, input: { status: FeedbackStatus; response: string }) =>
   post(`/api/admin/feedback/${encodeURIComponent(id)}/review`, input);
 
+// ---- support tickets -----------------------------------------------------------
+
+export type SupportStatus = 'open' | 'in_progress' | 'waiting_user' | 'resolved';
+export interface AdminSupportRow {
+  id: string; category: string; subject: string; status: SupportStatus; author: string | null; authorId: string;
+  messageCount: number;
+  /** the last message is the team's: nothing waits for an answer */
+  lastFromTeam: boolean;
+  lastMessageAt: string; createdAt: string;
+}
+interface AdminSupportMessage { id: string; fromTeam: boolean; author: string | null; body: string; createdAt: string }
+export interface AdminSupportDetail { ticket: AdminSupportRow; messages: AdminSupportMessage[]; history: AuditRow[] }
+
+export const fetchAdminSupportList = (filters: { status?: string; category?: string }, cursor: string | null) =>
+  adminFetch<Page<AdminSupportRow>>(`/api/admin/support${qs({ ...filters, cursor })}`);
+export const fetchAdminSupportTicket = (id: string) => adminFetch<AdminSupportDetail>(`/api/admin/support/${encodeURIComponent(id)}`);
+export const replyToSupportTicket = (id: string, input: { body: string; status: SupportStatus }) =>
+  post(`/api/admin/support/${encodeURIComponent(id)}/reply`, input);
+export const setSupportTicketStatus = (id: string, status: SupportStatus) =>
+  post(`/api/admin/support/${encodeURIComponent(id)}/status`, { status });
+
 // ---- official account ----------------------------------------------------------
 
 export interface OfficialAccount { id: string; username: string; displayName: string; avatar: string; avatarColor: string; bio: string }

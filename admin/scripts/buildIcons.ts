@@ -65,6 +65,7 @@ export const FLUENT_ICONS: Record<string, string> = {
   SignOutIcon: 'sign_out',
   SpeakerHighIcon: 'speaker_2',
   SquaresFourIcon: 'grid',
+  SupportIcon: 'person_support',
   TrashIcon: 'delete',
   UserIcon: 'person',
   UsersIcon: 'people',

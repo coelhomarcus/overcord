@@ -22,6 +22,7 @@ const TONES: Record<string, string> = {
   reviewing: 'var(--color-blue)',
   approved: 'var(--color-green)',
   declined: 'var(--color-red)',
+  in_progress: 'var(--color-blue)',
   admin: 'var(--color-text-strong)',
 };
 /** In-flow navigation that used to be a raw underlined `<AppLink>`. */
@@ -69,6 +70,7 @@ const ACTION_DOT: Record<string, string> = {
   webhook: 'bg-chart-3',
   report: 'bg-chart-4',
   feedback: 'bg-chart-3',
+  support: 'bg-chart-2',
   official: 'bg-chart-1',
 };
 

@@ -14,6 +14,8 @@ import { WebhookDetailPage } from './WebhookDetailPage';
 import { ReportDetailPage } from './ReportDetailPage';
 import { ReportsPage } from './ReportsPage';
 import { FeedbackPage } from './FeedbackPage';
+import { SupportPage } from './SupportPage';
+import { SupportDetailPage } from './SupportDetailPage';
 import { FeedbackDetailPage } from './FeedbackDetailPage';
 import { OfficialPage } from './OfficialPage';
 import { SystemPage } from './SystemPage';
@@ -37,6 +39,8 @@ export function AdminRoutes(layout: ComponentProps<typeof AdminLayout>) {
         <Route path="bots/*" element={<Navigate to="/admin/webhooks" replace />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="reports/:id" element={<ReportDetailPage />} />
+        <Route path="support" element={<SupportPage />} />
+        <Route path="support/:id" element={<SupportDetailPage />} />
         <Route path="feedback" element={<FeedbackPage />} />
         <Route path="feedback/:id" element={<FeedbackDetailPage />} />
         <Route path="official" element={<OfficialPage />} />
