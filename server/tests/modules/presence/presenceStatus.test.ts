@@ -157,6 +157,19 @@ describe('loading the saved status', () => {
     removeParticipant(p);
     assert.equal(hasAccountStatus(alice), false);
   });
+
+  test('a new connection that evicts a closed one keeps the status', async () => {
+    const alice = uid('alice');
+    mem.rows.set(alice, { status: 'dnd', customStatus: null });
+    const first = await connect(alice);
+    // the app was closed and opened again within the grace window, without resuming
+    handleClose(first.socket);
+    const second = await connect(alice);
+
+    assert.equal(participants.has(first.p.id), false);
+    assert.deepEqual(getAccountStatus(alice), { status: 'dnd', customStatus: null });
+    assert.equal(second.p.socket, second.socket);
+  });
 });
 
 describe('presence-set', () => {

@@ -513,7 +513,6 @@ export function join(socket: AppSocket, msg: JoinMessage): { participant: Partic
       sendSocketError(socket, 'full', 'Sala cheia, tente mais tarde.');
       return null;
     }
-    evictGhostsForUser(u.userId);
     // one account can't hold more than a handful of live connections (tabs,
     // devices) — otherwise a single sign-up could fill the whole room
     if (live.ofUser >= config.MAX_CONNECTIONS_PER_USER) {
@@ -534,6 +533,10 @@ export function join(socket: AppSocket, msg: JoinMessage): { participant: Partic
       profileStyle: u.profileStyle, turboUntil: u.turboUntil, role: u.role,
     }, newId(), newToken(), socket);
     participants.set(p.id, p);
+    // only now that the new connection is in the map: removing the last ghost first would leave the
+    // account with no connection for a moment, and presence would forget the status this join
+    // just loaded, so the welcome (and peers) would read plain "online"
+    evictGhostsForUser(u.userId);
   }
   socket.participantId = p.id;
   // a resume may come from a reloaded tab on another build
