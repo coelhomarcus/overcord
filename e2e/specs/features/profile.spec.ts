@@ -5,7 +5,7 @@ import { gifInfo, threeFrameGif } from '../../fixtures/images';
 import { giveTurbo } from '../../fixtures/turbo';
 
 test.describe('profile', () => {
-  test('profile controls stay opaque with a custom theme', async ({ users }) => {
+  test('profile controls and the status bubble stay opaque with a custom theme', async ({ users }) => {
     const alice = await users.create('alice');
     await giveTurbo(users, alice);
     const server = await createServer(alice.api, 'E2E profile controls');
@@ -30,6 +30,18 @@ test.describe('profile', () => {
       })).toBe(255);
     };
 
+    const bubble = profile.locator('[data-custom-status-bubble]');
+    const invitation = bubble.getByRole('button', { name: 'Definir status personalizado' });
+    await expectOpaque(invitation);
+    for (const dot of await bubble.locator(':scope > [aria-hidden="true"]').all()) await expectOpaque(dot);
+
+    await invitation.click();
+    const status = page.getByRole('dialog', { name: 'Status personalizado' });
+    await status.getByLabel('Texto').fill('Um bom dia');
+    await status.getByRole('button', { name: 'Salvar' }).click();
+    await expect(status).toBeHidden();
+    await expectOpaque(bubble.locator('[data-custom-status]').filter({ hasText: 'Um bom dia' }));
+
     const close = profile.getByRole('button', { name: 'Fechar', exact: true });
     await expectOpaque(close);
     await close.click();
@@ -37,6 +49,7 @@ test.describe('profile', () => {
     const members = page.getByRole('complementary', { name: 'Membros' });
     await members.getByRole('button', { name: `Abrir perfil de ${alice.username}` }).click();
     const card = page.locator('[data-slot="popover-content"].profile-theme');
+    await expectOpaque(card.locator('[data-custom-status]').filter({ hasText: 'Um bom dia' }));
     for (const name of ['Editar perfil', 'Ver perfil completo']) {
       const control = card.getByRole('button', { name });
       await expectOpaque(control);

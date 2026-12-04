@@ -5,7 +5,8 @@ import { cn } from '@/shared/lib/utils';
 import { Emoji, EmojiText } from '@/features/emoji/Emoji';
 import { LOCALE } from '@/shared/lib/locale';
 
-const SHELL = 'border border-border-strong bg-bg-tertiary';
+const FILL = 'bg-bg-control';
+const SHELL = `border border-border-strong ${FILL}`;
 
 /** A custom status as a thought bubble beside a profile's big avatar, its trail of dots pointing
  * down at it. With `onEdit` it is the owner's own: a small bar over it edits or clears it, and with
@@ -26,7 +27,7 @@ export function CustomStatusBubble({ custom, onEdit, onClear, className }: {
   const tail = (
     <>
       <span aria-hidden className={cn('absolute -bottom-[7px] left-4 -z-10 size-3.5 rounded-full', SHELL)} />
-      <span aria-hidden className="pointer-events-none absolute -bottom-[6px] left-[17px] z-10 size-3 rounded-full bg-bg-tertiary" />
+      <span aria-hidden className={cn('pointer-events-none absolute -bottom-[6px] left-[17px] z-10 size-3 rounded-full', FILL)} />
       <span aria-hidden className={cn('absolute -bottom-[13px] left-2.5 size-2 rounded-full', SHELL)} />
     </>
   );
