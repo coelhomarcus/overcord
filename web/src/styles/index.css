@@ -98,25 +98,6 @@
   transition: none !important;
 }
 
-/* The desktop app's own title bar (app/layout/DesktopFrame.tsx): Electron moves
-   the window when a drag starts on an app-drag area, and swallows its clicks,
-   so anything clickable inside takes app-no-drag. Browsers ignore both. */
-@utility app-drag {
-  -webkit-app-region: drag;
-  app-region: drag;
-  user-select: none;
-}
-@utility app-no-drag {
-  -webkit-app-region: no-drag;
-  app-region: no-drag;
-}
-/* A popup or dialog that opens over the title bar must stay clickable there:
-   Electron's drag areas ignore what is painted on top of them */
-[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"] {
-  -webkit-app-region: no-drag;
-  app-region: no-drag;
-}
-
 /* An animated avatar with animateOnHover plays only while its row (the
    nearest [data-avatar-hover]) is hovered or holds keyboard focus. Only on a
    real pointer: a tap on a phone leaves a sticky :hover behind, which loaded
@@ -242,25 +223,7 @@
   --spacing-row-member: 3rem;
 }
 
-/* In the desktop app an element is shown fullscreen by filling the fullscreen window
-   (shared/lib/fullscreen.ts), so Esc stays the page's: what the browser's own :fullscreen
-   rules do, above everything else on the page as the top layer would be. */
-[data-window-fullscreen] {
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 2147483647 !important;
-  box-sizing: border-box !important;
-  margin: 0 !important;
-  min-width: 0 !important;
-  max-width: none !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  width: 100% !important;
-  height: 100% !important;
-  transform: none !important;
-}
-
-.tile-fullscreen-target:is(:fullscreen, [data-window-fullscreen]) {
+.tile-fullscreen-target:fullscreen {
   /* Focused frames have inline dimensions fitted to their stage slot. */
   width: 100% !important;
   height: 100% !important;

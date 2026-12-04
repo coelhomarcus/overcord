@@ -1,20 +1,11 @@
 import { apiFetch } from '@/shared/api/api';
-import { desktopApp, isDesktopApp } from '@/shared/desktop';
 
-// A browser counts through the Badging API, which only an installed web app has. The desktop app
-// sets its own (the taskbar button's overlay); a build older than that shows no count at all
 async function setBadge(count: number): Promise<void> {
-  const setDesktopBadge = desktopApp()?.setBadgeCount;
-  if (setDesktopBadge) {
-    await setDesktopBadge(count);
-    return;
-  }
   if (count === 0 && typeof navigator.clearAppBadge === 'function') await navigator.clearAppBadge();
   else if (typeof navigator.setAppBadge === 'function') await navigator.setAppBadge(count);
 }
 
 function canBadge(): boolean {
-  if (isDesktopApp()) return Boolean(desktopApp()?.setBadgeCount);
   return typeof navigator.setAppBadge === 'function';
 }
 

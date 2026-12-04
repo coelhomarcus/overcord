@@ -63,7 +63,7 @@ export const users = pgTable('users', {
   customStatusEmoji: varchar('custom_status_emoji', { length: 64 }).notNull().default(''),
   customStatusText: varchar('custom_status_text', { length: 128 }).notNull().default(''),
   customStatusExpiresAt: timestamp('custom_status_expires_at', { withTimezone: true }),
-  // what others see of the game or app the desktop app detects (modules/presence/activity.ts):
+  // what others see of the game or app the account reports (modules/presence/activity.ts):
   // shared unless turned off, minus the keys listed here
   activitySharing: boolean('activity_sharing').notNull().default(true),
   hiddenActivities: jsonb('hidden_activities').$type<string[]>().notNull().default([]),
@@ -1065,7 +1065,7 @@ export const rateLimitWindows = pgTable('rate_limit_windows', {
   index('rate_limit_windows_window_ends_idx').on(t.windowEndsAt),
 ]);
 
-// The IGDB name and cover of a game someone's desktop app detected (modules/activity/activityGames.ts),
+// Historical cache of activity game names and covers,
 // keyed `steam:<app id>` or `name:<normalized name>`. A miss is stored too, dated so it expires sooner.
 export const activityGames = pgTable('activity_games', {
   key: varchar('key', { length: 96 }).primaryKey(),
@@ -1074,13 +1074,13 @@ export const activityGames = pgTable('activity_games', {
   resolvedAt: timestamp('resolved_at', { withTimezone: true }).notNull(),
 });
 
-// The SteamGridDB icon of a game someone's desktop app detected (modules/activity/activityGameIcons.ts),
+// Stored icon for a game or app,
 // under the same keys as activity_games; `icon_id` names a file in the activity icon store
 // (modules/activity/activityIcons.ts). A game without one is stored too, dated so it expires sooner.
 export const activityGameIcons = pgTable('activity_game_icons', {
   key: varchar('key', { length: 96 }).primaryKey(),
   iconId: varchar('icon_id', { length: 64 }),
-  // chosen against a reference (Steam's icon or the program's); see activityGameIcons.ts
+  // chosen against a reference (Steam's icon or the program's); retained for existing rows
   referenced: boolean('referenced').notNull().default(false),
   resolvedAt: timestamp('resolved_at', { withTimezone: true }).notNull(),
 });

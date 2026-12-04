@@ -11,8 +11,6 @@ import { describeApiError } from '@/shared/api/errorText';
 import { Button } from '@/shared/ui/primitives/button';
 import { AuthField } from './AuthField';
 import { AuthCard, AuthHeading, AuthLink, PasswordToggle } from './AuthLayout';
-import { DesktopAppPanel } from './DesktopAppPanel';
-import { useDesktopAppOffer } from './useDesktopAppOffer';
 import { TwoFactorStep } from './TwoFactorStep';
 import { LOCALE } from '@/shared/lib/locale';
 
@@ -28,7 +26,6 @@ export function LoginScreen({ onRegister, onForgotPassword, onPendingSignup }: {
   onPendingSignup: (signup: PendingSignup) => void;
 }) {
   const { login, completeLogin, checkSignup, accountNotice } = useAuth();
-  const offer = useDesktopAppOffer();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -123,7 +120,6 @@ export function LoginScreen({ onRegister, onForgotPassword, onPendingSignup }: {
           <AuthLink onClick={onRegister}>Registre-se</AuthLink>
         </p>
       </form>
-      {offer && <DesktopAppPanel offer={offer} />}
     </AuthCard>
   );
 }

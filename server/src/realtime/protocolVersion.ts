@@ -78,7 +78,7 @@
 // through `PATCH /api/me/preferences`). An old tab ignores both and keeps the settings saved in its
 // browser, so the minimum stays at 7.
 // Version 29 adds `notice` (a friend request, an accepted request or a server invitation, as its push
-// shows it) to every open connection of the account, so a tab or desktop app without push can show
+// shows it) to every open connection of the account, so a tab without push can show
 // it. An old tab ignores it and only refreshes its lists on `social-changed`, as before, so the
 // minimum stays at 7.
 // Version 30 adds a game's Discord Rich Presence to its activity: an optional `rich` (details, state,

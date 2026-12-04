@@ -5,7 +5,6 @@ Run the frontend and backend on your machine. PostgreSQL is required, and LiveKi
 ## Prerequisites
 
 - Bun 1.4.5 for the server, both frontends and browser tests
-- Node.js 22 and npm for desktop development and packaging
 - Docker for running local dependencies in containers. The browser tests also need the Compose plugin.
 
 ## Set up the repository
@@ -114,50 +113,16 @@ To develop the separate panel, start the backend with `ADMIN_URL=http://127.0.0.
 
 `web/` and `admin/` each own their components, styles and dependencies. Install, build or test either frontend from its own directory. Both use the same backend, and the production image includes both builds.
 
-## Desktop app
-
-`desktop/` is an Electron window that loads a Overcord server's address, so the page talks to `/api` and `/ws` on its own origin and the server's cookies, origin check and CSP apply as in a browser. It ships for Windows only; a development run also starts on a Mac (with its own title bar buttons and tray menu, without activity detection, start at login or a taskbar count). Building the installer, updates and releases are in [DEPLOY.md](DEPLOY.md#desktop-app); the rules for changing it are in [AGENTS.md](../AGENTS.md) ("Desktop").
-
-```bash
-npm install --prefix desktop   # once; Electron downloads its binary on first run
-bun run dev:desktop            # with `bun run dev` running; opens http://localhost:5173
-OVERCORD_URL=https://chat.example.com bun run dev:desktop   # or --url=<address>
-```
-
-Plain `http` is accepted only for `localhost`, `127.0.0.1` and `[::1]`. A development run keeps its data in its own folder (`%APPDATA%\Overcord Dev`), so it runs next to an installed Overcord.
-
-What the window does, and how to try each part:
-
-- **Navigation and permissions.** Only the server's origin opens inside the app; other sites open in the system browser, other schemes are dropped. The page gets microphone, camera, screen capture, output device selection, notifications, image copy and fullscreen on that origin only. It sees `window.overcordDesktop` (typed in `web/src/shared/desktop.ts`) and nothing else from Node or Electron.
-- **`overcord://` links** open `invite/<code>`, `channels/@me/<id>` (a DM) and `channels/<server>/<channel>`, optionally followed by a message id. Anything that does not match the strict patterns in `deepLink.ts` is ignored, and a start from a link ignores `--url`, so another program cannot pick the server. A development run registers the scheme only when started with `npm start --prefix desktop -- --register-protocol`; try a link with `start overcord://invite/<code>` in `cmd`. On the web, an invite opened in a browser on Windows offers **Abrir no app** when the server has a desktop release.
-
-  The web app removes the `/app` prefix from channel links handed off by older desktop versions.
-- **Title bar.** The page draws it (`TopBar` on wide screens, `DesktopFrame` elsewhere) with Windows 11's caption buttons. On a Mac, `OVERCORD_TITLE_BAR=windows` shows the Windows bar.
-- **Screen sharing.** Electron has no picker, so the page shows its own (`DesktopSourcePicker`) and the app grants only the chosen source to the next `getDisplayMedia`. On a Mac it needs Screen Recording permission for Electron and shares video only.
-- **Notifications.** No Web Push: the page shows a native Windows toast for each new message, friend request and invitation while the app runs, with a picture it draws itself (`web/src/shared/notificationIcon.ts`), and a click opens the conversation. What the page may send is checked in `notificationLayout.ts`.
-- **Tray and menu.** Closing the window hides it to the tray and keeps a call going (Settings → App can make it quit instead). The tray's right-click menu is a small window of the app's own; on a Mac, `OVERCORD_TRAY_MENU=drawn` shows it instead of the native one. The menu bar (Alt) is in Portuguese, like the app.
-- **Settings → App** (desktop only): start with the computer, start minimized, keep running when closed, version and update check. Start at login is not offered in a development run.
-- **Connection screen.** Before loading the page the app checks the server (up to 10 s per try, retried 1 to 30 s apart) and shows its own "Não foi possível conectar" screen instead of Chromium's; a page process that keeps crashing stops reloading after the fourth crash (`loadRetry.ts`). To see it: `npm start --prefix desktop -- --url=http://localhost:59999`. To see the updater window, open `desktop/assets/updater.html` in a browser and call `render(view)` with a view from `updaterScreen.ts`.
-
-### Activity detection
-
-While the account shares its activity, `activityWatcher.ts` asks Windows every 15 seconds what is running and which game Steam reports. Only that Steam game and the programs in `activityCatalog.ts` count; nothing else, not even a process name, leaves the computer. With several running, `activityResolve.ts` picks one (the one chosen by hand in Settings → Activity, then the foreground game, then the others), and a new pick must hold for 25 seconds before it replaces a running one. The page sends the result to the server, which names games through IGDB and stores the icons of games and apps ([INTEGRATIONS.md](INTEGRATIONS.md#steamgriddb)). Settings → Activity lists what this computer detected with those icons, read from the account's own history (`GET /api/activity/history`, hidden ones included). Timers count on the server's clock (`welcome.serverTime`), so a computer whose clock is off does not show wrong durations.
-
-**Rich Presence.** While Discord is not running, `richPresenceServer.ts` listens on Discord's IPC pipe and answers games as Discord would; it lets go as soon as a Discord process appears. What a game sends is cut down to details, state, two pictures, party size, timestamps and at most two `https:` buttons, and the server names the application through [Discord's API](INTEGRATIONS.md#discord-application-api). To try it without a game, run any Discord RPC client (for example the `discord-rpc` npm package with an application id of your own) on Windows with Discord closed.
-
-The server keeps the newest 20 activities per account (`activity_history`, for the profile's Activity tab) and the sessions behind the [activity widgets](#activity-widgets).
-
 ## Run the checks
 
 ```bash
 bun run check
 ```
 
-Runs the server test typecheck, lint for both frontends, the dependency audit, the server and frontend tests and the production builds. None of these tests needs PostgreSQL (`.env.test` supplies a placeholder `DATABASE_URL`). For desktop changes, also run `npm run typecheck --prefix desktop` and `npm test --prefix desktop`. See [End-to-end tests](#end-to-end-tests) for browser verification.
+Runs the server test typecheck, lint for both frontends, the dependency audit, the server and frontend tests and the production builds. None of these tests needs PostgreSQL (`.env.test` supplies a placeholder `DATABASE_URL`). See [End-to-end tests](#end-to-end-tests) for browser verification.
 
-- **CI** (`.github/workflows/ci.yml`) runs the server, both frontends, desktop, and audit and dead code checks in parallel on pushes to `main` and `develop` and on pull requests that change more than documentation. A separate job runs `bun run test:integration` against a disposable PostgreSQL 17 service on the runner.
+- **CI** (`.github/workflows/ci.yml`) runs the server, both frontends, and audit and dead code checks in parallel on pushes to `main` and `develop` and on pull requests that change more than documentation. A separate job runs `bun run test:integration` against a disposable PostgreSQL 17 service on the runner.
 - **End-to-end** (`.github/workflows/e2e.yml`) runs the `features`, `restart` and `upgrade` projects in parallel on pull requests into `main`, and on demand from the Actions tab. A failed job uploads the Playwright report and traces.
-- **Desktop installer** (`.github/workflows/desktop.yml`) runs only by hand; see [DEPLOY.md](DEPLOY.md#building-the-installer).
 - **Audit:** `bun audit --prod --audit-level=high` for the root, `web/` and `admin/`. Keep build-only packages such as Tailwind and Vite plugins in `devDependencies`. The image ships only the frontends' build output.
 - **Pinned dependencies:** `web/` pins the `@twinkleplop/*` highlighter packages to exact versions because chat code blocks and text previews insert their output as HTML. Bump them deliberately and run `web/tests/shared/lib/highlightCode.test.ts`, which checks escaping in every grammar and alias.
 
@@ -169,18 +134,16 @@ Every script runs from the repository root.
 | --- | --- |
 | `bun run dev` | API (`:3000`) and web (`:5173`) in watch mode. |
 | `bun run dev:admin` | The [admin site](#create-an-administrator) on `:5174` in watch mode. |
-| `bun run dev:desktop` | The [desktop app](#desktop-app) against `OVERCORD_URL` (default `http://localhost:5173`). Needs `npm install --prefix desktop`. |
-| `bun run package:desktop` | The Windows installer, see [DEPLOY.md](DEPLOY.md#building-the-installer). |
 | `bun run build` / `bun run start` | Builds the server and both frontends, or starts the built server. |
 | `bun run check` | Everything that should pass before pushing ([Run the checks](#run-the-checks)). |
 | `bun run test` | `test:server`, `test:web` and `test:admin`. |
-| `bun run test:server` / `test:web` / `test:admin` / `test:desktop` | Unit tests of one side (`bun test`, Vitest, `node --test`). `test:desktop` needs `desktop/` installed and is not part of `bun run test`. |
+| `bun run test:server` / `test:web` / `test:admin` | Unit tests of one side (`bun test` or Vitest). |
 | `bun run test:server:coverage` | Server unit tests with Bun's coverage report. |
 | `bun run typecheck:server:tests` | Typechecks `server/tests/`. |
 | `bun run test:integration` | `server/tests/integration/*.itest.ts` against a throwaway database it creates and drops on your local Postgres. `bun run test:integration <name>` runs only the files whose name contains it. |
 | `bun run test:e2e` (and `:features`, `:restart`, `:upgrade`) | The browser suite ([End-to-end tests](#end-to-end-tests)). Needs Docker and Chrome. |
 | `bun run check:audit` | The dependency audit, part of `bun run check`. |
-| `bun run check:dead-code` | `knip`: unused files, exports and dependencies across `server/`, `web/`, `admin/`, `e2e/` and `desktop/` (all dependencies installed). Runs in CI, not in `bun run check`. `knip.json` skips unused exports in the admin's copy of the chat parser, which has to stay identical to the web app's. |
+| `bun run check:dead-code` | `knip`: unused files, exports and dependencies across `server/`, `web/`, `admin/` and `e2e/` (all dependencies installed). Runs in CI, not in `bun run check`. `knip.json` skips unused exports in the admin's copy of the chat parser, which has to stay identical to the web app's. |
 | `bun run db:migrate` | Applies pending migrations (the server also does it at boot unless `MIGRATE_ON_BOOT=0`). |
 | `bun run db:generate` | Generates a migration from `server/src/db/schema.ts`. Rename the file to describe the change. |
 | `bun run db:seed` | [Sample data](#sample-data). |
@@ -196,7 +159,7 @@ Every script runs from the repository root.
 | `bun run icons` | Rebuilds the web app's Fluent icons from `@fluentui/svg-icons`. Add new icons to `FLUENT_ICONS` in `web/scripts/buildIcons.ts`. Icons Overcord draws itself, on the same 20 px grid, go in `web/src/shared/ui/icons/custom/customIcons.tsx` through `createCustomIcon`; the script leaves them out. |
 | `bun run --cwd admin icons` | Rebuilds the administration site's Fluent icons. Add new icons to `FLUENT_ICONS` in `admin/scripts/buildIcons.ts`. Each frontend tests that its generated file is current. |
 
-`build:server`, `build:web` and `build:admin` are the parts of `build`. The root calls scripts in `web/` and `admin/` (`dev`, `build`, `lint`, `preview`, `test`, `test:coverage`), `desktop/` (`start`, `build`, `typecheck`, `test`, `package`) and `e2e/` (`test`, `test:features`, `test:restart`, `test:upgrade`, `report`, `typecheck`). Run frontend and E2E scripts with `bun run --cwd <package> <script>`, and desktop scripts with `npm run <script> --prefix desktop`.
+`build:server`, `build:web` and `build:admin` are the parts of `build`. The root calls scripts in `web/` and `admin/` (`dev`, `build`, `lint`, `preview`, `test`, `test:coverage`) and `e2e/` (`test`, `test:features`, `test:restart`, `test:upgrade`, `report`, `typecheck`). Run frontend and E2E scripts with `bun run --cwd <package> <script>`.
 
 The scripts behind `db:*`, `admin:*`, `backup*`, `restore` and `test:integration` live in `server/src/scripts/`, each with a header comment on how to call it.
 
@@ -249,7 +212,7 @@ Playwright runs on Bun and uses the installed Google Chrome. Its CLI scripts use
 | `features/emoji` | Shortcodes, server emojis across servers and DMs, cropping and uploading a file with a long name, the composer on desktop and phone. |
 | `features/stickers` | Uploading files with long names, sending across servers, replying to one, a deleted sticker. |
 | `features/profile` | Profile edits reaching a friend, animated photo and banner, the games widgets and Wall editing, the phone layout. |
-| `features/activity` | Ranked activity and the summary published on the Wall from the desktop history. |
+| `features/activity` | Ranked activity and the summary published on the Wall from activity history. |
 | `features/admin-site` | The admin site on its own host and session: mandatory email verification, fresh codes for granting and removing administrator access, account suspension, the retired public routes returning `404`, the dashboard and its phone navigation. |
 | `features/admin-call-metrics` | Administrator access to aggregate call metrics and both seven-day peak charts. With two accounts in a call, the live screen total follows start, pause, resume and stop, and the daily peak stays visible. |
 | `features/reports-admin` | A reported message reaching the admin, who deletes it for everyone; an admin in the main app removing another member's attachment (its file then answers `404`) and deleting their message. |
@@ -268,7 +231,7 @@ Playwright runs on Bun and uses the installed Google Chrome. Its CLI scripts use
 
 When you add a user-facing flow, add it to the matching spec (or a new `features/<area>.spec.ts`) and to this table.
 
-For adaptive screen sharing, compare the received video dimensions in a thumbnail and fullscreen. On Windows, also keep the stream visible on a second monitor in Chrome and the desktop app while using another app on the first. Verify that it keeps playing, that minimizing the viewer pauses only video, and that a visible native picture-in-picture window keeps playing and adapts when resized.
+For adaptive screen sharing, compare the received video dimensions in a thumbnail and fullscreen. On Windows, also keep the stream visible on a second monitor in Chrome while using another app on the first. Verify that it keeps playing, that minimizing the viewer pauses only video, and that a visible native picture-in-picture window keeps playing and adapts when resized.
 
 ## Backup scripts locally
 
@@ -414,7 +377,7 @@ A list left out of `games` is untouched; a list present replaces the stored one.
 
 ### Activity widgets
 
-Most played and the summary (7 or 30 days, `period: 7` or `30`) and recently played come from the desktop app's reports, with no connection. Presence records one open session per account on the server's clock and checkpoints it every 30 seconds. After a crash, startup closes open rows at their last checkpoint. Games hidden in Settings → Activity are left out of every total, and turning sharing off removes these widgets from the published Wall while keeping them in the editor. Sessions are kept 400 days after they were last seen, included in the data export, and deleted with the account.
+Most played and the summary (7 or 30 days, `period: 7` or `30`) and recently played come from stored activity reports. Presence records one open session per account on the server's clock and checkpoints it every 30 seconds. After a crash, startup closes open rows at their last checkpoint. Games hidden in Settings → Activity are left out of every total, and turning sharing off removes these widgets from the published Wall while keeping them in the editor. Sessions are kept 400 days after they were last seen, included in the data export, and deleted with the account.
 
 Providers' limits and failures are in [INTEGRATIONS.md](INTEGRATIONS.md#myanimelist).
 

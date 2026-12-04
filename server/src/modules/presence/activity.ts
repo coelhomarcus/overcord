@@ -1,13 +1,5 @@
-// What an account is playing or using right now, as its desktop app reports it, and what the
-// account allows others to see of it. A leaf module (no imports back into presence), like
-// userStatus.ts, so participants.ts can ask for an account's visible activity without a cycle;
-// receiving, saving and announcing live in presenceStatus.ts.
-//
-// Only the desktop app detects anything, and only programs on its own list (desktop/src/main/
-// activityCatalog.ts) and the Steam game Steam says is running: the report carries a key and a
-// name, never a process name, so nothing outside that list ever leaves the computer. A game that
-// talks Discord Rich Presence to the desktop app (`discord:<app id>` when nothing else knows it) adds
-// `rich`: what the game itself says, every field checked again here.
+// Activity reports and account sharing settings. The presence runtime receives, stores and
+// broadcasts reports in presenceStatus.ts.
 
 type ActivityKind = 'playing' | 'using';
 

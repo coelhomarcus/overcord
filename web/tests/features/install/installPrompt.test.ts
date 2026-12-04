@@ -1,7 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import {
-  installMethod, useInstall,
+  installMethod,
 } from '@/features/install/installPrompt';
 
 describe('installMethod', () => {
@@ -19,16 +18,5 @@ describe('installMethod', () => {
 
   it('offers nothing once the app runs standalone, whatever else is true', () => {
     expect(installMethod({ standalone: true, canPrompt: true, ios: true })).toBeNull();
-  });
-});
-
-describe('useInstall in the desktop app', () => {
-  afterEach(() => { delete window.overcordDesktop; });
-
-  it('offers no install: the desktop app is the installed app', () => {
-    window.overcordDesktop = { platform: 'win32', version: '0.1.0' };
-    const { result } = renderHook(() => useInstall());
-    expect(result.current.method).toBeNull();
-    expect(result.current.installed).toBe(false);
   });
 });

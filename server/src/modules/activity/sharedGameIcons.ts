@@ -1,13 +1,7 @@
 import { inArray } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { activityGameIcons } from '../../db/schema.js';
-import { ActivityGameError, parseActivityGameQuery } from './activityGames.js';
-
-// One icon per game or app, whoever played or used it. The page reports the icon it was given (or, when
-// the lookup failed or an older build ran, the program's own), so two people with the same game could
-// show two icons, and a profile kept the wrong one for good. The icon (activityGameIcons.ts) is stored
-// once per game or app, so a report and every history row are shown with that one, whatever was sent;
-// the reported icon only stands for one without.
+import { normalizeQuery } from '../games/gameSearch.js';
 
 export interface SharedIconSource {
   /** The stored icon id of each key that has one (`activity_game_icons`). */
@@ -29,17 +23,15 @@ function activityIconUrl(iconId: string): string {
   return `/api/activity/icons/${iconId}.webp`;
 }
 
-/** The key the icon is stored under (`GET /api/activity/game` asks by it): a Steam game by its app id,
+/** The key used by stored icons: a Steam game by its app id,
  * any other game or an app by its name. */
 export function sharedIconKey(activity: { key: string; kind: string; name: string }): string | null {
   if (activity.kind !== 'playing' && activity.kind !== 'using') return null;
-  const steam = STEAM_KEY.exec(activity.key);
-  try {
-    return parseActivityGameQuery({ steamAppId: steam?.[1], name: activity.name, kind: activity.kind }).key;
-  } catch (error) {
-    if (error instanceof ActivityGameError) return null;
-    throw error;
-  }
+  const steam = activity.kind === 'playing' ? Number(STEAM_KEY.exec(activity.key)?.[1]) : 0;
+  if (steam) return `steam:${steam}`;
+  const name = normalizeQuery(activity.name.replace(/\s+/g, ' ').trim().slice(0, 64));
+  if (!name) return null;
+  return activity.kind === 'using' ? `app:${name}` : `name:${name}`;
 }
 
 /** The activities with their own shared icon where they have one. Never throws: when the icons cannot be

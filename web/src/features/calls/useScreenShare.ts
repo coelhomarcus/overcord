@@ -9,7 +9,6 @@ import type { ShareQualityId } from './shareQualityPresets';
 import { screenSharePublishOptions } from './videoPublish';
 import { mayPublish } from './publishRights';
 import { audioCarriesTheCall, displayCaptureOptions } from './displayCapture';
-import { chooseDesktopSource, desktopScreenShare } from './desktopCapture';
 import { screenCaptureId, screenTrackName } from './screenSharePublication';
 
 interface ScreenShareApi {
@@ -43,12 +42,10 @@ function reportCaptureFailure(dispatch: Dispatch<RoomAction>, err: unknown): voi
   dispatch({ type: 'SET_SHARE_ERROR', message: `Não foi possível capturar a tela: ${(err as Error)?.message}` });
 }
 
-/** Asks for a screen or window (the desktop app's picker first, where it has one). Null when the person cancelled or it failed. */
+/** Asks for a screen or window through the browser. Null when the person cancelled or it failed. */
 async function captureDisplay(qualityId: ShareQualityId, dispatch: Dispatch<RoomAction>): Promise<Capture | null> {
   let stream: MediaStream;
   try {
-    const desktop = desktopScreenShare();
-    if (desktop?.picker === 'app' && !(await chooseDesktopSource(desktop))) return null;
     stream = await navigator.mediaDevices.getDisplayMedia(displayCaptureOptions(qualityId));
   } catch (err) {
     const name = (err as DOMException)?.name;

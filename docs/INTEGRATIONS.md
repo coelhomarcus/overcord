@@ -13,12 +13,10 @@ Every external service Overcord talks to, including where its calls originate, w
 | [KLIPY](#klipy) | GIF picker | Browser | `KLIPY_API_KEY` | No |
 | [MyAnimeList](#myanimelist) | Wall widget | Server (background) | `MAL_CLIENT_ID` | No |
 | [GitHub](#github) | Wall widgets | Server (background) | None | No |
-| [GitHub Releases](#github-releases) | The desktop installer the web app offers | Server (on demand, cached) | `DESKTOP_RELEASES_REPO` | No |
-| [IGDB](#igdb) | Game search for the Wall; names of games someone is playing | Server (on demand) | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | No |
+| [IGDB](#igdb) | Game search for the Wall | Server (on demand) | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | No |
 | [Steam](#steam) | Public profile, recent games and playtime on the Wall | Server (on connect and in the background) | `STEAM_WEB_API_KEY` | No |
 | [Twitch](#twitch) | Live streams and recent VODs on the Wall | Server; browser for the player | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | No |
-| [SteamGridDB](#steamgriddb) (and Steam's CDN) | Activity icons and fallback banners for Steam games on the Wall | Server (on demand; icons stored and banners cached by us) | `STEAMGRIDDB_API_KEY` | No |
-| [Discord application API](#discord-application-api) | Name and pictures of a game reporting through Discord Rich Presence | Server (on demand, cached) | None | No |
+| [SteamGridDB](#steamgriddb) (and Steam's CDN) | Fallback banners for Steam games on the Wall | Server (on demand, cached) | `STEAMGRIDDB_API_KEY` | No |
 | [Link previews](#link-previews) | Cards for links pasted in chat | Server | None | Built in |
 | [oEmbed providers](#oembed) | Previews for YouTube, Vimeo, SoundCloud, Spotify, X, TikTok, Reddit | Server | None | Built in |
 | [Embedded players](#embedded-players) | YouTube, Twitch, Vimeo, SoundCloud, Streamable players | Browser, after a click | None | Built in |
@@ -78,7 +76,7 @@ Push notifications through each browser vendor's push service, with VAPID (`serv
 - **Destinations:** subscription endpoints come from the browser, so only HTTPS endpoints on `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com`, without a custom port or credentials, are accepted.
 - **Content:** written in Brazilian Portuguese. A DM is titled by the sender, a channel message `#channel · Server`; mentions, friend requests, acceptances and server invitations name who and where. Message text is cut to 120 characters, and left out when the account turns off "Show message text". New messages in one conversation replace the previous notification. The sender's avatar is fetched by the service worker from our origin (external avatars are never used).
 - **Delivery:** by the notification outbox worker, `aes128gcm`, every payload padded with trailing spaces to 3072 bytes before encryption (`PUSH_PAYLOAD_BYTES`), so its size on the wire says nothing about the message's length, a TTL of one hour for chat messages and 24 hours for the rest, honouring `Retry-After`. Nothing is pushed to an account in do not disturb, or for a server, channel or DM whose notification level or mute rules it out; the notification stays in the in-app list either way.
-- **Open tabs:** friend requests, acceptances and invitations also go to the account's open connections as a `notice` socket message, which the desktop app and browsers without push show as a page notification.
+- **Open tabs:** friend requests, acceptances and invitations also go to the account's open connections as a `notice` socket message, which browsers without push show as a page notification.
 - **Configuration:** `PUSH_VAPID_PUBLIC_KEY`, `PUSH_VAPID_PRIVATE_KEY`, `PUSH_VAPID_SUBJECT`, all three or none (the server refuses to start otherwise), from `bunx --bun web-push generate-vapid-keys`. Production needs an HTTPS `APP_URL`. New keys break every existing subscription.
 - **When missing:** push is unavailable and nothing is pushed; open tabs still get `notice`.
 
@@ -120,29 +118,18 @@ The backend refreshes MyAnimeList, GitHub, Steam and Twitch snapshots in the bac
 
 Every request the server makes to a third-party service is counted: the connection syncs and checks, IGDB and SteamGridDB, Twitch's live status and the media proxy's upstream fetches (cache misses). `server/src/integrations/externalUsage.ts` counts in memory by hour, service (Steam, Twitch, GitHub, MyAnimeList, IGDB, SteamGridDB, other) and purpose (`api` for data, `media` for pictures and videos): requests, failures, rate-limit refusals and the bytes read. Each instance adds its counts to `external_api_usage` every minute and on shutdown, so a crash loses at most a minute. Rows are kept `EXTERNAL_USAGE_RETENTION_DAYS` (90 by default). The panel's **Conexões** page shows the last 24 hours and 30 days, the connections per service with their sync state and stored snapshot size, the syncs due in the next day and the connections that keep failing (`GET /api/admin/connections`).
 
-## GitHub Releases
-
-The desktop installer the web app offers: beside the login form, in a one-time announcement for browsers on Windows, and in Settings → Baixar o app. These are the releases installed apps update from ([DEPLOY.md](DEPLOY.md#updates-and-data)).
-
-- **Request:** `GET /api/desktop/downloads` (no session needed) answers the latest release's version, page and Windows installer link, from `GET https://api.github.com/repos/<DESKTOP_RELEASES_REPO>/releases/latest` without a token. Drafts and prereleases are skipped, and a release without a Windows installer counts as none (`server/src/modules/desktop/`).
-- **Rate limit:** 60 unauthenticated requests per hour per server address, so the answer is cached 15 minutes (a failure 1 minute, keeping the last good answer).
-- **Configuration:** `DESKTOP_RELEASES_REPO=<owner>/<repo>`, the repository the desktop workflow publishes to.
-- **When missing:** the route answers 404 and the web app offers no installer. A GitHub outage does the same until the next good answer.
-- **Data sent:** nothing about anyone; the browser downloads straight from GitHub.
-
 ## IGDB
 
-Game search for the four games widgets (favorite game, games I like, games in rotation, want to play), and the names of games someone is playing. There is no connected account: the owner picks games by hand, and the server calls IGDB only while someone searches or a game is detected.
+Game search for the four games widgets (favorite game, games I like, games in rotation, want to play). There is no connected account: the owner picks games by hand, and the server calls IGDB when someone searches.
 
 - **Code:** `server/src/integrations/igdb/igdb.ts`, `server/src/modules/games/`; the picker is `web/src/features/games/`. IGDB signs in with the [Twitch app token](#twitch).
 - **Search:** `GET /api/games/search?q=` (signed-in) queries `POST https://api.igdb.com/v4/games` for 10 games, editions left out. The browser never talks to IGDB.
 - **Rate limit:** IGDB allows about 4 requests per second per client ID. Queries are normalised (2 to 64 characters), cached 6 hours (500 entries), shared while in flight, and limited to 20 cache misses per user per minute. Real requests are paced through Postgres at one per 300 ms across instances; a search waits up to 2 seconds for a slot, then answers 429. An IGDB 429 holds everyone back for its `Retry-After`.
 - **Errors:** `503 games_unavailable` (no credentials), `502 games_search_failed`, `429 rate_limited`, `400 invalid_request`.
 - **What is stored:** the picked game's snapshot (id, name, slug, cover id, release year) in `profile_games`, validated strictly since it comes from the browser and never refreshed. The server builds the links itself (game pages on `www.igdb.com`, covers through the media proxy from `images.igdb.com`). One favorite, eight games in each other list.
-- **Activity:** `GET /api/activity/game?steam=<app id>&name=<name>` (signed-in) finds the IGDB name of a detected game, by Steam app id first and then by exact name, and returns its icon from [SteamGridDB](#steamgriddb). The answer is shared by everyone in `activity_games` (30 days when found, a day when not), with the same pacing and a budget of 20 misses per user per minute. Without credentials it answers the detected name (`server/src/modules/activity/`).
 - **Configuration:** register an app at <https://dev.twitch.tv/console> (the Twitch account needs two-factor authentication; any OAuth redirect URL, `http://localhost` works) and set `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET`.
 - **When missing:** search answers `games_unavailable` and the picker says so; saved games still show, and the Twitch connection is hidden.
-- **Data sent:** the search text, or a game's Steam app id or name, with the app's credentials; nothing about the user.
+- **Data sent:** the search text with the app's credentials; nothing about the user.
 - **Terms:** free for non-commercial use under the Twitch Developer Service Agreement; commercial use needs an IGDB partnership. Covers on the Wall link to igdb.com and the picker credits IGDB.
 
 ## Steam
@@ -168,26 +155,11 @@ The channel with its game, title and viewer count when live (or its offline bann
 
 ## SteamGridDB
 
-Community artwork for activity icons and for Steam games on the Wall whose official banners are unavailable.
+The media proxy uses SteamGridDB as a fallback for Steam game banners on the Wall.
 
-- **When:** `GET /api/activity/game` looks the icon up next to the IGDB name; with `kind=using` (an app) it looks up only the icon and answers the name as sent. The page first uploads the icon the desktop app read from the program and sends it as `ref`, a reference for picking among the community's icons.
-- **Choosing:** the game is found by Steam app id, else by exact name (the newest release among equal names). An app is found as SteamGridDB files software, `<name> (Program)`, else by its exact name, and is kept under a key of its own (`app:<name>`) so it never takes a same-named game's icon. A Steam game uses Steam's own icon when it is 64 px or larger; otherwise the community icon closest to the reference (Steam's small icon, or the program's own for a game outside Steam) wins, falling back to the one marked official, then the first. Only safe-for-work, non-humor, non-epilepsy icons are requested.
 - **Wall banners:** the media proxy asks `/api/v2/grids/steam/<app id>` for still grids at 460 × 215 or 920 × 430, excluding NSFW, humorous and epilepsy-tagged artwork. It tries up to three matching images in API order.
-- **Stored:** re-encoded to a 96 px WebP in `UPLOAD_DIR/activity-icons/` and served by us; the choice is kept in `activity_game_icons` (30 days when found, a day when not). Which icon a game or app shows is always the server's when it found one, whatever a client reports; the program's own icon stands only for one it did not. 20 misses per user per minute, past which the answer comes without an icon.
 - **Configuration:** a key from <https://www.steamgriddb.com/profile/preferences/api> in `STEAMGRIDDB_API_KEY`, sent as a bearer token and never to the browser.
-- **When missing or failing:** an activity uses the program's own icon, or a controller or window glyph. A Wall banner still tries Steam's artwork.
-- **Data sent:** a game's Steam app id or name, or an app's name, and the key to SteamGridDB. SteamGridDB artwork downloads go to `cdn2.steamgriddb.com`. Steam receives only the app id for a banner lookup or the artwork address for a download.
-
-## Discord application API
-
-Games that support Discord Rich Presence report what the player is doing to the Discord client over a local pipe; when Discord is not running, the desktop app listens instead ([DEVELOPMENT.md](DEVELOPMENT.md#activity-detection)). A game names only its Discord application id and its pictures by key, so the server asks Discord for the rest (`server/src/integrations/discord/discordApps.ts`, `server/src/modules/activity/activityDiscord.ts`).
-
-- **Route:** `POST /api/activity/discord` (signed-in) with `{ appId, images? }` (at most 2 images) answers the application's name and the icon and images as stored activity icons. 30 requests per user per minute.
-- **Endpoints:** `GET https://discord.com/api/v10/applications/<id>/rpc` (name and icon) and `.../oauth2/applications/<id>/assets` (Rich Presence images), both public. An image can also be an `https:` link the game chose, or Discord's `mp:external/…` form. Every picture is downloaded by the server and stored like the [SteamGridDB](#steamgriddb) icons; browsers never contact Discord or a game's image host.
-- **Cache:** in memory, 24 hours for an application, its assets and a "not found"; 5 minutes (or `Retry-After`) for a failure.
-- **What others see:** the server checks what a game sent before passing it on with the activity: text without control characters, cut to 128 characters, stored pictures only, at most 2 buttons with `https:` links. The activity history keeps only the name and icon.
-- **When failing:** nothing to configure. The activity shows with the desktop app's own name and icon for it.
-- **Data sent:** the application id to Discord's API, and only the picture's address to the CDN or the game's host.
+- **Data sent:** The Steam app ID is used for the lookup. The server fetches and caches the returned banner.
 
 ## Link previews
 

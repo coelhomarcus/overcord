@@ -21,8 +21,8 @@ const packageVersion: string = require('@fluentui/svg-icons/package.json').versi
 
 const iconsDir = path.join(webRoot, 'src', 'shared', 'ui', 'icons');
 export const ICON_MODULE = path.join(iconsDir, 'fluent.ts');
-// brand logos (react-icons) and Overcord's own icons: drawn elsewhere, so never looked up in Fluent
-const OWN_MODULES = [path.join(iconsDir, 'brands.tsx'), path.join(iconsDir, 'custom', 'customIcons.tsx')];
+// Overcord's custom icons are drawn separately from Fluent.
+const OWN_MODULES = [path.join(iconsDir, 'custom', 'customIcons.tsx')];
 /** The app's weights and the Fluent style each one draws. */
 export const STYLES = { regular: 'regular', fill: 'filled' } as const;
 /** Fluent draws each icon per size; 20 is the one made for the 16 to 24 px the app shows. */
@@ -156,7 +156,6 @@ export const FLUENT_ICONS: Record<string, string> = {
   PlusCircleIcon: 'add_circle',
   PlusIcon: 'add',
   PlusSquareIcon: 'add_square',
-  PowerIcon: 'power',
   ProhibitIcon: 'prohibited',
   PushPinIcon: 'pin',
   PushPinSlashIcon: 'pin_off',

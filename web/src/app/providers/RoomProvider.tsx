@@ -36,7 +36,6 @@ import { useRoomSettings } from '@/features/settings/useRoomSettings';
 import { useProfileUpdate } from '@/features/profile/useProfileUpdate';
 import { useOwnStatus } from '@/features/status/useOwnStatus';
 import { useActivitySettings } from '@/features/activity/useActivitySettings';
-import { useActivityReporter } from '@/features/activity/useActivityReporter';
 import { syncServerClock } from '@/features/activity/serverClock';
 import { useIdleReporter } from '@/features/status/useIdleReporter';
 import { useNotificationSettings } from '@/features/notifications/useNotificationSettings';
@@ -254,7 +253,6 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const { onWelcome: onIdleWelcome } = useIdleReporter({ sendWs });
   const activitySettings = useActivitySettings({ sendWs });
   const { onWelcome: onActivitySettingsWelcome, onChanged: onActivitySettingsChanged, onResult: onActivitySettingsResult } = activitySettings;
-  const { onWelcome: onActivityWelcome } = useActivityReporter({ sendWs, settings: activitySettings.settings });
 
   /** The FULL "open a conversation" behavior — cursor move (conversationsList)
    * plus resetting this conversation's unread/reply/editing state
@@ -320,7 +318,6 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         syncServerClock(m.serverTime);
         onActivitySettingsWelcome(m.activitySettings);
         if (m.preferences !== undefined) void syncAccountPreferences(m.userId, m.preferences);
-        onActivityWelcome();
         setMaxAttachmentBytes(m.maxAttachmentBytes ?? DEFAULT_MAX_ATTACHMENT_BYTES);
         setTurboUntil(m.turbo?.until ?? null);
         setAttachmentLimits(m.attachmentLimits ?? null);
@@ -616,7 +613,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     dispatch, conversationsList, serversList, presence, openConversation, sendWs, callLifecycle, dmCall,
     chatMessages, typingIndicator, pins, saved, headerSearch, disconnectIntentionally, profileUpdate, soundboardEvents, livekitRoom,
     onStatusSnapshot, onMyStatus, onPresenceResult, onIdleWelcome, refreshAuth, onNotificationSettingsWelcome, onNotificationSettingsChanged,
-    onCallElsewhereRefused, onActivityWelcome, onActivitySettingsWelcome, onActivitySettingsChanged, onActivitySettingsResult,
+    onCallElsewhereRefused, onActivitySettingsWelcome, onActivitySettingsChanged, onActivitySettingsResult,
   ]);
 
   const { retryConnection } = useSocketConnection({ socketRef, intentionalCloseRef, sendWs, dispatch, refreshAuth, onMessage: handleServerMessage });

@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
-import type { DesktopNotifications } from '@/shared/desktop';
-import { notifyIncomingChatMessage, notifyLiveNotice, setNoticeNavigationHandler, setNotificationClickHandler, setNotificationsModuleEnabled, setPushSubscriptionActive } from '@/shared/notifications';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { notifyIncomingChatMessage, notifyLiveNotice, setNoticeNavigationHandler, setNotificationsModuleEnabled, setPushSubscriptionActive } from '@/shared/notifications';
 import type { LiveNotice } from '@/shared/types/protocol';
 import type { IncomingChatEvent } from '@/shared/notifications';
 import { setDoNotDisturb } from '@/shared/doNotDisturb';
@@ -168,29 +167,6 @@ describe('notifyIncomingChatMessage — wording and picture', () => {
   });
 });
 
-describe('notifyIncomingChatMessage — in the desktop app', () => {
-  afterEach(() => { delete window.overcordDesktop; });
-
-  it('shows a page notification even with a service worker, and a click brings the window back', async () => {
-    const focusWindow = vi.fn(async () => {});
-    window.overcordDesktop = { platform: 'darwin', version: '0.1.0', focusWindow };
-    const showNotification = vi.fn();
-    vi.stubGlobal('navigator', { ...navigator, serviceWorker: { getRegistration: vi.fn(async () => ({ showNotification })) } });
-    const onClick = vi.fn();
-    setNotificationClickHandler(onClick);
-
-    notifyIncomingChatMessage(baseEvent());
-    await vi.advanceTimersByTimeAsync(3000);
-
-    expect(showNotification).not.toHaveBeenCalled();
-    expect(created).toHaveLength(1);
-    created[0]!.onclick?.();
-    expect(focusWindow).toHaveBeenCalled();
-    expect(onClick).toHaveBeenCalledWith('ch-1');
-    setNotificationClickHandler(null);
-  });
-});
-
 describe('notifyLiveNotice', () => {
   const friendRequest: LiveNotice = {
     kind: 'friend_request', title: 'Fulano quer ser seu amigo', body: '@fulano',
@@ -226,17 +202,13 @@ describe('notifyLiveNotice', () => {
     );
   });
 
-  it('a click goes to the notice path and brings the desktop window back', async () => {
-    const focusWindow = vi.fn(async () => {});
-    window.overcordDesktop = { platform: 'win32', version: '0.6.0', focusWindow };
+  it('a click goes to the notice path', async () => {
     const navigate = vi.fn();
     setNoticeNavigationHandler(navigate);
     notifyLiveNotice(friendRequest);
     await vi.runAllTimersAsync();
     created[0]!.onclick?.();
     expect(navigate).toHaveBeenCalledWith('/friends?tab=pending#received');
-    expect(focusWindow).toHaveBeenCalled();
-    delete window.overcordDesktop;
   });
 
   it('a path outside the app falls back to the notifications page', async () => {
@@ -267,63 +239,5 @@ describe('notifyLiveNotice', () => {
     FakeNotification.permission = 'granted';
     await vi.runAllTimersAsync();
     expect(created).toHaveLength(0);
-  });
-});
-
-describe('notifications through the desktop app’s own notifier', () => {
-  let clicked: ((id: string) => void) | null;
-  let show: Mock<DesktopNotifications['show']>;
-
-  beforeEach(() => {
-    clicked = null;
-    show = vi.fn<DesktopNotifications['show']>(async () => true);
-    window.overcordDesktop = {
-      platform: 'win32', version: '0.7.0', focusWindow: vi.fn(async () => {}),
-      notifications: { show, onClick: (callback) => { clicked = callback; return () => { clicked = null; }; } },
-    };
-  });
-
-  afterEach(() => {
-    delete window.overcordDesktop;
-    setNotificationClickHandler(null);
-    setNoticeNavigationHandler(null);
-  });
-
-  it('sends a channel message with its picture, grouped by conversation', async () => {
-    notifyIncomingChatMessage(baseEvent({ conversationName: '#geral · Clube', text: 'oi' }));
-    await vi.runAllTimersAsync();
-    expect(show).toHaveBeenCalledWith({
-      id: 'chat-ch-1', title: '#geral · Clube', body: 'Fulano: oi', icon: 'data:image/png;base64,drawn', group: 'ch-1',
-    });
-    expect(created).toHaveLength(0);
-  });
-
-  it('a click on the system’s notification opens what it was about', async () => {
-    const onClick = vi.fn();
-    setNotificationClickHandler(onClick);
-    notifyIncomingChatMessage(baseEvent());
-    await vi.runAllTimersAsync();
-    clicked?.('chat-ch-1');
-    expect(onClick).toHaveBeenCalledWith('ch-1');
-    clicked?.('chat-ch-1');
-    expect(onClick).toHaveBeenCalledTimes(1);
-  });
-
-  it('a notice goes to the social group, without a picture when there is none to draw', async () => {
-    const navigate = vi.fn();
-    setNoticeNavigationHandler(navigate);
-    notifyLiveNotice({ kind: 'friend_accepted', title: 'Fulano aceitou seu pedido', body: '', path: '/friends', tag: 'social-n2' });
-    await vi.runAllTimersAsync();
-    expect(show).toHaveBeenCalledWith({ id: 'social-n2', title: 'Fulano aceitou seu pedido', body: '', icon: null, group: 'social' });
-    clicked?.('social-n2');
-    expect(navigate).toHaveBeenCalledWith('/friends');
-  });
-
-  it('falls back to a web notification when the app does not show it', async () => {
-    show.mockResolvedValueOnce(false);
-    notifyIncomingChatMessage(baseEvent());
-    await vi.runAllTimersAsync();
-    expect(created).toHaveLength(1);
-    expect(created[0]!.options?.tag).toBe('chat-ch-1');
   });
 });

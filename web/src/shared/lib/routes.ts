@@ -1,6 +1,6 @@
 // Shared because the router and feature links need the same paths; features must not import app/.
 
-const SETTINGS_TABS = ['account', 'security', 'connections', 'activity', 'privacy', 'appearance', 'av', 'chat', 'notifications', 'downloads', 'desktop', 'support'] as const;
+const SETTINGS_TABS = ['account', 'security', 'connections', 'activity', 'privacy', 'appearance', 'av', 'chat', 'notifications', 'downloads', 'support'] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 /** Tabs that were split up: an old link (or a bookmark) still lands on the
@@ -132,17 +132,9 @@ export function messageIdFromSearch(search: string): number | null {
   return raw && MESSAGE_ID.test(raw) ? Number(raw) : null;
 }
 
-/** Whether a path the desktop app hands over for a `overcord://` link
- * (desktop/src/main/deepLink.ts builds it) is one it may open: an invite, or
- * a conversation, optionally at a message. Never anything else in the app. */
-export function isDesktopLinkPath(path: string): boolean {
-  return /^\/invite\/[A-Za-z0-9]{4,16}$/.test(path)
-    || /^\/channels\/[A-Za-z0-9_@-]{1,64}\/[A-Za-z0-9_-]{1,64}(?:\?message=[1-9][0-9]{0,14})?$/.test(path);
-}
-
 // The app lived under `/app` until it moved to the root. The server redirects
 // those URLs; these cover the paths that reach the app without a page load:
-// an older service worker's push click, an older desktop app's deep link.
+// an older service worker's push click.
 const LEGACY_APP_PREFIX = /^\/app(?=[/?#]|$)/;
 // what the server answers itself, never a page of the app (server/src/http/app.ts)
 const SERVER_PATH = /^\/(?:api|uploads|ws|admin)(?:\/|$)/;

@@ -99,7 +99,7 @@ export function notifySocialChanged(userIds: string[]): void {
   for (const userId of new Set(userIds)) sendToAccount(userId, { t: 'social-changed' });
 }
 
-/** Every live connection of the account: its tabs, devices and the desktop app. */
+/** Every live connection of the account: across tabs and devices. */
 export function sendToAccount(userId: string, message: { t: string; [key: string]: unknown }): void {
   for (const p of connectionsOf(userId)) send(p.socket, message);
 }

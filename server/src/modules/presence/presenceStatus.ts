@@ -316,7 +316,7 @@ function handlePresenceActivity(socket: AppSocket, msg: { idle?: unknown } | nul
   syncPresence(p.userId);
 }
 
-/** `activity-set`: what this connection's desktop app sees the person playing or using now, or
+/** `activity-set`: what this connection reports as the current activity, or
  * null. Kept in memory with the connection; a reconnecting app reports it again after `welcome`. */
 async function handleActivitySet(socket: AppSocket, msg: { activity?: unknown } | null | undefined): Promise<void> {
   const p = participants.get(socket.participantId ?? '');

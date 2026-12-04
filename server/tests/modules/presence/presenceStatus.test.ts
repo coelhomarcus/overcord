@@ -378,7 +378,7 @@ describe('activity', () => {
     await handlers['activity-set']!(socket, { activity });
   }
 
-  test('peers and the account see what the desktop app reports, with a server-built icon', async () => {
+  test('peers and the account see reported activity, with a server-built icon', async () => {
     const alice = uid('alice');
     const bob = uid('bob');
     const a = await connectWithSettings(alice);

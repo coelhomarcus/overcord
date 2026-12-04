@@ -7,8 +7,7 @@ import type { SettingsTab } from '@/shared/lib/routes';
 import { cn } from '@/shared/lib/utils';
 import { ActiveFill } from '@/shared/ui/active-fill';
 import { CloseButton } from '@/shared/ui/primitives/close-button';
-import { FROM_INDEX_STATE, findCategory, visibleGroups } from './settingsCatalog';
-import { hasDesktopSettings } from './useDesktopSettings';
+import { FROM_INDEX_STATE, findCategory, SETTINGS_GROUPS } from './settingsCatalog';
 import { useSettingsSearch } from './useSettingsSearch';
 import type { SettingsSearchResult } from './useSettingsSearch';
 import { AppLink } from '@/shared/ui/app-link';
@@ -100,7 +99,7 @@ export function SettingsSidebar({ active, onOpenProfile }: { active: SettingsTab
         <SettingsSearchResults results={results} query={query} />
       ) : (
         <div className="flex flex-col">
-          {visibleGroups(hasDesktopSettings()).map((group, index) => (
+          {SETTINGS_GROUPS.map((group, index) => (
             <div key={group.label} className="flex flex-col">
               {index > 0 && <span aria-hidden className="mx-2.5 my-2 h-px flex-none bg-border-divider" />}
               <GroupLabel>{group.label}</GroupLabel>
@@ -144,7 +143,7 @@ export function SettingsIndex({ onOpenProfile }: { onOpenProfile: (userId: strin
         <SettingsSearchResults results={results} query={query} />
       ) : (
         <div className="flex flex-col gap-1">
-          {visibleGroups(hasDesktopSettings()).map((group) => (
+          {SETTINGS_GROUPS.map((group) => (
             <div key={group.label} className="flex flex-col gap-0.5 pt-4 first:pt-0">
               <GroupLabel>{group.label}</GroupLabel>
               {group.categories.map((category) => {

@@ -16,8 +16,6 @@ import { RoomErrorScreen } from '@/app/layout/RoomErrorScreen';
 import { OutdatedClientScreen } from '@/app/layout/OutdatedClientScreen';
 import { LoadingScreen } from '@/app/layout/LoadingScreen';
 import { AccessNotice, AccountNotice } from '@/app/layout/AccessNotice';
-import { DesktopAppAnnouncement } from '@/features/desktopApp/DesktopAppAnnouncement';
-import { useDesktopLinks } from '@/features/desktopApp/useDesktopLinks';
 import { ConversationSidebar } from '@/features/conversations/ConversationSidebar';
 import { ServerRail } from '@/features/servers/ServerRail';
 import { MemberListPanel } from '@/features/servers/MemberListPanel';
@@ -39,7 +37,6 @@ import { EMPTY_QUERY, type SearchQuery } from '@/features/search/searchQuery';
 import { Stage } from '@/features/calls/Stage';
 import { DmCallOverlay } from '@/features/calls/DmCallOverlay';
 import { CallMoveDialog } from '@/features/calls/CallMoveDialog';
-import { DesktopSourcePicker } from '@/features/calls/DesktopSourcePicker';
 import { CallConnectingScreen } from '@/features/calls/CallConnectingScreen';
 import { ParticipantAudioLayer } from '@/features/calls/ParticipantAudioLayer';
 import { FloatingPip } from '@/features/calls/FloatingPip';
@@ -380,10 +377,8 @@ function Shell() {
       >
         <DmCallOverlay />
         <CallMoveDialog />
-        <DesktopSourcePicker />
         <AccessNotice />
         <AccountNotice />
-        <DesktopAppAnnouncement />
         <ServerRail className="hidden md:flex" onOpenProfile={openProfile} />
         {/* Discord's one framed panel: the list and the content side by side
             under a shared hairline, rounded once at its top-left corner. It is
@@ -557,7 +552,6 @@ function AppProviders() {
     setNoticeNavigationHandler(navigate);
     return () => setNoticeNavigationHandler(null);
   }, [navigate]);
-  useDesktopLinks();
   // "user": with reduced motion asked for, Motion drops transforms and layout moves and keeps fades, the
   // same rule styles/index.css applies to the CSS animations
   return (

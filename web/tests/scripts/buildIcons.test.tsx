@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import * as icons from '@/shared/ui/icons/fluent';
-import { WindowsLogoIcon } from '@/shared/ui/icons';
 import { FLUENT_ICONS, ICON_MODULE, STYLES, fluentPaths, importedIconNames, renderIconModule } from '../../scripts/buildIcons';
 
 function drawnPaths(markup: string): string[] {
@@ -37,12 +36,5 @@ describe('buildIcons', () => {
   it('refuses a weight Fluent does not draw', () => {
     // @ts-expect-error only regular and fill are generated
     expect(() => renderToStaticMarkup(<icons.BellIcon weight="bold" />)).toThrow();
-  });
-
-  it('draws the brand logos with the same props', () => {
-    const markup = renderToStaticMarkup(<WindowsLogoIcon size={22} weight="fill" className="logo" alt="Windows" />);
-    expect(markup).toMatch(/^<svg [^>]*class="logo"/);
-    expect(markup).toContain('<title>Windows</title>');
-    expect(markup).not.toContain('weight=');
   });
 });

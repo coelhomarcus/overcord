@@ -82,7 +82,7 @@ export interface Participant {
   // reported by this connection's client after a stretch without input (see 'presence-activity');
   // an account set to "online" reads as idle only while all its live connections are idle
   idle: boolean;
-  // what this connection's desktop app last reported the person playing or using (see 'activity-set'),
+  // the last activity this connection reported (see 'activity-set'),
   // and the order it came in; an account shows the newest of its connections' reports
   activity: Activity | null;
   activityAt: number;

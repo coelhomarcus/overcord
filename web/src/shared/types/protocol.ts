@@ -89,7 +89,7 @@ export interface CustomStatus {
   expiresAt: string | null;
 }
 
-/** What someone is playing or using, as their desktop app reports it (server/src/modules/presence/activity.ts). */
+/** What someone is playing or using, as reported by a connected client (server/src/modules/presence/activity.ts). */
 export interface Activity {
   key: string;
   kind: 'playing' | 'using';
@@ -120,8 +120,8 @@ interface RichActivity {
   buttons?: { label: string; url: string }[];
 }
 
-/** `rich` as the desktop app reports it: images as stored icons, timestamps on this computer's clock. */
-export interface RichActivityReport {
+/** `rich` as the client reports it: images as stored icons, timestamps on this computer's clock. */
+interface RichActivityReport {
   details?: string;
   state?: string;
   largeImage?: { local: string; text?: string };
@@ -138,9 +138,9 @@ export interface ActivitySettings {
   hidden: string[];
 }
 
-/** What a desktop app sends for its current activity; the server builds the icon's path itself.
+/** What a client sends for its current activity; the server builds the icon's path itself.
  * `local` is a stored icon id (a game's SteamGridDB icon, or the program's own). */
-export interface ActivityReport {
+interface ActivityReport {
   key: string;
   kind: 'playing' | 'using';
   name: string;

@@ -3,7 +3,7 @@ import { personInitials, titleInitials } from '@/shared/lib/initials';
 
 // A notification's picture drawn by the page: the person (or the server) as the app shows them,
 // with the server as a small badge on a channel message, or the inviter on a server invitation.
-// The system then shows it like any other notification icon, in the desktop app too.
+// The system then shows it like any other notification icon.
 
 /** Someone in a circle, or a server in the app's squircle. */
 export interface NoticePicture {

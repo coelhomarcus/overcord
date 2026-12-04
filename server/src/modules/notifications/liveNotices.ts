@@ -1,7 +1,7 @@
 import type { PushNotice } from './pushNotices.js';
 
 // The open tabs' half of a notice. A browser with a push subscription shows the push instead and
-// ignores this one; the desktop app and a browser without push (none configured, or turned off)
+// ignores this one; a browser without push (none configured, or turned off)
 // have only this. Chat messages and mentions are left out: the page already notifies those from
 // the `chat` message it receives, with its own grouping of a burst.
 

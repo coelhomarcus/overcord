@@ -44,7 +44,7 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 **Pessoas**
 - Amigos pelo `@usuário` exato, pedidos de amizade e bloqueio. As listas de amigos e de mensagens diretas oferecem ações por botão direito, toque longo ou teclado.
 - Presença (disponível, ausente, não perturbe, invisível) e status personalizados.
-- Atividade: o app desktop mostra no seu perfil, nas listas de membros e no Ativo agora dos seus amigos o que você está jogando ou usando, inclusive o que os jogos mandam pelo Rich Presence do Discord. Dá para desligar ou limitar por jogo.
+- Atividade: consulte o histórico compartilhado no perfil e no Mural. Dá para controlar a exibição em Ajustes → Atividade.
 - Um perfil com contas conectadas e um Mural de widgets: MyAnimeList, GitHub, jogos do IGDB, Steam, Twitch e o seu próprio tempo de jogo.
 - Insígnias de Desenvolvedor e Apoiador para quem contribuiu ou ajudou a manter o projeto, concedidas pelo painel de administração. Clicar numa insígnia lista todas as insígnias da conta.
 
@@ -90,13 +90,11 @@ O Overcord é um lugar para conversar e fazer chamadas com os amigos, em **[over
 
 Para desenvolver, rode o frontend e o backend na sua máquina. O [guia de desenvolvimento local](docs/DEVELOPMENT.md) mostra como subir PostgreSQL, LiveKit e um coletor de e-mails com `docker run`.
 
-O app desktop para Windows fica em `desktop/`: uma janela Electron que abre o Overcord, onde links `overcord://` abrem convites e conversas. Veja [App desktop](docs/DEVELOPMENT.md#desktop-app) para rodá-lo.
 
 ## 🧰 Comandos
 
 ```bash
 bun run dev           # API e web app em modo watch
-bun run dev:desktop   # o app desktop contra o servidor de desenvolvimento (antes, npm install --prefix desktop)
 bun run db:seed       # contas, DMs e um servidor de exemplo no banco local
 bun run check         # typecheck, lint, testes unitários e build de produção
 bun run test:e2e      # navegadores de verdade contra uma stack Docker (precisa de Docker e Chrome)

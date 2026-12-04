@@ -1,5 +1,5 @@
 import { test, expect } from '../../fixtures/test';
-import { fakeDesktop, setDesktopActivity } from '../../fixtures/activity';
+import { installActivityReporter, setActivity } from '../../fixtures/activity';
 import { befriend } from '../../fixtures/api';
 
 test.describe('activity', () => {
@@ -7,11 +7,11 @@ test.describe('activity', () => {
     const alice = await users.create('alice');
     const bob = await users.create('bob');
     await befriend(alice, bob);
-    await fakeDesktop(bob.context);
+    await installActivityReporter(bob.context);
     const b = await bob.app();
 
     const play = (key: string, name: string, minutesAgo: number) =>
-      setDesktopActivity(b.page, { key, name, kind: 'playing', startedAt: Date.now() - minutesAgo * 60_000 });
+      setActivity(b.page, { key, name, kind: 'playing', startedAt: Date.now() - minutesAgo * 60_000 });
     await play('minecraft', 'Minecraft', 30);
     // what others saw is in the history once it shows: then the next game takes its place
     await expect.poll(async () => (await (await alice.api.get(`/api/users/${bob.id}/activity`)).json() as { items: unknown[] }).items.length).toBe(1);
@@ -33,11 +33,11 @@ test.describe('activity', () => {
   });
 });
 
-test('publishes ranked activity and the summary from the desktop history', async ({ users }) => {
+test('publishes ranked activity and the summary from the activity history', async ({ users }) => {
   const alice = await users.create('alice');
   const bob = await users.create('bob');
   await befriend(alice, bob);
-  await fakeDesktop(alice.context);
+  await installActivityReporter(alice.context);
   const a = await alice.app();
   await a.page.goto('/profile');
   await a.page.getByRole('button', { name: 'Meu perfil' }).filter({ hasText: 'Meu perfil' }).click();
@@ -56,12 +56,12 @@ test('publishes ranked activity and the summary from the desktop history', async
   await save.getByRole('button', { name: 'Salvar' }).click();
   await expect(save).toBeHidden();
 
-  await setDesktopActivity(a.page, { key: 'spotify', name: 'Spotify', kind: 'using', startedAt: Date.now() - 3600_000 });
+  await setActivity(a.page, { key: 'spotify', name: 'Spotify', kind: 'using', startedAt: Date.now() - 3600_000 });
   await expect.poll(async () => {
     const result = await alice.api.get(`/api/users/${alice.id}/activity`);
     return (await result.json()).items.map((item: { key: string }) => item.key);
   }).toContain('spotify');
-  await setDesktopActivity(a.page, null);
+  await setActivity(a.page, null);
 
   const b = await bob.app();
   await b.page.goto('/friends');

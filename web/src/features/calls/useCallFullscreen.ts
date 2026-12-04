@@ -15,7 +15,7 @@ interface CallFullscreenApi {
   fullscreenElement: HTMLElement | null;
 }
 
-/** Request fullscreen for the call view (the window's, in the desktop app: shared/lib/fullscreen.ts);
+/** Request fullscreen for the call view;
  * if unavailable or rejected, keep the expanded view usable. */
 export function useCallFullscreen(containerRef: RefObject<HTMLElement | null>): CallFullscreenApi {
   const fullscreenElement = useFullscreenElement();

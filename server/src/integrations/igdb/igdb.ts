@@ -100,8 +100,7 @@ export interface IgdbClient {
   /** false when the credentials are missing: nothing is requested and every search is `unavailable`. */
   readonly configured: boolean;
   searchGames(query: string): Promise<GameSnapshot[]>;
-  /** The IGDB game listed for a Steam app id, or null (the activity of a Steam game, modules/activity). */
-  findSteamGame(appId: number): Promise<GameSnapshot | null>;
+
 }
 
 /** IGDB signs requests with a Twitch app token. It is kept until it nears its expiry
@@ -123,12 +122,6 @@ export function createIgdbClient(options: {
     async searchGames(query) {
       const games = await queryGames(`search ${quote(query)}; fields name,slug,first_release_date,cover.image_id; where version_parent = null; limit ${SEARCH_LIMIT};`);
       return games.slice(0, SEARCH_LIMIT).map(parseGame);
-    },
-    async findSteamGame(appId) {
-      if (!Number.isSafeInteger(appId) || appId <= 0) return null;
-      // external_game_source 1 is Steam; the uid is the app id as text
-      const games = await queryGames(`fields name,slug,first_release_date,cover.image_id; where external_games.uid = "${appId}" & external_games.external_game_source = 1; limit 1;`);
-      return games.length > 0 ? parseGame(games[0]) : null;
     },
   };
 }
