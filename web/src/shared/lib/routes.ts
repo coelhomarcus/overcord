@@ -36,7 +36,7 @@ export const ROUTES = {
   /** the friends page on its own — what a phone opens from the DM list */
   friends: '/friends',
   notifications: '/notifications',
-  /** what Turbo, the paid tier, gives and costs: opened from the DM list, under Friends */
+  /** what Turbo, provides: opened from the DM list, under Friends */
   turbo: '/turbo',
   /** send the team an idea or a problem and follow the answers: opened from the DM list, under Turbo */
   feedback: '/feedback',

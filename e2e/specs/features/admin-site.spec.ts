@@ -304,10 +304,10 @@ test('an administrator profile shows granted badges without the role', async ({ 
   await badges.getByRole('button', { name: 'Apoiador', exact: true }).click();
   const all = app.page.getByRole('dialog', { name: `Insígnias de ${admin.username}` });
   await expect(all.getByRole('heading', { name: 'Apoiador' })).toBeVisible();
-  await expect(all.getByText('Ajudou financeiramente a manter o Overcord no ar.')).toBeVisible();
+  await expect(all.getByText('Apoiou o projeto.')).toBeVisible();
 });
 
-test('an administrator gives an account Turbo for a week and takes it back', async ({ users }) => {
+test('an administrator gives an account Turbo for one year and takes it back', async ({ users }) => {
   const admin = await users.create('admin');
   const member = await users.create('member');
   await enableAuthenticator(admin);
@@ -317,7 +317,7 @@ test('an administrator gives an account Turbo for a week and takes it back', asy
   await page.goto(`${ADMIN_URL}/admin/users/${member.id}?tab=turbo`);
   await signInWithCode(page, admin);
   await expect(page.getByText('Sem Turbo', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '1 semana', exact: true }).click();
+  await page.getByRole('button', { name: '1 ano', exact: true }).click();
   const grant = page.getByRole('dialog', { name: 'Conceder Turbo' });
   await grant.getByRole('textbox', { name: 'Motivo (fica registrado na auditoria)', exact: true }).fill('Parceria com o projeto');
   await grant.getByRole('button', { name: 'Conceder', exact: true }).click();

@@ -63,9 +63,9 @@ export interface AdminUserDetail {
   history: AuditRow[];
 }
 
-/** One period of Turbo the account was given, by hand or by a payment. */
+/** One period of Turbo the account was given, by an administrator. */
 export interface TurboGrant {
-  id: string; source: 'admin' | 'payment';
+  id: string;
   /** where it stands on the server's clock when the page read it */
   state: 'active' | 'scheduled' | 'ended' | 'revoked';
   startsAt: string; endsAt: string; revokedAt: string | null;
@@ -73,7 +73,7 @@ export interface TurboGrant {
 }
 /** The account's Turbo: until when it lasts (null without it) and every grant, newest first. */
 export interface AdminTurbo { until: string | null; grants: TurboGrant[] }
-export type TurboDuration = '1d' | '7d' | '30d';
+export type TurboDuration = '1d' | '7d' | '30d' | '365d';
 
 /** What a confirmed action asks after the password: a code sent to the admin's email, or (`method: 'authenticator'`)
  * one their authenticator app shows. A server older than authenticator apps sends no `method`. */

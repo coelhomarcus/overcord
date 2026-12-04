@@ -231,7 +231,7 @@ export function registerAdminRoutes(fastify: FastifyInstance): void {
       if (m) respond(reply, await setUserBadge({ actor: m.actor, reason: m.reason, requestId: request.id }, request.params.id, badge, action));
     });
   }
-  // Turbo by hand: `duration` ('1d', '7d', '30d') or `until` adds to what the account holds; DELETE ends it now
+  // Turbo by hand: `duration` ('1d', '7d', '30d', '365d') or `until` adds to what the account holds; DELETE ends it now
   fastify.post('/api/admin/users/:id/turbo', async (request: FastifyRequest<{ Params: IdParams }>, reply) => {
     const m = await mutating(request, reply);
     if (!m) return;

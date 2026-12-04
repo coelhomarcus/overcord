@@ -43,7 +43,7 @@ export interface ProfileStyle { theme?: ProfileTheme; name?: NameStyle }
  * — version 43 adds Turbo's profile customization: `profileStyle`. */
 export const PROTOCOL_VERSION = 43;
 
-/** Turbo, the paid tier: until when the account holds it (ISO date), null without it. Only for showing
+/** Turbo: until when the account holds it (ISO date), null without it. Only for showing
  * what is locked; the server checks every limit on its own. */
 interface TurboStatus { until: string | null }
 

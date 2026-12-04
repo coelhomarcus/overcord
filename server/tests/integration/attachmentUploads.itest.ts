@@ -34,7 +34,7 @@ after(async () => {
 const bigPng = await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#3366ff' } }).png().toBuffer();
 
 async function giveTurbo(userId: string): Promise<void> {
-  await db.transaction((tx) => grantTurbo(tx, { userId, period: { durationMs: 24 * 60 * 60 * 1000 }, source: 'admin', grantedBy: null, reason: 'teste' }));
+  await db.transaction((tx) => grantTurbo(tx, { userId, period: { durationMs: 24 * 60 * 60 * 1000 }, grantedBy: null, reason: 'teste' }));
   await turboChanged(userId);
 }
 

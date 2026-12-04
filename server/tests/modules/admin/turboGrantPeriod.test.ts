@@ -10,6 +10,7 @@ describe('parseTurboGrantPeriod', () => {
     assert.deepEqual(parseTurboGrantPeriod({ duration: '1d' }, now), { durationMs: DAY_MS });
     assert.deepEqual(parseTurboGrantPeriod({ duration: '7d' }, now), { durationMs: 7 * DAY_MS });
     assert.deepEqual(parseTurboGrantPeriod({ duration: '30d' }, now), { durationMs: 30 * DAY_MS });
+    assert.deepEqual(parseTurboGrantPeriod({ duration: '365d' }, now), { durationMs: 365 * DAY_MS });
   });
 
   it('reads a date ahead, up to the limit', () => {

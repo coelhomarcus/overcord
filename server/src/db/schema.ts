@@ -1208,27 +1208,18 @@ export const userBadges = pgTable('user_badges', {
   check('user_badges_source_check', sql`${t.source} IN ('admin','automatic')`),
 ]);
 
-/** Turbo, the paid tier, as periods of time an account holds it (modules/turbo/). Each row is one
- * grant: an admin's by hand (`source` 'admin', `grantedBy` the admin) or, later, a payment's
- * (`source` 'payment', `externalRef` the provider's id, unique so a resent notification never grants
- * twice). A new grant starts when the account's current Turbo ends, so time adds up. Nothing expires a
- * row: every check compares `endsAt` with the clock, and `revokedAt` takes one back early. Rows stay as
- * the account's history and go with the account. */
+/** Time granted by administrators. Periods stack and remain in the account's history. */
 export const turboGrants = pgTable('turbo_grants', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  source: varchar('source', { length: 16 }).$type<'admin' | 'payment'>().notNull(),
   startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
   endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
   revokedAt: timestamp('revoked_at', { withTimezone: true }),
   grantedBy: text('granted_by').references(() => users.id, { onDelete: 'set null' }),
   reason: text('reason').notNull().default(''),
-  externalRef: varchar('external_ref', { length: 128 }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   index('turbo_grants_user_ends_idx').on(t.userId, t.endsAt),
-  uniqueIndex('turbo_grants_external_ref_key').on(t.externalRef).where(sql`${t.externalRef} IS NOT NULL`),
-  check('turbo_grants_source_check', sql`${t.source} IN ('admin','payment')`),
   check('turbo_grants_period_check', sql`${t.endsAt} > ${t.startsAt}`),
 ]);
 

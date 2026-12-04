@@ -6,7 +6,6 @@ import { MemoryRouter } from 'react-router';
 import { renderWithRoom as renderInRoom } from '@tests/fixtures/roomContextFixture';
 import type { RoomContextValue } from '@/state/RoomContext';
 import { TurboUpsellHost } from '@/features/turbo/TurboUpsellHost';
-import { TurboCheckoutHost } from '@/features/turbo/TurboCheckoutHost';
 import { TurboBadge } from '@/features/turbo/TurboBadge';
 import { openTurboUpsell } from '@/features/turbo/turboUpsell';
 
@@ -15,19 +14,16 @@ const renderWithRoom = (ui: ReactElement, room: Partial<RoomContextValue>) => re
 
 
 describe('Turbo upsell', () => {
-  it('opens on the perk a locked spot asks for, with the price, and leads to the checkout', async () => {
+  it('opens on the perk a locked spot asks for, and explains how to request Turbo', async () => {
     const u = userEvent.setup();
-    renderWithRoom(<><TurboBadge feature="streamQuality" /><TurboUpsellHost /><TurboCheckoutHost /></>, { turboUntil: null });
+    renderWithRoom(<><TurboBadge feature="streamQuality" /><TurboUpsellHost /></>, { turboUntil: null });
 
     await u.click(screen.getByRole('button', { name: 'Disponível com o Turbo' }));
     const dialog = await screen.findByRole('dialog', { name: 'Transmita em 1440p a 60 fps' });
-    expect(dialog).toHaveTextContent('R$ 14,90/mês');
-    expect(dialog).toHaveTextContent('Por que o Turbo existe');
+    expect(dialog).toHaveTextContent('Peça para o admin');
+    expect(dialog).toHaveTextContent('Como obter o Turbo');
     expect(within(within(dialog).getByRole('list', { name: 'O que o Turbo libera' })).getAllByRole('listitem')).toHaveLength(7);
 
-    await u.click(within(dialog).getByRole('button', { name: 'Assinar' }));
-    const checkout = await screen.findByRole('dialog', { name: 'Finalização' });
-    expect(within(checkout).getByRole('button', { name: 'Em breve' })).toBeDisabled();
   });
 
   it('a badge for a locked spot opens it too, from the keyboard', async () => {
@@ -50,7 +46,7 @@ describe('Turbo upsell', () => {
     act(() => openTurboUpsell('general'));
     const dialog = await screen.findByRole('dialog', { name: 'Seu Turbo está ativo' });
     expect(dialog).toHaveTextContent('Até 15 de janeiro de 2099');
-    expect(within(dialog).queryByRole('button', { name: 'Assinar' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByText('Peça para o admin')).not.toBeInTheDocument();
     expect(within(dialog).getAllByLabelText('Liberado')).toHaveLength(7);
   });
 });

@@ -8,13 +8,12 @@ import { cn } from '@/shared/lib/utils';
 import { useOptionalRoomSelector } from '@/state/RoomContext';
 import { TurboIcon } from './TurboIcon';
 import { TurboWordmark } from './TurboWordmark';
-import { openTurboCheckout } from './turboCheckout';
 import { closeTurboUpsell, useTurboUpsell } from './turboUpsell';
 import { useTurbo } from './useTurbo';
 import { useTurboSizes } from './useAttachmentLimit';
 import { PERK_ICON, TURBO_UNTIL } from './turboPerks';
 import {
-  TURBO_NAME, TURBO_PRICE, TURBO_SUBSCRIBE, TURBO_WHY, TURBO_WHY_TITLE, turboHeadline, turboPerks,
+  TURBO_NAME, TURBO_REQUEST, TURBO_WHY, TURBO_WHY_TITLE, turboHeadline, turboPerks,
   type TurboFeature,
 } from './turboText';
 
@@ -86,12 +85,8 @@ function TurboUpsell({ feature }: { feature: TurboFeature }) {
           <Button type="button" variant="secondary" className="self-end" onClick={closeTurboUpsell}>Fechar</Button>
         ) : (
           <div className="flex items-center justify-between gap-3">
-              <span className="text-body font-semibold text-text-strong">{TURBO_PRICE}</span>
-              <Button type="button" variant="quiet" className="ml-auto" onClick={() => { closeTurboUpsell(); navigate(ROUTES.turbo); }}>Saiba mais</Button>
-              <Button type="button" size="lg" className="turbo-fill border-0 font-semibold text-white hover:brightness-110" onClick={() => { closeTurboUpsell(); openTurboCheckout(); }}>
-                <TurboIcon size={18} onColor />
-                {TURBO_SUBSCRIBE}
-              </Button>
+            <span className="text-body font-semibold text-text-strong">{TURBO_REQUEST}</span>
+            <Button type="button" variant="quiet" onClick={() => { closeTurboUpsell(); navigate(ROUTES.turbo); }}>Saiba mais</Button>
           </div>
         )}
       </div>

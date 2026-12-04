@@ -1,14 +1,11 @@
 import type { ReactNode } from 'react';
-import Database from 'kubai-icons-react/icons/database';
 import FileVideo from 'kubai-icons-react/icons/file-video';
 import Gem from 'kubai-icons-react/icons/gem';
 import Heart from 'kubai-icons-react/icons/heart';
 import MonitorSparkle from 'kubai-icons-react/icons/monitor-sparkle';
-import Server from 'kubai-icons-react/icons/server';
 import Smile from 'kubai-icons-react/icons/smile';
 import Star from 'kubai-icons-react/icons/star';
 import Sticker from 'kubai-icons-react/icons/sticker';
-import VideoCall from 'kubai-icons-react/icons/video-call';
 import type { KubaiIconComponent } from 'kubai-icons-react';
 import { BadgeIcon } from '@/features/badges/badgeCatalog';
 import { profileThemeProps } from '@/features/profile/profileStyle';
@@ -17,7 +14,7 @@ import type { NameStyle, ProfileStyle } from '@/shared/types/protocol';
 import { cn } from '@/shared/lib/utils';
 import { CheckIcon } from '@/shared/ui/icons';
 import { TurboPanel, TurboSection } from './TurboSection';
-import { TURBO_NAME, TURBO_WHY, turboPerks, type TurboPerk, type TurboSizes } from './turboText';
+import { TURBO_NAME, TURBO_WHY, TURBO_WHY_TITLE, turboPerks, type TurboPerk, type TurboSizes } from './turboText';
 
 /** A feature told beside its picture: wide, alternating sides; or narrow, the picture on top. */
 function FeatureCard({ title, body, visual, layout }: { title: string; body: string; visual: ReactNode; layout: 'left' | 'right' | 'stacked' }) {
@@ -221,36 +218,10 @@ export function TurboBestOf({ id, sizes }: { id: string; sizes: TurboSizes }) {
   );
 }
 
-const COSTS: readonly { icon: KubaiIconComponent; color: string; title: string; detail: string }[] = [
-  { icon: Server, color: '#7AD7FF', title: 'Servidores', detail: 'Onde suas conversas acontecem, 24 horas por dia.' },
-  { icon: Database, color: '#C9A6FF', title: 'Armazenamento', detail: 'Cada arquivo, imagem e figurinha que você envia.' },
-  { icon: VideoCall, color: '#FF7AD9', title: 'Chamadas', detail: 'Voz, vídeo e transmissão de tela.' },
-];
-
-/** Why Turbo exists: what it pays for. */
 export function TurboWhy({ id }: { id: string }) {
   return (
-    <TurboSection id={id} title={`Por que o ${TURBO_NAME} existe`}>
-      <FeatureCard
-        layout="left"
-        title="Mantenha o Overcord no ar"
-        body={TURBO_WHY}
-        visual={(
-          <TurboPanel className="aspect-auto py-6">
-            <ul className="flex w-[86%] flex-col gap-2.5">
-              {COSTS.map(({ icon: Icon, color, title, detail }) => (
-                <li key={title} className="flex items-center gap-3 rounded-xl bg-white/10 px-3 py-2.5 ring-1 ring-white/10">
-                  <Icon size={40} color={color} trigger="parent" className="flex-none" />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-label font-semibold">{title}</span>
-                    <span className="text-caption text-white/70">{detail}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </TurboPanel>
-        )}
-      />
+    <TurboSection id={id} title={TURBO_WHY_TITLE}>
+      <p className="text-body text-text-secondary">{TURBO_WHY}</p>
     </TurboSection>
   );
 }

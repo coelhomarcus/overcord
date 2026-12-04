@@ -644,7 +644,7 @@ describe('ProfileEditor — Turbo customization', () => {
     expect(screen.getByText('Eleve seu visual, somente com o Turbo')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Prévia do Turbo' }));
     const bar = screen.getByRole('region', { name: 'Prévia do Turbo' });
-    expect(within(bar).getByRole('button', { name: /Obter o Turbo/ })).toBeInTheDocument();
+    expect(within(bar).getByText('Peça para o admin')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Adicionar tema' }));
     expect(document.querySelector('.profile-theme')).not.toBeNull();

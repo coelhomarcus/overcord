@@ -138,8 +138,8 @@ describe('GET /api/users/:userId/profile-details (real Postgres)', () => {
     assert.deepEqual((await details()).badges, []);
 
     const before = Date.now();
-    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 24 * 60 * 60 * 1000 }, source: 'admin', grantedBy: null, reason: 'teste' }));
-    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 7 * 24 * 60 * 60 * 1000 }, source: 'admin', grantedBy: null, reason: 'teste' }));
+    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 24 * 60 * 60 * 1000 }, grantedBy: null, reason: 'teste' }));
+    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 7 * 24 * 60 * 60 * 1000 }, grantedBy: null, reason: 'teste' }));
     await grantBadge(db, { userId: other.id, badge: 'supporter', source: 'admin', grantedBy: null });
     await turboChanged(other.id);
     const held = (await details()).badges;
@@ -160,8 +160,8 @@ describe('GET /api/users/:userId/profile-details (real Postgres)', () => {
     const DAY = 24 * 60 * 60 * 1000;
     const twoDaysAgo = new Date(Date.now() - 2 * DAY);
     // a day that ran from two days ago to yesterday, then a week chained right after it
-    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: DAY }, source: 'admin', grantedBy: null, reason: 'teste' }, twoDaysAgo));
-    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 7 * DAY }, source: 'admin', grantedBy: null, reason: 'teste' }, twoDaysAgo));
+    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: DAY }, grantedBy: null, reason: 'teste' }, twoDaysAgo));
+    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 7 * DAY }, grantedBy: null, reason: 'teste' }, twoDaysAgo));
     await turboChanged(other.id);
     const res = await app.inject({ method: 'GET', url: `/api/users/${other.id}/profile-details`, headers: await asUser(me.id) });
     const [turbo] = (res.json() as { badges: { id: string; grantedAt: string }[] }).badges;

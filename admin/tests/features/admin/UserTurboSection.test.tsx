@@ -17,7 +17,7 @@ const detail = (turbo: adminApi.AdminTurbo): adminApi.AdminUserDetail => ({
   history: [auditRow()],
 });
 const grant = (over: Partial<adminApi.TurboGrant> = {}): adminApi.TurboGrant => ({
-  id: 'g1', source: 'admin', state: 'active', startsAt: '2026-11-01T00:00:00.000Z', endsAt: '2099-01-01T00:00:00.000Z', revokedAt: null,
+  id: 'g1', state: 'active', startsAt: '2026-11-01T00:00:00.000Z', endsAt: '2099-01-01T00:00:00.000Z', revokedAt: null,
   grantedBy: 'admin-1', grantedByUsername: 'root', reason: 'apoiou o projeto', createdAt: '2026-11-01T00:00:00.000Z', ...over,
 });
 const openTurbo = () => renderAdmin(<UserDetailPage viewerId="admin-1" />, { path: '/admin/users/u1?tab=turbo', pattern: '/admin/users/:id' });
@@ -37,12 +37,12 @@ describe('Turbo tab', () => {
     expect(await screen.findByText('Sem Turbo')).toBeInTheDocument();
     expect(screen.getByText('A conta nunca teve Turbo')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remover Turbo' })).not.toBeInTheDocument();
-    await u.click(screen.getByRole('button', { name: '1 semana' }));
+    await u.click(screen.getByRole('button', { name: '1 ano' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('@ana ganha 1 semana de Turbo, somado ao que já tem.');
+    expect(dialog).toHaveTextContent('@ana ganha 1 ano de Turbo, somado ao que já tem.');
     await u.type(within(dialog).getByLabelText(/Motivo/), 'parceria');
     await u.click(within(dialog).getByRole('button', { name: 'Conceder' }));
-    await waitFor(() => expect(mocked.grantTurbo).toHaveBeenCalledWith('u1', { duration: '7d' }, 'parceria'));
+    await waitFor(() => expect(mocked.grantTurbo).toHaveBeenCalledWith('u1', { duration: '365d' }, 'parceria'));
     await waitFor(() => expect(mocked.fetchAdminUser).toHaveBeenCalledTimes(2));
   });
 
@@ -66,14 +66,14 @@ describe('Turbo tab', () => {
     const u = userEvent.setup();
     mocked.fetchAdminUser.mockResolvedValue(detail({
       until: '2099-01-01T00:00:00.000Z',
-      grants: [grant(), grant({ id: 'g0', source: 'payment', state: 'revoked', grantedBy: null, grantedByUsername: null, reason: '', endsAt: '2026-11-02T00:00:00.000Z', revokedAt: '2026-11-01T12:00:00.000Z' })],
+      grants: [grant(), grant({ id: 'g0', state: 'revoked', grantedBy: null, grantedByUsername: null, reason: '', endsAt: '2026-11-02T00:00:00.000Z', revokedAt: '2026-11-01T12:00:00.000Z' })],
     }));
     openTurbo();
     expect(await screen.findByText(/^Ativo até/)).toBeInTheDocument();
     expect(screen.getByText('Em vigor')).toBeInTheDocument();
     expect(screen.getByText('Removido')).toBeInTheDocument();
     expect(screen.getByText(/Por @root: “apoiou o projeto”/)).toBeInTheDocument();
-    expect(screen.getByText('Pagamento')).toBeInTheDocument();
+    expect(screen.getByText('Por um administrador')).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Remover Turbo' }));
     await u.type(within(await screen.findByRole('dialog')).getByLabelText(/Motivo/), 'pedido da conta');
     await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remover' }));

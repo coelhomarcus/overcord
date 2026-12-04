@@ -20,7 +20,7 @@ after(async () => {
 async function sharer(prefix: string, turbo: boolean) {
   const user = await makeUser(prefix);
   if (turbo) {
-    await db.transaction((tx) => grantTurbo(tx, { userId: user.id, period: { durationMs: 24 * 60 * 60 * 1000 }, source: 'admin', grantedBy: null, reason: 'teste' }));
+    await db.transaction((tx) => grantTurbo(tx, { userId: user.id, period: { durationMs: 24 * 60 * 60 * 1000 }, grantedBy: null, reason: 'teste' }));
     await turboChanged(user.id);
   }
   return joinNew(user).participant;

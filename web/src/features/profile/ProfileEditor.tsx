@@ -32,9 +32,7 @@ import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { BrushIcon } from '@/shared/ui/icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
 import { useTurbo } from '@/features/turbo/useTurbo';
-import { openTurboCheckout } from '@/features/turbo/turboCheckout';
-import { TurboIcon } from '@/features/turbo/TurboIcon';
-import { TURBO_NAME } from '@/features/turbo/turboText';
+import { TURBO_NAME, TURBO_REQUEST } from '@/features/turbo/turboText';
 import { ProfileCustomizePanel } from './ProfileCustomizePanel';
 import { THEME_HOLD, profileAccent, profileThemeProps, sameStyle } from './profileStyle';
 
@@ -57,10 +55,7 @@ function TurboPreviewBar({ onExit }: { onExit: () => void }) {
       <p className="min-w-0 flex-1 text-label text-text-secondary">Você está vendo uma prévia de como seu perfil poderia ficar com o {TURBO_NAME}.</p>
       <div className="ml-auto flex gap-2">
         <Button type="button" variant="secondary" size="sm" className="touch-target relative" onClick={onExit}>Sair da prévia</Button>
-        <Button type="button" size="sm" className="turbo-fill touch-target relative border-0 font-semibold text-white hover:brightness-110" onClick={() => openTurboCheckout()}>
-          <TurboIcon size={14} onColor />
-          Obter o {TURBO_NAME}
-        </Button>
+        <span className="self-center text-label font-semibold">{TURBO_REQUEST}</span>
       </div>
     </div>
   );

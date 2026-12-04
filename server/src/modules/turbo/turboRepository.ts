@@ -20,8 +20,6 @@ const cache = new Map<string, CacheEntry>();
 // bumped by every change, so a read that started before it never stores what it read
 let generation = 0;
 
-type TurboSource = 'admin' | 'payment';
-
 /** The account's grants that are neither revoked nor over, the only ones coverage can reach. */
 async function livePeriods(executor: Tx | typeof db, userId: string, now: Date): Promise<TurboPeriod[]> {
   return executor.select({ startsAt: turboGrants.startsAt, endsAt: turboGrants.endsAt }).from(turboGrants)
@@ -71,14 +69,11 @@ export interface TurboGrantInput {
   userId: string;
   /** how long it adds after the account's current Turbo, or the moment it should run until */
   period: { durationMs: number } | { endsAt: Date };
-  source: TurboSource;
   grantedBy: string | null;
   reason: string;
-  /** the payment provider's id for this purchase; a second grant with the same one is refused */
-  externalRef?: string;
 }
 
-export type TurboGrantResult = { id: string; startsAt: Date; endsAt: Date } | 'duplicate' | 'ends_before_start';
+export type TurboGrantResult = { id: string; startsAt: Date; endsAt: Date } | 'ends_before_start';
 
 /** Adds Turbo after what the account already holds: `durationMs` more, or up to `endsAt` (refused when
  * the current Turbo already runs past it). Runs in the caller's transaction, which records the audit
@@ -91,12 +86,11 @@ export async function grantTurbo(tx: Tx, input: TurboGrantInput, now = new Date(
   const startsAt = nextGrantStart(await livePeriods(tx, input.userId, now), now);
   const endsAt = 'endsAt' in input.period ? input.period.endsAt : new Date(startsAt.getTime() + input.period.durationMs);
   if (endsAt.getTime() <= startsAt.getTime()) return 'ends_before_start';
-  const rows = await tx.insert(turboGrants).values({
-    userId: input.userId, source: input.source, startsAt, endsAt,
-    grantedBy: input.grantedBy, reason: input.reason, externalRef: input.externalRef ?? null,
-  }).onConflictDoNothing().returning({ id: turboGrants.id });
-  const row = rows[0];
-  return row ? { id: row.id, startsAt, endsAt } : 'duplicate';
+  const [row] = await tx.insert(turboGrants).values({
+    userId: input.userId, startsAt, endsAt,
+    grantedBy: input.grantedBy, reason: input.reason,
+  }).returning({ id: turboGrants.id });
+  return { id: row!.id, startsAt, endsAt };
 }
 
 /** Ends the account's Turbo now: every grant still running or yet to start is revoked, so no later
@@ -114,7 +108,7 @@ type TurboGrantState = 'active' | 'scheduled' | 'ended' | 'revoked';
 
 /** One grant as the administration site lists it. */
 export interface TurboGrantRow {
-  id: string; source: TurboSource; state: TurboGrantState; startsAt: string; endsAt: string; revokedAt: string | null;
+  id: string; state: TurboGrantState; startsAt: string; endsAt: string; revokedAt: string | null;
   grantedBy: string | null; grantedByUsername: string | null; reason: string; createdAt: string;
 }
 
@@ -131,7 +125,7 @@ export async function listTurboGrants(userId: string, limit = 50, now = new Date
     .leftJoin(grantor, eq(grantor.id, turboGrants.grantedBy))
     .where(eq(turboGrants.userId, userId)).orderBy(desc(turboGrants.createdAt), desc(turboGrants.startsAt)).limit(limit);
   return rows.map(({ grant, grantedByUsername }) => ({
-    id: grant.id, source: grant.source, state: grantState(grant, now), startsAt: grant.startsAt.toISOString(), endsAt: grant.endsAt.toISOString(),
+    id: grant.id, state: grantState(grant, now), startsAt: grant.startsAt.toISOString(), endsAt: grant.endsAt.toISOString(),
     revokedAt: grant.revokedAt ? grant.revokedAt.toISOString() : null, grantedBy: grant.grantedBy, grantedByUsername,
     reason: grant.reason, createdAt: grant.createdAt.toISOString(),
   }));
