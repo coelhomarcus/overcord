@@ -307,6 +307,7 @@ When you add state that lives in the process, add a row.
 ## Profiles
 
 Profiles show bios, badges and mutual friends and servers.
+Profile controls use an opaque surface, including over banners and with a Turbo theme.
 
 ### Profile badges
 

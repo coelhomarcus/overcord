@@ -1,9 +1,52 @@
 import { test, expect } from '../../fixtures/test';
 import type { Locator } from '@playwright/test';
-import { befriend } from '../../fixtures/api';
+import { befriend, createServer } from '../../fixtures/api';
 import { gifInfo, threeFrameGif } from '../../fixtures/images';
+import { giveTurbo } from '../../fixtures/turbo';
 
 test.describe('profile', () => {
+  test('profile controls stay opaque with a custom theme', async ({ users }) => {
+    const alice = await users.create('alice');
+    await giveTurbo(users, alice);
+    const server = await createServer(alice.api, 'E2E profile controls');
+    const app = await alice.app();
+    const { page } = app;
+    await page.goto('/profile');
+    await page.getByRole('button', { name: 'Meu perfil' }).filter({ hasText: 'Meu perfil' }).click();
+    const profile = page.getByRole('dialog', { name: `Perfil de ${alice.username}` });
+    await profile.getByRole('button', { name: 'Adicionar tema' }).click();
+    await page.getByRole('button', { name: 'Usar o tema Oceano' }).click();
+    await profile.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect(profile.getByText('Alterações salvas.')).toBeVisible();
+
+    const expectOpaque = async (control: Locator) => {
+      await expect.poll(() => control.evaluate((element) => {
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d')!;
+        context.fillStyle = 'transparent';
+        context.fillStyle = getComputedStyle(element).backgroundColor;
+        context.fillRect(0, 0, 1, 1);
+        return context.getImageData(0, 0, 1, 1).data[3];
+      })).toBe(255);
+    };
+
+    const close = profile.getByRole('button', { name: 'Fechar', exact: true });
+    await expectOpaque(close);
+    await close.click();
+    await app.openChannel(server.id, server.text.id);
+    const members = page.getByRole('complementary', { name: 'Membros' });
+    await members.getByRole('button', { name: `Abrir perfil de ${alice.username}` }).click();
+    const card = page.locator('[data-slot="popover-content"].profile-theme');
+    for (const name of ['Editar perfil', 'Ver perfil completo']) {
+      const control = card.getByRole('button', { name });
+      await expectOpaque(control);
+      await control.hover();
+      await expectOpaque(control);
+    }
+    await card.getByRole('button', { name: 'Ver perfil completo' }).click();
+    await expectOpaque(close);
+  });
+
   test('a display name and bio saved on the profile page reach a friend', async ({ users }) => {
     const alice = await users.create('alice');
     const bob = await users.create('bob');

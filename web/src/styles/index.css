@@ -398,8 +398,9 @@ html[data-theme="latte"] .name-fx[data-fx="toon"]:not(.profile-theme *) { filter
   --card: var(--color-bg-floating);
   --color-card: var(--color-bg-floating);
   --card-foreground: var(--color-text-primary);
-  --color-bg-control: oklch(100% 0 0 / 0.12);
-  --color-bg-control-hover: oklch(100% 0 0 / 0.18);
+  /* Composite the tint over a solid colour so banner artwork can't show through the controls. */
+  --color-bg-control: color-mix(in srgb, var(--profile-top, #1c1c1f), white 12%);
+  --color-bg-control-hover: color-mix(in srgb, var(--profile-top, #1c1c1f), white 18%);
   --color-bg-hover: oklch(100% 0 0 / 0.1);
   --color-bg-selected: oklch(100% 0 0 / 0.14);
   --color-fill-subtle: oklch(100% 0 0 / 0.05);
