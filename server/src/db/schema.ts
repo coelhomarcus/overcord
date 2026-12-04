@@ -33,8 +33,6 @@ export const users = pgTable('users', {
   banner: text('banner').notNull().default(''),
   bannerPoster: text('banner_poster').notNull().default(''),
   bio: text('bio').notNull().default(''),
-  // Historical profile links, retained for account data exports.
-  profileLinks: jsonb('profile_links').$type<string[]>().notNull().default([]),
   // Turbo's theme and display name style (modules/profile/profileStyle.ts), null when none was chosen.
   // Kept when Turbo ends, but only shown while `turboUntil` is ahead.
   profileStyle: jsonb('profile_style').$type<ProfileStyle>(),
@@ -62,9 +60,6 @@ export const users = pgTable('users', {
   customStatusEmoji: varchar('custom_status_emoji', { length: 64 }).notNull().default(''),
   customStatusText: varchar('custom_status_text', { length: 128 }).notNull().default(''),
   customStatusExpiresAt: timestamp('custom_status_expires_at', { withTimezone: true }),
-  // Settings retained for exports of historical account data.
-  activitySharing: boolean('activity_sharing').notNull().default(true),
-  hiddenActivities: jsonb('hidden_activities').$type<string[]>().notNull().default([]),
   // Last time the account actually went offline (last live socket gone,
   // after the reconnect grace). Null until the first disconnect after this
   // column existed — the migration backfills from sessions.last_seen_at.
@@ -990,65 +985,6 @@ export const dataRepairs = pgTable('data_repairs', {
   index('data_repairs_target_idx').on(t.targetType, t.targetId),
 ]);
 
-// Former profile and activity tables are kept for upgrades and account data exports.
-export const profileConnections = pgTable('profile_connections', {
-  id: text('id').primaryKey(),
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  provider: varchar('provider', { length: 16 }).notNull(),
-  value: text('value').notNull(),
-  url: text('url').notNull(),
-  position: integer('position').notNull(),
-  /** off: kept for the owner, but left out of the public links and the Wall */
-  showOnProfile: boolean('show_on_profile').notNull().default(true),
-  snapshot: jsonb('snapshot'),
-  syncedAt: timestamp('synced_at', { withTimezone: true }),
-  nextSyncAt: timestamp('next_sync_at', { withTimezone: true }).notNull().defaultNow(),
-  syncError: varchar('sync_error', { length: 32 }),
-  attempts: integer('attempts').notNull().default(0),
-  leaseToken: text('lease_token'),
-  leaseUntil: timestamp('lease_until', { withTimezone: true }),
-}, (t) => [
-  index('profile_connections_user_idx').on(t.userId, t.position),
-  index('profile_connections_due_idx').on(t.nextSyncAt),
-  uniqueIndex('profile_connections_service_unique').on(t.userId, t.provider).where(sql`${t.provider} <> 'url'`),
-  uniqueIndex('profile_connections_url_unique').on(t.userId, sql`lower(${t.url})`),
-  check('profile_connections_provider_check', sql`${t.provider} IN ('url','myanimelist','github','steam','twitch')`),
-]);
-
-export const profileWallWidgets = pgTable('profile_wall_widgets', {
-  id: text('id').primaryKey(),
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  /** null for the games and activity widgets, which have no external account */
-  connectionId: text('connection_id').references(() => profileConnections.id, { onDelete: 'cascade' }),
-  type: varchar('type', { length: 32 }).notNull(),
-  period: integer('period'),
-  position: integer('position').notNull(),
-}, (t) => [
-  uniqueIndex('profile_wall_widgets_connection_type_unique').on(t.connectionId, t.type),
-  uniqueIndex('profile_wall_widgets_games_unique').on(t.userId, t.type).where(sql`${t.connectionId} IS NULL`),
-  index('profile_wall_widgets_user_idx').on(t.userId, t.position),
-  check('profile_wall_widgets_type_check', sql`${t.type} IN ('mal-recent-anime','github-profile','github-calendar','igdb-favorite-game','igdb-liked-games','igdb-playing-games','igdb-wishlist-games','activity-top','activity-recent','activity-summary','steam-recent','steam-top','steam-profile','twitch-live','twitch-vods')`),
-  check('profile_wall_widgets_period_check', sql`${t.period} IS NULL OR (${t.type} IN ('activity-top','activity-summary') AND ${t.period} IN (7,30))`),
-  check('profile_wall_widgets_owner_check', sql`(${t.connectionId} IS NULL) = (${t.type} LIKE 'igdb-%' OR ${t.type} LIKE 'activity-%')`),
-]);
-
-/** The games a user picked, one row per game and list. Name and cover are copied when picked. */
-export const profileGames = pgTable('profile_games', {
-  id: text('id').primaryKey(),
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  list: varchar('list', { length: 16 }).notNull(),
-  igdbId: integer('igdb_id').notNull(),
-  name: text('name').notNull(),
-  slug: text('slug').notNull(),
-  coverImageId: varchar('cover_image_id', { length: 40 }),
-  releaseYear: integer('release_year'),
-  position: integer('position').notNull(),
-}, (t) => [
-  uniqueIndex('profile_games_list_game_unique').on(t.userId, t.list, t.igdbId),
-  index('profile_games_user_list_idx').on(t.userId, t.list, t.position),
-  check('profile_games_list_check', sql`${t.list} IN ('favorite','liked','playing','wishlist')`),
-]);
-
 /** Attempt counters that guard against brute force (login, recovery codes, sign-up), kept in the
  * database so a restart or a deploy does not hand out fresh attempts. One row per key (a SHA-256 of it, so
  * no email, username or address is stored). The row is reused after each window and can retain the
@@ -1061,78 +997,6 @@ export const rateLimitWindows = pgTable('rate_limit_windows', {
   blockDurationMs: integer('block_duration_ms').default(0).notNull(),
 }, (t) => [
   index('rate_limit_windows_window_ends_idx').on(t.windowEndsAt),
-]);
-
-// Historical cache of activity game names and covers,
-// keyed `steam:<app id>` or `name:<normalized name>`. A miss is stored too, dated so it expires sooner.
-export const activityGames = pgTable('activity_games', {
-  key: varchar('key', { length: 96 }).primaryKey(),
-  name: text('name').notNull(),
-  imageId: varchar('image_id', { length: 40 }),
-  resolvedAt: timestamp('resolved_at', { withTimezone: true }).notNull(),
-});
-
-// Stored icon for a game or app,
-// under the same keys as activity_games; `icon_id` names a file in the activity icon store
-// (modules/activity/activityIcons.ts). A game without one is stored too, dated so it expires sooner.
-export const activityGameIcons = pgTable('activity_game_icons', {
-  key: varchar('key', { length: 96 }).primaryKey(),
-  iconId: varchar('icon_id', { length: 64 }),
-  // chosen against a reference (Steam's icon or the program's); retained for existing rows
-  referenced: boolean('referenced').notNull().default(false),
-  resolvedAt: timestamp('resolved_at', { withTimezone: true }).notNull(),
-});
-
-// What each account played or used lately, for the profile's "Atividade recente" (modules/activity/
-// activityHistory.ts): one row per game or app, the last time others could see it, the newest
-// ACTIVITY_HISTORY_MAX kept. Only what was shown is written (sharing on, not hidden, not invisible);
-// what was hidden later is filtered out when it is read.
-export const activityHistory = pgTable('activity_history', {
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  key: varchar('key', { length: 80 }).notNull(),
-  kind: varchar('kind', { length: 16 }).notNull(),
-  name: varchar('name', { length: 64 }).notNull(),
-  icon: text('icon'),
-  lastPlayedAt: timestamp('last_played_at', { withTimezone: true }).notNull(),
-}, (t) => [
-  primaryKey({ columns: [t.userId, t.key] }),
-  index('activity_history_user_played_idx').on(t.userId, t.lastPlayedAt),
-]);
-
-export const activitySessions = pgTable('activity_sessions', {
-  id: uuid('id').primaryKey(),
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  key: varchar('key', { length: 80 }).notNull(),
-  kind: varchar('kind', { length: 16 }).$type<'playing' | 'using'>().notNull(),
-  name: varchar('name', { length: 64 }).notNull(),
-  icon: text('icon'),
-  startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
-  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
-  endedAt: timestamp('ended_at', { withTimezone: true }),
-}, (t) => [
-  index('activity_sessions_user_seen_idx').on(t.userId, t.lastSeenAt),
-  index('activity_sessions_seen_idx').on(t.lastSeenAt),
-  check('activity_sessions_times_check', sql`${t.lastSeenAt} >= ${t.startedAt} AND (${t.endedAt} IS NULL OR ${t.endedAt} = ${t.lastSeenAt})`),
-]);
-
-export const connectionSyncLimits = pgTable('connection_sync_limits', {
-  provider: varchar('provider', { length: 16 }).primaryKey(),
-  nextRequestAt: timestamp('next_request_at', { withTimezone: true }).notNull().defaultNow(),
-});
-
-/** What the server asked of third-party services, one row per hour, service and purpose
- * Legacy rows are still subject to the configured retention sweep. */
-export const externalApiUsage = pgTable('external_api_usage', {
-  hour: timestamp('hour', { withTimezone: true }).notNull(),
-  service: varchar('service', { length: 16 }).notNull(),
-  /** `api` for data, `media` for the pictures and videos the media proxy fetched */
-  purpose: varchar('purpose', { length: 8 }).notNull(),
-  requests: integer('requests').notNull().default(0),
-  failures: integer('failures').notNull().default(0),
-  rateLimited: integer('rate_limited').notNull().default(0),
-  bytes: bigint('bytes', { mode: 'number' }).notNull().default(0),
-}, (t) => [
-  primaryKey({ columns: [t.hour, t.service, t.purpose] }),
 ]);
 
 /** An authenticator app (TOTP) for two-step login (modules/auth/authenticators.ts). The secret is sealed with

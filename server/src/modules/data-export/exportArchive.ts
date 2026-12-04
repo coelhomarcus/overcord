@@ -2,19 +2,17 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { finished } from 'node:stream/promises';
-import { aliasedTable, and, asc, desc, eq, gt, inArray, isNull, or } from 'drizzle-orm';
+import { aliasedTable, and, asc, eq, gt, inArray, isNull, or } from 'drizzle-orm';
 import yazl from 'yazl';
 import { db } from '../../db/client.js';
 import {
-  activityHistory,
-  activitySessions as historicalSessions,
-  attachments, conversationMembers, conversations, friendships, messages, notificationSettings, profileConnections, profileGames, profileWallWidgets,
+  attachments, conversationMembers, conversations, friendships, messages, notificationSettings,
   serverMemberRoles, serverMembers, serverRoles, servers, userBlocks, users,
 } from '../../db/schema.js';
 import { filePathFor } from '../attachments/attachmentStorage.js';
 import { getPreferences } from '../users/preferences.js';
 
-// Builds the ZIP of a data export: what the account is (profile, settings, connections), who it knows
+// Builds the ZIP of a data export: what the account is (profile and settings), who it knows
 // (friends, blocks, servers) and what it sent (messages and their files). JSON for the records, the
 // files as they are stored. Never other people's messages, and nothing secret (password hash, sessions,
 // codes, tokens).
@@ -38,18 +36,6 @@ interface StoredFile { path: string; source: string; size: number }
 async function readRecords(userId: string) {
   const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
   if (!user) return null;
-
-  const [connections, wallWidgets, games, activity, activitySessions] = await Promise.all([
-    db.select().from(profileConnections).where(eq(profileConnections.userId, userId)).orderBy(asc(profileConnections.position)),
-    db.select().from(profileWallWidgets).where(eq(profileWallWidgets.userId, userId)).orderBy(asc(profileWallWidgets.position)),
-    db.select().from(profileGames).where(eq(profileGames.userId, userId)).orderBy(asc(profileGames.list), asc(profileGames.position)),
-    db.select({ key: activityHistory.key, kind: activityHistory.kind, name: activityHistory.name, lastPlayedAt: activityHistory.lastPlayedAt })
-      .from(activityHistory).where(eq(activityHistory.userId, userId)).orderBy(desc(activityHistory.lastPlayedAt)),
-    db.select({
-      key: historicalSessions.key, kind: historicalSessions.kind, name: historicalSessions.name,
-      startedAt: historicalSessions.startedAt, lastSeenAt: historicalSessions.lastSeenAt, endedAt: historicalSessions.endedAt,
-    }).from(historicalSessions).where(eq(historicalSessions.userId, userId)).orderBy(asc(historicalSessions.startedAt)),
-  ]);
 
   const other = aliasedTable(users, 'other');
   const friendRows = await db.select({ f: friendships, other: { id: other.id, username: other.username, displayName: other.displayName } })
@@ -76,7 +62,7 @@ async function readRecords(userId: string) {
     .orderBy(asc(notificationSettings.updatedAt));
   const preferences = await getPreferences(userId);
 
-  return { user, connections, wallWidgets, games, activity, activitySessions, friendRows, blockRows, serverRows, roleRows, notificationRows, preferences };
+  return { user, friendRows, blockRows, serverRows, roleRows, notificationRows, preferences };
 }
 
 /** Where each conversation the account wrote in is, named for a person: a server channel or a DM partner. */
@@ -150,8 +136,7 @@ async function sizeOnDisk(id: string): Promise<number | null> {
 
 const README = `This is a copy of the data of your Overcord account, made when you asked for it.
 
-account.json      your profile, account details, settings and activity sessions
-connections.json  the accounts and widgets on your profile, and the games you picked
+account.json      your profile, account details, and settings
 friends.json      your friends and pending friend requests
 blocks.json       the people you blocked
 servers.json      the servers you belong to, with your roles in each
@@ -166,7 +151,7 @@ Dates are in UTC (ISO 8601). Messages other people sent are not included.
 export async function writeExportArchive(userId: string, destination: string, now = new Date()): Promise<number | null> {
   const records = await readRecords(userId);
   if (!records) return null;
-  const { user, connections, wallWidgets, games, activity, activitySessions, friendRows, blockRows, serverRows, roleRows, notificationRows, preferences } = records;
+  const { user, friendRows, blockRows, serverRows, roleRows, notificationRows, preferences } = records;
 
   const files: StoredFile[] = [];
 
@@ -212,7 +197,7 @@ export async function writeExportArchive(userId: string, destination: string, no
     },
     profile: {
       avatar: user.avatar, avatarFile: profileFiles.avatar, avatarColor: user.avatarColor,
-      banner: user.banner, bannerFile: profileFiles.banner, bio: user.bio, links: user.profileLinks,
+      banner: user.banner, bannerFile: profileFiles.banner, bio: user.bio,
       style: user.profileStyle ?? null,
       customStatus: user.customStatusText || user.customStatusEmoji
         ? { emoji: user.customStatusEmoji, text: user.customStatusText, expiresAt: iso(user.customStatusExpiresAt) }
@@ -221,11 +206,6 @@ export async function writeExportArchive(userId: string, destination: string, no
     settings: {
       presenceStatus: user.presenceStatus, pushShowsMessageText: user.pushShowContent,
       twoStepLogin: user.twoFactorEmail, newSignInAlerts: user.loginAlertEmail,
-      activity: {
-        sharing: user.activitySharing, hidden: user.hiddenActivities,
-        sessions: activitySessions,
-        recent: activity,
-      },
       // per server and per channel or DM; a null level inherits, a muted row without an end lasts until turned off
       notifications: notificationRows.map((n) => ({
         serverId: n.serverId, conversationId: n.conversationId, level: n.level, muted: n.muted, mutedUntil: iso(n.mutedUntil),
@@ -234,11 +214,6 @@ export async function writeExportArchive(userId: string, destination: string, no
       preferences: preferences ?? {},
     },
   }), 'account.json', options);
-  zip.addBuffer(json({
-    connections: connections.map((c) => ({ provider: c.provider, value: c.value, url: c.url, showOnProfile: c.showOnProfile })),
-    wallWidgets: wallWidgets.map((w) => ({ type: w.type, ...(w.period && { period: w.period }), connection: connections.find((c) => c.id === w.connectionId)?.provider ?? null })),
-    games: games.map((g) => ({ list: g.list, name: g.name, igdbId: g.igdbId, releaseYear: g.releaseYear })),
-  }), 'connections.json', options);
   zip.addBuffer(json(friendRows.map(({ f, other }) => ({
     person: personOf(other), status: f.status, requestedByYou: f.requestedBy === userId,
     requestedAt: iso(f.createdAt), acceptedAt: iso(f.acceptedAt),

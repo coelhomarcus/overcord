@@ -687,6 +687,13 @@
       "when": 1796349470355,
       "tag": "0097_admin_only_turbo",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796352784081,
+      "tag": "0098_remove_profile_activity",
+      "breakpoints": true
     }
   ]
 }

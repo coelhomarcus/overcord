@@ -79,17 +79,6 @@ describe('friends since (real Postgres)', () => {
   });
 });
 
-it('keeps old profile links in storage without publishing them', async () => {
-  const me = await makeUser('legacy');
-  const profileLinks = ['https://example.com/former-link'];
-  await db.update(users).set({ profileLinks }).where(eq(users.id, me.id));
-  const res = await app.inject({ method: 'GET', url: `/api/users/${me.id}/profile`, headers: await asUser(me.id) });
-  assert.equal(res.statusCode, 200);
-  assert.deepEqual(res.json().user.profileLinks, []);
-  const [row] = await db.select({ profileLinks: users.profileLinks }).from(users).where(eq(users.id, me.id));
-  assert.deepEqual(row?.profileLinks, profileLinks);
-});
-
 describe('GET /api/users/:userId/profile-details (real Postgres)', () => {
   it('sends member-since, friends-since and what the two have in common', async () => {
     const me = await makeUser('me'); const other = await makeUser('ot'); const both = await makeUser('both');

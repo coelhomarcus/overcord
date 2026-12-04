@@ -215,7 +215,6 @@ A daily sweep (`modules/retention/`, two minutes after boot, then every 24 hours
 | `NOTIFICATION_READ_RETENTION_DAYS` | `30` | notifications, by the time they were read |
 | `NOTIFICATION_UNREAD_RETENTION_DAYS` | `90` | notifications never read |
 | `OUTBOX_RETENTION_DAYS` | `7` | delivered `outbox_events` (failed ones stay for an administrator to see) |
-| `EXTERNAL_USAGE_RETENTION_DAYS` | `90` | `external_api_usage`, the hourly counts of calls to third-party services |
 | `SERVER_AUDIT_RETENTION_DAYS` | `90` | `server_audit_logs`, each server's own log |
 
 App login sessions expire after `SESSION_TTL_DAYS` (30 by default). [Administration site sessions](DEPLOY.md#administration-site) expire after 24 hours. Both also end after `SESSION_IDLE_DAYS` of inactivity (14 by default, with `0` to turn off idle expiry). Login sessions store the address and browser. `/admin/system` shows each limit and what the last sweep deleted.
@@ -307,7 +306,7 @@ When you add state that lives in the process, add a row.
 
 ## Profiles
 
-Profiles show bios, badges and mutual friends and servers. Data exports still include any historical profile links, widgets and reported activity held for an account. Old activity sessions expire 400 days after their last update.
+Profiles show bios, badges and mutual friends and servers.
 
 ### Profile badges
 

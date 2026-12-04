@@ -1,7 +1,7 @@
-import { and, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
+import { and, inArray, isNotNull, isNull, lt } from 'drizzle-orm';
 import { config } from '../../config/env.js';
 import { db } from '../../db/client.js';
-import { activitySessions, adminAuditLogs, dataRepairs, externalApiUsage, notifications, outboxEvents, serverAuditLogs } from '../../db/schema.js';
+import { adminAuditLogs, dataRepairs, notifications, outboxEvents, serverAuditLogs } from '../../db/schema.js';
 import type { RetentionTarget } from './retentionPolicy.js';
 
 // Every table that grows with use and has a retention setting. Each batch is its own short
@@ -75,30 +75,6 @@ const builtIn: RetentionTarget[] = [
       const rows = await db.delete(t)
         .where(inArray(t.id, db.select({ id: t.id }).from(t).where(and(isNotNull(t.processedAt), lt(t.processedAt, cutoff))).limit(limit)))
         .returning({ id: t.id });
-      return rows.length;
-    },
-  },
-  {
-    // Keep the original expiry while the historical rows remain exportable.
-    key: 'activity_sessions',
-    days: () => 400,
-    async deleteBatch(cutoff, limit) {
-      const t = activitySessions;
-      const rows = await db.delete(t)
-        .where(inArray(t.id, db.select({ id: t.id }).from(t).where(lt(t.lastSeenAt, cutoff)).limit(limit)))
-        .returning({ id: t.id });
-      return rows.length;
-    },
-  },
-  {
-    // Legacy external API counters age out under the existing instance policy.
-    key: 'external_api_usage',
-    days: () => config.EXTERNAL_USAGE_RETENTION_DAYS,
-    async deleteBatch(cutoff, limit) {
-      const t = externalApiUsage;
-      const rows = await db.delete(t)
-        .where(sql`(${t.hour}, ${t.service}, ${t.purpose}) in (${db.select({ hour: t.hour, service: t.service, purpose: t.purpose }).from(t).where(lt(t.hour, cutoff)).orderBy(t.hour).limit(limit)})`)
-        .returning({ hour: t.hour });
       return rows.length;
     },
   },
