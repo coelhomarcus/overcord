@@ -116,7 +116,7 @@ The backend refreshes MyAnimeList, GitHub, Steam and Twitch snapshots in the bac
 
 ### Usage metering
 
-Every request the server makes to a third-party service is counted: the connection syncs and checks, IGDB and SteamGridDB, Twitch's live status and the media proxy's upstream fetches (cache misses). `server/src/integrations/externalUsage.ts` counts in memory by hour, service (Steam, Twitch, GitHub, MyAnimeList, IGDB, SteamGridDB, other) and purpose (`api` for data, `media` for pictures and videos): requests, failures, rate-limit refusals and the bytes read. Each instance adds its counts to `external_api_usage` every minute and on shutdown, so a crash loses at most a minute. Rows are kept `EXTERNAL_USAGE_RETENTION_DAYS` (90 by default). The panel's **Conexões** page shows the last 24 hours and 30 days, the connections per service with their sync state and stored snapshot size, the syncs due in the next day and the connections that keep failing (`GET /api/admin/connections`).
+The admin Connections page reports request counts and failures. The server stores hourly totals and retains them for `EXTERNAL_USAGE_RETENTION_DAYS` (default 90).
 
 ## IGDB
 
@@ -219,12 +219,4 @@ Serves the third-party pictures above, and the loop behind a Steam mini profile,
 
 ## Adding a new integration
 
-1. **Decide who makes the call.** Prefer the server for anything with a secret or a rate limit. Call from the browser only when the provider's terms require it (as with KLIPY), and then serve the key through an authenticated endpoint, never the bundle.
-2. **Put it in the right place.** Adapters in `server/src/integrations/<name>/`, domain logic in `server/src/modules/<domain>/`, frontend-only integrations in their feature folder.
-3. **Make the credential optional.** Read it in `server/src/config/env.ts`, document it in `.env.optional.example`, and degrade quietly when it is empty. Variables that only work together, like the VAPID trio, fail fast when partly set.
-4. **Never trust the destination.** If any part of the URL comes from a user or a response, use `net/safeRequest.ts`, allowlist image hosts, and cap time and size.
-5. **Respect rate limits.** Reuse the backend's [background sync](#how-connection-syncing-works) and its Postgres-coordinated limits for profile snapshots.
-6. **Preserve good data.** A failed or malformed response never replaces a valid snapshot.
-7. **Test with injected requests.** Adapters take their `request` function as a parameter (see `server/tests/integrations/`).
-8. **Allow it in the Content-Security-Policy** if the browser talks to it ([DEVELOPMENT.md](DEVELOPMENT.md#content-security-policy)).
-9. **Document it here:** the table above, the data that leaves our system, and what happens when the credential is missing.
+Use the server network helpers, keep credentials on the server, and document configuration and data sent.

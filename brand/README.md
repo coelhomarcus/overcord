@@ -21,13 +21,8 @@ Themes: `black` (`#000000`), `graphite` (`#202225`) and `old` (`#0d0d0f`, a them
 
 ## `png/app/`
 
-`icon-192`, `icon-512`, `icon-maskable-192`, `icon-maskable-512` and `apple-touch-icon` (180px), from the brand tile.
+PWA and Apple touch icons generated from the brand tile.
 
 ## `images/`
 
-| File | Use |
-| --- | --- |
-| `background.png` | the valley behind the signed-out screens |
-| `login_mascot.png` | the mascot, transparent (not used yet) |
-
-The web app ships a small WebP copy of the background in `web/src/features/auth/images/` (the mosaic needs only a pixel per dot), made with `cwebp -q 72 -m 6 -resize 640 0 background.png`.
+`background.png` is the source for the signed-out background. `login_mascot.png` contains the mascot artwork. The web app uses a compressed WebP copy of the background.

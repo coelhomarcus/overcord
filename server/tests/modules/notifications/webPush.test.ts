@@ -48,7 +48,7 @@ describe('push service retry timing', () => {
 
 describe('push payload size', () => {
   const savedAppUrl = config.APP_URL;
-  before(() => { config.APP_URL = 'https://overcord.app'; });
+  before(() => { config.APP_URL = 'https://chat.example.com'; });
   after(() => { config.APP_URL = savedAppUrl; });
   const id = '0123456789abcdef0123456789abcdef';
   const uuid = '01234567-89ab-cdef-0123-456789abcdef';

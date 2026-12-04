@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Overcord is the platform at [overcord.app](https://overcord.app). The code is open source, but it serves that platform: it needs no upgrade path or settings for other people's installations. It has a React web app in `web/`, a separate React administration site in `admin/`, and a Bun API in `server/`. Each frontend owns its components and styles and builds independently. See [README.md](README.md) for the product and [DEVELOPMENT.md](docs/DEVELOPMENT.md) for setup and commands.
+Overcord is an open-source, self-hosted project for study. The React web and admin apps live in `web/` and `admin/`, and the Bun API lives in `server/`. See [local setup](docs/DEVELOPMENT.md).
 
 ## Workflow and organization
 

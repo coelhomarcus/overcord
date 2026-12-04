@@ -1,8 +1,6 @@
 # Deployment
 
-How Overcord runs in production at [overcord.app](https://overcord.app): what the container expects from the host, and what to look at when something breaks. For running it on your own machine, see [DEVELOPMENT.md](DEVELOPMENT.md).
-
-This is the guide for the official platform, not a product. The code is open source and anyone may follow it to run another instance, but that is unsupported: migrations, settings and the realtime protocol change with each release, and nothing here promises a path for installations other than overcord.app.
+Deploy your own Overcord instance with Docker, PostgreSQL and optional LiveKit. For development, see [local setup](DEVELOPMENT.md).
 
 ## What gets deployed
 
@@ -29,7 +27,7 @@ Start with [`.env.example`](../.env.example) and set the values production uses.
 | Variable | What to put there |
 | --- | --- |
 | `DATABASE_URL` | The database the app owns. `DATABASE_SSL=1` when it is reached over TLS. `DATABASE_POOL_MAX` (default 10) is how many connections it keeps open; keep it below the server's `max_connections`. |
-| `APP_URL` | The public origin, `https://overcord.app` in production, no trailing slash. Used in emails, push, the origin check and the Content-Security-Policy. |
+| `APP_URL` | The public origin, `https://chat.example.com` in production, no trailing slash. Used in emails, push, the origin check and the Content-Security-Policy. |
 | `ADMIN_URL` | Optional. The [administration site](#administration-site)'s own HTTPS origin, such as `https://admin.example.com`. Unset, the admin site and its API are off. |
 | `REGISTRATION_CODE` | Empty means nobody can sign up. Set a code and share it with the people you invite. |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | The URL browsers really use to reach LiveKit (`wss://…`). The CSP only lets the browser connect there. |
@@ -40,11 +38,7 @@ After the first start, follow [administrator provisioning](#administration-site)
 
 ## Email confirmation at sign-up
 
-`EMAIL_CONFIRMATION_REQUIRED=1` makes a new sign-up wait for its email: the account is created only when the person types the emailed code on the waiting screen or opens the emailed link, on any device. It is off by default, and switching it takes a restart.
-
-- **What waits:** the username, display name, address and password hash, in `pending_registrations`. Nothing else in the app sees the person until the account exists. The address holds its username for 24 hours against other addresses (the same password can move it to a corrected address), and the code and link work for those 24 hours. A resend renews both. Attempts are forgotten a week after they lapse.
-- **Who is not affected:** accounts that existed before, and accounts made by `bun run db:seed`, the official account or an administrator. Turning it off later does not strand anyone: a waiting sign-up can still be confirmed, and signing in with its password still leads to the waiting screen.
-- **When email fails:** without the `RESEND_*` settings, sign-ups go through at once rather than wait for an email that cannot be sent, and the server logs `EMAIL_CONFIRMATION_REQUIRED is on but email delivery is not configured` at boot. When Resend rejects a send, the sign-up stays waiting and its screen offers the resend. [Resend](INTEGRATIONS.md#resend)
+Set `EMAIL_CONFIRMATION_REQUIRED=1` and configure [Resend](INTEGRATIONS.md#resend). Sign-up then requires an emailed code or link. Pending sign-ups reserve the username for 24 hours. Without email configuration, sign-ups proceed immediately and the server logs a warning. Restart after changing the setting.
 
 ## The image on its own
 
