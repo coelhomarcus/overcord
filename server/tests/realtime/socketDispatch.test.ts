@@ -35,6 +35,13 @@ describe('socket event dispatch', () => {
     assert.equal(route?.rule, ACTION_LIMITS.chat);
   });
 
+  test('ignores retired activity events and keeps ordinary presence events', () => {
+    assert.equal(routeSocketEvent('activity-set'), undefined);
+    assert.equal(routeSocketEvent('activity-settings-set'), undefined);
+    assert.equal(routeSocketEvent('presence-set')?.handler, handlers['presence-set']);
+    assert.equal(routeSocketEvent('presence-activity')?.handler, handlers['presence-activity']);
+  });
+
   test('an event without a limit is routed without one', () => {
     assert.equal(routeSocketEvent('speaking')?.rule, undefined);
   });

@@ -11,7 +11,7 @@ import { config } from '../../src/config/env.js';
 import {
   adminAuditLogs, attachments, conversationMembers, conversations, dataExports, friendships, messages, serverMemberRoles, serverRoles, userBlocks, users,
 } from '../../src/db/schema.js';
-import { databaseActivitySessionStore } from '../../src/modules/activity/activitySessions.js';
+import { activitySessions } from '../../src/db/schema.js';
 import { createApp } from '../../src/http/app.js';
 import { hashPassword } from '../../src/modules/auth/password.js';
 import { createSession } from '../../src/modules/auth/session.js';
@@ -240,7 +240,7 @@ describe('the export', () => {
 
     const startedAt = new Date('2026-11-01T14:00:00Z');
     const endedAt = new Date('2026-11-01T15:00:00Z');
-    await databaseActivitySessionStore.write([{
+    await db.insert(activitySessions).values([{
       id: crypto.randomUUID(), userId: me.id, key: 'minecraft', kind: 'playing', name: 'Minecraft',
       icon: null, startedAt, lastSeenAt: endedAt, endedAt,
     }]);

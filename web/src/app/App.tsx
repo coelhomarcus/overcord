@@ -53,7 +53,6 @@ import { TurboUpsellHost } from '@/features/turbo/TurboUpsellHost';
 import { TurboPage } from '@/features/turbo/TurboPage';
 import { FeedbackPage } from '@/features/feedback/FeedbackPage';
 import { ProfileModal } from '@/features/profile/ProfileModal';
-import type { ProfileTab } from '@/features/profile/ProfileSidebar';
 import { FriendsProvider } from '@/features/friends/FriendsContext';
 import { FriendsPage } from '@/features/friends/FriendsPage';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
@@ -154,8 +153,8 @@ function Shell() {
   const conversationsRef = useRef(conversations);
   conversationsRef.current = conversations;
   const wide = useMediaQuery('(min-width: 1280px)');
-  const [profileTarget, setProfileTarget] = useState<{ userId: string; tab?: ProfileTab } | null>(null);
-  const openProfile = useCallback((userId: string, tab?: ProfileTab) => setProfileTarget({ userId, tab }), []);
+  const [profileTarget, setProfileTarget] = useState<{ userId: string } | null>(null);
+  const openProfile = useCallback((userId: string) => setProfileTarget({ userId }), []);
   // the phone (and narrow window) search: a sheet holding the field and the results
   const [searchSheetOpen, setSearchSheetOpen] = useState(false);
   // the filters dialog and the query it starts from
@@ -448,7 +447,7 @@ function Shell() {
           </Sheet>
         )}
         <TileMenu onOpenProfile={openProfile} />
-        <ProfileModal userId={profileTarget?.userId ?? null} initialTab={profileTarget?.tab} onClose={() => setProfileTarget(null)} onOpenProfile={openProfile} />
+        <ProfileModal userId={profileTarget?.userId ?? null} onClose={() => setProfileTarget(null)} onOpenProfile={openProfile} />
         {modal && <AppModals onClose={closeModal} onOpenProfile={openProfile} />}
         <EmojiUploadHost />
         <StickerEditorHost />

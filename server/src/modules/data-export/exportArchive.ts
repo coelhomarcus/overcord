@@ -2,16 +2,16 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { finished } from 'node:stream/promises';
-import { aliasedTable, and, asc, eq, gt, inArray, isNull, or } from 'drizzle-orm';
+import { aliasedTable, and, asc, desc, eq, gt, inArray, isNull, or } from 'drizzle-orm';
 import yazl from 'yazl';
 import { db } from '../../db/client.js';
 import {
+  activityHistory,
+  activitySessions as historicalSessions,
   attachments, conversationMembers, conversations, friendships, messages, notificationSettings, profileConnections, profileGames, profileWallWidgets,
   serverMemberRoles, serverMembers, serverRoles, servers, userBlocks, users,
 } from '../../db/schema.js';
 import { filePathFor } from '../attachments/attachmentStorage.js';
-import { exportActivitySessions } from '../activity/activitySessions.js';
-import { exportActivityHistory } from '../activity/activityHistory.js';
 import { getPreferences } from '../users/preferences.js';
 
 // Builds the ZIP of a data export: what the account is (profile, settings, connections), who it knows
@@ -43,8 +43,12 @@ async function readRecords(userId: string) {
     db.select().from(profileConnections).where(eq(profileConnections.userId, userId)).orderBy(asc(profileConnections.position)),
     db.select().from(profileWallWidgets).where(eq(profileWallWidgets.userId, userId)).orderBy(asc(profileWallWidgets.position)),
     db.select().from(profileGames).where(eq(profileGames.userId, userId)).orderBy(asc(profileGames.list), asc(profileGames.position)),
-    exportActivityHistory(userId),
-    exportActivitySessions(userId),
+    db.select({ key: activityHistory.key, kind: activityHistory.kind, name: activityHistory.name, lastPlayedAt: activityHistory.lastPlayedAt })
+      .from(activityHistory).where(eq(activityHistory.userId, userId)).orderBy(desc(activityHistory.lastPlayedAt)),
+    db.select({
+      key: historicalSessions.key, kind: historicalSessions.kind, name: historicalSessions.name,
+      startedAt: historicalSessions.startedAt, lastSeenAt: historicalSessions.lastSeenAt, endedAt: historicalSessions.endedAt,
+    }).from(historicalSessions).where(eq(historicalSessions.userId, userId)).orderBy(asc(historicalSessions.startedAt)),
   ]);
 
   const other = aliasedTable(users, 'other');
@@ -220,7 +224,7 @@ export async function writeExportArchive(userId: string, destination: string, no
       activity: {
         sharing: user.activitySharing, hidden: user.hiddenActivities,
         sessions: activitySessions,
-        recent: activity.map((a) => ({ key: a.key, kind: a.kind, name: a.name, lastPlayedAt: a.lastPlayedAt })),
+        recent: activity,
       },
       // per server and per channel or DM; a null level inherits, a muted row without an end lasts until turned off
       notifications: notificationRows.map((n) => ({

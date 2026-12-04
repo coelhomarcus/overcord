@@ -25,7 +25,7 @@ import { GRANTABLE_BADGES, BadgeIcon, badgeDescription, badgeName, knownBadges, 
 
 type Dialog = 'suspend' | 'reactivate' | 'revoke' | 'delete' | 'grant-admin' | 'revoke-admin' | { badge: BadgeId; action: 'grant' | 'revoke' } | null;
 
-const TABS = ['overview', 'preview', 'connections', 'servers', 'badges', 'turbo', 'moderation', 'history'] as const;
+const TABS = ['overview', 'preview', 'servers', 'badges', 'turbo', 'moderation', 'history'] as const;
 type Tab = (typeof TABS)[number];
 const QUERY: QuerySchema<'tab'> = { tab: { default: 'overview', allowed: TABS } };
 
@@ -98,7 +98,6 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
         tabs={[
           { id: 'overview', label: 'Resumo' },
           { id: 'preview', label: 'Prévia do perfil' },
-          { id: 'connections', label: 'Conexões' },
           { id: 'servers', label: `Servidores (${servers.length})` },
           { id: 'badges', label: `Insígnias (${badges.length})` },
           ...(turbo ? [{ id: 'turbo' as const, label: 'Turbo' }] : []),
@@ -135,14 +134,13 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
                 </span>
               </AdminFieldRow>
             )}
-            <AdminFieldRow label="Perfil"><AdminTextLink to={{ search: '?tab=preview' }}>Ver o perfil como os outros veem</AdminTextLink></AdminFieldRow>
-            <AdminFieldRow label="Conexões"><AdminTextLink to={{ search: '?tab=connections' }}>Ver conexões e sincronizações</AdminTextLink></AdminFieldRow>
+            <AdminFieldRow label="Perfil"><AdminTextLink to={{ search: '?tab=preview' }}>Ver prévia do perfil</AdminTextLink></AdminFieldRow>
             <AdminFieldRow label="Histórico"><AdminTextLink to={{ search: '?tab=history' }}>Ver ações registradas sobre esta conta</AdminTextLink></AdminFieldRow>
           </AdminFields>
         </AdminSection>
       )}
 
-      {(tab === 'preview' || tab === 'connections') && <UserProfileSections userId={user.id} username={user.username} tab={tab} />}
+      {tab === 'preview' && <UserProfileSections userId={user.id} />}
 
       {tab === 'servers' && (
         <AdminSection title="Servidores" description="Os servidores de que a conta participa e se ela é dona de cada um.">

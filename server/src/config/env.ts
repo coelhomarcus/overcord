@@ -36,8 +36,6 @@ const CALL_RESTORE_GRACE_MS = Number(process.env.CALL_RESTORE_GRACE_MS || 90000)
 const MAX_AVATAR_LEN = 500;
 const MAX_BANNER_LEN = 500;
 const MAX_PROFILE_BIO_LEN = 300;
-const MAX_PROFILE_LINKS = 8;
-const MAX_PROFILE_LINK_LEN = 300;
 const MAX_CHAT_LEN = 2000;
 const CHAT_HISTORY_LIMIT = 50; // messages kept to give context to whoever joins later
 const SEARCH_RESULT_LIMIT = 30; // server-fixed, not client-controlled — same posture as CHAT_HISTORY_LIMIT
@@ -213,23 +211,7 @@ const LIVEKIT_TOKEN_TTL_SECONDS = Number(process.env.LIVEKIT_TOKEN_TTL_SECONDS |
 // empty turns the GIF picker off.
 const KLIPY_API_KEY = (process.env.KLIPY_API_KEY || '').trim();
 
-// Application client ID for the official MyAnimeList API, which reads public lists
-// without user login. Empty leaves MyAnimeList connections unavailable.
-const MAL_CLIENT_ID = (process.env.MAL_CLIENT_ID || '').trim();
-
-// IGDB search and Twitch Wall widgets share one Twitch application.
-// If either value is empty, game search is unavailable and the Twitch option is hidden.
-const IGDB_CLIENT_ID = (process.env.IGDB_CLIENT_ID || '').trim();
-const IGDB_CLIENT_SECRET = (process.env.IGDB_CLIENT_SECRET || '').trim();
-
-// Steam Web API access for public Wall connections.
-const STEAM_WEB_API_KEY = (process.env.STEAM_WEB_API_KEY || '').trim();
-
-// SteamGridDB's optional key for fallback Steam Wall banners.
-const STEAMGRIDDB_API_KEY = (process.env.STEAMGRIDDB_API_KEY || '').trim();
-
-// Third-party pictures (game and anime covers, GitHub avatars, link preview
-// images and favicons, YouTube thumbnails) are served from our own domain by
+// Third-party pictures (link preview images and favicons, YouTube thumbnails) are served from our own domain by
 // modules/media-proxy, so they show on networks that block those services
 // and never hand a viewer's IP to them. '0' saves the bandwidth: the same
 // links then redirect the browser to the service instead.
@@ -307,7 +289,7 @@ export const config = {
   AUDIT_RETENTION_DAYS, DATA_REPAIRS_RETENTION_DAYS, NOTIFICATION_READ_RETENTION_DAYS, NOTIFICATION_UNREAD_RETENTION_DAYS, OUTBOX_RETENTION_DAYS, SERVER_AUDIT_RETENTION_DAYS,
   EXTERNAL_USAGE_RETENTION_DAYS,
   PORT, HOST_BIND, MAX_PARTICIPANTS, TRUST_PROXY, TRUSTED_PROXY_HOPS, MAX_MSG_BYTES, RECONNECT_GRACE_MS, CALL_RECONNECT_GRACE_MS, CALL_RESTORE_GRACE_MS,
-  MAX_AVATAR_LEN, MAX_BANNER_LEN, MAX_PROFILE_BIO_LEN, MAX_PROFILE_LINKS, MAX_PROFILE_LINK_LEN,
+  MAX_AVATAR_LEN, MAX_BANNER_LEN, MAX_PROFILE_BIO_LEN,
   MAX_CHAT_LEN, CHAT_HISTORY_LIMIT, SEARCH_RESULT_LIMIT, MAX_SEARCH_QUERY_LEN, MAX_ATTACHMENTS_PER_MESSAGE,
   FRIEND_REQUEST_COOLDOWN_MS, MAX_SERVER_MEMBERS, MAX_CHANNELS_PER_SERVER, MAX_ROLES_PER_SERVER, MAX_INVITES_PER_SERVER, MAX_WEBHOOKS_PER_CHANNEL, MAX_INVITEES_PER_REQUEST,
   UPLOAD_DIR, FREE_MAX_ATTACHMENT_BYTES, TURBO_MAX_ATTACHMENT_BYTES, MAX_STORAGE_BYTES, MAX_AVATAR_BYTES,
@@ -320,7 +302,7 @@ export const config = {
   TOTP_ENCRYPTION_KEY,
   PUSH_VAPID_PUBLIC_KEY, PUSH_VAPID_PRIVATE_KEY, PUSH_VAPID_SUBJECT,
   LIVEKIT_URL, LIVEKIT_SERVER_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET, LIVEKIT_ROOM_NAME, LIVEKIT_TOKEN_TTL_SECONDS,
-  UPLOADS_REMOTE_URL, KLIPY_API_KEY, MAL_CLIENT_ID, IGDB_CLIENT_ID, IGDB_CLIENT_SECRET, STEAM_WEB_API_KEY, STEAMGRIDDB_API_KEY, MEDIA_PROXY_ENABLED,
+  UPLOADS_REMOTE_URL, KLIPY_API_KEY, MEDIA_PROXY_ENABLED,
   REGISTRATIONS_PER_IP_PER_HOUR, MAX_NEW_ACCOUNTS_PER_HOUR, MAX_CONNECTIONS_PER_USER, MAX_CONNECTIONS_PER_IP,
   MAX_OWNED_SERVERS_PER_USER, MAX_SERVER_MEMBERSHIPS_PER_USER, MAX_FRIENDS, MAX_PENDING_OUTGOING_REQUESTS,
   ALLOWED_ORIGINS, CSP_REPORT_ONLY, IS_DEV, ORPHAN_GRACE_MS, ORPHAN_SWEEP_DRY_RUN,

@@ -20,15 +20,14 @@ describe('settings catalog', () => {
     }));
     expect(groups).toEqual([
       { heading: 'Conta', ids: ['account', 'security', 'privacy'] },
-      { heading: 'Perfil e social', ids: ['connections', 'activity'] },
       { heading: 'Exibição', ids: ['appearance'] },
       { heading: 'Voz, vídeo e chat', ids: ['av', 'chat', 'notifications'] },
       { heading: 'Ajuda', ids: ['downloads', 'support'] },
     ]);
   });
 
-  it('keeps every public category id, so old links still open the same page', () => {
+  it('lists every supported category', () => {
     const ids = SETTINGS_GROUPS.flatMap((group) => group.categories.map((category) => category.id));
-    expect([...ids].sort()).toEqual(['account', 'activity', 'av', 'chat', 'connections', 'downloads', 'notifications', 'privacy', 'security', 'appearance', 'support'].sort());
+    expect([...ids].sort()).toEqual(['account', 'av', 'chat', 'downloads', 'notifications', 'privacy', 'security', 'appearance', 'support'].sort());
   });
 });

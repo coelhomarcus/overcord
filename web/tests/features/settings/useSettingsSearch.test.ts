@@ -33,13 +33,6 @@ describe('useSettingsSearch', () => {
     expect(found?.entry).toMatchObject({ categoryId: 'appearance', sectionId: 'time-format' });
   });
 
-  it('"github" finds Conexões via synonym (no sectionId)', () => {
-    const { result } = renderHook(() => useSettingsSearch());
-    act(() => result.current.setQuery('github'));
-    expect(titles(result.current.results)).toContain('Conexões');
-    expect(result.current.results.find((r) => r.title === 'Conexões')?.entry.sectionId).toBeUndefined();
-  });
-
   it('"som" finds Sons and/or Alto-falante', () => {
     const { result } = renderHook(() => useSettingsSearch());
     act(() => result.current.setQuery('som'));

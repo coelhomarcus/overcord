@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, screen } from '@testing-library/react';
 import { renderWithRoom } from '@tests/fixtures/roomContextFixture';
 import { useTurbo } from '@/features/turbo/useTurbo';
-import { syncServerClock } from '@/features/activity/serverClock';
+import { syncServerClock } from '@/shared/lib/serverClock';
 
 function TurboProbe() {
   const turbo = useTurbo();

@@ -8,8 +8,6 @@ import { useAppModalClose } from '@/shared/ui/app-modal';
 import { CloseButton } from '@/shared/ui/primitives/close-button';
 import { LEGACY_SETTINGS_SECTIONS, LEGACY_SETTINGS_TABS, ROUTES, isSettingsTab } from '@/shared/lib/routes';
 import type { SettingsTab } from '@/shared/lib/routes';
-import { ConnectionsSettings } from '@/features/profile/ConnectionsSettings';
-import { ActivitySettings } from '@/features/activity/ActivitySettings';
 import { SupportSettings } from '@/features/support/SupportSettings';
 import { AccountSettings } from './AccountSettings';
 import { AppearanceSettings } from './AppearanceSettings';
@@ -32,8 +30,6 @@ function CategoryPage({ tab, onOpenProfile }: { tab: SettingsTab; onOpenProfile:
   switch (tab) {
     case 'account': return <AccountSettings onOpenProfile={onOpenProfile} />;
     case 'security': return <SecuritySettings />;
-    case 'connections': return <ConnectionsSettings />;
-    case 'activity': return <ActivitySettings />;
     case 'privacy': return <PrivacyTab onOpenProfile={onOpenProfile} />;
     case 'appearance': return <AppearanceSettings />;
     case 'av': return <AudioVideoSettings />;

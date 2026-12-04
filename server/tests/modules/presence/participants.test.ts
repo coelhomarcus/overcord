@@ -148,13 +148,11 @@ describe('join', () => {
     const p = joinP(fakeSocket(`u-${Math.random()}`, {
       banner: 'https://example.com/banner.png',
       bio: 'Persisted bio',
-      profileLinks: ['https://youtube.com/@fulana'],
     }), {})!;
     createdIds.push(p.id);
 
     assert.equal(publicParticipant(p).banner, 'https://example.com/banner.png');
     assert.equal(publicParticipant(p).bio, 'Persisted bio');
-    assert.deepEqual(publicParticipant(p).profileLinks, ['https://youtube.com/@fulana']);
   });
 
   test('an empty display name (an account that never picked one) falls back to the username', () => {

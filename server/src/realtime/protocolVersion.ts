@@ -138,9 +138,11 @@
 // style, null when there is none to show) on participants, known users, social users, the welcome and
 // `profile-result`, and a `profile` patch may carry one (refused with `turbo_required` without Turbo). An
 // old tab ignores the field and draws every profile and name plainly, so the minimum stays at 7.
+// Version 44 retires activity reports and their optional presence fields. Old clients can still
+// join, and the old profile link fields carry empty arrays.
 // Raising MIN_PROTOCOL_VERSION also drops open tabs out of their calls (they are refused and
 // disconnect), so keep it for changes an old client cannot tolerate.
-export const PROTOCOL_VERSION = 43;
+export const PROTOCOL_VERSION = 44;
 export const MIN_PROTOCOL_VERSION = 7;
 export const MIC_STARTING_PROTOCOL_VERSION = 18;
 export const CALL_ELSEWHERE_PROTOCOL_VERSION = 20;

@@ -8,6 +8,7 @@ import { roomReducer, initialRoomState } from '@/state/roomReducer';
 import { useAuth } from '@/state/AuthContext';
 import { receivePreferenceChanges, syncAccountPreferences } from '@/shared/preferences/accountPreferences';
 import { saveIdentity } from '@/shared/lib/identitySession';
+import { syncServerClock } from '@/shared/lib/serverClock';
 import { useSocketConnection } from '@/state/hooks/useSocketConnection';
 import { useScreenShare } from '@/features/calls/useScreenShare';
 import { useCallFullscreen } from '@/features/calls/useCallFullscreen';
@@ -35,8 +36,6 @@ import { streamPreviewStore } from '@/features/calls/streamPreviewStore';
 import { useRoomSettings } from '@/features/settings/useRoomSettings';
 import { useProfileUpdate } from '@/features/profile/useProfileUpdate';
 import { useOwnStatus } from '@/features/status/useOwnStatus';
-import { useActivitySettings } from '@/features/activity/useActivitySettings';
-import { syncServerClock } from '@/features/activity/serverClock';
 import { useIdleReporter } from '@/features/status/useIdleReporter';
 import { useNotificationSettings } from '@/features/notifications/useNotificationSettings';
 import { badgeCounts, policyAlerts } from '@/features/notifications/notificationSettings';
@@ -251,8 +250,6 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const tileMenu = useTileMenu(tileDomRegistry);
   const { ownStatus, setPresence, onSnapshot: onStatusSnapshot, onMyStatus, onResult: onPresenceResult } = useOwnStatus({ sendWs });
   const { onWelcome: onIdleWelcome } = useIdleReporter({ sendWs });
-  const activitySettings = useActivitySettings({ sendWs });
-  const { onWelcome: onActivitySettingsWelcome, onChanged: onActivitySettingsChanged, onResult: onActivitySettingsResult } = activitySettings;
 
   /** The FULL "open a conversation" behavior — cursor move (conversationsList)
    * plus resetting this conversation's unread/reply/editing state
@@ -314,9 +311,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         onNotificationSettingsWelcome(m.notificationSettings);
         presence.setInitial(m.knownUsers, m.onlineUserIds, m.friendIds, m.presence);
         onStatusSnapshot(m.myStatus);
-        onIdleWelcome();
         syncServerClock(m.serverTime);
-        onActivitySettingsWelcome(m.activitySettings);
+        onIdleWelcome();
         if (m.preferences !== undefined) void syncAccountPreferences(m.userId, m.preferences);
         setMaxAttachmentBytes(m.maxAttachmentBytes ?? DEFAULT_MAX_ATTACHMENT_BYTES);
         setTurboUntil(m.turbo?.until ?? null);
@@ -366,15 +362,6 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       case 'participant-joined':
         dispatch({ type: 'PARTICIPANT_JOINED', participant: m.participant });
         presence.onParticipantJoined(m);
-        break;
-      case 'profile-connections-changed':
-        dispatch({ type: 'PROFILE_CONNECTIONS_CHANGED', userId: m.userId, profileLinks: m.profileLinks });
-        presence.setAllUsers((previous) => {
-          const user = previous.get(m.userId);
-          if (!user) return previous;
-          return new Map(previous).set(m.userId, { ...user, profileLinks: m.profileLinks });
-        });
-        window.dispatchEvent(new CustomEvent('profile-connections-changed', { detail: m.userId }));
         break;
       case 'participant-updated':
         dispatch({ type: 'PARTICIPANT_UPDATED', participant: m.participant });
@@ -537,9 +524,6 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       case 'presence-result':
         onPresenceResult(m);
         break;
-      case 'my-activity-settings':
-        onActivitySettingsChanged(m);
-        break;
       case 'my-preferences':
         receivePreferenceChanges(m.changes);
         break;
@@ -555,9 +539,6 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       case 'soundboard-refused':
         // a page that offered the sound anyway (it had Turbo a moment ago): say what would play it
         openTurboUpsell('expressions');
-        break;
-      case 'activity-settings-result':
-        onActivitySettingsResult(m);
         break;
       case 'user-online':
         presence.onUserOnline(m);
@@ -612,8 +593,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   }, [
     dispatch, conversationsList, serversList, presence, openConversation, sendWs, callLifecycle, dmCall,
     chatMessages, typingIndicator, pins, saved, headerSearch, disconnectIntentionally, profileUpdate, soundboardEvents, livekitRoom,
-    onStatusSnapshot, onMyStatus, onPresenceResult, onIdleWelcome, refreshAuth, onNotificationSettingsWelcome, onNotificationSettingsChanged,
-    onCallElsewhereRefused, onActivitySettingsWelcome, onActivitySettingsChanged, onActivitySettingsResult,
+    onStatusSnapshot, onMyStatus, onPresenceResult, onIdleWelcome, refreshAuth, onNotificationSettingsWelcome, onNotificationSettingsChanged, onCallElsewhereRefused,
   ]);
 
   const { retryConnection } = useSocketConnection({ socketRef, intentionalCloseRef, sendWs, dispatch, refreshAuth, onMessage: handleServerMessage });
@@ -681,7 +661,6 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         typingByConversation: typingIndicator.typingByConversation, sendTyping: typingIndicator.sendTyping,
         allUsers: presence.allUsers, onlineUserIds: presence.onlineUserIds, friendUserIds: presence.friendUserIds,
         presenceByUser: presence.presenceByUser, ownStatus, setPresence,
-        activitySettings: activitySettings.settings, updateActivitySettings: activitySettings.update,
         kickFromCall: callLifecycle.kickFromCall, moveToCall: callLifecycle.moveToCall,
         actionError, clearActionError,
         accessNotice, clearAccessNotice,

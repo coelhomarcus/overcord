@@ -1,8 +1,8 @@
-import { ClockCounterClockwiseIcon, DashboardIcon, FileArchiveIcon, FlagIcon, HardDrivesIcon, MegaphoneIcon, PersonFeedbackIcon, PlugConnectedIcon, ScrollIcon, SquaresFourIcon, SupportIcon, UsersIcon, WebhooksLogoIcon, type IconComponent } from '@/shared/ui/icons';
+import { ClockCounterClockwiseIcon, DashboardIcon, FileArchiveIcon, FlagIcon, HardDrivesIcon, MegaphoneIcon, PersonFeedbackIcon, ScrollIcon, SquaresFourIcon, SupportIcon, UsersIcon, WebhooksLogoIcon, type IconComponent } from '@/shared/ui/icons';
 // Labels are one or two short words: the sidebar keeps each on a single line, and the page's own
 // title can say more ("Chamadas" opens "Chamadas e transmissões").
 export interface AdminSection {
-  id: 'overview' | 'call-metrics' | 'users' | 'servers' | 'webhooks' | 'connections' | 'reports' | 'support' | 'feedback' | 'official' | 'audit' | 'system' | 'backup';
+  id: 'overview' | 'call-metrics' | 'users' | 'servers' | 'webhooks' | 'reports' | 'support' | 'feedback' | 'official' | 'audit' | 'system' | 'backup';
   label: string;
   icon: IconComponent;
 }
@@ -21,7 +21,6 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       { id: 'users', label: 'Usuários', icon: UsersIcon },
       { id: 'servers', label: 'Servidores', icon: SquaresFourIcon },
       { id: 'webhooks', label: 'Webhooks', icon: WebhooksLogoIcon },
-      { id: 'connections', label: 'Conexões', icon: PlugConnectedIcon },
     ],
   },
   {

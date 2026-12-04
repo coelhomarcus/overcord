@@ -111,9 +111,6 @@ export const ACTION_LIMITS: Record<string, ActionLimit> = {
   'presence-set': { windowMs: 60_000, max: 20 },
   // a client reports a change of state, not every input; a tab flapping on the threshold stays under this
   'presence-activity': { windowMs: 60_000, max: 30 },
-  // A client reports changes to its current activity.
-  'activity-set': { windowMs: 60_000, max: 60, silent: true },
-  'activity-settings-set': { windowMs: 60_000, max: 20 },
 };
 
 // call-join and call-leave bypass the handler table; each one persists call membership.
@@ -171,7 +168,6 @@ async function handleJoin(socket: AppSocket, msg: JoinMessage): Promise<void> {
   }
   // before the connection exists: nothing may announce it as "online" while it is meant to be invisible
   await presenceStatus.loadAccountStatus(socket.user.userId);
-  await presenceStatus.loadActivitySettings(socket.user.userId);
   const joined = join(socket, msg);
   if (!joined) {
     presenceStatus.releaseAccountStatusIfUnused(socket.user.userId);
@@ -220,8 +216,6 @@ async function handleJoin(socket: AppSocket, msg: JoinMessage): Promise<void> {
     // conversations pinned to since this account last opened their pins, and every message it saved (protocol 25)
     unseenPins: await pins.conversationsWithUnseenPins(p.userId, [...conversationList.map((c) => c.id), ...textChannelIds]),
     savedMessageIds: await savedMessages.savedMessageIds(p.userId),
-    // whether this account shares its activity and which it hides (protocol 24), kept current by `my-activity-settings`
-    activitySettings: presenceStatus.activitySettingsPayload(p.userId),
     // the settings that follow the account (protocol 28), kept current by `my-preferences`; null until a device seeds them
     preferences: await getPreferences(p.userId),
     // the largest file this account may send now, so the composer refuses a bigger one before uploading
@@ -243,7 +237,7 @@ async function handleJoin(socket: AppSocket, msg: JoinMessage): Promise<void> {
     // idempotent chat sends) and fall back otherwise
     protocolVersion: PROTOCOL_VERSION,
     // this server's clock, read last (after every await above), so a client whose own clock is off
-    // still counts how long an activity has run from the same clock as the start (protocol 27)
+    // reads server deadlines against the same clock (protocol 27).
     serverTime: Date.now(),
   });
   announceParticipantJoined(p);

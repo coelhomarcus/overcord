@@ -90,7 +90,7 @@ async function frameCount(body: Buffer): Promise<number> {
  * the proxy refuses keeps whatever the resolver knew: no reader could load it
  * either. */
 async function withPictureDetails(preview: LinkPreviewResult | null, userId: string, lookup?: Lookup): Promise<LinkPreviewResult | null> {
-  const target = preview?.image ? allowedTarget('preview', preview.image) : null;
+  const target = preview?.image ? allowedTarget(preview.image) : null;
   if (!preview || !target) return preview;
   let body: Buffer;
   try {

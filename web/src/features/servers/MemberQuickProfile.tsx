@@ -9,13 +9,12 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/primitives/
 import { Skeleton, SkeletonGroup } from '@/shared/ui/primitives/skeleton';
 import type { ServerSummary } from '@/shared/types/protocol';
 import { ProfileActions } from '@/features/friends/ProfileActions';
-import { bannerStyle } from '@/features/profile/profileLinks';
+import { bannerStyle } from '@/features/profile/profileBanner';
 import { rememberProfilePreview, useUserProfile } from '@/features/profile/profileCache';
 import { ProfileMutuals } from '@/features/profile/ProfileMutuals';
 import { ProfileBadges } from '@/features/profile/ProfileBadges';
 import { THEME_HOLD, profileThemeProps } from '@/features/profile/profileStyle';
 import { StyledName } from '@/features/profile/StyledName';
-import type { ProfileTab } from '@/features/profile/ProfileSidebar';
 import { useProfileDetails } from '@/features/profile/useProfileDetails';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import type { PublicUser } from '@/shared/types/protocol';
@@ -24,8 +23,6 @@ import { hasPermission, PERMISSIONS } from './permissionBits';
 import { setMemberRoles, type ServerMemberEntry } from './serversApi';
 import { memberColor } from './serverUtils';
 import { UserCustomStatus, UserCustomStatusBubble, UserStatusDot } from '@/features/status/UserStatus';
-import { UserActivityCard, UserActivityInline } from '@/features/activity/ActivityLine';
-import { useUserActivity } from '@/features/activity/activityDisplay';
 import { canAssignRole, canManageRole, outranks } from './roleHierarchy';
 
 // Discord's user popout, measured: 300px wide, an 80px avatar in a 6px ring
@@ -41,7 +38,7 @@ interface MemberQuickProfileProps {
   offline: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onOpenProfile: (userId: string, tab?: ProfileTab) => void;
+  onOpenProfile: (userId: string) => void;
   onRoleIdsChange: (roleIds: string[]) => void;
   menuControlProps?: { 'data-row-menu-control': string; 'aria-keyshortcuts': string };
 }
@@ -72,7 +69,6 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null);
   const sentQueuedMessageRef = useRef(false);
   const user = currentUser ?? member.user;
-  const activity = useUserActivity(user.id);
   // the members endpoint only carries the minimal social fields: a member outside
   // the room's known users gets banner and bio from the shared profile cache,
   // at once when seen before, read again each time the card opens
@@ -136,10 +132,10 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
     openDirect(user.id);
   }
 
-  function openFullProfile(tab?: ProfileTab) {
+  function openFullProfile() {
     rememberProfilePreview(member.user);
     onOpenChange(false);
-    onOpenProfile(user.id, tab);
+    onOpenProfile(user.id);
   }
 
   return (
@@ -162,10 +158,7 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
         <span className="min-w-0 flex-1 leading-tight">
           {/* inside a server the role's colour wins: only the font of a name style shows, as in Discord */}
           <StyledName name={user.displayName} style={profileStyle?.name} fontOnly color={color || undefined} className="block truncate text-body font-medium text-text-primary" />
-          {/* what they are playing takes the custom status's place, as in Discord */}
-          {!offline && (activity
-            ? <UserActivityInline userId={user.id} />
-            : <UserCustomStatus userId={user.id} className="text-caption text-text-muted" />)}
+          {!offline && <UserCustomStatus userId={user.id} className="text-caption text-text-muted" />}
         </span>
         {member.isOwner && <CrownIcon size={14} weight="fill" className="flex-none text-yellow" aria-label="Dono do servidor" />}
       </PopoverTrigger>
@@ -218,10 +211,9 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
           </div>
           <ProfileBadges badges={detailsRead.details?.badges} user={user} className="mt-2" />
           {!isMe && (
-            <ProfileMutuals details={detailsRead.details} onOpen={() => openFullProfile('common')} ringClassName="ring-bg-modal" className="mt-3" />
+            <ProfileMutuals details={detailsRead.details} onOpen={() => openFullProfile()} ringClassName="ring-bg-modal" className="mt-3" />
           )}
 
-          <UserActivityCard userId={user.id} className="mt-4" />
 
           {bio && (
             <div className="mt-4">

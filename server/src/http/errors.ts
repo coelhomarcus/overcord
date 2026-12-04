@@ -43,26 +43,12 @@ export const ERROR_REGISTRY = {
   quota_exceeded: { statuses: [409], channel: 'both' },
   storage_full: { statuses: [400], channel: 'http' },
 
-  invalid_connection: { statuses: [400], channel: 'http' },
-  connection_not_found: { statuses: [404], channel: 'http' },
-  connection_exists: { statuses: [409], channel: 'http' },
-  steam_profile_private: { statuses: [403], channel: 'http' },
-  connection_profile_missing: { statuses: [404], channel: 'http' },
-  connection_provider_unavailable: { statuses: [503], channel: 'http' },
-  invalid_wall: { statuses: [400], channel: 'http' },
-  // 503: IGDB credentials are not configured; 502: IGDB itself failed or answered nonsense
-  games_unavailable: { statuses: [503], channel: 'http' },
-  games_search_failed: { statuses: [502], channel: 'http' },
   image_unavailable: { statuses: [502], channel: 'http' },
   not_an_image: { statuses: [415], channel: 'http' },
   image_too_large: { statuses: [413], channel: 'http' },
   // an attachment over the account's plan limit (Turbo lifts it)
   file_too_large: { statuses: [413], channel: 'http' },
   invalid_variant: { statuses: [400], channel: 'http' },
-  video_unavailable: { statuses: [502], channel: 'http' },
-  not_a_video: { statuses: [415], channel: 'http' },
-  video_too_large: { statuses: [413], channel: 'http' },
-  range_not_satisfiable: { statuses: [416], channel: 'http' },
 
   // auth and accounts
   invalid_credentials: { statuses: [401], channel: 'http' },

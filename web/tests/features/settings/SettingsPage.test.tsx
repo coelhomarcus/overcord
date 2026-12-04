@@ -7,8 +7,6 @@ import { renderWithRoom } from '@tests/fixtures/roomContextFixture';
 import type { RoomContextValue } from '@/state/RoomContext';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 
-vi.mock('@/features/profile/ConnectionsSettings', () => ({ ConnectionsSettings: () => <section>Conexões</section> }));
-vi.mock('@/features/activity/ActivitySettings', () => ({ ActivitySettings: () => <p>compartilhar atividade</p> }));
 
 vi.mock('@/state/AuthContext', () => ({
   useAuth: () => ({ logout: vi.fn() }),
@@ -28,38 +26,6 @@ function renderSettings(overrides: Partial<RoomContextValue> = {}, path = '/sett
   );
   return { ...renderWithRoom(<RouterProvider router={router} />, overrides), router };
 }
-
-describe('SettingsPage — activity', () => {
-  it('has a tab of its own, outside Data & privacy', () => {
-    renderSettings({}, '/settings/activity');
-    expect(screen.getByText('compartilhar atividade')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Atividade' })).toBeInTheDocument();
-    expect(screen.queryByText('lista de bloqueados')).not.toBeInTheDocument();
-  });
-
-  it('opens the tab from an old link to the Data & privacy section', () => {
-    const { router } = renderSettings({}, '/settings/privacy#activity');
-    expect(router.state.location.pathname).toBe('/settings/activity');
-    expect(screen.getByText('compartilhar atividade')).toBeInTheDocument();
-  });
-
-  it('is found by searching for a game', async () => {
-    const user = userEvent.setup();
-    renderRouted({}, '/settings/account');
-    await user.type(screen.getByLabelText('Buscar'), 'jogando');
-    await user.click(screen.getByText('Compartilhar atividade'));
-    expect(screen.getByTestId('where')).toHaveTextContent('/settings/activity');
-  });
-});
-
-describe('SettingsPage — connections', () => {
-  it('lists the connections on their own tab', () => {
-    renderSettings({}, '/settings/connections');
-    expect(screen.getByText('Conexões', { selector: 'section' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Conexões' })).toBeInTheDocument();
-  });
-});
-
 
 let mockMode: 'wide' | 'compact' = 'wide';
 vi.mock('@/features/settings/useSettingsLayout', async (importOriginal) => ({
@@ -122,13 +88,13 @@ describe('SettingsPage — category navigation', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/settings/appearance');
   });
 
-  it('groups the categories under headings by topic: account, profile, display, communication and help', () => {
+  it('groups the categories under headings by topic: account, display, communication and help', () => {
     renderSettings({ state: userState });
     const nav = screen.getByRole('navigation', { name: 'Categorias de ajustes' });
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Minha conta', 'Segurança', 'Dados e privacidade', 'Conexões', 'Atividade', 'Aparência', 'Voz e vídeo', 'Chat', 'Notificações', 'Instalar o app', 'Suporte',
+      'Minha conta', 'Segurança', 'Dados e privacidade', 'Aparência', 'Voz e vídeo', 'Chat', 'Notificações', 'Instalar o app', 'Suporte',
     ]);
-    for (const heading of ['Conta', 'Perfil e social', 'Exibição', 'Voz, vídeo e chat', 'Ajuda']) {
+    for (const heading of ['Conta', 'Exibição', 'Voz, vídeo e chat', 'Ajuda']) {
       expect(within(nav).getByText(heading)).toBeInTheDocument();
     }
   });
@@ -183,9 +149,9 @@ describe('SettingsPage — compact mode (index and detail)', () => {
     renderRouted({ state: userState }, '/settings');
     const nav = screen.getByRole('navigation', { name: 'Categorias de ajustes' });
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Minha conta', 'Segurança', 'Dados e privacidade', 'Conexões', 'Atividade', 'Aparência', 'Voz e vídeo', 'Chat', 'Notificações', 'Instalar o app', 'Suporte',
+      'Minha conta', 'Segurança', 'Dados e privacidade', 'Aparência', 'Voz e vídeo', 'Chat', 'Notificações', 'Instalar o app', 'Suporte',
     ]);
-    for (const heading of ['Conta', 'Perfil e social', 'Exibição', 'Voz, vídeo e chat', 'Ajuda']) {
+    for (const heading of ['Conta', 'Exibição', 'Voz, vídeo e chat', 'Ajuda']) {
       expect(within(nav).getByText(heading)).toBeInTheDocument();
     }
   });

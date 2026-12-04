@@ -1,4 +1,4 @@
-import { BellIcon, ChatCircleTextIcon, DownloadSimpleIcon, GameControllerIcon, IdentificationCardIcon, KeyIcon, LockIcon, MicrophoneIcon, PaintBrushIcon, PlugsConnectedIcon, SupportIcon, type IconComponent } from '@/shared/ui/icons';
+import { BellIcon, ChatCircleTextIcon, DownloadSimpleIcon, IdentificationCardIcon, KeyIcon, LockIcon, MicrophoneIcon, PaintBrushIcon, SupportIcon, type IconComponent } from '@/shared/ui/icons';
 
 import type { SettingsTab } from '@/shared/lib/routes';
 
@@ -23,13 +23,6 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       { id: 'account', label: 'Minha conta', icon: IdentificationCardIcon },
       { id: 'security', label: 'Segurança', icon: KeyIcon },
       { id: 'privacy', label: 'Dados e privacidade', icon: LockIcon },
-    ],
-  },
-  {
-    label: 'Perfil e social',
-    categories: [
-      { id: 'connections', label: 'Conexões', icon: PlugsConnectedIcon },
-      { id: 'activity', label: 'Atividade', icon: GameControllerIcon },
     ],
   },
   {

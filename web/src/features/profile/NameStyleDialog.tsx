@@ -8,7 +8,7 @@ import { contrastOn } from '@/shared/lib/colorMath';
 import { cn } from '@/shared/lib/utils';
 import type { NameStyle, ProfileTheme } from '@/shared/types/protocol';
 import { TurboBadge } from '@/features/turbo/TurboBadge';
-import { BANNER_ASPECT_RATIO, bannerStyle } from './profileLinks';
+import { BANNER_ASPECT_RATIO, bannerStyle } from './profileBanner';
 import {
   DEFAULT_NAME_STYLE, NAME_EFFECTS, NAME_FONTS, effectInfo, profileThemeProps, randomNameStyle, withEffect,
   type ColorSet,

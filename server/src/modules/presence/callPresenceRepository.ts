@@ -44,7 +44,7 @@ export async function loadCallPresence(): Promise<RestorableCallParticipant[]> {
       banner: user.banner,
       bannerPoster: user.bannerPoster,
       bio: user.bio,
-      profileLinks: user.profileLinks,
+      profileLinks: [],
       profileStyle: user.profileStyle ?? null,
       turboUntil: user.turboUntil,
       role: user.role === 'admin' ? 'admin' : 'user',

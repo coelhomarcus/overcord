@@ -9,7 +9,7 @@ function WithSlot() {
   return (
     <FloatingBarSlotProvider value={slot}>
       <FloatingBar label="Perfil" status="pending" onReset={() => {}} />
-      <FloatingBar label="Mural" status="pending" onReset={() => {}} onSave={() => {}} />
+      <FloatingBar label="Prévia" status="pending" onReset={() => {}} onSave={() => {}} />
       <div ref={setSlot} data-testid="slot" className={FLOATING_BAR_SLOT_CLASS} />
     </FloatingBarSlotProvider>
   );
@@ -20,7 +20,7 @@ describe('floating bars', () => {
     render(<WithSlot />);
     const slot = screen.getByTestId('slot');
     const bars = within(slot).getAllByRole('region');
-    expect(bars.map((bar) => bar.getAttribute('aria-label'))).toEqual(['Perfil', 'Mural']);
+    expect(bars.map((bar) => bar.getAttribute('aria-label'))).toEqual(['Perfil', 'Prévia']);
     expect(slot).toHaveClass('flex-col', 'absolute', 'bottom-4');
   });
   it('stick to the bottom of what they are in when there is no slot', () => {
@@ -29,7 +29,7 @@ describe('floating bars', () => {
   });
   it('show the same message and the same buttons in the same order whatever owns them', () => {
     render(<WithSlot />);
-    for (const name of ['Perfil', 'Mural']) {
+    for (const name of ['Perfil', 'Prévia']) {
       const bar = screen.getByRole('region', { name });
       expect(within(bar).getByText('Não se esqueça de salvar suas alterações!')).toBeInTheDocument();
       expect(within(bar).getAllByRole('button').map((button) => button.textContent)).toEqual(['Redefinir', 'Salvar']);

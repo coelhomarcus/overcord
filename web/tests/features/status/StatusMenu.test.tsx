@@ -7,13 +7,9 @@ import { StatusMenu } from '@/features/status/StatusMenu';
 import type { OwnStatus } from '@/shared/types/protocol';
 import { liveAnnouncements } from '@tests/fixtures/announcerFixture';
 
-vi.mock('@/features/profile/profileApi', () => ({
-  fetchWall: vi.fn().mockResolvedValue({ widgets: [], available: [] }),
-}));
-
 const me = {
   ...initialRoomState,
-  me: { ...initialRoomState.me, userId: 'user-42', name: 'fulana', displayName: 'Fulana', profileLinks: ['https://github.com/fulana'] },
+  me: { ...initialRoomState.me, userId: 'user-42', name: 'fulana', displayName: 'Fulana' },
 };
 
 function renderMenu(ownStatus: OwnStatus = { status: 'online', effective: 'online', customStatus: null }, reconnecting = false) {
@@ -33,12 +29,11 @@ async function openCard(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('StatusMenu', () => {
-  it('opens a card with who you are: name, username, status and links', async () => {
+  it('opens a card with who you are: name, username and status', async () => {
     const { user } = renderMenu({ status: 'dnd', effective: 'dnd', customStatus: null });
     const card = await openCard(user);
     expect(within(card).getByRole('heading', { name: 'Fulana' })).toBeInTheDocument();
     expect(within(card).getByText('fulana')).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', 'https://github.com/fulana');
     expect(within(card).getByRole('button', { name: 'Status: Não perturbe' })).toBeInTheDocument();
   });
 

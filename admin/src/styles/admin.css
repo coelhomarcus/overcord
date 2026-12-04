@@ -230,16 +230,3 @@
   color: var(--color-text-primary);
   box-shadow: 0 18px 60px rgb(0 0 0 / 0.6);
 }
-
-/* the modal's width (max-w-4xl) and, once both columns fit beside each other, its height
-   (min(52rem, 92dvh)); narrower, it is one column that grows with its content */
-.profile-preview {
-  width: 100%;
-  max-width: 56rem;
-}
-
-@container (width >= 48rem) {
-  .profile-preview-frame {
-    height: min(52rem, calc(100dvh - 9rem));
-  }
-}

@@ -4,7 +4,7 @@ export interface SearchEntry {
   categoryId: SettingsTab;
   /** Matches a `<SettingsSection id="...">` — the destination becomes
    * `/settings/:categoryId#:sectionId`. Without one the result opens the
-   * tab at its top: Connections is a single page, and Activity is the whole tab. */
+   * tab at its top. */
   sectionId?: string;
   title: string;
   /** comma separated, matched along with the title and the category */
@@ -24,8 +24,6 @@ export const SETTINGS_SEARCH_INDEX: SearchEntry[] = [
   { categoryId: 'security', sectionId: 'two-factor', title: 'Verificação em duas etapas', keywords: '2fa, dois fatores, duas etapas, código, verificação, segurança' },
   { categoryId: 'security', sectionId: 'login-alerts', title: 'Avisos de login', keywords: 'novo login, aviso de login, e-mail, notificação, novo dispositivo, segurança' },
   { categoryId: 'security', sectionId: 'sessions', title: 'Sessões ativas', keywords: 'sessões, dispositivos, navegadores, encerrar sessão, sair de outros dispositivos, segurança' },
-  { categoryId: 'connections', title: 'Conexões', keywords: 'github, myanimelist, anime, link, contas, mural, widgets, redes sociais' },
-  { categoryId: 'activity', title: 'Compartilhar atividade', keywords: 'jogando, jogo, jogos, app, apps, atividade, compartilhar, ocultar, steam, rich presence' },
   { categoryId: 'privacy', sectionId: 'presence', title: 'Status', keywords: 'status, ausente, ausente automaticamente, inativo, presença' },
   { categoryId: 'privacy', sectionId: 'blocked', title: 'Contas bloqueadas', keywords: 'bloqueado, desbloquear, bloquear, privacidade' },
   { categoryId: 'privacy', sectionId: 'data-export', title: 'Baixar meus dados', keywords: 'baixar dados, exportar, cópia dos dados, backup, lgpd, portabilidade, download' },

@@ -3,7 +3,6 @@ import { ERROR_CODES } from '@/shared/api/errorCodes';
 import { reportAdminAccessLost, reportAdminSessionEnded } from './adminAccess';
 import { invalidateAdminLists } from './adminListCache';
 import type { BadgeId, HeldBadge } from '@/features/badges/badgeCatalog';
-import type { WallResponse } from '@/features/profile-preview/wallTypes';
 
 // The server enforces access; hiding admin routes in the UI is not authorization.
 
@@ -105,88 +104,20 @@ export const revokeTurbo = (id: string, reason: string) =>
 export const deleteUser = (id: string, reason: string, confirm: string, code?: string) =>
   adminFetch<{ ok: true }>(`/api/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE', body: JSON.stringify({ reason, confirm, code }) });
 
-// ---- profile and connections -------------------------------------------------
+// ---- profile -------------------------------------------------
 
-export type ConnectionProvider = 'url' | 'myanimelist' | 'github' | 'steam' | 'twitch';
-
-/** One of an account's connections as the panel manages it, the ones hidden from the profile included. */
-export interface AdminConnection {
-  id: string; provider: ConnectionProvider; value: string; url: string; position: number; showOnProfile: boolean;
-  status: 'ready' | 'pending' | 'error';
-  syncedAt: string | null;
-  /** null for a plain link, which is never synced */
-  nextSyncAt: string | null;
-  /** the worker holds it right now */
-  syncing: boolean;
-  syncError: string | null; attempts: number;
-  /** the stored copy of what the service answered, in bytes */
-  snapshotBytes: number;
-  /** the widgets that copy holds */
-  widgets: string[];
-  /** the widgets of this connection placed on the Wall */
-  onWall: string[];
-}
-
-/** The profile as a visitor's modal draws it. Media addresses already point at the admin site's proxy. */
+/** The profile as a visitor's modal draws it. */
 export interface AdminUserProfile {
   profile: {
     id: string; username: string; displayName: string; avatar: string; avatarPoster: string; avatarColor: string;
-    banner: string; bio: string; profileLinks: string[]; memberSince: string;
+    banner: string; bio: string; memberSince: string;
     online: boolean; presence: string;
     customStatus: { emoji: string; text: string; expiresAt: string | null } | null;
   };
   badges: HeldBadge[];
-  steamConnection?: { url: string; label: string };
-  wall: WallResponse;
-  connections: AdminConnection[];
-}
-
-export interface UsageCounts { requests: number; failures: number; rateLimited: number; bytes: number }
-interface UsageRow extends UsageCounts { day: string; service: string; purpose: 'api' | 'media' }
-
-export interface AdminProviderSummary {
-  provider: ConnectionProvider;
-  /** the server has what the service needs (an API key, IGDB's credentials for Twitch) */
-  configured: boolean;
-  total: number; accounts: number; shown: number; failing: number; pending: number;
-  /** syncs that will run in the next 24 hours, at most one request batch each */
-  dueNextDay: number;
-  snapshotBytes: number;
-  lastSyncedAt: string | null;
-  /** the service asked us to wait (or GitHub's own spacing) until then */
-  waitingUntil: string | null;
-  errors: { code: string; count: number }[];
-}
-
-interface AdminFailingConnection {
-  id: string; provider: ConnectionProvider; value: string; url: string; syncError: string | null; attempts: number;
-  syncedAt: string | null; nextSyncAt: string;
-  user: { id: string; username: string; displayName: string; avatar: string; avatarColor: string };
-}
-
-export interface AdminConnectionsOverview {
-  timeZone: string;
-  policy: { syncIntervalMs: number; providerRequestIntervalMs: number; githubSyncIntervalMs: number; maxConnections: number };
-  services: Record<'steam' | 'twitch' | 'igdb' | 'myanimelist' | 'steamgriddb' | 'mediaProxy', boolean>;
-  providers: AdminProviderSummary[];
-  usage: {
-    /** the last 30 calendar days in `timeZone`, oldest first */
-    days: string[];
-    services: string[];
-    rows: UsageRow[];
-    /** the last 24 hours, by service and purpose */
-    lastDay: (UsageCounts & { service: string; purpose: 'api' | 'media' })[];
-  };
-  failing: AdminFailingConnection[];
 }
 
 export const fetchAdminUserProfile = (id: string) => adminFetch<AdminUserProfile>(`/api/admin/users/${encodeURIComponent(id)}/profile`);
-const connectionPath = (userId: string, connectionId: string) => `/api/admin/users/${encodeURIComponent(userId)}/connections/${encodeURIComponent(connectionId)}`;
-export const resyncUserConnection = (userId: string, connectionId: string, reason: string) => post(`${connectionPath(userId, connectionId)}/resync`, { reason });
-export const removeUserConnection = (userId: string, connectionId: string, reason: string) =>
-  adminFetch<{ ok: true }>(connectionPath(userId, connectionId), { method: 'DELETE', body: JSON.stringify({ reason }) });
-export const fetchAdminConnections = (signal?: AbortSignal) => adminFetch<AdminConnectionsOverview>('/api/admin/connections', { signal });
-
 // ---- servers -----------------------------------------------------------------
 
 export interface AdminServerRow {

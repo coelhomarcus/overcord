@@ -3,7 +3,6 @@ import { Navigate, Route, Routes } from 'react-router';
 import { AuditPage } from './AuditPage';
 import { BackupPage } from './BackupPage';
 import { CallMetricsPage } from './CallMetricsPage';
-import { ConnectionsPage } from './ConnectionsPage';
 import { ADMIN_PATH } from './adminCatalog';
 import { AdminLayout } from './AdminLayout';
 import { DashboardPage } from './DashboardPage';
@@ -33,7 +32,6 @@ export function AdminRoutes(layout: ComponentProps<typeof AdminLayout>) {
         <Route path="servers/:id" element={<ServerDetailPage />} />
         <Route path="webhooks" element={<WebhooksPage />} />
         <Route path="webhooks/:id" element={<WebhookDetailPage />} />
-        <Route path="connections" element={<ConnectionsPage />} />
         {/* groups became servers and bots channel webhooks; their ids did not carry over */}
         <Route path="groups/*" element={<Navigate to="/admin/servers" replace />} />
         <Route path="bots/*" element={<Navigate to="/admin/webhooks" replace />} />

@@ -31,8 +31,6 @@ import { NewDirectDialog } from './NewDirectDialog';
 import { StatusDot } from '@/features/status/StatusDot';
 import { CustomStatusText } from '@/features/status/CustomStatusText';
 import { useCustomStatus, useUserStatus } from '@/features/status/statusDisplay';
-import { useUserActivity } from '@/features/activity/activityDisplay';
-import { UserActivityInline } from '@/features/activity/ActivityLine';
 import { StyledName } from '@/features/profile/StyledName';
 
 function DirectRow({ conversation, active, onClick, onClose, onOpenProfile }: {
@@ -47,7 +45,6 @@ function DirectRow({ conversation, active, onClick, onClose, onOpenProfile }: {
   const muted = notificationPolicyFor({ id: conversation.id }).muted;
   const status = useUserStatus(other?.id);
   const customStatus = useCustomStatus(other?.id);
-  const activity = useUserActivity(other?.id);
   const inCall = activeCallConversationId === conversation.id;
   return (
     <li {...menu.rowProps} data-conversation-id={conversation.id} data-user-id={other?.id} className="group/dm relative mx-2">
@@ -93,9 +90,6 @@ function DirectRow({ conversation, active, onClick, onClose, onOpenProfile }: {
           </span>
           {inCall ? (
             <span className="block truncate text-label text-green">Em uma chamada</span>
-          ) : activity && other ? (
-            // what they are playing takes the custom status's place, as in the member list
-            <UserActivityInline userId={other.id} />
           ) : (
             <CustomStatusText custom={customStatus} className="text-caption text-text-muted" />
           )}

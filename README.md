@@ -18,7 +18,7 @@ O Overcord é um projeto de código aberto, totalmente self-hosted, sem fins luc
 - **Chat:** mensagens diretas e canais com busca, respostas, reações, mensagens fixadas e salvas, anexos e mensagens de voz.
 - **Voz e vídeo:** canais de voz, chamadas por DM, câmera, compartilhamento de tela e painel de sons.
 - **Servidores:** categorias, cargos, permissões, convites, moderação e [webhooks](docs/WEBHOOK.md).
-- **Pessoas:** amizades, bloqueios, presença, perfis e Mural com widgets.
+- **Pessoas:** amizades, bloqueios, presença, perfis e amigos em comum.
 - **Conta:** temas, notificações, gerenciamento de sessões, exportação de dados e instalação como web app (PWA).
 - **Administração:** painel da instância para gerenciar contas, servidores, denúncias e auditoria.
 

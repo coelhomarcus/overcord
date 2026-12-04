@@ -31,7 +31,6 @@ export const ARTWORK_SIZE = 20;
 /** App icon name -> Fluent icon file (without `_20_regular.svg`). */
 export const FLUENT_ICONS: Record<string, string> = {
   AirplaneIcon: 'airplane',
-  AppWindowIcon: 'window',
   ArrowBendUpLeftIcon: 'arrow_reply',
   ArrowClockwiseIcon: 'arrow_clockwise',
   ArrowCounterClockwiseIcon: 'arrow_counterclockwise',
@@ -51,7 +50,6 @@ export const FLUENT_ICONS: Record<string, string> = {
   BellIcon: 'alert',
   BellRingingIcon: 'alert_on',
   BellSlashIcon: 'alert_off',
-  BookOpenIcon: 'book_open',
   BookmarkSimpleIcon: 'bookmark',
   CalendarBlankIcon: 'calendar',
   CameraIcon: 'camera',
@@ -77,7 +75,6 @@ export const FLUENT_ICONS: Record<string, string> = {
   CrownIcon: 'crown',
   DesktopIcon: 'desktop',
   DeviceMobileIcon: 'phone',
-  DotsSixVerticalIcon: 're_order_dots_vertical',
   DotsThreeIcon: 'more_horizontal',
   DownloadSimpleIcon: 'arrow_download',
   EnvelopeIcon: 'mail',
@@ -152,7 +149,6 @@ export const FLUENT_ICONS: Record<string, string> = {
   PhoneXIcon: 'call_end',
   PictureInPictureIcon: 'picture_in_picture',
   PlayIcon: 'play',
-  PlugsConnectedIcon: 'plug_connected',
   PlusCircleIcon: 'add_circle',
   PlusIcon: 'add',
   PlusSquareIcon: 'add_square',

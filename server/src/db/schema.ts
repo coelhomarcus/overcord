@@ -1,5 +1,3 @@
-import type { ConnectionProvider, ConnectionSnapshot, WidgetType } from '../modules/connections/types.js';
-import type { GameList } from '../modules/games/types.js';
 import type { BadgeId, BadgeSource } from '../modules/badges/badgeCatalog.js';
 import type { ProfileStyle } from '../modules/profile/profileStyle.js';
 import { pgTable, uuid, text, varchar, timestamp, date, integer, bigint, jsonb, serial, boolean, uniqueIndex, index, primaryKey, check, customType, foreignKey, type AnyPgColumn } from 'drizzle-orm/pg-core';
@@ -35,6 +33,7 @@ export const users = pgTable('users', {
   banner: text('banner').notNull().default(''),
   bannerPoster: text('banner_poster').notNull().default(''),
   bio: text('bio').notNull().default(''),
+  // Historical profile links, retained for account data exports.
   profileLinks: jsonb('profile_links').$type<string[]>().notNull().default([]),
   // Turbo's theme and display name style (modules/profile/profileStyle.ts), null when none was chosen.
   // Kept when Turbo ends, but only shown while `turboUntil` is ahead.
@@ -63,8 +62,7 @@ export const users = pgTable('users', {
   customStatusEmoji: varchar('custom_status_emoji', { length: 64 }).notNull().default(''),
   customStatusText: varchar('custom_status_text', { length: 128 }).notNull().default(''),
   customStatusExpiresAt: timestamp('custom_status_expires_at', { withTimezone: true }),
-  // what others see of the game or app the account reports (modules/presence/activity.ts):
-  // shared unless turned off, minus the keys listed here
+  // Settings retained for exports of historical account data.
   activitySharing: boolean('activity_sharing').notNull().default(true),
   hiddenActivities: jsonb('hidden_activities').$type<string[]>().notNull().default([]),
   // Last time the account actually went offline (last live socket gone,
@@ -992,16 +990,17 @@ export const dataRepairs = pgTable('data_repairs', {
   index('data_repairs_target_idx').on(t.targetType, t.targetId),
 ]);
 
+// Former profile and activity tables are kept for upgrades and account data exports.
 export const profileConnections = pgTable('profile_connections', {
   id: text('id').primaryKey(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  provider: varchar('provider', { length: 16 }).$type<ConnectionProvider>().notNull(),
+  provider: varchar('provider', { length: 16 }).notNull(),
   value: text('value').notNull(),
   url: text('url').notNull(),
   position: integer('position').notNull(),
   /** off: kept for the owner, but left out of the public links and the Wall */
   showOnProfile: boolean('show_on_profile').notNull().default(true),
-  snapshot: jsonb('snapshot').$type<ConnectionSnapshot>(),
+  snapshot: jsonb('snapshot'),
   syncedAt: timestamp('synced_at', { withTimezone: true }),
   nextSyncAt: timestamp('next_sync_at', { withTimezone: true }).notNull().defaultNow(),
   syncError: varchar('sync_error', { length: 32 }),
@@ -1015,14 +1014,13 @@ export const profileConnections = pgTable('profile_connections', {
   uniqueIndex('profile_connections_url_unique').on(t.userId, sql`lower(${t.url})`),
   check('profile_connections_provider_check', sql`${t.provider} IN ('url','myanimelist','github','steam','twitch')`),
 ]);
-export type ProfileConnection = typeof profileConnections.$inferSelect;
 
 export const profileWallWidgets = pgTable('profile_wall_widgets', {
   id: text('id').primaryKey(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   /** null for the games and activity widgets, which have no external account */
   connectionId: text('connection_id').references(() => profileConnections.id, { onDelete: 'cascade' }),
-  type: varchar('type', { length: 32 }).$type<WidgetType>().notNull(),
+  type: varchar('type', { length: 32 }).notNull(),
   period: integer('period'),
   position: integer('position').notNull(),
 }, (t) => [
@@ -1038,7 +1036,7 @@ export const profileWallWidgets = pgTable('profile_wall_widgets', {
 export const profileGames = pgTable('profile_games', {
   id: text('id').primaryKey(),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  list: varchar('list', { length: 16 }).$type<GameList>().notNull(),
+  list: varchar('list', { length: 16 }).notNull(),
   igdbId: integer('igdb_id').notNull(),
   name: text('name').notNull(),
   slug: text('slug').notNull(),
@@ -1123,7 +1121,7 @@ export const connectionSyncLimits = pgTable('connection_sync_limits', {
 });
 
 /** What the server asked of third-party services, one row per hour, service and purpose
- * (integrations/externalUsage.ts counts, modules/connections/externalUsageStore.ts writes). */
+ * Legacy rows are still subject to the configured retention sweep. */
 export const externalApiUsage = pgTable('external_api_usage', {
   hour: timestamp('hour', { withTimezone: true }).notNull(),
   service: varchar('service', { length: 16 }).notNull(),

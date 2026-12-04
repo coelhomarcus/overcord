@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
@@ -9,19 +9,7 @@ import { RoomStoreProvider } from '@/state/RoomStoreProvider';
 import type { RoomContextValue } from '@/state/RoomContext';
 import { ProfileModal } from '@/features/profile/ProfileModal';
 import { ProfileSaveRefused } from '@/features/profile/useProfileUpdate';
-import * as profileApi from '@/features/profile/profileApi';
-import * as activityApi from '@/features/activity/activityApi';
-import type { WallWidget } from '@/features/profile/connectionsTypes';
 import type { PublicUser } from '@/shared/types/protocol';
-
-vi.mock('@/features/profile/profileApi', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/features/profile/profileApi')>();
-  return {
-    ...actual,
-    fetchWall: vi.fn(async () => ({ widgets: [], available: [] })),
-    saveWall: vi.fn(async () => ({ widgets: [], available: [] })),
-  };
-});
 
 vi.mock('@/shared/api/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/shared/api/api')>();
@@ -35,12 +23,6 @@ vi.mock('@/shared/api/api', async (importOriginal) => {
     })),
   };
 });
-
-vi.mock('@/features/activity/activityApi', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/activity/activityApi')>()),
-  fetchActivityHistory: vi.fn(async () => ({ sharing: true, items: [] })),
-}));
-const fetchActivityHistory = vi.mocked(activityApi.fetchActivityHistory);
 
 vi.mock('@/shared/ImageCropDialog', () => ({
   ImageCropDialog: ({ open, onConfirm, onCancel }: { open: boolean; onConfirm: (crop: { x: number; y: number; width: number; height: number }) => void; onCancel: () => void }) =>
@@ -73,26 +55,6 @@ function renderEditor(overrides: Partial<RoomContextValue> & { state: RoomContex
 }
 
 describe('ProfileEditor', () => {
-  it('lays the editor out like the profile, with the wall and activity and without the shared tab', async () => {
-    renderEditor({ state: { ...initialRoomState, me: { ...initialRoomState.me, id: 'c', userId: 'u', name: 'Fulana', displayName: 'Fulana', avatarColor: 'green' } } });
-    expect(await screen.findByRole('tab', { name: 'Mural' })).toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Mural', 'Atividade']);
-    expect(screen.getByRole('heading', { name: 'Seus Widgets' })).toBeInTheDocument();
-    expect(await screen.findByText('Membro desde')).toBeInTheDocument();
-    // with no links yet, the section is there to offer the first one
-    expect(within(screen.getByRole('region', { name: 'Conexões' })).getByRole('button', { name: 'Adicionar conexão' })).toBeInTheDocument();
-    expect(screen.queryByText('Lista de desejos')).not.toBeInTheDocument();
-    expect(screen.queryByText('Conexões', { selector: 'section' })).not.toBeInTheDocument();
-  });
-
-  it('shows your own activity in its tab, saying "you" while it is not shared', async () => {
-    fetchActivityHistory.mockResolvedValueOnce({ sharing: false, items: [] });
-    renderEditor({ state: { ...initialRoomState, me: { ...initialRoomState.me, id: 'c', userId: 'u', name: 'Fulana', displayName: 'Fulana' } } });
-    await userEvent.click(await screen.findByRole('tab', { name: 'Atividade' }));
-    expect(await screen.findByText('Você não compartilha sua atividade.')).toBeInTheDocument();
-    expect(fetchActivityHistory).toHaveBeenCalledWith('u', expect.any(AbortSignal));
-  });
-
   it('brings the edited field back above the save bar when the bar appears', async () => {
     const user = userEvent.setup();
     const scrollIntoView = vi.fn();
@@ -231,7 +193,7 @@ describe('ProfileEditor', () => {
     });
   });
 
-  it('saves bio independently from connections', async () => {
+  it('saves an edited bio', async () => {
     const user = userEvent.setup();
     const updateProfile = vi.fn();
     const state = {
@@ -457,18 +419,6 @@ describe('ProfileEditor — closing with a pending draft', () => {
     expect(updateProfile).not.toHaveBeenCalled();
   });
 
-  it('a link out of the editor asks first too, and goes once answered', async () => {
-    const user = userEvent.setup();
-    const { onClose } = renderEditor({ state: userState });
-    await user.type(screen.getByLabelText('Bio'), ' e mais');
-    await user.click(screen.getByRole('button', { name: 'Adicionar conexão' }));
-    await screen.findByText('Alterações não salvas');
-    expect(onClose).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole('button', { name: 'Descartar e sair' }));
-    expect(onClose).toHaveBeenCalled();
-  });
-
   it('save and leave only closes after confirming; an error keeps the dialog open', async () => {
     const user = userEvent.setup();
     const updateProfile = vi.fn().mockRejectedValue(new ProfileSaveRefused('rate_limited', 'Você está enviando rápido demais.'));
@@ -498,86 +448,6 @@ describe('ProfileEditor — closing with a pending draft', () => {
     const user = userEvent.setup();
     const { onClose } = renderEditor({ state: userState });
     await screen.findByLabelText('Bio');
-    await user.keyboard('{Escape}');
-    expect(screen.queryByText('Alterações não salvas')).not.toBeInTheDocument();
-    expect(onClose).toHaveBeenCalled();
-  });
-});
-
-describe('ProfileEditor — closing with a pending Wall draft', () => {
-  const userState = { ...initialRoomState, me: { ...initialRoomState.me, id: 'conn-1', userId: 'user-1', name: 'Fulana', displayName: 'Fulana', bio: 'bio original' } };
-  const favorite: WallWidget = { connection: null, type: 'igdb-favorite-game', data: { kind: 'games', items: [] } };
-  const fetchWall = vi.mocked(profileApi.fetchWall);
-  const saveWall = vi.mocked(profileApi.saveWall);
-  beforeEach(() => {
-    saveWall.mockReset();
-    fetchWall.mockResolvedValue({ widgets: [], available: [favorite] });
-  });
-
-  /** Adds a widget to the Wall, which leaves a draft only the Wall's own bar would save. */
-  async function addWidget(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(await screen.findByRole('button', { name: 'Adicionar widget' }));
-    await user.click(within(await screen.findByRole('dialog', { name: 'Adicionar widget de perfil' })).getByRole('button', { name: 'Jogo favorito' }));
-    await screen.findByRole('region', { name: 'Salvar alterações do Mural' });
-  }
-
-  it('asks before closing, and discarding drops the Wall draft without saving it', async () => {
-    const user = userEvent.setup();
-    const { onClose } = renderEditor({ state: userState });
-    await addWidget(user);
-    await user.keyboard('{Escape}');
-    expect(await screen.findByText('Alterações não salvas')).toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole('button', { name: 'Descartar e sair' }));
-    expect(onClose).toHaveBeenCalled();
-    expect(saveWall).not.toHaveBeenCalled();
-  });
-
-  it('save and leave saves the Wall, and the profile only if it changed, then closes', async () => {
-    const user = userEvent.setup();
-    const updateProfile = vi.fn();
-    saveWall.mockResolvedValue({ widgets: [favorite], available: [favorite] });
-    const { onClose } = renderEditor({ state: userState, updateProfile });
-    await addWidget(user);
-    await user.keyboard('{Escape}');
-    await user.click(await screen.findByRole('button', { name: 'Salvar e sair' }));
-    expect(saveWall).toHaveBeenCalledWith([{ connectionId: null, type: 'igdb-favorite-game' }]);
-    expect(updateProfile).not.toHaveBeenCalled();
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it('keeps the dialog open and says why when the Wall cannot be saved', async () => {
-    const user = userEvent.setup();
-    saveWall.mockRejectedValue(new Error('offline'));
-    const { onClose } = renderEditor({ state: userState });
-    await addWidget(user);
-    await user.keyboard('{Escape}');
-    await user.click(await screen.findByRole('button', { name: 'Salvar e sair' }));
-    const dialog = screen.getByRole('dialog', { name: 'Alterações não salvas' });
-    expect(await within(dialog).findByText('Não foi possível salvar o Mural. Confira as conexões e tente novamente.')).toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it('asks before the Wall sends you to the connections settings too', async () => {
-    const user = userEvent.setup();
-    const { onClose } = renderEditor({ state: userState });
-    await addWidget(user);
-    await user.click(screen.getByRole('button', { name: 'Adicionar widget' }));
-    await user.click(within(await screen.findByRole('dialog', { name: 'Adicionar widget de perfil' })).getByRole('button', { name: 'Gerenciar conexões' }));
-    await screen.findByText('Alterações não salvas');
-    expect(onClose).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Descartar e sair' }));
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it('closes at once once the Wall is saved with its own bar', async () => {
-    const user = userEvent.setup();
-    saveWall.mockResolvedValue({ widgets: [favorite], available: [favorite] });
-    const { onClose } = renderEditor({ state: userState });
-    await addWidget(user);
-    await user.click(within(screen.getByRole('region', { name: 'Salvar alterações do Mural' })).getByRole('button', { name: 'Salvar' }));
-    await vi.waitFor(() => expect(screen.queryByRole('region', { name: 'Salvar alterações do Mural' })).not.toBeInTheDocument());
     await user.keyboard('{Escape}');
     expect(screen.queryByText('Alterações não salvas')).not.toBeInTheDocument();
     expect(onClose).toHaveBeenCalled();

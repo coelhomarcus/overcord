@@ -4,12 +4,11 @@ import { config } from '../../config/env.js';
 import { rateLimitSubject, resolveClientIp } from '../../http/clientInfo.js';
 import { updateProfile } from '../profile/profileRepository.js';
 import { sameProfileStyle, sanitizeProfileStyle, visibleProfileStyle, type ProfileStyle } from '../profile/profileStyle.js';
-import { isUploadedImage, sanitizeAvatar, sanitizeBanner, sanitizeAvatarColor, sanitizeDisplayName, sanitizeBio, sanitizeProfileLinks } from '../profile/sanitize.js';
+import { isUploadedImage, sanitizeAvatar, sanitizeBanner, sanitizeAvatarColor, sanitizeDisplayName, sanitizeBio } from '../profile/sanitize.js';
 import { deleteAvatarFile, isOwnedProfileImage } from '../attachments/attachmentCleanup.js';
 import { recordUserLastSeen } from '../users/users.js';
 import { runSerialized } from './profileQueue.js';
 import { effectiveStatus, getAccountStatus, isInvisible, type CustomStatus, type PresenceStatus, type VisibleStatus } from './userStatus.js';
-import { getActivitySettings, shownActivity, type Activity } from './activity.js';
 import type { AppSocket, HandlerTable, Participant, PublicParticipant, SessionUser } from '../../types.js';
 import { logger } from '../../lib/logger.js';
 import { CALL_ELSEWHERE_PROTOCOL_VERSION, MIC_STARTING_PROTOCOL_VERSION } from '../../realtime/protocolVersion.js';
@@ -89,7 +88,7 @@ function createParticipant(u: ParticipantProfile, id: string, token: string, soc
     banner: sanitizeBanner(u.banner),
     bannerPoster: sanitizeBanner(u.bannerPoster),
     bio: sanitizeBio(u.bio),
-    profileLinks: sanitizeProfileLinks(u.profileLinks),
+    profileLinks: [],
     profileStyle: sanitizeProfileStyle(u.profileStyle),
     turboUntil: u.turboUntil ? u.turboUntil.getTime() : null,
     role: u.role,
@@ -107,8 +106,6 @@ function createParticipant(u: ParticipantProfile, id: string, token: string, soc
     sharing: false,
     speaking: false,
     idle: false,
-    activity: null,
-    activityAt: 0,
     graceTimer: null,
     knownPeerIds: new Set(),
     friendPeerIds: new Set(),
@@ -358,28 +355,15 @@ export function ownEffectiveStatus(userId: string): PresenceStatus {
 export interface VisiblePresence {
   status: VisibleStatus;
   customStatus: CustomStatus | null;
-  /** present only while there is one to show (protocol 24) */
-  activity?: Activity;
-}
-
-/** The newest activity the account's live connections reported, as its settings let others see it. */
-export function shownActivityOf(userId: string): Activity | null {
-  let newest: Participant | null = null;
-  for (const p of participants.values()) {
-    if (p.userId === userId && p.socket && p.activity && (!newest || p.activityAt > newest.activityAt)) newest = p;
-  }
-  return shownActivity(newest?.activity ?? null, getActivitySettings(userId));
 }
 
 /** What other people see of an account right now, or null while it reads as offline to them
- * (no live connection, or invisible). A custom status and an activity show only alongside a visible status. */
+ * (no live connection, or invisible). A custom status shows only alongside a visible status. */
 export function visiblePresenceOf(userId: string): VisiblePresence | null {
   if (!isUserVisiblyOnline(userId)) return null;
-  const activity = shownActivityOf(userId);
   return {
     status: ownEffectiveStatus(userId) as VisibleStatus,
     customStatus: getAccountStatus(userId).customStatus,
-    ...(activity ? { activity } : {}),
   };
 }
 
@@ -557,7 +541,7 @@ export function join(socket: AppSocket, msg: JoinMessage): { participant: Partic
 interface ProfilePatchBody {
   requestId?: unknown;
   avatar?: string; avatarPoster?: string; avatarColor?: string; displayName?: string;
-  banner?: string; bannerPoster?: string; bio?: string; profileLinks?: string[];
+  banner?: string; bannerPoster?: string; bio?: string;
   /** the whole Turbo style (theme and name), or null to remove it (protocol 43) */
   profileStyle?: unknown;
 }
@@ -618,7 +602,6 @@ async function handleProfile(socket: AppSocket, msg: ProfilePatchBody | null | u
     const nextBio = Object.prototype.hasOwnProperty.call(body, 'bio')
       ? sanitizeBio(body.bio)
       : current.bio;
-    let nextProfileLinks = current.profileLinks;
     const nextProfileStyle: ProfileStyle | null = Object.prototype.hasOwnProperty.call(body, 'profileStyle')
       ? sanitizeProfileStyle(body.profileStyle)
       : current.profileStyle;
@@ -630,7 +613,7 @@ async function handleProfile(socket: AppSocket, msg: ProfilePatchBody | null | u
 
     const nextProfile = {
       avatar: nextAvatar, avatarPoster: nextAvatarPoster, avatarColor: nextAvatarColor, displayName: nextDisplayName,
-      banner: nextBanner, bannerPoster: nextBannerPoster, bio: nextBio, profileLinks: nextProfileLinks,
+      banner: nextBanner, bannerPoster: nextBannerPoster, bio: nextBio,
       profileStyle: nextProfileStyle,
     };
 
@@ -650,8 +633,6 @@ async function handleProfile(socket: AppSocket, msg: ProfilePatchBody | null | u
       return;
     }
 
-    nextProfileLinks = saved.profileLinks;
-    nextProfile.profileLinks = nextProfileLinks;
     for (const other of participants.values()) {
       if (other.userId !== current.userId) continue;
       other.avatar = nextAvatar;
@@ -661,12 +642,11 @@ async function handleProfile(socket: AppSocket, msg: ProfilePatchBody | null | u
       other.banner = nextBanner;
       other.bannerPoster = nextBannerPoster;
       other.bio = nextBio;
-      other.profileLinks = nextProfileLinks;
       other.profileStyle = nextProfileStyle;
       broadcastParticipantUpdate(other);
     }
     if (requestId) {
-      send(socket, { t: 'profile-result', requestId, ok: true, ...nextProfile, profileStyle: visibleProfileStyle(nextProfileStyle, current.turboUntil) });
+      send(socket, { t: 'profile-result', requestId, ok: true, profileLinks: [], ...nextProfile, profileStyle: visibleProfileStyle(nextProfileStyle, current.turboUntil) });
     }
     // deletes the OLD photo file(s) if they were one of our uploads and
     // changed — otherwise each photo change would leave the previous one(s)
@@ -792,7 +772,6 @@ export function handleClose(socket: AppSocket): void {
   const p = participants.get(socket.participantId ?? '');
   if (!p || p.socket !== socket) return; // already replaced by a newer reconnect
   p.socket = null;
-  p.activity = null;
   const graceMs = p.callConversationId ? config.CALL_RECONNECT_GRACE_MS : config.RECONNECT_GRACE_MS;
   p.graceTimer = setTimeout(() => removeParticipant(p), graceMs);
   onAccountConnectionsChanged?.(p.userId);
@@ -807,10 +786,3 @@ export const handlers: HandlerTable = {
   speaking: handleSpeaking,
   leave: handleLeave,
 };
-
-export function publishProfileConnections(userId: string, profileLinks: string[]): void {
-  for (const participant of participants.values()) {
-    if (participant.userId === userId) participant.profileLinks = profileLinks;
-  }
-  broadcastToKnownPeers(userId, { t: 'profile-connections-changed', userId, profileLinks });
-}

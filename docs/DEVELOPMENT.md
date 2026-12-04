@@ -218,7 +218,7 @@ A daily sweep (`modules/retention/`, two minutes after boot, then every 24 hours
 | `EXTERNAL_USAGE_RETENTION_DAYS` | `90` | `external_api_usage`, the hourly counts of calls to third-party services |
 | `SERVER_AUDIT_RETENTION_DAYS` | `90` | `server_audit_logs`, each server's own log |
 
-App login sessions expire after `SESSION_TTL_DAYS` (30 by default). [Administration site sessions](DEPLOY.md#administration-site) expire after 24 hours. Both also end after `SESSION_IDLE_DAYS` of inactivity (14 by default, with `0` to turn off idle expiry). Login sessions store the address and browser. Activity sessions are pruned 400 days after they were last seen. `/admin/system` shows each limit and what the last sweep deleted.
+App login sessions expire after `SESSION_TTL_DAYS` (30 by default). [Administration site sessions](DEPLOY.md#administration-site) expire after 24 hours. Both also end after `SESSION_IDLE_DAYS` of inactivity (14 by default, with `0` to turn off idle expiry). Login sessions store the address and browser. `/admin/system` shows each limit and what the last sweep deleted.
 
 A new table with retention gets an entry in `modules/retention/retentionTargets.ts` (or calls `registerRetentionTarget`) with its own variable read through `parseRetentionDays`, a row above, a line in `.env.optional.example` and a label in `RETENTION_TABLE_LABEL` on the admin system page (`admin/src/features/admin/SystemPage.tsx`).
 
@@ -293,48 +293,21 @@ The server is written for one process, and production runs one ([DEPLOY.md](DEPL
 | Presence, call participants, resume tokens | `modules/presence/participants.ts` | Lists, call tiles and resumes only know their own instance; `call_presence` is read back only at boot |
 | DM call state and ring timers | `modules/calls/dmCalls.ts` | Per process; `dm_calls_active` is read only at boot |
 | Presence status, idle and status expiry | `modules/presence/userStatus.ts`, `presenceStatus.ts` | Changes are announced only to that instance's sockets |
-| Open activity sessions | `modules/activity/activitySessions.ts` | Each process tracks what it sees and closes interrupted rows at boot |
 | Login session cache (60 s) | `modules/auth/session.ts` | A logout or ban reaches one instance's cache only |
 | Server snapshot cache (roles, members, channels) | `modules/servers/serverAccess.ts` | `invalidateServer` clears one instance; the other serves stale permissions |
 | Upload reservations and locks | `modules/attachments/uploadSession.ts` | Storage and per-account caps only see their own instance |
 | Uploaded files and data exports | `./uploads`, `EXPORT_DIR` | On the local disk; at boot every instance requeues exports being built |
 | Profile edit queue | `modules/presence/profileQueue.ts` | Two tabs on different instances can save out of order |
-| Flood control, link preview quota and cache, game search cache | `realtime/floodControl.ts`, `modules/link-preview/`, `modules/games/gameSearch.ts` | Per-instance counts and caches |
+| Flood control, link preview quota and cache | `realtime/floodControl.ts`, `modules/link-preview/` | Per-instance counts and caches |
 | Embed backfill, retention and orphan sweep reports | `modules/messages/messageEmbeds.ts`, `modules/retention/`, `modules/attachments/orphanSweeper.ts` | Repeated work; the admin page shows whichever instance answered |
 
-Already coordinated through Postgres: the brute-force counters, the outbox drain, the profile connection sync, IGDB request pacing, user-pair locks and the report-resolution lock.
+Already coordinated through Postgres: the brute-force counters, the outbox drain, user-pair locks and the report-resolution lock.
 
 When you add state that lives in the process, add a row.
 
-## Profile connections and Wall
+## Profiles
 
-Connections (Settings → Connections) are a URL or an account on MyAnimeList, GitHub, Steam or Twitch. They are self-declared, not verified. The profile shows the account handle when available, or Steam's public display name for a SteamID without a handle. A connection with "Show on profile" off stays in its owner's settings but leaves the profile and the Wall; its widgets come back when it is shown again.
-
-On the owner's Wall, hovering over a widget reveals its reorder and remove controls. Each game cover responds to hover independently.
-
-To develop the widgets locally:
-
-- GitHub needs no setup.
-- MyAnimeList needs `MAL_CLIENT_ID`; Steam needs `STEAM_WEB_API_KEY`; Twitch and game search need `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET`. How to get each is in [INTEGRATIONS.md](INTEGRATIONS.md).
-- Steam and Twitch profiles are checked when connected. The [backend refreshes snapshots](INTEGRATIONS.md#how-connection-syncing-works) for all four providers. When a widget stays empty, look for `connection-sync` in the backend logs.
-
-API: connections at `/api/me/connections` (`PATCH /api/me/connections/:id` with `{ "showOnProfile": boolean }`), the Wall layout at `PUT /api/me/wall`, another person's Wall at `/api/users/:userId/wall`. Add `?catalog=2` to the connections and Wall routes for the activity, Steam and Twitch widgets; without it a client sees and edits only the original catalog, and saving does not drop the newer widgets.
-
-### Games widgets
-
-Favorite game, games I like, games in rotation and want to play are not tied to a connection (`connection_id` is null, so `profile_wall_widgets` also has `user_id`). Their data is what the owner picked, in `profile_games`, saved together with the Wall:
-
-```json
-{ "widgets": [{ "connectionId": null, "type": "igdb-liked-games" }], "games": { "liked": [{ "igdbId": 1, "name": "…", "slug": "…", "coverImageId": "…", "releaseYear": 2020 }] } }
-```
-
-A list left out of `games` is untouched; a list present replaces the stored one. Lists stay saved when their widget leaves the Wall. Without IGDB credentials the widgets still appear and the picker says search is unavailable (what the end-to-end suite sees). Search is `GET /api/games/search?q=`.
-
-### Activity widgets
-
-Most played and the summary (7 or 30 days, `period: 7` or `30`) and recently played come from stored activity reports. Presence records one open session per account on the server's clock and checkpoints it every 30 seconds. After a crash, startup closes open rows at their last checkpoint. Games hidden in Settings → Activity are left out of every total, and turning sharing off removes these widgets from the published Wall while keeping them in the editor. Sessions are kept 400 days after they were last seen, included in the data export, and deleted with the account.
-
-Providers' limits and failures are in [INTEGRATIONS.md](INTEGRATIONS.md#myanimelist).
+Profiles show bios, badges and mutual friends and servers. Data exports still include any historical profile links, widgets and reported activity held for an account. Old activity sessions expire 400 days after their last update.
 
 ### Profile badges
 

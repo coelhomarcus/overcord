@@ -14,7 +14,6 @@ import { MemberQuickProfile } from './MemberQuickProfile';
 import { PERMISSIONS } from './permissionBits';
 import { outranks } from './roleHierarchy';
 import { can } from './serverUtils';
-import type { ProfileTab } from '@/features/profile/ProfileSidebar';
 import { MEMBER_ACTION_TEXT } from './memberActionText';
 
 interface Section { key: string; label: string; members: ServerMemberEntry[] }
@@ -83,7 +82,7 @@ function MemberRow({ onModerate, ...profile }: ComponentProps<typeof MemberQuick
 
 /** `active` is false while a closed sheet keeps this mounted for its
  * animation: nothing is fetched until it is shown. */
-export function MemberListPanel({ server, onOpenProfile, active = true }: { server: ServerSummary; onOpenProfile: (userId: string, tab?: ProfileTab) => void; active?: boolean }) {
+export function MemberListPanel({ server, onOpenProfile, active = true }: { server: ServerSummary; onOpenProfile: (userId: string) => void; active?: boolean }) {
   const { onlineUserIds, serverMemberRevision, allUsers, setServerMemberSnapshot, ownStatus } = useRoom('onlineUserIds', 'serverMemberRevision', 'allUsers', 'setServerMemberSnapshot', 'ownStatus');
   const state = useRoomState('me');
   const revision = serverMemberRevision.get(server.id) ?? 0;

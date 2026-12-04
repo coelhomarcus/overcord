@@ -41,7 +41,7 @@ export interface ProfileStyle { theme?: ProfileTheme; name?: NameStyle }
 /** Wire protocol version this build speaks; the server refuses older ones
  * (client_outdated). Keep in sync with server/src/realtime/protocolVersion.ts
  * — version 43 adds Turbo's profile customization: `profileStyle`. */
-export const PROTOCOL_VERSION = 43;
+export const PROTOCOL_VERSION = 44;
 
 /** Turbo: until when the account holds it (ISO date), null without it. Only for showing
  * what is locked; the server checks every limit on its own. */
@@ -89,77 +89,9 @@ export interface CustomStatus {
   expiresAt: string | null;
 }
 
-/** What someone is playing or using, as reported by a connected client (server/src/modules/presence/activity.ts). */
-export interface Activity {
-  key: string;
-  kind: 'playing' | 'using';
-  name: string;
-  /** an image path on the server, or null */
-  icon: string | null;
-  /** ISO time it started */
-  startedAt: string;
-  /** what the game says through Discord Rich Presence, when it says anything (protocol 30) */
-  rich?: RichActivity;
-}
-
-interface RichImage {
-  /** an image path on the server */
-  url: string;
-  text?: string;
-}
-
-interface RichActivity {
-  details?: string;
-  state?: string;
-  largeImage?: RichImage;
-  smallImage?: RichImage;
-  party?: { size: number; max: number };
-  /** ms, the server's clock (`welcome.serverTime`) */
-  timestamps?: { start?: number; end?: number };
-  /** https links only */
-  buttons?: { label: string; url: string }[];
-}
-
-/** `rich` as the client reports it: images as stored icons, timestamps on this computer's clock. */
-interface RichActivityReport {
-  details?: string;
-  state?: string;
-  largeImage?: { local: string; text?: string };
-  smallImage?: { local: string; text?: string };
-  party?: { size: number; max: number };
-  /** ms, this computer's clock, placed on the server's with `sentAt` like `startedAt` */
-  timestamps?: { start?: number; end?: number };
-  buttons?: { label: string; url: string }[];
-}
-
-/** Whether the account shows its activity, and which never show. */
-export interface ActivitySettings {
-  sharing: boolean;
-  hidden: string[];
-}
-
-/** What a client sends for its current activity; the server builds the icon's path itself.
- * `local` is a stored icon id (a game's SteamGridDB icon, or the program's own). */
-interface ActivityReport {
-  key: string;
-  kind: 'playing' | 'using';
-  name: string;
-  icon: { local: string } | null;
-  /** ms, this computer's clock */
-  startedAt: number;
-  /** ms, this computer's clock when the report was sent, so the server reads the start as a duration
-   * and a clock that is off does not move it (protocol 27) */
-  sentAt?: number;
-  /** a game's Discord Rich Presence (protocol 30) */
-  rich?: RichActivityReport;
-}
-
-/** Someone else's status while they appear online. */
 export interface VisiblePresence {
   status: VisibleStatus;
   customStatus: CustomStatus | null;
-  /** absent when there is none, and from servers before protocol 24 */
-  activity?: Activity | null;
 }
 
 /** The account's own status: `status` is what was picked, `effective` adds automatic idle. */
@@ -167,8 +99,6 @@ export interface OwnStatus {
   status: PresenceStatus;
   effective: PresenceStatus;
   customStatus: CustomStatus | null;
-  /** as others see it (protocol 24) */
-  activity?: Activity | null;
 }
 
 export interface ChatReplyRef {
@@ -425,8 +355,6 @@ export type ClientMessage =
   | { t: 'presence-set'; requestId?: string; status?: PresenceStatus; customStatus?: CustomStatus | null }
   // this tab stopped (or started again) being used; feeds automatic idle
   | { t: 'presence-activity'; idle: boolean }
-  | { t: 'activity-set'; activity: ActivityReport | null }
-  | { t: 'activity-settings-set'; requestId: string; sharing?: boolean; hidden?: string[] }
   | { t: 'deafened'; value: boolean }
   | { t: 'mic-state'; activated: boolean; muted: boolean; starting?: boolean }
   | { t: 'camera'; on: boolean }
@@ -491,7 +419,6 @@ export interface DmCallView {
 }
 
 export type ServerMessage =
-  | { t: 'profile-connections-changed'; userId: string; profileLinks: string[] }
   | {
       t: 'welcome'; id: string; token: string;
       userId: string; name: string; displayName: string; avatar: string; avatarPoster: string; avatarColor: string;
@@ -519,8 +446,6 @@ export type ServerMessage =
       // both absent from servers before protocol 10: everyone online reads as plain "online"
       presence?: Record<string, VisiblePresence>;
       myStatus?: OwnStatus;
-      // absent from servers before protocol 24: activity is shared, nothing hidden
-      activitySettings?: ActivitySettings;
       // the settings that follow the account (protocol 28); null until a device seeds them, absent before
       preferences?: Record<string, unknown> | null;
       // both absent from servers before protocol 25: no pins, nothing saved
@@ -603,7 +528,6 @@ export type ServerMessage =
   // this account's status, changed from another tab or device, by automatic idle, or by expiry
   | ({ t: 'my-status' } & OwnStatus)
   | { t: 'presence-result'; requestId: string; ok: boolean }
-  | ({ t: 'my-activity-settings' } & ActivitySettings)
   // a change to the account's preferences from any of its tabs (protocol 28); null puts a key back to its default
   | { t: 'my-preferences'; changes: Record<string, unknown> }
   // the account gained or lost Turbo (protocol 40), in this tab or from the administration site
@@ -615,7 +539,6 @@ export type ServerMessage =
   | { t: 'support-updated'; ticketId: string }
   // a sound of another server played without Turbo (protocol 40): only the one who played it hears this
   | { t: 'soundboard-refused'; soundId: string; code: 'turbo_required'; message: string }
-  | { t: 'activity-settings-result'; requestId: string; ok: boolean }
   | { t: 'user-online'; userId: string }
   | { t: 'user-offline'; userId: string; lastSeenAt?: string | null }
   | { t: 'user-deleted'; userId: string }

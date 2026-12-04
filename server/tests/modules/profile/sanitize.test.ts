@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  sanitizeAvatar, sanitizeBanner, sanitizeAvatarColor, sanitizeDisplayName, sanitizeBio, sanitizeProfileLinks,
+  sanitizeAvatar, sanitizeBanner, sanitizeAvatarColor, sanitizeDisplayName, sanitizeBio,
 } from '../../../src/modules/profile/sanitize.js';
 
 describe('sanitizeAvatar / sanitizeBanner', () => {
@@ -63,28 +63,5 @@ describe('sanitizeBio', () => {
   test('trims whitespace and truncates to the limit (300)', () => {
     assert.equal(sanitizeBio('  ola  '), 'ola');
     assert.equal(sanitizeBio('a'.repeat(400)).length, 300);
-  });
-});
-
-describe('sanitizeProfileLinks', () => {
-  test('keeps only valid http(s) URLs, in order', () => {
-    assert.deepEqual(
-      sanitizeProfileLinks(['https://a.com', 'not a url', 'http://b.com']),
-      ['https://a.com', 'http://b.com'],
-    );
-  });
-
-  test('removes duplicates (case-insensitive)', () => {
-    assert.deepEqual(
-      sanitizeProfileLinks(['https://a.com', 'HTTPS://A.COM']),
-      ['https://a.com'],
-    );
-  });
-
-  test('limits to MAX_PROFILE_LINKS (8) and ignores a non-array value', () => {
-    const many = Array.from({ length: 12 }, (_, i) => `https://site${i}.com`);
-    assert.equal(sanitizeProfileLinks(many).length, 8);
-    assert.deepEqual(sanitizeProfileLinks('not an array'), []);
-    assert.deepEqual(sanitizeProfileLinks(undefined), []);
   });
 });

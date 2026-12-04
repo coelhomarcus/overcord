@@ -194,21 +194,6 @@ const SCENES = {
       </g>
     </>
   ),
-  wall: (
-    <>
-      <Mascot x={38} y={50} width={84} look={[0, -46]} mouth="smile" />
-      <g transform="rotate(-10 44 34)">
-        <rect x="32" y="22" width="24" height="22" rx="3" fill={MID} />
-        <rect x="37" y="29" width="14" height="3" rx="1.5" fill={FACE} opacity="0.7" />
-      </g>
-      <g transform="rotate(8 118 30)">
-        <rect x="106" y="18" width="24" height="22" rx="3" fill={COMPANION} />
-        {heartAt(118, 29, 5, FACE)}
-      </g>
-      <rect x="70" y="10" width="20" height="18" rx="3" fill="none" stroke={MID} strokeWidth="1.75" strokeDasharray="3 3" />
-      <path d="M80 15v8M76 19h8" stroke={BOLD} strokeWidth="2" strokeLinecap="round" />
-    </>
-  ),
   bell: (
     <>
       <Mascot x={36} y={44} width={88} eyes="closed" mouth="o" />
