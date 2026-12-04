@@ -1,15 +1,14 @@
 // Shared because the router and feature links need the same paths; features must not import app/.
 
-const SETTINGS_TABS = ['account', 'security', 'connections', 'activity', 'privacy', 'appearance', 'av', 'chat', 'notifications', 'downloads', 'desktop', 'support'] as const;
+const SETTINGS_TABS = ['account', 'security', 'privacy', 'appearance', 'av', 'chat', 'notifications', 'downloads', 'support'] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
-/** Tabs that were split up: an old link (or a bookmark) still lands on the
+/** Tabs that were moved or retired: an old link (or a bookmark) still lands on the
  * page that now holds most of what the old tab had. */
-export const LEGACY_SETTINGS_TABS: Readonly<Record<string, SettingsTab>> = { prefs: 'appearance', language: 'appearance' };
+export const LEGACY_SETTINGS_TABS: Readonly<Record<string, SettingsTab>> = { prefs: 'appearance', language: 'appearance', activity: 'privacy', connections: 'account' };
 
-/** Sections that became tabs of their own, as `tab#section`: an old link to
- * the section opens the tab that now holds it. */
-export const LEGACY_SETTINGS_SECTIONS: Readonly<Record<string, SettingsTab>> = { 'privacy#activity': 'activity' };
+/** Legacy section links, as `tab#section`, resolve to an existing settings page. */
+export const LEGACY_SETTINGS_SECTIONS: Readonly<Record<string, SettingsTab>> = { 'privacy#activity': 'privacy' };
 
 export function isSettingsTab(value: string | undefined): value is SettingsTab {
   return !!value && (SETTINGS_TABS as readonly string[]).includes(value);
@@ -36,7 +35,7 @@ export const ROUTES = {
   /** the friends page on its own — what a phone opens from the DM list */
   friends: '/friends',
   notifications: '/notifications',
-  /** what Turbo, the paid tier, gives and costs: opened from the DM list, under Friends */
+  /** what Turbo, provides: opened from the DM list, under Friends */
   turbo: '/turbo',
   /** send the team an idea or a problem and follow the answers: opened from the DM list, under Turbo */
   feedback: '/feedback',
@@ -132,17 +131,9 @@ export function messageIdFromSearch(search: string): number | null {
   return raw && MESSAGE_ID.test(raw) ? Number(raw) : null;
 }
 
-/** Whether a path the desktop app hands over for a `overcord://` link
- * (desktop/src/main/deepLink.ts builds it) is one it may open: an invite, or
- * a conversation, optionally at a message. Never anything else in the app. */
-export function isDesktopLinkPath(path: string): boolean {
-  return /^\/invite\/[A-Za-z0-9]{4,16}$/.test(path)
-    || /^\/channels\/[A-Za-z0-9_@-]{1,64}\/[A-Za-z0-9_-]{1,64}(?:\?message=[1-9][0-9]{0,14})?$/.test(path);
-}
-
 // The app lived under `/app` until it moved to the root. The server redirects
 // those URLs; these cover the paths that reach the app without a page load:
-// an older service worker's push click, an older desktop app's deep link.
+// an older service worker's push click.
 const LEGACY_APP_PREFIX = /^\/app(?=[/?#]|$)/;
 // what the server answers itself, never a page of the app (server/src/http/app.ts)
 const SERVER_PATH = /^\/(?:api|uploads|ws|admin)(?:\/|$)/;

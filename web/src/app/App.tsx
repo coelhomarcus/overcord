@@ -16,8 +16,6 @@ import { RoomErrorScreen } from '@/app/layout/RoomErrorScreen';
 import { OutdatedClientScreen } from '@/app/layout/OutdatedClientScreen';
 import { LoadingScreen } from '@/app/layout/LoadingScreen';
 import { AccessNotice, AccountNotice } from '@/app/layout/AccessNotice';
-import { DesktopAppAnnouncement } from '@/features/desktopApp/DesktopAppAnnouncement';
-import { useDesktopLinks } from '@/features/desktopApp/useDesktopLinks';
 import { ConversationSidebar } from '@/features/conversations/ConversationSidebar';
 import { ServerRail } from '@/features/servers/ServerRail';
 import { MemberListPanel } from '@/features/servers/MemberListPanel';
@@ -39,7 +37,6 @@ import { EMPTY_QUERY, type SearchQuery } from '@/features/search/searchQuery';
 import { Stage } from '@/features/calls/Stage';
 import { DmCallOverlay } from '@/features/calls/DmCallOverlay';
 import { CallMoveDialog } from '@/features/calls/CallMoveDialog';
-import { DesktopSourcePicker } from '@/features/calls/DesktopSourcePicker';
 import { CallConnectingScreen } from '@/features/calls/CallConnectingScreen';
 import { ParticipantAudioLayer } from '@/features/calls/ParticipantAudioLayer';
 import { FloatingPip } from '@/features/calls/FloatingPip';
@@ -53,11 +50,9 @@ import { EmojiUploadHost } from '@/features/emoji/EmojiUploadHost';
 import { StickerEditorHost } from '@/features/stickers/StickerEditorHost';
 import { ReactionSheetHost } from '@/features/chat/ReactionSheetHost';
 import { TurboUpsellHost } from '@/features/turbo/TurboUpsellHost';
-import { TurboCheckoutHost } from '@/features/turbo/TurboCheckoutHost';
 import { TurboPage } from '@/features/turbo/TurboPage';
 import { FeedbackPage } from '@/features/feedback/FeedbackPage';
 import { ProfileModal } from '@/features/profile/ProfileModal';
-import type { ProfileTab } from '@/features/profile/ProfileSidebar';
 import { FriendsProvider } from '@/features/friends/FriendsContext';
 import { FriendsPage } from '@/features/friends/FriendsPage';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
@@ -158,8 +153,8 @@ function Shell() {
   const conversationsRef = useRef(conversations);
   conversationsRef.current = conversations;
   const wide = useMediaQuery('(min-width: 1280px)');
-  const [profileTarget, setProfileTarget] = useState<{ userId: string; tab?: ProfileTab } | null>(null);
-  const openProfile = useCallback((userId: string, tab?: ProfileTab) => setProfileTarget({ userId, tab }), []);
+  const [profileTarget, setProfileTarget] = useState<{ userId: string } | null>(null);
+  const openProfile = useCallback((userId: string) => setProfileTarget({ userId }), []);
   // the phone (and narrow window) search: a sheet holding the field and the results
   const [searchSheetOpen, setSearchSheetOpen] = useState(false);
   // the filters dialog and the query it starts from
@@ -380,10 +375,8 @@ function Shell() {
       >
         <DmCallOverlay />
         <CallMoveDialog />
-        <DesktopSourcePicker />
         <AccessNotice />
         <AccountNotice />
-        <DesktopAppAnnouncement />
         <ServerRail className="hidden md:flex" onOpenProfile={openProfile} />
         {/* Discord's one framed panel: the list and the content side by side
             under a shared hairline, rounded once at its top-left corner. It is
@@ -454,13 +447,12 @@ function Shell() {
           </Sheet>
         )}
         <TileMenu onOpenProfile={openProfile} />
-        <ProfileModal userId={profileTarget?.userId ?? null} initialTab={profileTarget?.tab} onClose={() => setProfileTarget(null)} onOpenProfile={openProfile} />
+        <ProfileModal userId={profileTarget?.userId ?? null} onClose={() => setProfileTarget(null)} onOpenProfile={openProfile} />
         {modal && <AppModals onClose={closeModal} onOpenProfile={openProfile} />}
         <EmojiUploadHost />
         <StickerEditorHost />
         <ReactionSheetHost />
         <TurboUpsellHost />
-        <TurboCheckoutHost />
         {searchScope && (
           <>
             {!wide && (
@@ -557,7 +549,6 @@ function AppProviders() {
     setNoticeNavigationHandler(navigate);
     return () => setNoticeNavigationHandler(null);
   }, [navigate]);
-  useDesktopLinks();
   // "user": with reduced motion asked for, Motion drops transforms and layout moves and keeps fades, the
   // same rule styles/index.css applies to the CSS animations
   return (

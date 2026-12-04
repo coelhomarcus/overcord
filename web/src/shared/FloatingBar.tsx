@@ -4,8 +4,7 @@ import { createPortal } from 'react-dom';
 import { Button } from '@/shared/ui/primitives/button';
 import { useExitPresence } from '@/shared/hooks/useExitPresence';
 
-// A screen where several things wait for a Save (the profile fields and the Wall) shows their bars in one
-// place: the screen owns a slot and the bars stack in it, so two pending changes never cover each other.
+// A screen with several floating notices gives them a shared slot so they never cover each other.
 const SlotContext = createContext<HTMLElement | null>(null);
 export const FloatingBarSlotProvider = SlotContext.Provider;
 

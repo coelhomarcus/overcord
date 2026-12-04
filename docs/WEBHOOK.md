@@ -6,23 +6,6 @@ A channel can have several webhooks, each with its own URL, name and image (chan
 
 ---
 
-## Contents
-
-1. [Create the webhook](#1-create-the-webhook)
-2. [Store the webhook URL](#2-store-the-webhook-url)
-3. [Send the first message](#3-send-the-first-message)
-4. [Who gets the messages](#4-who-gets-the-messages)
-5. [Message format](#5-message-format)
-6. [Cards (embeds)](#6-cards-embeds)
-7. [Avoiding duplicate messages](#7-avoiding-duplicate-messages)
-8. [Responses and errors](#8-responses-and-errors)
-9. [Limits](#9-limits)
-10. [Ready-made examples](#10-ready-made-examples)
-11. [Security](#11-security)
-12. [Common problems](#12-common-problems)
-
----
-
 ## 1. Create the webhook
 
 You need the **Manage Webhooks** permission in the channel (the server owner and anyone with **Administrator** already have it).
@@ -238,91 +221,9 @@ A `401` never says which part is wrong, on purpose. If it suddenly starts appear
 
 Need to send a lot at once? Group it into a single send (several `fields` or several cards) instead of one message per item.
 
-## 10. Ready-made examples
+## 10. Automation
 
-### Shell
-
-```bash
-#!/usr/bin/env bash
-# notifies Overcord when the disk goes over 90%
-usage=$(df / | awk 'NR==2 {gsub("%", "", $5); print $5}')
-if [ "$usage" -gt 90 ]; then
-  curl -sS -X POST "$OVERCORD_WEBHOOK_URL" \
-    -H 'Content-Type: application/json' \
-    -d "{\"embeds\": [{\"title\": \"Disk almost full\", \"color\": \"red\", \"fields\": [{\"name\": \"Host\", \"value\": \"$(hostname)\", \"inline\": true}, {\"name\": \"Usage\", \"value\": \"${usage}%\", \"inline\": true}]}]}"
-fi
-```
-
-### Node.js (18+)
-
-```js
-async function notify(content, embeds, idempotencyKey) {
-  const res = await fetch(process.env.OVERCORD_WEBHOOK_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
-    },
-    body: JSON.stringify({ content, embeds }),
-  });
-  if (res.status === 429) {
-    const wait = Number(res.headers.get('retry-after') ?? 1);
-    await new Promise((r) => setTimeout(r, wait * 1000));
-    return notify(content, embeds, idempotencyKey);
-  }
-  if (!res.ok) {
-    const { error } = await res.json();
-    throw new Error(`Overcord rejected the request: ${error.code}: ${error.message}`);
-  }
-  return res.json(); // { id, duplicate }
-}
-
-await notify('Order paid', [{
-  title: 'Order #981', color: 'green',
-  fields: [{ name: 'Amount', value: '$249.90', inline: true }, { name: 'Customer', value: 'Ana', inline: true }],
-}], 'order-981-paid');
-```
-
-### Python
-
-```python
-import os, time, requests
-
-def notify(content=None, embeds=None, idempotency_key=None):
-    headers = {"Idempotency-Key": idempotency_key} if idempotency_key else {}
-    body = {k: v for k, v in {"content": content, "embeds": embeds}.items() if v}
-    res = requests.post(os.environ["OVERCORD_WEBHOOK_URL"], json=body, headers=headers, timeout=10)
-    if res.status_code == 429:
-        time.sleep(int(res.headers.get("Retry-After", "1")))
-        return notify(content, embeds, idempotency_key)
-    res.raise_for_status()
-    return res.json()
-
-notify(embeds=[{
-    "title": "Backup finished",
-    "color": "blue",
-    "fields": [{"name": "Size", "value": "12.4 GB", "inline": True}],
-    "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-}])
-```
-
-### GitHub Actions
-
-Store the URL under **Settings → Secrets and variables → Actions** as `OVERCORD_WEBHOOK_URL` and add a step at the end of the workflow:
-
-```yaml
-      - name: Notify Overcord
-        if: always()
-        env:
-          OVERCORD_WEBHOOK_URL: ${{ secrets.OVERCORD_WEBHOOK_URL }}
-          STATUS: ${{ job.status }}
-        run: |
-          if [ "$STATUS" = "success" ]; then COLOR=green; TITLE="Deploy finished"; else COLOR=red; TITLE="Deploy failed"; fi
-          curl -sS -X POST "$OVERCORD_WEBHOOK_URL" \
-            -H 'Content-Type: application/json' \
-            -H "Idempotency-Key: gh-${{ github.run_id }}-${{ github.run_attempt }}" \
-            -d "{\"embeds\": [{\"title\": \"$TITLE\", \"url\": \"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\", \"color\": \"$COLOR\", \"fields\": [{\"name\": \"Branch\", \"value\": \"${{ github.ref_name }}\", \"inline\": true}, {\"name\": \"Author\", \"value\": \"${{ github.actor }}\", \"inline\": true}], \"footer\": \"GitHub Actions\"}]}"
-```
+Use the [first request](#3-send-the-first-message) as a template in scripts or CI. Store the URL in a secret, reuse the same idempotency key for retries, and wait for `Retry-After` when the server returns 429.
 
 ## 11. Security
 

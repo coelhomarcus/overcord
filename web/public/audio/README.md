@@ -1,10 +1,6 @@
 # UI sounds
 
-Short sound effects the app plays for calls, messages and mentions. They are
-served as-is from `/audio/<name>.mp3` and wired up in
-[`web/src/shared/sounds.ts`](../../src/shared/sounds.ts). All sources are
-royalty free (Pixabay Content License or Freesound); check the licence on each
-page before replacing or reusing a file.
+UI sounds served from `/audio/`. Check each source license before reuse.
 
 | File | Plays when | Source |
 | --- | --- | --- |

@@ -1,14 +1,11 @@
-import { ArrowSquareOutIcon, AtIcon, CameraIcon, CircleNotchIcon, PencilSimpleIcon, TrashIcon, UploadSimpleIcon } from '@/shared/ui/icons';
+import { AtIcon, CameraIcon, CircleNotchIcon, PencilSimpleIcon, TrashIcon, UploadSimpleIcon } from '@/shared/ui/icons';
 import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import { Avatar } from '@/shared/Avatar';
-import { BANNER_ASPECT_RATIO, bannerStyle, linkInfo } from '@/features/profile/profileLinks';
-import { BrandLogo } from '@/features/profile/brandLogos';
-import type { LinkInfo } from '@/features/profile/profileLinks';
+import { BANNER_ASPECT_RATIO, bannerStyle } from '@/features/profile/profileBanner';
 import { MAX_DISPLAY_NAME_LEN } from '@/shared/lib/displayName';
 import { MAX_PROFILE_BIO_LEN } from '@/shared/types/protocol';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/primitives/dropdown-menu';
 import { cn } from '@/shared/lib/utils';
 import { ProfileColorPicker } from './ProfileColorPicker';
@@ -68,10 +65,7 @@ interface ProfileCardProps {
   nameAction?: ReactNode;
   /** shown beside the username (the profile's badges) */
   badges?: ReactNode;
-  /** shown under the bio, in place of the link icons when `hideLinks` is set */
   footer?: ReactNode;
-  /** leaves the link icons out, for a footer that lists them its own way */
-  hideLinks?: boolean;
 }
 
 const TOUCH_BADGE = 'flex items-center justify-center rounded-full [@media(hover:none)]:size-10 [@media(hover:none)]:bg-black/55 [@media(hover:none)]:text-white';
@@ -108,11 +102,9 @@ export function ProfileCard({
   user, status, customStatus, onEditCustomStatus, onClearCustomStatus, onOpenProfile,
   onAvatarUpload, onAvatarRemove, avatarUploading,
   onBannerUpload, onBannerRemove, bannerUploading,
-  className,
+  className, bare, fieldsDisabled, actions, nameAction, badges, footer,
   onDisplayNameChange, onBioChange, onAvatarColorChange,
-  bare, fieldsDisabled, actions, nameAction, badges, footer, hideLinks,
 }: ProfileCardProps) {
-  const links = (user.profileLinks ?? []).map(linkInfo).filter((item): item is LinkInfo => !!item);
   const nameStyle = drawableNameStyle(user.profileStyle?.name);
   const theme = bare ? {} : profileThemeProps(user.profileStyle, THEME_HOLD.status);
 
@@ -281,34 +273,6 @@ export function ProfileCard({
             <div className="mt-4">
               <h3 className="text-caption font-medium text-text-muted">Bio</h3>
               <p className="mt-0.5 select-text whitespace-pre-wrap wrap-break-word text-label text-text-secondary">{user.bio}</p>
-            </div>
-          )
-        )}
-
-        {hideLinks ? null : (
-          links.length > 0 && (
-            <div className="mt-5 flex flex-wrap gap-2">
-              {links.map((link) => (
-                <Tooltip key={link.url}>
-                  <TooltipTrigger
-                    render={
-                      <a
-                        href={link.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Abrir ${link.label}`}
-                        className="flex h-9 w-9 items-center justify-center rounded-md border border-border-strong bg-bg-tertiary text-text-primary transition-colors hover:bg-bg-hover focus-ring"
-                      />
-                    }
-                  >
-                    <BrandLogo kind={link.kind} />
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" className="flex items-center gap-1.5">
-                    <span>{link.label}</span>
-                    <ArrowSquareOutIcon size={12} />
-                  </TooltipContent>
-                </Tooltip>
-              ))}
             </div>
           )
         )}

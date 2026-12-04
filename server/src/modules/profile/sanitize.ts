@@ -47,19 +47,3 @@ export function sanitizeDisplayName(value: unknown): string {
 export function sanitizeBio(value: unknown): string {
   return String(value == null ? '' : value).replace(/\r\n?/g, '\n').trim().slice(0, config.MAX_PROFILE_BIO_LEN);
 }
-
-export function sanitizeProfileLinks(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  const links: string[] = [];
-  const seen = new Set<string>();
-  for (const item of value) {
-    const url = String(item == null ? '' : item).trim().slice(0, config.MAX_PROFILE_LINK_LEN);
-    if (!/^https?:\/\/\S+$/i.test(url)) continue;
-    const key = url.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    links.push(url);
-    if (links.length >= config.MAX_PROFILE_LINKS) break;
-  }
-  return links;
-}

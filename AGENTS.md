@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Overcord is the platform at [overcord.app](https://overcord.app). The code is open source, but it serves that platform: it needs no upgrade path or settings for other people's installations. It has a React web app in `web/`, a separate React administration site in `admin/`, a Bun API in `server/` and an Electron client in `desktop/`. Each frontend owns its components and styles and builds independently. See [README.md](README.md) for the product and [DEVELOPMENT.md](docs/DEVELOPMENT.md) for setup and commands.
+Overcord is an open-source, self-hosted project for study. The React web and admin apps live in `web/` and `admin/`, and the Bun API lives in `server/`. See [local setup](docs/DEVELOPMENT.md).
 
 ## Workflow and organization
 
@@ -38,16 +38,9 @@ Overcord is the platform at [overcord.app](https://overcord.app). The code is op
 
 ## Backend
 
-- Use relative imports with explicit `.js` extensions in `server/` and `desktop/`. Break import cycles by extracting a shared dependency into a leaf module. Split a domain module when callers need distinct parts independently.
+- Use relative imports with explicit `.js` extensions in `server/`. Break import cycles by extracting a shared dependency into a leaf module. Split a domain module when callers need distinct parts independently.
 - Centralize environment variables in [`config/env.ts`](server/src/config/env.ts). Route requests to URLs chosen by users or external responses through [`safeRequest`](server/src/net/safeRequest.ts).
 - Check channel access through [`getConversationForUser(id, userId, permission)`](server/src/modules/conversations/conversationsRepository.ts) with the permission the action needs. Keep server and web permission bits in sync.
-
-## Desktop
-
-- Scope new desktop features and testing to Windows. Keep macOS development startup and web compatibility with older macOS and Linux clients.
-- Load the web app from the server's origin. Keep sandboxing, context isolation and disabled Node integration on every window. Scope allowed permissions to the app origin.
-- Put decisions in plain, tested modules. Use Electron-facing modules to wire them to events.
-- Keep each preload as one CommonJS file. Expose only named IPC operations on `window.overcordDesktop`. Update [the web bridge types](web/src/shared/desktop.ts) with the preload and support clients missing newly added fields.
 
 ## Realtime compatibility and deploys
 
@@ -60,6 +53,6 @@ Overcord is the platform at [overcord.app](https://overcord.app). The code is op
 
 - Update the affected docs in the same commit. Edit the existing section and link to it from other docs. Use [README.md](README.md) for product behavior, [DEVELOPMENT.md](docs/DEVELOPMENT.md) for development and tests, [DEPLOY.md](docs/DEPLOY.md) for operations, [INTEGRATIONS.md](docs/INTEGRATIONS.md) for external services and [WEBHOOK.md](docs/WEBHOOK.md) for webhooks. Update the relevant env example when a variable changes. Keep secrets out of docs and add new docs to the `.gitignore` allowlist.
 - Check existing scripts before writing a one-off. A new `server/src/scripts/` command needs a usage comment, a package script and an entry in the [script table](docs/DEVELOPMENT.md#scripts).
-- Use `bun run check` for server and web checks. For desktop changes, also run its typecheck and tests. See [Run the checks](docs/DEVELOPMENT.md#run-the-checks).
+- Use `bun run check` for server and web checks. See [Run the checks](docs/DEVELOPMENT.md#run-the-checks).
 - Verify changes to real flows such as uploads, calls, conversations and auth locally with two accounts. Run the matching [E2E project](docs/DEVELOPMENT.md#end-to-end-tests) for affected behavior, including `restart` for restart guarantees and `upgrade` for compatibility, and add a spec for new user-facing flows.
 - Set up E2E data through the app's HTTP routes. Find controls by role and pt-BR label. Check whether optional controls exist before clicking and wait for `welcome` before sending a socket action after a restart.

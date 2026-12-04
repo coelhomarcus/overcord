@@ -6,10 +6,8 @@ import { after, before, describe, it } from 'node:test';
 import Fastify from 'fastify';
 import sharp from 'sharp';
 import { MAX_INPUT_PIXELS } from '../../../src/lib/imageLimits.js';
-import { createSteamBannerFetcher } from '../../../src/integrations/steam/steamBanner.js';
-import { steamHeaderUrl } from '../../../src/integrations/steam/steamAssets.js';
 import {
-  createMediaProxy, fetchImage, fetchVideo, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, MediaProxyError, parseRange, rasterizeSvg, registerMediaProxyRoutes, sniffImageType, sniffVideoType,
+  createMediaProxy, fetchImage, MAX_IMAGE_BYTES, MediaProxyError, rasterizeSvg, registerMediaProxyRoutes, sniffImageType,
   USER_RULE, type ProxiedImage, type Upstream,
 } from '../../../src/modules/media-proxy/mediaProxy.js';
 import { proxiedImageUrl, setMediaProxyKey } from '../../../src/modules/media-proxy/mediaProxyUrls.js';
@@ -46,34 +44,6 @@ describe('sniffImageType', () => {
 });
 
 // the first bytes of each container, enough for the sniffing
-const WEBM = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.from('webm loop bytes')]);
-const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypisom mp4 loop bytes')]);
-
-describe('sniffVideoType', () => {
-  it('recognizes WebM and MP4 by their bytes, and nothing else', async () => {
-    assert.equal(sniffVideoType(WEBM), 'video/webm');
-    assert.equal(sniffVideoType(MP4), 'video/mp4');
-    assert.equal(sniffVideoType(Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypavif')])), null, 'an AVIF picture');
-    assert.equal(sniffVideoType(await sharp({ create: { width: 2, height: 2, channels: 3, background: '#f80' } }).png().toBuffer()), null);
-    assert.equal(sniffVideoType(Buffer.from('<!doctype html>')), null);
-    assert.equal(sniffVideoType(Buffer.alloc(0)), null);
-  });
-});
-
-describe('parseRange', () => {
-  it('reads one byte range, clamped to the body', () => {
-    assert.deepEqual(parseRange('bytes=0-1', 10), { start: 0, end: 1 });
-    assert.deepEqual(parseRange('bytes=4-', 10), { start: 4, end: 9 });
-    assert.deepEqual(parseRange('bytes=4-99', 10), { start: 4, end: 9 });
-    assert.deepEqual(parseRange('bytes=-3', 10), { start: 7, end: 9 });
-    assert.deepEqual(parseRange('bytes=-30', 10), { start: 0, end: 9 });
-  });
-
-  it('serves the whole body for no range or one it may ignore, and refuses one past the end', () => {
-    for (const header of [undefined, '', 'bytes=-', 'items=0-1', 'bytes=0-1,4-5']) assert.equal(parseRange(header, 10), null, String(header));
-    for (const header of ['bytes=10-', 'bytes=5-4', 'bytes=-0']) assert.equal(parseRange(header, 10), 'unsatisfiable', header);
-  });
-});
 
 describe('rasterizeSvg', () => {
   it('draws a vector up to 512 px and refuses what is not one', async () => {
@@ -156,43 +126,6 @@ describe('fetchImage', () => {
     await assert.rejects(fetchImage({ url: `http://127.0.0.1:${port}/cover.png`, redirects: 0 }), failsWith('image_unavailable'));
     await assert.rejects(fetchImage({ url: `http://localhost:${port}/cover.png`, redirects: 0 }), failsWith('image_unavailable'));
     await assert.rejects(fetchImage({ url: 'http://169.254.169.254/latest/meta-data', redirects: 0 }), failsWith('image_unavailable'));
-  });
-});
-
-describe('fetchVideo', () => {
-  let server: http.Server;
-  let base: string;
-
-  before(async () => {
-    server = http.createServer((req, res) => {
-      if (req.url === '/loop.webm') { res.writeHead(200, { 'content-type': 'video/webm' }); res.end(WEBM); return; }
-      if (req.url === '/loop.mp4') { res.writeHead(200, { 'content-type': 'video/mp4' }); res.end(MP4); return; }
-      if (req.url === '/lying.webm') { res.writeHead(200, { 'content-type': 'video/webm' }); res.end('<html></html>'); return; }
-      if (req.url === '/picture') { res.writeHead(200, { 'content-type': 'image/png' }); res.end(WEBM); return; }
-      if (req.url === '/declared-huge') { res.writeHead(200, { 'content-type': 'video/webm', 'content-length': String(MAX_VIDEO_BYTES + 1) }); res.end(); return; }
-      res.writeHead(404); res.end();
-    });
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    base = `http://localhost:${(server.address() as AddressInfo).port}`;
-  });
-  after(() => { server.closeAllConnections(); server.close(); });
-
-  it('reads a WebM or MP4 video, typed from its bytes', async () => {
-    const webm = await fetchVideo({ url: `${base}/loop.webm`, redirects: 0 }, allowLoopback);
-    assert.deepEqual([webm.body, webm.contentType], [WEBM, 'video/webm']);
-    assert.equal((await fetchVideo({ url: `${base}/loop.mp4`, redirects: 0 }, allowLoopback)).contentType, 'video/mp4');
-  });
-
-  it('refuses what is not a video, by header and by content, and one too large', async () => {
-    await assert.rejects(fetchVideo({ url: `${base}/picture`, redirects: 0 }, allowLoopback), failsWith('not_a_video'));
-    await assert.rejects(fetchVideo({ url: `${base}/lying.webm`, redirects: 0 }, allowLoopback), failsWith('not_a_video'));
-    await assert.rejects(fetchVideo({ url: `${base}/declared-huge`, redirects: 0 }, allowLoopback), failsWith('video_too_large'));
-    await assert.rejects(fetchVideo({ url: `${base}/missing.webm`, redirects: 0 }, allowLoopback), failsWith('video_unavailable'));
-  });
-
-  it('never reaches a private address (SSRF)', async () => {
-    const port = (server.address() as AddressInfo).port;
-    await assert.rejects(fetchVideo({ url: `http://127.0.0.1:${port}/loop.webm`, redirects: 0 }), failsWith('video_unavailable'));
   });
 });
 
@@ -322,22 +255,22 @@ describe('media proxy routes', () => {
   const get = (url: string, headers: Record<string, string> = { 'x-user': 'u-route' }, server = app) => server.inject({ method: 'GET', url, headers });
 
   it('is only for signed-in accounts', async () => {
-    assert.equal((await get('/api/media-proxy/igdb/cover_big/co1abc', {})).statusCode, 401);
+    assert.equal((await get('/api/media-proxy/youtube/dQw4w9WgXcQ', {})).statusCode, 401);
   });
 
-  it('serves an IGDB cover from the fixed host, with cache headers and nosniff', async () => {
-    const res = await get('/api/media-proxy/igdb/cover_big/co1abc');
+  it('serves a YouTube thumbnail from the fixed host, with cache headers and nosniff', async () => {
+    const res = await get('/api/media-proxy/youtube/dQw4w9WgXcQ');
     assert.equal(res.statusCode, 200);
     assert.equal(res.headers['content-type'], 'image/png');
     assert.equal(res.headers['cache-control'], 'private, max-age=604800');
     assert.equal(res.headers.etag, '"route"');
     assert.equal(res.headers['x-content-type-options'], 'nosniff');
     assert.deepEqual(res.rawPayload, png.body);
-    assert.deepEqual(requested.at(-1), { url: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co1abc.jpg', redirects: 0 });
+    assert.deepEqual(requested.at(-1), { url: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg', redirects: 0 });
   });
 
   it('answers 304 to a browser that already has the same picture', async () => {
-    const res = await get('/api/media-proxy/igdb/cover_big/co1abc', { 'x-user': 'u-route', 'if-none-match': 'W/"route"' });
+    const res = await get('/api/media-proxy/youtube/dQw4w9WgXcQ', { 'x-user': 'u-route', 'if-none-match': 'W/"route"' });
     assert.equal(res.statusCode, 304);
     assert.equal(res.rawPayload.length, 0);
   });
@@ -352,78 +285,16 @@ describe('media proxy routes', () => {
     assert.deepEqual(requested.at(-1), { url: 'https://example.com/og.png', redirects: 3 });
   });
 
-  it('serves and caches the official or community banner at the Steam URL already in a widget', async (t) => {
-    const appId = 3764200;
-    const legacy = steamHeaderUrl(appId);
-    const official = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/${'a'.repeat(40)}/header.jpg?t=10`;
-    const missing = 'https://cdn2.steamgriddb.com/grid/missing.png';
-    const community = 'https://cdn2.steamgriddb.com/grid/valid.png';
-
-    for (const source of [legacy, official, community]) {
-      await t.test(source, async () => {
-        const calls: string[] = [];
-        const fetchBanner = createSteamBannerFetcher(async (url) => {
-          calls.push(url);
-          if (url !== source) throw new MediaProxyError('image_unavailable');
-          return png;
-        }, {
-          configured: true,
-          async steamBanners(id) { calls.push(`grids:${id}`); return [missing, community]; },
-        }, async (url) => {
-          assert.equal(url, `https://store.steampowered.com/api/appdetails?appids=${appId}&filters=basic`);
-          calls.push('store');
-          return { [appId]: { success: true, data: { header_image: official } } };
-        });
-        const steam = Fastify();
-        registerMediaProxyRoutes(steam, {
-          authenticate: async () => 'u-steam-banner',
-          enabled: true,
-          proxy: createMediaProxy({ fetch: ({ url }) => fetchBanner(url) }),
-        });
-        try {
-          const signed = proxiedImageUrl('steam', legacy)!;
-          for (const response of await Promise.all([get(signed, {}, steam), get(signed, {}, steam)])) {
-            assert.equal(response.statusCode, 200);
-            assert.deepEqual(response.rawPayload, png.body);
-          }
-          assert.equal((await get(signed, {}, steam)).statusCode, 200);
-          assert.deepEqual(calls, {
-            [legacy]: [legacy],
-            [official]: [legacy, 'store', official],
-            [community]: [legacy, 'store', official, `grids:${appId}`, missing, community],
-          }[source]);
-        } finally {
-          await steam.close();
-        }
-      });
-    }
-  });
-
-  it('does not use a foreign store image or require a SteamGridDB key to serve the widget', async () => {
-    const legacy = steamHeaderUrl(3764200);
-    const calls: string[] = [];
-    const fetchBanner = createSteamBannerFetcher(async (url) => {
-      calls.push(url);
-      throw new MediaProxyError('image_unavailable');
-    }, {
-      configured: false,
-      async steamBanners() { calls.push('grids'); return []; },
-    }, async () => ({ 3764200: { success: true, data: { header_image: legacy.replace('shared.fastly.steamstatic.com', 'other.example') } } }));
-
-    await assert.rejects(fetchBanner(legacy), failsWith('image_unavailable'));
-    assert.deepEqual(calls, [legacy]);
-  });
-
   it('refuses an unsigned, tampered or foreign address without fetching anything', async () => {
     const before = requested.length;
-    const signed = proxiedImageUrl('github', 'https://avatars.githubusercontent.com/u/1?v=4')!;
+    const signed = proxiedImageUrl('preview', 'https://example.com/og.png')!;
     const swapped = signed.replace(/u=.+$/, `u=${Buffer.from('https://attacker.example/x.png').toString('base64url')}`);
     for (const url of [
       swapped,
-      signed.replace('/github/', '/preview/'),
+      signed.replace('/preview/', '/steam/'),
       signed.replace(/\?.*$/, ''),
       `/api/media-proxy/preview/unsigned?u=${Buffer.from('https://example.com/og.png').toString('base64url')}`,
-      '/api/media-proxy/igdb/t_original/co1abc',
+      '/api/media-proxy/igdb/cover_big/co1abc',
       '/api/media-proxy/youtube/not-an-id',
       '/api/media-proxy/other/sig?u=target',
     ]) assert.equal((await get(url)).statusCode, 404, url);
@@ -433,7 +304,7 @@ describe('media proxy routes', () => {
   it('passes an upstream refusal on as an error', async () => {
     const failing = Fastify();
     registerMediaProxyRoutes(failing, { authenticate: async () => 'u-route', enabled: true, proxy: createMediaProxy({ fetch: async () => { throw new MediaProxyError('image_too_large'); } }) });
-    const res = await failing.inject({ method: 'GET', url: '/api/media-proxy/igdb/cover_big/co9zzz' });
+    const res = await failing.inject({ method: 'GET', url: '/api/media-proxy/youtube/dQw4w9WgXcQ' });
     assert.equal(res.statusCode, 413);
     assert.equal(res.json().error.code, 'image_too_large');
     await failing.close();
@@ -462,59 +333,12 @@ describe('media proxy routes', () => {
     assert.equal(requested.length, before);
   });
 
-  describe('videos', () => {
-    const loop: ProxiedImage = { body: WEBM, contentType: 'video/webm', etag: '"loop"' };
-    const videoUpstreams: Upstream[] = [];
-    let video: ReturnType<typeof Fastify>;
-    const url = () => proxiedImageUrl('steam-video', 'https://shared.fastly.steamstatic.com/community_assets/images/items/1/loop.webm')!;
-    const fetchVideoRoute = (headers: Record<string, string> = {}) => video.inject({ method: 'GET', url: url(), headers: { 'x-user': 'u-video', ...headers } });
-
-    before(async () => {
-      video = Fastify();
-      registerMediaProxyRoutes(video, {
-        authenticate: async (request) => (typeof request.headers['x-user'] === 'string' ? request.headers['x-user'] : null), enabled: true,
-        proxy: createMediaProxy({ fetch: async () => { throw new Error('a video is not a picture'); } }),
-        videos: createMediaProxy({ fetch: async (upstream) => { videoUpstreams.push(upstream); return loop; } }),
-      });
-      await video.ready();
-    });
-    after(() => video.close());
-
-    it('serves a signed Steam video whole, saying it takes ranges', async () => {
-      const res = await fetchVideoRoute();
-      assert.equal(res.statusCode, 200);
-      assert.equal(res.headers['content-type'], 'video/webm');
-      assert.equal(res.headers['accept-ranges'], 'bytes');
-      assert.equal(res.headers['x-content-type-options'], 'nosniff');
-      assert.deepEqual(res.rawPayload, WEBM);
-      assert.deepEqual(videoUpstreams.at(-1), { url: 'https://shared.fastly.steamstatic.com/community_assets/images/items/1/loop.webm', redirects: 0 });
-    });
-
-    it('serves the byte range a player asks for, and refuses one past the end', async () => {
-      const part = await fetchVideoRoute({ range: 'bytes=0-1' });
-      assert.equal(part.statusCode, 206);
-      assert.equal(part.headers['content-range'], `bytes 0-1/${WEBM.length}`);
-      assert.deepEqual(part.rawPayload, WEBM.subarray(0, 2));
-      const past = await fetchVideoRoute({ range: `bytes=${WEBM.length}-` });
-      assert.equal(past.statusCode, 416);
-      assert.equal(past.headers['content-range'], `bytes */${WEBM.length}`);
-      const stale = await fetchVideoRoute({ range: 'bytes=0-1', 'if-range': '"older"' });
-      assert.equal(stale.statusCode, 200, 'a range of another version gets the whole video');
-    });
-
-    it('has no variants, and reaches only Steam\'s asset host', async () => {
-      assert.equal((await video.inject({ method: 'GET', url: `${url()}&width=256`, headers: { 'x-user': 'u-video' } })).statusCode, 400);
-      assert.equal(proxiedImageUrl('steam-video', 'https://avatars.fastly.steamstatic.com/a.webm'), null);
-      assert.equal((await video.inject({ method: 'GET', url: url().replace('/steam-video/', '/steam/'), headers: { 'x-user': 'u-video' } })).statusCode, 404);
-    });
-  });
-
   it('switched off, redirects to the service instead of fetching', async () => {
-    const res = await get('/api/media-proxy/igdb/cover_small/co1abc', undefined, off);
+    const res = await get('/api/media-proxy/youtube/dQw4w9WgXcQ', undefined, off);
     assert.equal(res.statusCode, 302);
-    assert.equal(res.headers.location, 'https://images.igdb.com/igdb/image/upload/t_cover_small/co1abc.jpg');
+    assert.equal(res.headers.location, 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
     assert.equal((await get('/api/media-proxy/youtube/bad', undefined, off)).statusCode, 404);
-    const variant = await get('/api/media-proxy/igdb/cover_small/co1abc?width=128&format=webp', undefined, off);
-    assert.equal(variant.headers.location, 'https://images.igdb.com/igdb/image/upload/t_cover_small/co1abc.jpg', 'the service has no variants: the original');
+    const variant = await get('/api/media-proxy/youtube/dQw4w9WgXcQ?width=128&format=webp', undefined, off);
+    assert.equal(variant.headers.location, 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg', 'the service has no variants: the original');
   });
 });

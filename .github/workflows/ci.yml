@@ -88,24 +88,6 @@ jobs:
       - name: Typecheck and build
         run: bun run build:${{ matrix.package }}
 
-  desktop:
-    name: Desktop
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
-      # Electron fetches its binary on first launch, which these steps never do
-      - run: npm ci --prefix desktop
-      - name: Typecheck
-        run: npm run typecheck --prefix desktop
-      - name: Test
-        run: npm run test --prefix desktop
-
   hygiene:
     name: Audit and dead code
     runs-on: ubuntu-latest
@@ -115,21 +97,13 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ env.BUN_VERSION }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
       - name: Audit shipped dependencies
         run: bun run check:audit
-      # knip reads every workspace, so each needs its packages (Electron's own
-      # binary is only fetched on first launch, which this job never does)
       - run: |
           bun install --frozen-lockfile
           bun install --frozen-lockfile --cwd web
           bun install --frozen-lockfile --cwd admin
           bun install --frozen-lockfile --cwd e2e
-          npm ci --prefix desktop
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       - name: Dead code

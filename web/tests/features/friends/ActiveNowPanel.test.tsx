@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { initialRoomState } from '@/state/roomReducer';
 import { renderWithRoom } from '@tests/fixtures/roomContextFixture';
 import { ActiveNowPanel } from '@/features/friends/ActiveNowPanel';
-import type { Activity, Conversation, Participant, PublicUser, ServerSummary } from '@/shared/types/protocol';
+import type { Conversation, Participant, ServerSummary } from '@/shared/types/protocol';
 
 const voice: Conversation = { id: 'voz', type: 'voice', title: 'Geral', serverId: 's1', memberIds: [], lastMessageAt: null, createdAt: 0, updatedAt: 0 };
 const server = { id: 's1', name: 'Squad', icon: '', channels: [], categories: [], roles: [] } as unknown as ServerSummary;
@@ -53,23 +53,4 @@ describe('ActiveNowPanel', () => {
     expect(onOpenProfile).toHaveBeenCalledWith('ana');
   });
 
-  it('shows what a friend is playing, with the game\'s own details and how long it has run', () => {
-    const now = Date.now();
-    const activity: Activity = {
-      key: 'osu', kind: 'playing', name: 'osu!', icon: null, startedAt: new Date(now - 4 * 60_000 - 5_000).toISOString(),
-      rich: { details: 'Choosing a beatmap', state: 'Idle', timestamps: { start: now - 4 * 60_000 - 5_000 } },
-    };
-    const zanmu = { id: 'zan', username: 'zanmu', displayName: 'Zanmu', avatar: '', avatarColor: '', banner: '', bio: '', profileLinks: [], role: 'user' } as PublicUser;
-    renderWithRoom(<ActiveNowPanel onOpenProfile={vi.fn()} />, {
-      state: { ...initialRoomState, me: { ...initialRoomState.me, userId: 'me' } },
-      conversations: [], servers: [], friendUserIds: new Set(['zan']), openCall: vi.fn(), activeCallConversationId: null,
-      onlineUserIds: new Set(['zan']), allUsers: new Map([['zan', zanmu]]),
-      presenceByUser: new Map([['zan', { activity }]]) as never,
-    });
-    expect(screen.getByText('osu! – 4m')).toBeInTheDocument();
-    const game = screen.getByRole('region', { name: 'Jogando osu!' });
-    expect(game).toHaveTextContent('Choosing a beatmap');
-    expect(game).toHaveTextContent('Idle');
-    expect(screen.getByRole('timer')).toHaveTextContent(/^4:0\d decorridos$/);
-  });
 });

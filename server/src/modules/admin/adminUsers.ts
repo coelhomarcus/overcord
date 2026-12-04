@@ -181,9 +181,8 @@ export async function setUserTurbo(ctx: Ctx, targetId: string, period: TurboGran
       return { code: 'ok' };
     }
     const granted = await grantTurbo(tx, {
-      userId: targetId, period, source: 'admin', grantedBy: ctx.actor.id === CLI_ACTOR_ID ? null : ctx.actor.id, reason: ctx.reason,
+      userId: targetId, period, grantedBy: ctx.actor.id === CLI_ACTOR_ID ? null : ctx.actor.id, reason: ctx.reason,
     });
-    // an admin grant carries no payment id, so it is never a duplicate
     if (typeof granted !== 'object') return { code: 'turbo_ends_before' };
     await recordAudit({
       ...audit, action: 'user.grant_turbo',

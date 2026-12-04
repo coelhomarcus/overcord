@@ -16,10 +16,6 @@ vi.mock('@/shared/api/api', async (importOriginal) => ({
   resendSignupEmail: (...args: unknown[]) => api.resendSignupEmail(...args),
 }));
 
-vi.mock('@/features/desktopApp/desktopDownloads', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/desktopApp/desktopDownloads')>()),
-  fetchDesktopDownloads: () => new Promise(() => {}),
-}));
 
 const WAITING: PendingSignup = { email: 'ana@example.com', username: 'ana', expired: false, emailSent: true, resendAfterSec: 0 };
 

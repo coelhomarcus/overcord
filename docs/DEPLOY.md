@@ -1,8 +1,6 @@
 # Deployment
 
-How Overcord runs in production at [overcord.app](https://overcord.app): what the container expects from the host, and what to look at when something breaks. For running it on your own machine, see [DEVELOPMENT.md](DEVELOPMENT.md).
-
-This is the guide for the official platform, not a product. The code is open source and anyone may follow it to run another instance, but that is unsupported: migrations, settings and the realtime protocol change with each release, and nothing here promises a path for installations other than overcord.app.
+Deploy your own Overcord instance with Docker, PostgreSQL and optional LiveKit. For development, see [local setup](DEVELOPMENT.md).
 
 ## What gets deployed
 
@@ -12,11 +10,11 @@ The [`Dockerfile`](../Dockerfile) builds one image, and production runs one cont
   - `GET /healthz` (liveness): `200` while the process serves HTTP. The image's `HEALTHCHECK`, Dokploy and the end-to-end stack use it.
   - `GET /readyz` (readiness): `200` when PostgreSQL answers within 1 s and the upload folders are writable, `503` otherwise, cached for 5 s. The log says what failed (`not ready` under the `health` component). Point monitoring at it. The container's health check stays on `/healthz` on purpose: with [one instance](#one-instance-only), restarting the container on a database outage would drop every call and fix nothing.
 - **Behind a proxy:** the image sets `TRUST_PROXY=1`. The client address is the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` places from the right (default `1`, one proxy such as Traefik). With a CDN or a second proxy in front, set it to the number of proxies: too low and callers pick their own address and escape the per-IP limits, too high and everyone shares one address. With `COOKIE_SECURE=auto` (the default) the session cookie is `Secure` whenever the proxy says the request was HTTPS.
-- **Migrations** run at startup (`MIGRATE_ON_BOOT=1`, the default) before the server accepts connections; if one fails, the process exits with the reason in the log. Set `MIGRATE_ON_BOOT=0` to run them yourself with `bun --no-env-file server/dist/db/migrate.js`.
+- **Migrations** run at startup (`MIGRATE_ON_BOOT=1`, the default) before the server accepts connections; if one fails, the process exits with the reason in the log. Set `MIGRATE_ON_BOOT=0` to run them yourself with `bun --no-env-file server/dist/db/migrate.js`. Migration 0098 permanently removes historical Wall, profile connections, game lists and activity data. Take a backup before upgrading if you need to retain that data.
 - **Passwords** are hashed with argon2id (64 MiB, three passes) on Bun's thread pool, so each sign-in, sign-up or password check briefly takes 64 MiB: leave the container that much headroom per concurrent login. Accounts still holding an older scrypt hash are rehashed when they next sign in.
 - **Not root:** the process runs as `bun` (UID/GID 1000). It cannot rewrite its own code and can only write to `/app/uploads`, which is why that folder needs the right owner on the host ([Folders and permissions](#folders-and-permissions)).
 
-To roll back a runtime upgrade, redeploy the previous image with the same PostgreSQL and upload volumes.
+Before applying migration 0098, stop any server process on the old version. To roll back across 0098, restore a database backup taken before the migration and redeploy the previous image.
 
 ## Before you start
 
@@ -29,7 +27,7 @@ Start with [`.env.example`](../.env.example) and set the values production uses.
 | Variable | What to put there |
 | --- | --- |
 | `DATABASE_URL` | The database the app owns. `DATABASE_SSL=1` when it is reached over TLS. `DATABASE_POOL_MAX` (default 10) is how many connections it keeps open; keep it below the server's `max_connections`. |
-| `APP_URL` | The public origin, `https://overcord.app` in production, no trailing slash. Used in emails, push, the origin check and the Content-Security-Policy. |
+| `APP_URL` | The public origin, `https://chat.example.com` in production, no trailing slash. Used in emails, push, the origin check and the Content-Security-Policy. |
 | `ADMIN_URL` | Optional. The [administration site](#administration-site)'s own HTTPS origin, such as `https://admin.example.com`. Unset, the admin site and its API are off. |
 | `REGISTRATION_CODE` | Empty means nobody can sign up. Set a code and share it with the people you invite. |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | The URL browsers really use to reach LiveKit (`wss://…`). The CSP only lets the browser connect there. |
@@ -40,11 +38,7 @@ After the first start, follow [administrator provisioning](#administration-site)
 
 ## Email confirmation at sign-up
 
-`EMAIL_CONFIRMATION_REQUIRED=1` makes a new sign-up wait for its email: the account is created only when the person types the emailed code on the waiting screen or opens the emailed link, on any device. It is off by default, and switching it takes a restart.
-
-- **What waits:** the username, display name, address and password hash, in `pending_registrations`. Nothing else in the app sees the person until the account exists. The address holds its username for 24 hours against other addresses (the same password can move it to a corrected address), and the code and link work for those 24 hours. A resend renews both. Attempts are forgotten a week after they lapse.
-- **Who is not affected:** accounts that existed before, and accounts made by `bun run db:seed`, the official account or an administrator. Turning it off later does not strand anyone: a waiting sign-up can still be confirmed, and signing in with its password still leads to the waiting screen.
-- **When email fails:** without the `RESEND_*` settings, sign-ups go through at once rather than wait for an email that cannot be sent, and the server logs `EMAIL_CONFIRMATION_REQUIRED is on but email delivery is not configured` at boot. When Resend rejects a send, the sign-up stays waiting and its screen offers the resend. [Resend](INTEGRATIONS.md#resend)
+Set `EMAIL_CONFIRMATION_REQUIRED=1` and configure [Resend](INTEGRATIONS.md#resend). Sign-up then requires an emailed code or link. Pending sign-ups reserve the username for 24 hours. Without email configuration, sign-ups proceed immediately and the server logs a warning. Restart after changing the setting.
 
 ## The image on its own
 
@@ -113,9 +107,9 @@ The app writes to one place and nothing else:
 
 | Container path | What is there |
 | --- | --- |
-| `/app/uploads` | Every stored file: attachments, thumbnails, profile images, soundboard sounds, server emojis and stickers, and the icons shown with someone's activity, games' and apps' alike (`activity-icons/`). `tmp/` inside it holds the chunks of uploads still in progress, one folder per upload. `exports/` holds the ZIPs of "Download my data" (`EXPORT_DIR`, see below). |
+| `/app/uploads` | Every stored file: attachments, thumbnails, profile images, soundboard sounds, server emojis and stickers. `tmp/` inside it holds the chunks of uploads still in progress, one folder per upload. `exports/` holds the ZIPs of "Download my data" (`EXPORT_DIR`, see below). |
 
-**Data exports** (Settings → Data & privacy) are ZIPs of a person's profile, settings, activity, friends, servers, sent messages and their files, written to `EXPORT_DIR` (default `/app/uploads/exports`), downloadable by that account for 7 days and then deleted. Each is about the size of the person's attachments, at most one request per account per day. Keep `EXPORT_DIR` on a mounted volume, or a deploy drops ready files and their links answer 404. Backups leave exports out.
+**Data exports** (Settings → Data & privacy) are ZIPs of a person's profile, settings, friends, servers, sent messages and their files, written to `EXPORT_DIR` (default `/app/uploads/exports`), downloadable by that account for 7 days and then deleted. Each is about the size of the person's attachments, at most one request per account per day. Keep `EXPORT_DIR` on a mounted volume, or a deploy drops ready files and their links answer 404. Backups leave exports out.
 
 It must belong to uid 1000 **all the way down**. Docker creates a missing bind-mounted folder owned by root, and older installs that ran as root have root-owned files inside. Always use `chown -R`: with only the top folder fixed, profile pictures still save but every attachment and voice message fails (`tmp/` stays root's).
 
@@ -227,73 +221,6 @@ The server writes one JSON line per record to stdout and stderr (`LOG_FORMAT=jso
 
 Keep logs for at most **30 days**. The standalone `docker run` command rotates them at 5 files of 10 MB, which on a small instance is days to a few weeks; with Dokploy, or any other log collector, set the same bound in its log settings. The addresses stored with each login session (Settings → Security) are database data and follow the session, not this policy.
 
-## Desktop app
-
-The desktop app (`desktop/`, Electron) is a window around one Overcord server: it loads the server's address and talks to it like a browser tab, so the server needs no change for it. Each installer is built for one server, whose address is baked in.
-
-### Building the installer
-
-The app ships for Windows only; there are no macOS or Linux builds.
-
-```bash
-npm install --prefix desktop
-OVERCORD_URL=https://overcord.app npm run package --prefix desktop
-```
-
-The installer lands in `desktop/release/` as `Overcord-<version>-win-x64.exe` (the version is `desktop/package.json`'s). It installs for the current user, with no administrator prompt, and registers `overcord://` links (`HKCU\Software\Classes\overcord`, from `desktop/resources/installer.nsh`); uninstalling removes them. What the links open is in [DEVELOPMENT.md](DEVELOPMENT.md#desktop-app).
-
-- `OVERCORD_URL` must be `https` (plain `http` only for `localhost`); the build refuses to run without it. A different server needs its own build. Someone who has the app can still point it elsewhere with `OVERCORD_URL` or `--url=<address>` at launch; a start from a `overcord://` link ignores `--url`.
-- The build always targets Windows (`--win`). Anything after `--` goes to electron-builder, for example `npm run package --prefix desktop -- --dir` for an unpacked folder. On macOS or Linux electron-builder may need Wine to build it; the workflow below builds it on a Windows runner.
-
-**From GitHub Actions:** run **Desktop installer** (`.github/workflows/desktop.yml`) from the Actions tab with the server's address in `url`. It builds on a Windows runner and uploads the artifact `overcord-desktop-windows`; no secrets are needed, since nothing is signed. Workflow builds look for updates in the repository's releases; a local build does only with `OVERCORD_UPDATE_REPO=<owner>/<repo>` set.
-
-### Unsigned installer
-
-The installer has no code signing certificate. It works, but Windows treats it as from an unknown developer: SmartScreen shows "Windows protected your PC", and the person chooses **More info** → **Run anyway**. Each new version shows it again, and some antivirus tools are quicker to flag unsigned programs.
-
-### Electron fuses
-
-The build flips Electron's fuses in `Overcord.exe` (`electronFuses` in `desktop/electron-builder.config.cjs`), so the installed binary cannot be used to run someone else's code under its name:
-
-| Fuse | Value | Effect |
-| --- | --- | --- |
-| `runAsNode` | off | `ELECTRON_RUN_AS_NODE` does not turn it into a Node interpreter |
-| `enableNodeOptionsEnvironmentVariable` | off | `NODE_OPTIONS` is ignored |
-| `enableNodeCliInspectArguments` | off | `--inspect` and its kin do not attach a debugger |
-| `enableEmbeddedAsarIntegrityValidation` | on | a changed `resources\app.asar` stops the app at start ("Integrity check failed") |
-| `onlyLoadAppFromAsar` | on | the app loads only from `app.asar`, never from a loose `app` folder |
-| `enableCookieEncryption` | on | the session cookie is encrypted on disk with the Windows user's key (DPAPI) |
-
-- Cookie encryption is one way: a later build with the fuse off could not read the cookies, and everyone would have to sign in again.
-- No fuse covers Chromium's remote debugging, so an installed build exits at once when started with `--remote-debugging-port` or `--remote-debugging-pipe` (`desktop/src/main/debugSwitches.ts`).
-- To check a build: `npx electron-fuses read --app desktop/release/win-unpacked/Overcord.exe` (from `desktop/`, after `npm run package --prefix desktop -- --dir`).
-
-### Updates and data
-
-Overcord is a separate Windows installation. If you installed Linkord, uninstall it and install Overcord from [GitHub Releases](https://github.com/coelhomarcus/overcord/releases). Sign in with your existing account at `https://overcord.app`. Your account data stays on the server. Overcord starts with a new local profile.
-
-The interface comes from the server, so a server deploy updates it. Changes to the desktop itself need a new installer.
-
-How an installed app updates:
-
-- **At start**, a small window (`desktop/src/main/updaterWindow.ts`) checks for a newer version before the app's window opens. An update found then is downloaded and installed first, with progress shown; the app restarts into the new version. A check that fails, finds nothing or takes more than 8 seconds goes on to connecting (a slow check keeps running and installs in the background). A start with the system that stays in the tray checks in the background.
-- **Afterwards** it checks every 6 hours, and on **Check for updates…** in the tray or the menu. A downloaded update shows as a green arrow in the title bar and **Restart to update** in the tray, and installs on that click or when Overcord quits.
-- **What counts:** the latest published release of the repository it was built for (`OVERCORD_UPDATE_REPO`, set by the workflow to its own repository), with `overcord.yml` and a higher version number.
-
-GitHub supplies `GITHUB_TOKEN` to the workflow, which uses it to create the draft. No repository secret or variable is required. The Overcord updater checks the installer's SHA-512 against `overcord.yml`. The previous desktop looks for `latest.yml`, which is excluded from Overcord releases. Limit who can publish releases, since that permission also lets people ship desktop updates.
-
-To release a version:
-
-1. Raise `version` in `desktop/package.json` (and its `package-lock.json`, `npm version <x.y.z> --prefix desktop --no-git-tag-version`), and push it.
-2. Run **Desktop installer** with `https://overcord.app` for the official build and **release** ticked. After the build, a job creates a draft release `v<version>` with the installer and `overcord.yml`. It fails if that version already has a release.
-3. Check the draft on the repository's Releases page and publish it. Installed apps see nothing until then.
-
-- **Deploy the server first** when a desktop version relies on the page (the title bar is drawn by the web app, for one).
-- **Use the same `url` for every release:** the address is baked into the installer, so an update built for another address moves everyone to that server. The updater takes the newest published release, whatever it contains, so keep the repository's releases for the desktop app.
-- Set `DESKTOP_RELEASES_REPO=<owner>/<repo>` on the server so the web app offers the installer to people using a browser on Windows ([INTEGRATIONS.md](INTEGRATIONS.md#github-releases)).
-
-The app keeps its session and window state in `%APPDATA%\Overcord`.
-
 ## Troubleshooting
 
 - **`/readyz` answers 503.** Search the log for `not ready`: its fields say whether `database` (unreachable, refused, or past the 1 s timeout, which also happens when every pooled connection is busy) or `uploads` (a folder that is not writable, see [Folders and permissions](#folders-and-permissions)) failed.
@@ -303,7 +230,7 @@ The app keeps its session and window state in `%APPDATA%\Overcord`.
 - **Attachments and voice messages fail, profile pictures work.** `POST /api/attachments/init` answers 500 and the log shows `EACCES: permission denied, mkdir '/app/uploads/tmp/…'`. A folder under the uploads mount is still owned by root: see [Folders and permissions](#folders-and-permissions). The 429s that follow are the browser retrying.
 - **Calls connect but nobody hears anyone.** On a self-hosted LiveKit instance, check the advertised media address and published TCP and UDP ports. See [LiveKit](INTEGRATIONS.md#livekit).
 - **Calls do not connect, chat works.** Check `LIVEKIT_URL`: it must be the address browsers use, and the browser console names it in a Content-Security-Policy error if the policy blocked it. Without `LIVEKIT_*` the server logs `LiveKit is not configured` at startup.
-- **Covers, avatars or link preview pictures are missing.** The server downloads them itself, so the container needs outbound HTTPS to `images.igdb.com`, `cdn.myanimelist.net`, `avatars.githubusercontent.com`, `i.ytimg.com` and the sites people link to. The browser's network tab shows the reason on the `/api/media-proxy/...` request (`502 image_unavailable`, `429 rate_limited`, `415 not_an_image`).
+- **Link preview pictures are missing.** The server downloads them itself, so the container needs outbound HTTPS to `i.ytimg.com` and the sites people link to. The browser's network tab shows the reason on the `/api/media-proxy/...` request (`502 image_unavailable`, `429 rate_limited`, `415 not_an_image`).
 - **"Origem não permitida." (403) on every change, or the socket refuses to connect.** That is the app's own Portuguese error for a request from an origin it does not know. `APP_URL` must match the address in the browser; other addresses go in `ALLOWED_ORIGINS`.
 - **Signing in seems to work, but the next page is signed out.** The session cookie is marked `Secure` while the browser uses a plain `http://` address, so the browser drops it. Serve the app over HTTPS, or leave `COOKIE_SECURE=auto` instead of `1`.
 - **The server refuses to start** with a message about `PUSH_VAPID_*` or `APP_URL`: Web Push needs all three keys and an HTTPS `APP_URL`.

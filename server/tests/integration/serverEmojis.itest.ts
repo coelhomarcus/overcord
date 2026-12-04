@@ -50,7 +50,7 @@ async function world() {
 }
 
 async function giveTurbo(userId: string): Promise<void> {
-  await db.transaction((tx) => grantTurbo(tx, { userId, period: { durationMs: 24 * 60 * 60 * 1000 }, source: 'admin', grantedBy: null, reason: 'teste' }));
+  await db.transaction((tx) => grantTurbo(tx, { userId, period: { durationMs: 24 * 60 * 60 * 1000 }, grantedBy: null, reason: 'teste' }));
   await turboChanged(userId);
 }
 

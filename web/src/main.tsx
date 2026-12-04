@@ -2,7 +2,6 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
-import { DesktopFrame } from './app/layout/DesktopFrame';
 import { installGlobalErrorHandlers } from '@/shared/lib/logger';
 import './styles/index.css';
 import { followAppearance } from '@/features/settings/appearancePreferences';
@@ -28,10 +27,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <DesktopFrame>
-      <ErrorBoundary>
-        <App />
-      </ErrorBoundary>
-    </DesktopFrame>
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

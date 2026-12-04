@@ -42,7 +42,7 @@ export function publicUser(u: User): PublicUser {
   return {
     id: u.id, username: u.username, displayName: resolveDisplayName(u.displayName, u.username),
     avatar: u.avatar, avatarPoster: u.avatarPoster, avatarColor: u.avatarColor, banner: u.banner, bio: u.bio,
-    profileLinks: Array.isArray(u.profileLinks) ? u.profileLinks : [],
+    profileLinks: [],
     profileStyle: visibleProfileStyle(u.profileStyle ?? null, u.turboUntil),
     role: u.role as Role,
     lastSeenAt: u.lastSeenAt ? u.lastSeenAt.toISOString() : null,

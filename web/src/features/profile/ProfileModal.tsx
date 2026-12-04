@@ -4,23 +4,19 @@ import { ROUTES } from '@/shared/lib/routes';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/primitives/dialog';
 import { Button } from '@/shared/ui/primitives/button';
-import { colorFor } from '@/shared/Avatar';
 import { ProfileActions } from '@/features/friends/ProfileActions';
 import { ProfileCard } from './ProfileCard';
 import { ReportDialog } from '@/features/reports/ReportDialog';
-import { ProfileConnections } from './ProfileConnections';
 import { ProfileEditor } from './ProfileEditor';
 import type { LeaveGuard } from './ProfileEditor';
 import { ProfileSidebar } from './ProfileSidebar';
-import type { ProfileTab } from './ProfileSidebar';
 import { formatProfileDate, useProfileDetails } from './useProfileDetails';
 import { useUserProfile } from './profileCache';
 import { Skeleton, SkeletonGroup } from '@/shared/ui/primitives/skeleton';
-import { BANNER_ASPECT_RATIO } from './profileLinks';
+import { BANNER_ASPECT_RATIO } from './profileBanner';
 import { useCustomStatus, useUserStatus } from '@/features/status/statusDisplay';
-import { UserActivityCard } from '@/features/activity/ActivityLine';
 import { ProfileBadges } from './ProfileBadges';
-import { THEME_HOLD, profileAccent, profileThemeProps } from './profileStyle';
+import { THEME_HOLD, profileThemeProps } from './profileStyle';
 import { cn } from '@/shared/lib/utils';
 
 // one row: the header is sr-only (absolutely positioned, no row of its own), so
@@ -48,15 +44,13 @@ function ProfileSkeleton({ label }: { label: string }) {
 
 interface ProfileModalProps {
   userId: string | null;
-  /** the tab it opens on; another profile opened from inside it starts on the wall */
-  initialTab?: ProfileTab;
   onClose: () => void;
   /** opens another profile in this same modal (a friend in common) */
   onOpenProfile: (userId: string) => void;
 }
 
 /** Fetch uncached profiles on demand, such as authors of older messages who have left the conversation. */
-export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: ProfileModalProps) {
+export function ProfileModal({ userId, onClose, onOpenProfile }: ProfileModalProps) {
   const { allUsers } = useRoom('allUsers');
   const state = useRoomState('me');
   const navigate = useNavigate();
@@ -118,9 +112,8 @@ export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: Pro
       )}
       {user && (
         // your own profile has the customization column too: the modal grows by its width while it shows
-        // (ProfileEditor marks itself), and folding it away gives that width back instead of to the Wall. Wide
-        // screens do not clip it, so the tab that brings the column back can hang off its left edge.
-        <DialogContent className={cn(FULL_PROFILE, owner && 'lg:overflow-visible lg:has-data-profile-customize:max-w-6xl')}>
+        // Wide screens let the control for reopening the customization column hang off the left edge.
+        <DialogContent className={cn(FULL_PROFILE, owner && 'md:max-w-md lg:overflow-visible lg:has-data-profile-customize:max-w-[42rem]')}>
           <DialogHeader className="sr-only">
             <DialogTitle>{`Perfil de ${user.displayName}`}</DialogTitle>
           </DialogHeader>
@@ -154,10 +147,8 @@ export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: Pro
                         className="p-0"
                       />
                     )}
-                    hideLinks
                     footer={(
                       <div className="mt-5 flex flex-col gap-5">
-                        <UserActivityCard userId={user.id} />
                         <dl className="grid grid-cols-2 gap-3 empty:hidden">
                           {details.details && (
                             <div>
@@ -172,7 +163,6 @@ export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: Pro
                             </div>
                           )}
                         </dl>
-                        <ProfileConnections links={user.profileLinks ?? []} steamConnection={details.details?.steamConnection} />
                       </div>
                     )}
                   />
@@ -180,17 +170,11 @@ export function ProfileModal({ userId, initialTab, onClose, onOpenProfile }: Pro
                 <div className="flex min-h-0 min-w-0 flex-col border-t border-border md:border-t-0">
                   <ProfileSidebar
                     key={user.id}
-                    userId={user.id}
-                    name={user.displayName}
-                    owner={false}
-                    accent={profileAccent(user.profileStyle, colorFor(user.id, user.avatarColor))}
-                    initialTab={initialTab}
                     status={details.status}
                     details={details.details}
                     onRetry={details.retry}
                     onOpenProfile={onOpenProfile}
                     onOpenServer={openServer}
-                    onLeave={(go) => { go(); onClose(); }}
                   />
                 </div>
               </div>

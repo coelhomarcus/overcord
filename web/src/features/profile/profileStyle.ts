@@ -210,12 +210,6 @@ export function profileThemeProps(style: ProfileStyle | null | undefined, hold?:
   return { className: 'profile-theme', style: { ...profileThemeVars(theme), ...(hold ? { '--profile-hold': hold } : {}) } as CSSProperties };
 }
 
-/** The colour the Wall's widgets draw with: the theme's top colour when there is a theme, the profile
- * colour otherwise (WallWidgetCard makes either readable). */
-export function profileAccent(style: ProfileStyle | null | undefined, fallback: string): string {
-  return drawableTheme(style?.theme)?.primary ?? fallback;
-}
-
 // How far each surface holds the top colour: its banner (16:9 of its width) and the avatar hanging below it.
 export const THEME_HOLD = {
   /** the profile modal and editor: the card column is 26rem wide, the whole screen on a phone */

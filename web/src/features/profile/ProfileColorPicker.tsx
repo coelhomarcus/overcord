@@ -1,7 +1,6 @@
 import { CaretDownIcon } from '@/shared/ui/icons';
 import { AVATAR_COLOR_OPTIONS, colorFor } from '@/shared/Avatar';
 import { ColorPicker } from '@/shared/ui/ColorPicker';
-import { isTooDarkForAccent, readableAccent } from './accentColor';
 import { hexOf, presetHex } from './avatarPresets';
 
 /** The profile colour: a button showing the colour, which opens the picker with the avatar presets and any
@@ -25,12 +24,6 @@ export function ProfileColorPicker({ userId, value, disabled, wide, onChange }: 
       triggerClassName={wide
         ? 'block h-11 w-full rounded-lg border border-border-strong transition-[filter] hover:brightness-110 focus-ring disabled:opacity-60'
         : 'touch-target relative flex items-center gap-2 rounded-full border border-border-strong bg-bg-tertiary py-1 pr-2.5 pl-1 text-caption font-medium text-text-secondary transition-colors hover:bg-fill-hover hover:text-text-primary focus-ring disabled:opacity-60 data-popup-open:bg-fill-hover'}
-      note={(hex) => isTooDarkForAccent(hex) && (
-        <p role="note" className="flex items-start gap-2 text-caption text-text-muted">
-          <span aria-hidden className="mt-0.5 size-3 flex-none rounded-full" style={{ background: readableAccent(hex) }} />
-          <span>Cor escura: nos widgets do Mural ela aparece mais clara, como na bolinha, para continuar visível.</span>
-        </p>
-      )}
     >
       {wide ? (
         <span aria-hidden className="block size-full rounded-[inherit]" style={{ background: colorFor(userId, value) }} />

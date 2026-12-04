@@ -1,7 +1,6 @@
 
 import { LOCAL_STORAGE_KEYS, localStorageStore } from '@/shared/lib/localStorage';
 import { isDoNotDisturb } from '@/shared/doNotDisturb';
-import { desktopApp, isDesktopApp, type DesktopNotifications } from '@/shared/desktop';
 import type { LiveNotice } from '@/shared/types/protocol';
 import { ROUTES, inAppPath } from '@/shared/lib/routes';
 import { FALLBACK_NOTIFICATION_ICON, notificationIcon, type NoticePicture } from '@/shared/notificationIcon';
@@ -158,7 +157,7 @@ function flush(conversationId: string): void {
     badge: '/icons/notification-badge-96.png',
     tag: `chat-${conversationId}`,
     data: { path: `/conversations/${encodeURIComponent(conversationId)}` },
-  }, () => onClick?.(conversationId), conversationId)).catch(() => {});
+  }, () => onClick?.(conversationId))).catch(() => {});
 }
 
 /** A friend request, an accepted request or a server invitation, as the server words it. */
@@ -181,19 +180,11 @@ export function notifyLiveNotice(notice: LiveNotice): void {
     badge: '/icons/notification-badge-96.png',
     tag: notice.tag,
     data: { path },
-  }, () => onNavigate?.(path), 'social')).catch(() => {});
+  }, () => onNavigate?.(path))).catch(() => {});
 }
 
-/** `group`: the desktop app stacks a conversation's toasts together (`social` for the notices). */
-function show(title: string, options: NotificationOptions, onShownClick: () => void, group: string | null = null): void {
-  const desktop = desktopApp()?.notifications;
-  if (desktop && options.tag) {
-    showOnDesktop(desktop, title, { ...options, tag: options.tag }, onShownClick, group);
-    return;
-  }
-  // An older desktop app shows page notifications as the system's; a service
-  // worker's would need a push service it does not have
-  if ('serviceWorker' in navigator && !isDesktopApp()) {
+function show(title: string, options: NotificationOptions, onShownClick: () => void): void {
+  if ('serviceWorker' in navigator) {
     void navigator.serviceWorker.getRegistration('/').then((registration) => {
       if (registration) return registration.showNotification(title, options);
       showPageNotification(title, options, onShownClick);
@@ -203,46 +194,10 @@ function show(title: string, options: NotificationOptions, onShownClick: () => v
   }
 }
 
-// Clicks come back by id, after the main process brought the window back
-const desktopClicks = new Map<string, () => void>();
-const MAX_DESKTOP_CLICKS = 100;
-let listeningTo: DesktopNotifications | null = null;
-let stopListening: (() => void) | null = null;
-
-function showOnDesktop(desktop: DesktopNotifications, title: string, options: NotificationOptions & { tag: string }, onShownClick: () => void, group: string | null): void {
-  if (listeningTo !== desktop) {
-    stopListening?.();
-    listeningTo = desktop;
-    stopListening = desktop.onClick((id) => {
-      const handler = desktopClicks.get(id);
-      desktopClicks.delete(id);
-      handler?.();
-    });
-  }
-  const id = options.tag;
-  desktopClicks.delete(id);
-  desktopClicks.set(id, onShownClick);
-  if (desktopClicks.size > MAX_DESKTOP_CLICKS) desktopClicks.delete(desktopClicks.keys().next().value!);
-  const fallback = () => {
-    desktopClicks.delete(id);
-    showPageNotification(title, options, onShownClick);
-  };
-  void desktop.show({
-    id,
-    title,
-    body: options.body ?? '',
-    // the app icon is the system's default there; only a picture the page drew is worth sending
-    icon: typeof options.icon === 'string' && options.icon.startsWith('data:') ? options.icon : null,
-    group,
-  }).then((shown) => { if (!shown) fallback(); }, fallback);
-}
-
 function showPageNotification(title: string, options: NotificationOptions, onShownClick: () => void): void {
   const notif = new Notification(title, options);
   notif.onclick = () => {
     window.focus();
-    // a hidden desktop window (closed on macOS) does not come back from window.focus()
-    void desktopApp()?.focusWindow?.().catch(() => {});
     onShownClick();
     notif.close();
   };

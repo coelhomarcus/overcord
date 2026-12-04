@@ -4,13 +4,10 @@ import sharp from 'sharp';
 import { config } from '../../config/env.js';
 import { parseCookies } from '../../http/cookies.js';
 import { sendError } from '../../http/respond.js';
-import { createSteamBannerFetcher } from '../../integrations/steam/steamBanner.js';
-import { createSteamGridDbClient } from '../../integrations/steamgriddb/steamgriddb.js';
-import { meterExternalRequest } from '../../integrations/externalUsage.js';
 import { requestSafe } from '../../net/safeRequest.js';
 import { allow, retryAfterMs } from '../../realtime/floodControl.js';
 import { resolveSession } from '../auth/session.js';
-import { igdbCoverUpstream, MEDIA_PROXY_PATH, verifiedTarget, VIDEO_KINDS, youtubeThumbnailUpstream } from './mediaProxyUrls.js';
+import { MEDIA_PROXY_PATH, verifiedTarget, youtubeThumbnailUpstream } from './mediaProxyUrls.js';
 import { etagOf, InvalidVariantError, parseVariant, PixelLimitError, renderVariant, variantKey, type Picture, type Variant } from './mediaVariants.js';
 
 // GET /api/media-proxy/... — third-party pictures served from our own domain,
@@ -19,26 +16,23 @@ import { etagOf, InvalidVariantError, parseVariant, PixelLimitError, renderVaria
 // fetching: through net/safeRequest.ts (SSRF), capped in time and size,
 // checked to really be a picture, cached, and rate limited on cache misses.
 // A request may ask for a smaller or WebP variant (mediaVariants.ts), made
-// from the cached original and cached beside it. Video kinds (a Steam mini
-// profile's background loop) go through a second cache of their own, read
-// whole like a picture and served by byte range, as video players ask.
+// from the cached original and cached beside it.
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 8000;
 // a preview's picture may sit behind a redirect or two; the fixed hosts answer
 // directly, and a redirect there could only lead somewhere else
 export const PREVIEW_REDIRECTS = 3;
-// covers and avatars change rarely, and a changed one gets a new URL
+// Preview pictures and thumbnails are cached by their upstream URLs.
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const CACHE_MAX_BYTES = 64 * 1024 * 1024;
-// a missing picture (a site's absent /favicon.ico, a removed cover) is asked
+// a missing picture (a site's absent /favicon.ico) is asked
 // for by every reader: it is remembered for a while instead of fetched again
 const FAILURE_TTL_MS = 30 * 60 * 1000;
 const FAILURE_MAX_ENTRIES = 2000;
 const BROWSER_MAX_AGE_S = 7 * 24 * 60 * 60;
 const REDIRECT_MAX_AGE_S = 24 * 60 * 60;
-// only fetches that miss the cache count: a Wall full of covers others have
-// already seen costs nothing
+// Only cache misses count against these limits.
 export const USER_RULE = { windowMs: 60_000, max: 120 };
 const GLOBAL_RULE = { windowMs: 60_000, max: 1200 };
 const ACCEPT = 'image/avif,image/webp,image/png,image/jpeg,image/gif,image/x-icon;q=0.9,image/*;q=0.5';
@@ -49,11 +43,6 @@ const ACCEPT = 'image/avif,image/webp,image/png,image/jpeg,image/gif,image/x-ico
 const MAX_SVG_BYTES = 1024 * 1024;
 const SVG_RENDER_PX = 512;
 const SVG_RENDER_TIMEOUT_S = 3;
-// a mini profile background is a short loop of a few megabytes
-export const MAX_VIDEO_BYTES = 16 * 1024 * 1024;
-const VIDEO_FETCH_TIMEOUT_MS = 20_000;
-const VIDEO_CACHE_MAX_BYTES = 64 * 1024 * 1024;
-const VIDEO_ACCEPT = 'video/webm,video/mp4;q=0.9';
 
 type Lookup = Parameters<typeof requestSafe>[4];
 
@@ -64,7 +53,7 @@ export interface Upstream {
   /** a seam for tests, which can only reach loopback; not part of the cache key */
   lookup?: Lookup;
 }
-type FailureCode = 'image_unavailable' | 'not_an_image' | 'image_too_large' | 'video_unavailable' | 'not_a_video' | 'video_too_large';
+type FailureCode = 'image_unavailable' | 'not_an_image' | 'image_too_large';
 
 export class MediaProxyError extends Error {
   readonly status: 413 | 415 | 429 | 502;
@@ -91,14 +80,6 @@ export function sniffImageType(bytes: Buffer): string | null {
   return null;
 }
 
-/** The type a video's bytes really are: WebM (any EBML stream) or MP4, else null. */
-export function sniffVideoType(bytes: Buffer): 'video/webm' | 'video/mp4' | null {
-  if (bytes.length >= 4 && bytes.readUInt32BE(0) === 0x1a45dfa3) return 'video/webm';
-  const brand = bytes.subarray(8, 12).toString('latin1');
-  if (bytes.length >= 12 && bytes.subarray(4, 8).toString('latin1') === 'ftyp' && brand !== 'avif' && brand !== 'avis') return 'video/mp4';
-  return null;
-}
-
 /** An SVG as a PNG, or null when it is not one sharp can draw. */
 export async function rasterizeSvg(bytes: Buffer): Promise<Buffer | null> {
   if (bytes.length > MAX_SVG_BYTES || !/<svg[\s>]/i.test(bytes.subarray(0, 4096).toString('utf8'))) return null;
@@ -111,24 +92,9 @@ export async function rasterizeSvg(bytes: Buffer): Promise<Buffer | null> {
 
 const imageOf = (body: Buffer, contentType: string): ProxiedImage => ({ body, contentType, etag: etagOf(body) });
 
-/** Counts an upstream fetch (a cache miss) as media from its service; see integrations/externalUsage.ts. */
-function metered(upstream: Upstream, fetching: Promise<ProxiedImage>): Promise<ProxiedImage> {
-  return fetching.then((image) => {
-    meterExternalRequest(upstream.url, 'media', 'ok', image.body.length);
-    return image;
-  }, (error: unknown) => {
-    meterExternalRequest(upstream.url, 'media', error instanceof MediaProxyError && error.status === 429 ? 'rate_limited' : 'failed');
-    throw error;
-  });
-}
-
 /** One picture from upstream, read whole (up to the cap) and checked. `lookup`
  * is a seam for tests, which can only reach loopback. */
 export function fetchImage(upstream: Upstream, lookup?: Lookup): Promise<ProxiedImage> {
-  return metered(upstream, fetchImageUnmetered(upstream, lookup));
-}
-
-function fetchImageUnmetered(upstream: Upstream, lookup?: Lookup): Promise<ProxiedImage> {
   return requestSafe<ProxiedImage>(upstream.url, upstream.redirects, ACCEPT, (res: IncomingMessage, _finalUrl, resolve, reject) => {
     const fail = (code: FailureCode) => { res.destroy(); reject(new MediaProxyError(code)); };
     if (!/^image\//i.test(String(res.headers['content-type'] || ''))) return fail('not_an_image');
@@ -156,39 +122,6 @@ function fetchImageUnmetered(upstream: Upstream, lookup?: Lookup): Promise<Proxi
     res.on('error', () => finish(() => reject(new MediaProxyError('image_unavailable'))));
   }, lookup, FETCH_TIMEOUT_MS).catch((error: unknown) => {
     throw error instanceof MediaProxyError ? error : new MediaProxyError('image_unavailable');
-  });
-}
-
-/** One video from upstream, read whole (up to the cap) and checked like a picture. */
-export function fetchVideo(upstream: Upstream, lookup?: Lookup): Promise<ProxiedImage> {
-  return metered(upstream, fetchVideoUnmetered(upstream, lookup));
-}
-
-function fetchVideoUnmetered(upstream: Upstream, lookup?: Lookup): Promise<ProxiedImage> {
-  return requestSafe<ProxiedImage>(upstream.url, upstream.redirects, VIDEO_ACCEPT, (res: IncomingMessage, _finalUrl, resolve, reject) => {
-    const fail = (code: FailureCode) => { res.destroy(); reject(new MediaProxyError(code)); };
-    if (!/^video\//i.test(String(res.headers['content-type'] || ''))) return fail('not_a_video');
-    if (Number(res.headers['content-length']) > MAX_VIDEO_BYTES) return fail('video_too_large');
-    const chunks: Buffer[] = [];
-    let length = 0;
-    let done = false;
-    const finish = (action: () => void) => { if (done) return; done = true; clearTimeout(deadline); action(); };
-    const deadline = setTimeout(() => finish(() => fail('video_unavailable')), VIDEO_FETCH_TIMEOUT_MS);
-    res.on('data', (chunk: Buffer) => {
-      if (done) return;
-      length += chunk.length;
-      if (length > MAX_VIDEO_BYTES) return finish(() => fail('video_too_large'));
-      chunks.push(chunk);
-    });
-    res.on('end', () => finish(() => {
-      const body = Buffer.concat(chunks, length);
-      const contentType = sniffVideoType(body);
-      if (contentType) resolve(imageOf(body, contentType));
-      else reject(new MediaProxyError('not_a_video'));
-    }));
-    res.on('error', () => finish(() => reject(new MediaProxyError('video_unavailable'))));
-  }, lookup, VIDEO_FETCH_TIMEOUT_MS).catch((error: unknown) => {
-    throw error instanceof MediaProxyError ? error : new MediaProxyError('video_unavailable');
   });
 }
 
@@ -296,62 +229,31 @@ export function createMediaProxy({ fetch = (upstream) => fetchImage(upstream, up
 
 type MediaProxy = ReturnType<typeof createMediaProxy>;
 
-const fetchSteamBanner = createSteamBannerFetcher(
-  (url) => fetchImage({ url, redirects: 0 }),
-  createSteamGridDbClient({ apiKey: config.STEAMGRIDDB_API_KEY }),
-);
-
 /** The one cache of the process: the routes serve from it, and the link
  * preview fills it while it unfurls, so a card's picture is already there
  * when the first reader asks for it. */
-export const mediaProxy: MediaProxy = createMediaProxy({
-  fetch: (upstream) => upstream.redirects === 0 && !upstream.lookup
-    ? fetchSteamBanner(upstream.url) : fetchImage(upstream, upstream.lookup),
-});
-/** The videos' cache, apart so a few loops never push the pictures out. */
-const videoProxy: MediaProxy = createMediaProxy({ fetch: (upstream) => fetchVideo(upstream, upstream.lookup), maxBytes: VIDEO_CACHE_MAX_BYTES });
+export const mediaProxy: MediaProxy = createMediaProxy();
 
 const MESSAGES: Record<MediaProxyError['code'], string> = {
   rate_limited: 'Muitas imagens novas em pouco tempo. Tente novamente em instantes.',
   image_unavailable: 'Não foi possível carregar a imagem.',
   not_an_image: 'O endereço não é uma imagem.',
   image_too_large: 'A imagem é grande demais.',
-  video_unavailable: 'Não foi possível carregar o vídeo.',
-  not_a_video: 'O endereço não é um vídeo.',
-  video_too_large: 'O vídeo é grande demais.',
 };
-
-/** The one byte range a request asks for: null for the whole body (no Range,
- * or one we may ignore, like several ranges), 'unsatisfiable' past the end. */
-export function parseRange(header: unknown, size: number): { start: number; end: number } | null | 'unsatisfiable' {
-  if (typeof header !== 'string') return null;
-  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
-  if (!match || (!match[1] && !match[2])) return null;
-  if (!match[1]) {
-    const suffix = Number(match[2]);
-    return suffix > 0 && size > 0 ? { start: Math.max(0, size - suffix), end: size - 1 } : 'unsatisfiable';
-  }
-  const start = Number(match[1]);
-  const end = match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
-  return start < size && start <= end ? { start, end } : 'unsatisfiable';
-}
 
 export interface MediaProxyRouteDeps {
   proxy?: MediaProxy;
-  videos?: MediaProxy;
   authenticate?: (request: FastifyRequest) => Promise<string | null>;
   enabled?: boolean;
-  /** where the routes live: the app's, or the admin site's copy (ADMIN_MEDIA_PROXY_PATH) behind its own session */
-  path?: string;
 }
 
 const sessionUserId = async (request: FastifyRequest) =>
   (await resolveSession(parseCookies(request.headers.cookie || '')[config.SESSION_COOKIE]))?.userId ?? null;
 
 export function registerMediaProxyRoutes(app: FastifyInstance, deps: MediaProxyRouteDeps = {}): void {
-  const { proxy = mediaProxy, videos = videoProxy, authenticate = sessionUserId, enabled = config.MEDIA_PROXY_ENABLED, path = MEDIA_PROXY_PATH } = deps;
+  const { proxy = mediaProxy, authenticate = sessionUserId, enabled = config.MEDIA_PROXY_ENABLED } = deps;
 
-  async function serve(request: FastifyRequest, reply: FastifyReply, upstream: Upstream | null, video = false): Promise<void> {
+  async function serve(request: FastifyRequest, reply: FastifyReply, upstream: Upstream | null): Promise<void> {
     const userId = await authenticate(request);
     if (!userId) return sendError(reply, 401, 'unauthenticated', 'Não autenticado.');
     if (!upstream) return sendError(reply, 404, 'not_found', 'Imagem não encontrada.');
@@ -362,7 +264,6 @@ export function registerMediaProxyRoutes(app: FastifyInstance, deps: MediaProxyR
       if (!(error instanceof InvalidVariantError)) throw error;
       return sendError(reply, 400, 'invalid_variant', 'Variação de imagem inválida.');
     }
-    if (video && variant) return sendError(reply, 400, 'invalid_variant', 'Vídeos não têm variações.');
     if (!enabled) {
       // switched off: the browser goes to the service itself, as before the proxy
       reply.header('Cache-Control', `private, max-age=${REDIRECT_MAX_AGE_S}`);
@@ -370,7 +271,7 @@ export function registerMediaProxyRoutes(app: FastifyInstance, deps: MediaProxyR
     }
     let image: ProxiedImage;
     try {
-      image = await (video ? videos : proxy).get(userId, upstream, variant);
+      image = await proxy.get(userId, upstream, variant);
     } catch (error) {
       if (!(error instanceof MediaProxyError)) throw error;
       if (error.status === 429) reply.header('Retry-After', String(Math.max(1, Math.ceil(error.retryAfterMs / 1000))));
@@ -383,35 +284,16 @@ export function registerMediaProxyRoutes(app: FastifyInstance, deps: MediaProxyR
       .header('Cross-Origin-Resource-Policy', 'same-origin');
     const tags = String(request.headers['if-none-match'] || '').split(',').map((tag) => tag.trim().replace(/^W\//, ''));
     if (tags.includes(image.etag)) return reply.code(304).send();
-    if (video) {
-      reply.header('Accept-Ranges', 'bytes');
-      // a range asked for "if still this version" of another version gets the whole new one
-      const ifRange = request.headers['if-range'];
-      const range = ifRange && ifRange !== image.etag ? null : parseRange(request.headers.range, image.body.length);
-      if (range === 'unsatisfiable') {
-        reply.header('Content-Range', `bytes */${image.body.length}`);
-        return sendError(reply, 416, 'range_not_satisfiable', 'Intervalo inválido.');
-      }
-      if (range) {
-        const part = image.body.subarray(range.start, range.end + 1);
-        return reply.code(206).header('Content-Type', image.contentType).header('Content-Length', part.length)
-          .header('Content-Range', `bytes ${range.start}-${range.end}/${image.body.length}`).send(part);
-      }
-    }
     return reply.code(200).header('Content-Type', image.contentType).header('Content-Length', image.body.length).send(image.body);
   }
 
-  app.get<{ Params: { size: string; imageId: string } }>(`${path}/igdb/:size/:imageId`, (request, reply) => {
-    const url = igdbCoverUpstream(request.params.size, request.params.imageId);
-    return serve(request, reply, url ? { url, redirects: 0 } : null);
-  });
-  app.get<{ Params: { videoId: string } }>(`${path}/youtube/:videoId`, (request, reply) => {
+  app.get<{ Params: { videoId: string } }>(`${MEDIA_PROXY_PATH}/youtube/:videoId`, (request, reply) => {
     const url = youtubeThumbnailUpstream(request.params.videoId);
     return serve(request, reply, url ? { url, redirects: 0 } : null);
   });
-  app.get<{ Params: { kind: string; signature: string }; Querystring: { u?: unknown } }>(`${path}/:kind/:signature`, (request, reply) => {
+  app.get<{ Params: { kind: string; signature: string }; Querystring: { u?: unknown } }>(`${MEDIA_PROXY_PATH}/:kind/:signature`, (request, reply) => {
     const { kind, signature } = request.params;
     const url = verifiedTarget(kind, signature, request.query.u);
-    return serve(request, reply, url ? { url: url.href, redirects: kind === 'preview' ? PREVIEW_REDIRECTS : 0 } : null, VIDEO_KINDS.includes(kind));
+    return serve(request, reply, url ? { url: url.href, redirects: PREVIEW_REDIRECTS } : null);
   });
 }

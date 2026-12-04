@@ -4,8 +4,6 @@ import { cleanup } from '@testing-library/react';
 import { clearResourceCaches } from '@/shared/lib/resourceCache';
 import { forgetAccountPreferences } from '@/shared/preferences/accountPreferences';
 import { closeTurboUpsell } from '@/features/turbo/turboUpsell';
-import { chooseTurboPlan, closeTurboCheckout } from '@/features/turbo/turboCheckout';
-import { TURBO_DEFAULT_PLAN } from '@/features/turbo/turboText';
 
 afterEach(() => {
   // profiles and relationships are cached per module, and would leak into the next test
@@ -15,8 +13,6 @@ afterEach(() => {
   // the one upsell is a module too: a test that opened it must not leave the next one behind a modal
   closeTurboUpsell();
   // and so is the checkout, with the way to pay it was left on
-  closeTurboCheckout();
-  chooseTurboPlan(TURBO_DEFAULT_PLAN);
   if (typeof document === 'undefined') return;
   cleanup();
   // the live region lives on <body>, outside what cleanup unmounts, and outlasts a test

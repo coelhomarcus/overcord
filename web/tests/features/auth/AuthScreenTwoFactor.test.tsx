@@ -12,11 +12,6 @@ vi.mock('@/state/AuthContext', () => ({
   useAuth: () => ({ login, completeLogin, register: vi.fn() }),
 }));
 
-vi.mock('@/features/desktopApp/desktopDownloads', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/desktopApp/desktopDownloads')>()),
-  fetchDesktopDownloads: () => new Promise(() => {}),
-}));
-
 vi.mock('@/shared/api/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/shared/api/api')>()),
   resendLoginCode: (...args: unknown[]) => resendLoginCode(...args),

@@ -78,7 +78,7 @@
 // through `PATCH /api/me/preferences`). An old tab ignores both and keeps the settings saved in its
 // browser, so the minimum stays at 7.
 // Version 29 adds `notice` (a friend request, an accepted request or a server invitation, as its push
-// shows it) to every open connection of the account, so a tab or desktop app without push can show
+// shows it) to every open connection of the account, so a tab without push can show
 // it. An old tab ignores it and only refreshes its lists on `social-changed`, as before, so the
 // minimum stays at 7.
 // Version 30 adds a game's Discord Rich Presence to its activity: an optional `rich` (details, state,
@@ -120,7 +120,7 @@
 // `/friends?tab=pending#received` and the like. An old tab only follows paths under /app, so a click
 // on the notice opens its notifications page, which lists the same notice, instead; the server
 // redirects any /app URL it loads. So the minimum stays at 7.
-// Version 40 adds Turbo, the paid tier: `welcome.turbo` (`{ until }`, null without it) and `my-turbo` when
+// Version 40 adds Turbo: `welcome.turbo` (`{ until }`, null without it) and `my-turbo` when
 // the account gains or loses it, and `welcome.attachmentLimits` (`{ free, turbo }`); `maxAttachmentBytes` is
 // now the account's own limit. Without Turbo a server's emojis, stickers and sounds go only in its own
 // conversations and calls: a refused reaction or sticker answers `turbo_required`, and a refused sound
@@ -138,9 +138,11 @@
 // style, null when there is none to show) on participants, known users, social users, the welcome and
 // `profile-result`, and a `profile` patch may carry one (refused with `turbo_required` without Turbo). An
 // old tab ignores the field and draws every profile and name plainly, so the minimum stays at 7.
+// Version 44 retires activity reports and their optional presence fields. Old clients can still
+// join, and the old profile link fields carry empty arrays.
 // Raising MIN_PROTOCOL_VERSION also drops open tabs out of their calls (they are refused and
 // disconnect), so keep it for changes an old client cannot tolerate.
-export const PROTOCOL_VERSION = 43;
+export const PROTOCOL_VERSION = 44;
 export const MIN_PROTOCOL_VERSION = 7;
 export const MIC_STARTING_PROTOCOL_VERSION = 18;
 export const CALL_ELSEWHERE_PROTOCOL_VERSION = 20;

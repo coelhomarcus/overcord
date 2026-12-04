@@ -10,8 +10,8 @@ after(() => pool.end());
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-async function grant(userId: string, days: number, now: Date, externalRef?: string) {
-  const result = await db.transaction((tx) => grantTurbo(tx, { userId, period: { durationMs: days * DAY_MS }, source: 'admin', grantedBy: null, reason: 'teste', externalRef }, now));
+async function grant(userId: string, days: number, now: Date) {
+  const result = await db.transaction((tx) => grantTurbo(tx, { userId, period: { durationMs: days * DAY_MS }, grantedBy: null, reason: 'teste' }, now));
   await turboChanged(userId);
   return result;
 }
@@ -27,13 +27,13 @@ describe('Turbo grants (real Postgres)', () => {
     const user = await makeUser('turbostack');
     const now = new Date();
     const first = await grant(user.id, 1, now);
-    const second = await grant(user.id, 7, now);
+    const second = await grant(user.id, 365, now);
     assert.ok(typeof first === 'object' && typeof second === 'object');
     assert.equal(second.startsAt.getTime(), first.endsAt.getTime());
-    assert.equal((await turboUntil(user.id, now))?.getTime(), now.getTime() + 8 * DAY_MS);
+    assert.equal((await turboUntil(user.id, now))?.getTime(), now.getTime() + 366 * DAY_MS);
     assert.equal(await hasTurbo(user.id, now), true);
     // past the end, nothing has to run for it to be over
-    assert.equal(await turboUntil(user.id, new Date(now.getTime() + 8 * DAY_MS)), null);
+    assert.equal(await turboUntil(user.id, new Date(now.getTime() + 366 * DAY_MS)), null);
   });
 
   it('two grants at once both count', async () => {
@@ -56,18 +56,9 @@ describe('Turbo grants (real Postgres)', () => {
     assert.ok(rows.every((row) => row.revokedAt !== null));
   });
 
-  it('the same payment never grants twice', async () => {
-    const user = await makeUser('turboref');
-    const now = new Date();
-    const ref = `mp-${user.id}`;
-    assert.notEqual(await grant(user.id, 30, now, ref), 'duplicate');
-    assert.equal(await grant(user.id, 30, now, ref), 'duplicate');
-    assert.equal((await turboUntil(user.id, now))?.getTime(), now.getTime() + 30 * DAY_MS);
-  });
-
   it('refuses a grant without a positive duration', async () => {
     const user = await makeUser('turbozero');
-    await assert.rejects(db.transaction((tx) => grantTurbo(tx, { userId: user.id, period: { durationMs: 0 }, source: 'admin', grantedBy: null, reason: '' })), RangeError);
+    await assert.rejects(db.transaction((tx) => grantTurbo(tx, { userId: user.id, period: { durationMs: 0 }, grantedBy: null, reason: '' })), RangeError);
   });
 });
 
@@ -78,15 +69,15 @@ describe('Turbo from the administration site (real Postgres)', () => {
     const admin = await makeUser('turboadm', 'admin');
     const target = await makeUser('turbotarget');
     assert.deepEqual(await setUserTurbo(ctx(admin), target.id, { durationMs: DAY_MS }), { code: 'ok' });
-    assert.deepEqual(await setUserTurbo(ctx(admin), target.id, { durationMs: 7 * DAY_MS }), { code: 'ok' });
+    assert.deepEqual(await setUserTurbo(ctx(admin), target.id, { durationMs: 365 * DAY_MS }), { code: 'ok' });
     const until = await turboUntil(target.id);
-    assert.ok(until && Math.abs(until.getTime() - (Date.now() + 8 * DAY_MS)) < 60_000);
+    assert.ok(until && Math.abs(until.getTime() - (Date.now() + 366 * DAY_MS)) < 60_000);
 
     const details = await getAdminUser(target.id);
     assert.equal(details?.turbo.until, until.toISOString());
-    // newest first: the week waits for the day to end
-    assert.deepEqual(details?.turbo.grants.map((row) => [row.state, row.source, row.grantedByUsername, row.reason]), [
-      ['scheduled', 'admin', admin.username, 'apoiou o projeto'], ['active', 'admin', admin.username, 'apoiou o projeto'],
+    // newest first: the year waits for the day to end
+    assert.deepEqual(details?.turbo.grants.map((row) => [row.state, row.grantedByUsername, row.reason]), [
+      ['scheduled', admin.username, 'apoiou o projeto'], ['active', admin.username, 'apoiou o projeto'],
     ]);
 
     // a date the current Turbo already runs past adds nothing

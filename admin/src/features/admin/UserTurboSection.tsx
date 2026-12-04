@@ -8,7 +8,7 @@ import { ReasonDialog } from './ReasonDialog';
 import { formatWhen } from './adminFormat';
 import { EmptyState } from '@/shared/ui/empty-state';
 
-const DURATION_LABEL: Record<TurboDuration, string> = { '1d': '1 dia', '7d': '1 semana', '30d': '1 mês' };
+const DURATION_LABEL: Record<TurboDuration, string> = { '1d': '1 dia', '7d': '1 semana', '30d': '1 mês', '365d': '1 ano' };
 const DURATIONS = Object.keys(DURATION_LABEL) as TurboDuration[];
 
 const GRANT_STATE_LABEL: Record<TurboGrant['state'], string> = { active: 'Em vigor', scheduled: 'Começa depois', ended: 'Encerrado', revoked: 'Removido' };
@@ -39,11 +39,11 @@ export function UserTurboSection({ userId, username, turbo, mutate }: {
 
   return (
     <>
-      <AdminSection title="Turbo" description="O plano pago. Conceder soma ao Turbo que a conta já tem; tudo fica registrado no histórico.">
+      <AdminSection title="Turbo" description="Conceda Turbo à conta e consulte o histórico.">
         <div className="flex flex-col divide-y divide-border-divider">
           <AdminActionRow
             title={turbo.until ? `Ativo até ${formatWhen(turbo.until)}` : 'Sem Turbo'}
-            description={turbo.until ? 'Remover encerra o Turbo agora, inclusive o tempo que ainda não começou.' : 'A conta usa os limites do plano grátis.'}
+            description={turbo.until ? 'Remover encerra o Turbo agora, inclusive o tempo que ainda não começou.' : 'A conta usa os limites padrão.'}
           >
             {turbo.until && <Button type="button" size="sm" variant="secondary" onClick={() => setDialog('revoke')}>Remover Turbo</Button>}
           </AdminActionRow>
@@ -74,7 +74,7 @@ export function UserTurboSection({ userId, username, turbo, mutate }: {
                   <span className="text-caption text-text-muted">{GRANT_STATE_LABEL[grant.state]}</span>
                 </div>
                 <span className="text-caption text-text-muted">
-                  {grant.source === 'payment' ? 'Pagamento' : `Por ${grant.grantedByUsername ? `@${grant.grantedByUsername}` : 'um administrador'}`}
+                  {`Por ${grant.grantedByUsername ? `@${grant.grantedByUsername}` : 'um administrador'}`}
                   {grant.reason && `: “${grant.reason}”`}
                 </span>
               </li>

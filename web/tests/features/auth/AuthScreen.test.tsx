@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AuthScreen } from '@/features/auth/AuthScreen';
 import { recoveryIdentifierOf } from '@/features/auth/credentialRules';
@@ -23,25 +23,12 @@ vi.mock('@/shared/api/api', async (importOriginal) => ({
   resetPassword: (...args: unknown[]) => api.resetPassword(...args),
 }));
 
-const fetchDownloads = vi.hoisted(() => vi.fn());
-vi.mock('@/features/desktopApp/desktopDownloads', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/desktopApp/desktopDownloads')>()),
-  fetchDesktopDownloads: fetchDownloads,
-}));
-
-const INSTALLER = 'https://github.com/o/r/releases/download/v0.8.0/Overcord-0.8.0-win-x64.exe';
-
 beforeEach(() => {
   clearResourceCaches();
   auth.login.mockReset();
   auth.register.mockReset();
   api.requestPasswordRecovery.mockReset();
   api.resetPassword.mockReset();
-  fetchDownloads.mockReset().mockResolvedValue({ version: '0.8.0', page: 'https://github.com/o/r/releases', files: { windows: INSTALLER } });
-});
-
-afterEach(() => {
-  delete window.overcordDesktop;
 });
 
 describe('AuthScreen', () => {
@@ -70,26 +57,6 @@ describe('AuthScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByText('Usuário ou senha inválidos.')).toBeInTheDocument();
     expect(auth.login).toHaveBeenCalledWith('ana', 'wrong password');
-  });
-
-  it('offers the Windows app beside the form', async () => {
-    render(<AuthScreen />);
-    expect(await screen.findByRole('link', { name: 'Baixar para Windows' })).toHaveAttribute('href', INSTALLER);
-    expect(screen.getByRole('complementary', { name: 'Baixe o app para Windows' })).toBeInTheDocument();
-  });
-
-  it('offers no app inside the desktop app, nor when there is no release', async () => {
-    window.overcordDesktop = { platform: 'win32', version: '0.8.0' } as typeof window.overcordDesktop;
-    const { unmount } = render(<AuthScreen />);
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
-    unmount();
-    delete window.overcordDesktop;
-
-    clearResourceCaches();
-    fetchDownloads.mockRejectedValue(new ApiError(404, 'not_found', 'Sem versão.'));
-    render(<AuthScreen />);
-    await waitFor(() => expect(fetchDownloads).toHaveBeenCalled());
-    await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument());
   });
 
   it('tells a person who just asked to delete the account when it happens and how to cancel', () => {

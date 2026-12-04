@@ -15,12 +15,9 @@ import { adminSite } from './adminSite.js';
 import { registerAuthRoutes } from '../modules/auth/routes.js';
 import { registerRegistrationRoutes } from '../modules/auth/registrationRoutes.js';
 import { registerAttachmentRoutes } from '../modules/attachments/attachments.js';
-import { registerConnectionRoutes } from '../modules/connections/connections.js';
 import { registerProfileRoutes } from '../modules/profile/profile.js';
 import { registerLinkPreviewRoutes } from '../modules/link-preview/linkPreview.js';
 import { registerMediaProxyRoutes } from '../modules/media-proxy/mediaProxy.js';
-import { ADMIN_MEDIA_PROXY_PATH } from '../modules/media-proxy/mediaProxyUrls.js';
-import { adminSessionUserId } from '../modules/admin/adminAuth.js';
 import { registerFriendshipRoutes } from '../modules/friendships/friendships.js';
 import { registerBlockRoutes } from '../modules/blocks/blocks.js';
 import { registerUserRoutes } from '../modules/users/usersRoutes.js';
@@ -45,9 +42,6 @@ import { registerExpressionUsageRoutes } from '../modules/emojis/expressionUsage
 import { registerServerEmojiRoutes } from '../modules/emojis/serverEmojis.js';
 import { registerServerStickerRoutes } from '../modules/stickers/serverStickers.js';
 import { registerGifRoutes } from '../modules/gifs/gifs.js';
-import { registerGameRoutes } from '../modules/games/games.js';
-import { registerActivityRoutes } from '../modules/activity/activityRoutes.js';
-import { registerDesktopRoutes } from '../modules/desktop/desktopRoutes.js';
 import { registerBotRoutes } from '../modules/bots/bots.js';
 import { registerWebhookIngressRoutes } from '../modules/bots/webhookIngress.js';
 import { logger } from '../lib/logger.js';
@@ -116,15 +110,9 @@ export function createApp(): FastifyInstance {
   registerAuthenticatorRoutes(fastify);
   registerAttachmentRoutes(fastify);
   registerProfileRoutes(fastify);
-  registerConnectionRoutes(fastify);
   registerLinkPreviewRoutes(fastify);
   registerMediaProxyRoutes(fastify);
-  // the admin site's profile preview shows the same pictures, through the admin session
-  registerMediaProxyRoutes(fastify, { path: ADMIN_MEDIA_PROXY_PATH, authenticate: adminSessionUserId });
   registerGifRoutes(fastify);
-  registerGameRoutes(fastify);
-  registerActivityRoutes(fastify);
-  registerDesktopRoutes(fastify);
   registerFriendshipRoutes(fastify, { onlineUserIds: listVisibleOnlineUserIds });
   registerBlockRoutes(fastify);
   registerUserRoutes(fastify);

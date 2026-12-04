@@ -8,22 +8,18 @@ import { useAppModalClose } from '@/shared/ui/app-modal';
 import { CloseButton } from '@/shared/ui/primitives/close-button';
 import { LEGACY_SETTINGS_SECTIONS, LEGACY_SETTINGS_TABS, ROUTES, isSettingsTab } from '@/shared/lib/routes';
 import type { SettingsTab } from '@/shared/lib/routes';
-import { ConnectionsSettings } from '@/features/profile/ConnectionsSettings';
-import { ActivitySettings } from '@/features/activity/ActivitySettings';
 import { SupportSettings } from '@/features/support/SupportSettings';
 import { AccountSettings } from './AccountSettings';
 import { AppearanceSettings } from './AppearanceSettings';
 import { AudioVideoSettings } from './AudioVideoSettings';
 import { ChatSettings } from './ChatSettings';
-import { DesktopSettings } from './DesktopSettings';
 import { DownloadsSettings } from './DownloadsSettings';
 import { NotificationsSettings } from './NotificationsSettings';
 import { PrivacyTab } from './PrivacyTab';
 import { SecuritySettings } from './SecuritySettings';
 import { SettingsContent, SettingsPageHeader } from '@/shared/ui/settings-layout';
 import { SettingsIndex, SettingsSidebar } from './SettingsNavigation';
-import { categoryVisible, findCategory } from './settingsCatalog';
-import { hasDesktopSettings } from './useDesktopSettings';
+import { findCategory } from './settingsCatalog';
 import { useSettingsLayout } from './useSettingsLayout';
 
 interface SettingsPageProps {
@@ -34,15 +30,12 @@ function CategoryPage({ tab, onOpenProfile }: { tab: SettingsTab; onOpenProfile:
   switch (tab) {
     case 'account': return <AccountSettings onOpenProfile={onOpenProfile} />;
     case 'security': return <SecuritySettings />;
-    case 'connections': return <ConnectionsSettings />;
-    case 'activity': return <ActivitySettings />;
     case 'privacy': return <PrivacyTab onOpenProfile={onOpenProfile} />;
     case 'appearance': return <AppearanceSettings />;
     case 'av': return <AudioVideoSettings />;
     case 'chat': return <ChatSettings />;
     case 'notifications': return <NotificationsSettings />;
     case 'downloads': return <DownloadsSettings />;
-    case 'desktop': return <DesktopSettings />;
     case 'support': return <SupportSettings />;
   }
 }
@@ -61,7 +54,7 @@ export function SettingsPage({ onOpenProfile }: SettingsPageProps) {
   const mode = useSettingsLayout(areaRef);
   const firstRender = useRef(true);
 
-  const known = isSettingsTab(tab) && categoryVisible(findCategory(tab), hasDesktopSettings());
+  const known = isSettingsTab(tab);
   const active: SettingsTab | null = known ? tab : null;
   // wide: no category in the URL just means "the first one", on the same URL;
   // compact: it is the index

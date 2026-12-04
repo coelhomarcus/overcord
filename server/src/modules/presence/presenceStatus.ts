@@ -4,16 +4,9 @@ import { users } from '../../db/schema.js';
 import { recordUserLastSeen } from '../users/users.js';
 import {
   participants, broadcastToPeers, sendToUser, send, publicParticipant, isUserOnline, ownEffectiveStatus,
-  visiblePresenceOf, shownActivityOf, setAccountConnectionsChangedHook, type VisiblePresence,
+  visiblePresenceOf, setAccountConnectionsChangedHook, type VisiblePresence,
 } from './participants.js';
-import {
-  DEFAULT_ACTIVITY_SETTINGS, forgetActivitySettings, getActivitySettings, hasActivitySettings, isActivityKey, keepActivityStart, sameActivity,
-  sanitizeActivityReport, sanitizeActivitySettings, setActivitySettings, HIDDEN_ACTIVITIES_MAX, type Activity, type ActivitySettings,
-} from './activity.js';
 import { runSerialized } from './profileQueue.js';
-import { createActivitySessionTracker, databaseActivitySessionStore, type ActivitySessionStore } from '../activity/activitySessions.js';
-import { databaseActivityHistoryStore, type ActivityHistoryStore } from '../activity/activityHistory.js';
-import { databaseSharedIconSource, withSharedIcons, type SharedIconSource } from '../activity/sharedGameIcons.js';
 import {
   forgetAccountStatus, getAccountStatus, hasAccountStatus, isCustomStatusExpired, isPresenceStatus, sameCustomStatus,
   sanitizeCustomStatus, setAccountStatus, type AccountStatus, type CustomStatus, type PresenceStatus,
@@ -23,10 +16,9 @@ import { logger } from '../../lib/logger.js';
 
 const log = logger.child({ component: 'presence-status' });
 
-// What peers and the account's own tabs were last told, so a change is announced once, and only when
-// it is one: activity reports from several tabs mostly change nothing anyone can see.
+// What peers and the account's own tabs were last told.
 const toPeers = new Map<string, VisiblePresence | null>();
-interface OwnStatus { status: PresenceStatus; effective: PresenceStatus; customStatus: CustomStatus | null; activity?: Activity }
+interface OwnStatus { status: PresenceStatus; effective: PresenceStatus; customStatus: CustomStatus | null }
 const toSelf = new Map<string, OwnStatus>();
 const expiryTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
@@ -62,87 +54,6 @@ export const databaseAccountStatusStore: AccountStatusStore = {
   },
 };
 
-/** Where the activity settings live (the users table). Injected for the same reason as AccountStatusStore. */
-export interface ActivitySettingsStore {
-  load(userId: string): Promise<ActivitySettings | null>;
-  save(userId: string, value: ActivitySettings): Promise<void>;
-}
-
-export const databaseActivitySettingsStore: ActivitySettingsStore = {
-  async load(userId) {
-    const [row] = await db.select({ sharing: users.activitySharing, hidden: users.hiddenActivities }).from(users).where(eq(users.id, userId)).limit(1);
-    if (!row) return null;
-    return { sharing: row.sharing, hidden: Array.isArray(row.hidden) ? row.hidden.filter(isActivityKey).slice(0, HIDDEN_ACTIVITIES_MAX) : [] };
-  },
-  async save(userId, value) {
-    await db.update(users).set({ activitySharing: value.sharing, hiddenActivities: value.hidden, updatedAt: new Date() }).where(eq(users.id, userId));
-  },
-};
-
-let activityStore: ActivitySettingsStore = databaseActivitySettingsStore;
-export function setActivitySettingsStore(next: ActivitySettingsStore): void {
-  activityStore = next;
-}
-
-/** Reads the activity settings with the status, before the connection is announced, so a hidden
- * activity is never shown for an instant. */
-export async function loadActivitySettings(userId: string): Promise<void> {
-  if (hasActivitySettings(userId)) return;
-  let loaded: ActivitySettings | null = null;
-  try {
-    loaded = await activityStore.load(userId);
-  } catch (err) {
-    // read as "not sharing" until the next connection: a failed read must not show what was hidden
-    log.error('failed to load activity settings', err, { userId });
-    loaded = { sharing: false, hidden: [] };
-  }
-  if (!hasActivitySettings(userId)) setActivitySettings(userId, loaded ?? DEFAULT_ACTIVITY_SETTINGS);
-}
-
-/** The welcome's `activitySettings` (protocol 24). */
-export function activitySettingsPayload(userId: string): ActivitySettings {
-  return getActivitySettings(userId);
-}
-
-let activitySessions = createActivitySessionTracker(databaseActivitySessionStore);
-export function setActivitySessionStore(next: ActivitySessionStore): void {
-  activitySessions = createActivitySessionTracker(next);
-}
-export const checkpointActivitySessions = () => activitySessions.checkpoint();
-export const activitySessionsWritten = () => activitySessions.written();
-
-let historyStore: ActivityHistoryStore = databaseActivityHistoryStore;
-export function setActivityHistoryStore(next: ActivityHistoryStore): void {
-  historyStore = next;
-}
-
-// one write at a time, in the order things happened; a failure is only logged, as for calls:
-// the history is a nicety, and a database problem must not break presence
-let historyWrites: Promise<void> = Promise.resolve();
-
-/** Notes in the account's history that others saw it with `activity` until now: when it starts, when
- * it changes (an icon found later) and when it ends, so the row ends up dated by the last of these. */
-function recordActivity(userId: string, activity: Activity): void {
-  const at = new Date();
-  const target = historyStore;
-  historyWrites = historyWrites
-    .then(() => target.record(userId, activity, at))
-    .catch((err) => log.error('failed to record activity history', err, { userId, key: activity.key }));
-}
-
-/** Resolves once every history write queued so far is done (tests, shutdown). */
-export function activityHistoryWritten(): Promise<void> {
-  return historyWrites;
-}
-
-/** The history follows what peers see: only an activity shown to them (sharing on, not hidden, the
- * account visibly online) is written, so the history never reveals more than presence did. */
-function recordActivityChange(userId: string, before: Activity | undefined, now: Activity | undefined): void {
-  if (sameActivity(before, now)) return;
-  if (before && before.key !== now?.key) recordActivity(userId, before);
-  if (now) recordActivity(userId, now);
-}
-
 let store: AccountStatusStore = databaseAccountStatusStore;
 export function setAccountStatusStore(next: AccountStatusStore): void {
   store = next;
@@ -150,9 +61,7 @@ export function setAccountStatusStore(next: AccountStatusStore): void {
 
 function ownStatusOf(userId: string): OwnStatus {
   const { status, customStatus } = getAccountStatus(userId);
-  // the activity as others see it, so the account's own profile shows what theirs does
-  const activity = shownActivityOf(userId);
-  return { status, effective: ownEffectiveStatus(userId), customStatus, ...(activity ? { activity } : {}) };
+  return { status, effective: ownEffectiveStatus(userId), customStatus };
 }
 
 /** The `my-status` message for an account's own tabs (also the `welcome`/`presence-sync` field). */
@@ -162,7 +71,7 @@ export function ownStatusPayload(userId: string): OwnStatus {
 
 function samePresence(a: VisiblePresence | null, b: VisiblePresence | null): boolean {
   if (!a || !b) return a === b;
-  return a.status === b.status && sameCustomStatus(a.customStatus, b.customStatus) && sameActivity(a.activity, b.activity);
+  return a.status === b.status && sameCustomStatus(a.customStatus, b.customStatus);
 }
 
 /** Tells peers and the account's own tabs about whatever changed since they were last told. Peers
@@ -173,21 +82,15 @@ export function syncPresence(userId: string): void {
   const before = toPeers.get(userId) ?? null;
   const now = visiblePresenceOf(userId);
   toPeers.set(userId, now);
-  recordActivityChange(userId, before?.activity, now?.activity);
-  activitySessions.observe(userId, now?.activity);
-  if (now && !samePresence(before, now) && (before || now.status !== 'online' || now.customStatus || now.activity)) {
-    // `activity` only when there is one or there was one, so a client hears it end
-    const activity = now.activity || before?.activity ? { activity: now.activity ?? null } : {};
-    broadcastToPeers(userId, { t: 'presence-status', userId, status: now.status, customStatus: now.customStatus, ...activity });
+  if (now && !samePresence(before, now) && (before || now.status !== 'online' || now.customStatus)) {
+    broadcastToPeers(userId, { t: 'presence-status', userId, status: now.status, customStatus: now.customStatus });
   }
   const own = ownStatusOf(userId);
   const told = toSelf.get(userId);
-  if (!told || told.status !== own.status || told.effective !== own.effective || !sameCustomStatus(told.customStatus, own.customStatus)
-    || !sameActivity(told.activity, own.activity)) {
+  if (!told || told.status !== own.status || told.effective !== own.effective || !sameCustomStatus(told.customStatus, own.customStatus)) {
     toSelf.set(userId, own);
     // a tab that joins gets this in its welcome; the message is for the tabs already open
-    const activity = own.activity || told?.activity ? { activity: own.activity ?? null } : {};
-    if (told) sendToUser(userId, { t: 'my-status', ...own, ...activity });
+    if (told) sendToUser(userId, { t: 'my-status', ...own });
   }
 }
 
@@ -316,64 +219,6 @@ function handlePresenceActivity(socket: AppSocket, msg: { idle?: unknown } | nul
   syncPresence(p.userId);
 }
 
-/** `activity-set`: what this connection's desktop app sees the person playing or using now, or
- * null. Kept in memory with the connection; a reconnecting app reports it again after `welcome`. */
-async function handleActivitySet(socket: AppSocket, msg: { activity?: unknown } | null | undefined): Promise<void> {
-  const p = participants.get(socket.participantId ?? '');
-  if (!p || p.socket !== socket) return;
-  // a counter, not the clock: two reports in the same millisecond still have an order
-  const at = ++activityReports;
-  latestReport.set(p, at);
-  const reported = sanitizeActivityReport(msg?.activity ?? null);
-  // a game shows with its own icon, the same for everyone, whatever icon this client sent
-  const withIcon = reported ? (await withSharedIcons([reported], sharedIconSource))[0]! : null;
-  // a later report from this connection, or the connection leaving, overtook this one
-  if (latestReport.get(p) !== at || p.socket !== socket || participants.get(p.id) !== p) return;
-  const activity = keepActivityStart(p.activity, withIcon);
-  if (sameActivity(p.activity, activity)) return;
-  p.activity = activity;
-  p.activityAt = at;
-  syncPresence(p.userId);
-}
-
-let activityReports = 0;
-const latestReport = new WeakMap<object, number>();
-
-let sharedIconSource: SharedIconSource = databaseSharedIconSource;
-/** Where a game's shared icon is read (the database). Injected so the presence tests run without one. */
-export function setSharedIconSource(next: SharedIconSource): void {
-  sharedIconSource = next;
-}
-
-interface ActivitySettingsBody { requestId?: unknown; sharing?: unknown; hidden?: unknown }
-
-/** `activity-settings-set`: share the activity or not, and which ones never show. Saved first, then
- * the account's tabs hear `my-activity-settings` and peers see the change. */
-async function handleActivitySettingsSet(socket: AppSocket, msg: ActivitySettingsBody | null | undefined): Promise<void> {
-  const p = participants.get(socket.participantId ?? '');
-  if (!p || p.socket !== socket) return;
-  const requestId = typeof msg?.requestId === 'string' ? msg.requestId.slice(0, 64) : null;
-  const reply = (ok: boolean) => { if (requestId) send(socket, { t: 'activity-settings-result', requestId, ok }); };
-  await runSerialized(`activity:${p.userId}`, async () => {
-    const next = sanitizeActivitySettings(msg, getActivitySettings(p.userId));
-    if (!next) {
-      reply(false);
-      return;
-    }
-    try {
-      await activityStore.save(p.userId, next);
-    } catch (err) {
-      log.error('failed to save activity settings', err, { userId: p.userId });
-      reply(false);
-      return;
-    }
-    setActivitySettings(p.userId, next);
-    sendToUser(p.userId, { t: 'my-activity-settings', ...next });
-    syncPresence(p.userId);
-    reply(true);
-  });
-}
-
 /** Called when a connection goes away, and when a join that loaded the status was refused. */
 export function releaseAccountStatusIfUnused(userId: string): void {
   onConnectionsChanged(userId);
@@ -386,16 +231,11 @@ function onConnectionsChanged(userId: string): void {
       return;
     }
   }
-  // the account's last connection is gone: what it was seen playing ends here
-  const lastSeenActivity = toPeers.get(userId)?.activity;
-  if (lastSeenActivity) recordActivity(userId, lastSeenActivity);
-  activitySessions.observe(userId, undefined);
   // its next connection reads the status back from the database
   const timer = expiryTimers.get(userId);
   if (timer) clearTimeout(timer);
   expiryTimers.delete(userId);
   forgetAccountStatus(userId);
-  forgetActivitySettings(userId);
   toPeers.delete(userId);
   toSelf.delete(userId);
 }
@@ -405,6 +245,4 @@ setAccountConnectionsChangedHook(onConnectionsChanged);
 export const handlers: HandlerTable = {
   'presence-set': handlePresenceSet,
   'presence-activity': handlePresenceActivity,
-  'activity-set': handleActivitySet,
-  'activity-settings-set': handleActivitySettingsSet,
 };

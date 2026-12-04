@@ -16,11 +16,11 @@ if (!/^[A-Za-z_]+(?:\/[A-Za-z_]+)*$/.test(ADMIN_METRICS_TIME_ZONE)) throw new Er
 const ZONE = sql.raw(`'${ADMIN_METRICS_TIME_ZONE}'`);
 
 /** Day of a timestamp column in the admin calendar, as the `YYYY-MM-DD` that adminMetricsDays lists. */
-export const localDay = (column: AnyPgColumn) =>
+const localDay = (column: AnyPgColumn) =>
   sql<string>`to_char(${column} at time zone ${ZONE}, 'YYYY-MM-DD')`;
 
 /** Midnight of a calendar day in the admin time zone, as an instant. */
-export const dayStart = (day: string) => sql`(${day}::date)::timestamp at time zone ${ZONE}`;
+const dayStart = (day: string) => sql`(${day}::date)::timestamp at time zone ${ZONE}`;
 
 /** Growth and moderation figures for the administration charts: accounts and servers created
  * per day over the last 30 days, the instance's server totals and the report queue by status.

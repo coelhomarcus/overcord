@@ -2,7 +2,7 @@ import { test, expect } from '../../fixtures/test';
 import { BASE_URL } from '../../stack/stack';
 
 // The app moved from /app to the root. Links from before (emails already sent,
-// pushes, bookmarks, an installed PWA's start URL, older desktop apps) still
+// pushes, bookmarks, an installed PWA's start URL) still
 // open the same page, query and hash included.
 
 test.describe('links from before the app moved to the root', () => {

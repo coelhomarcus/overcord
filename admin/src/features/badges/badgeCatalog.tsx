@@ -11,7 +11,7 @@ import type { KubaiIconComponent, KubaiIconProps } from 'kubai-icons-react';
 const BADGES = [
   {
     id: 'turbo', icon: Diamond, color: '#A35BFF',
-    name: 'Turbo', description: 'Assina o Turbo e ajuda a manter o Overcord no ar.',
+    name: 'Turbo', description: 'Tem Turbo ativo nesta instância.',
   },
   {
     id: 'developer', icon: Code, color: '#5B8CFF',
@@ -19,7 +19,7 @@ const BADGES = [
   },
   {
     id: 'supporter', icon: Heart, color: '#F0509A',
-    name: 'Apoiador', description: 'Ajudou financeiramente a manter o Overcord no ar.',
+    name: 'Apoiador', description: 'Apoiou o projeto.',
   },
 ] as const satisfies readonly { id: string; icon: KubaiIconComponent; color: string; name: string; description: string }[];
 

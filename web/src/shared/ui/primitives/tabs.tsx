@@ -54,14 +54,4 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
   )
 }
 
-function TabsPanel({ className, ...props }: TabsPrimitive.Panel.Props) {
-  return (
-    <TabsPrimitive.Panel
-      data-slot="tabs-panel"
-      className={cn("outline-none", className)}
-      {...props}
-    />
-  )
-}
-
-export { Tabs, TabsList, TabsIndicator, TabsTrigger, TabsPanel }
+export { Tabs, TabsList, TabsIndicator, TabsTrigger }

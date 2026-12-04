@@ -1,4 +1,4 @@
-import { BellIcon, ChatCircleTextIcon, DesktopIcon, DownloadSimpleIcon, GameControllerIcon, IdentificationCardIcon, KeyIcon, LockIcon, MicrophoneIcon, PaintBrushIcon, PlugsConnectedIcon, SupportIcon, type IconComponent } from '@/shared/ui/icons';
+import { BellIcon, ChatCircleTextIcon, DownloadSimpleIcon, IdentificationCardIcon, KeyIcon, LockIcon, MicrophoneIcon, PaintBrushIcon, SupportIcon, type IconComponent } from '@/shared/ui/icons';
 
 import type { SettingsTab } from '@/shared/lib/routes';
 
@@ -6,8 +6,6 @@ export interface SettingsCategory {
   id: SettingsTab;
   label: string;
   icon: IconComponent;
-  /** only inside the desktop app, which has settings of its own */
-  desktopOnly?: boolean;
 }
 
 export interface SettingsGroup {
@@ -28,13 +26,6 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     ],
   },
   {
-    label: 'Perfil e social',
-    categories: [
-      { id: 'connections', label: 'Conexões', icon: PlugsConnectedIcon },
-      { id: 'activity', label: 'Atividade', icon: GameControllerIcon },
-    ],
-  },
-  {
     label: 'Exibição',
     categories: [
       { id: 'appearance', label: 'Aparência', icon: PaintBrushIcon },
@@ -49,31 +40,13 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     ],
   },
   {
-    label: 'Aplicativo',
-    categories: [
-      { id: 'desktop', label: 'Aplicativo', icon: DesktopIcon, desktopOnly: true },
-      { id: 'downloads', label: 'Baixar o app', icon: DownloadSimpleIcon },
-    ],
-  },
-  {
     label: 'Ajuda',
     categories: [
+      { id: 'downloads', label: 'Instalar o app', icon: DownloadSimpleIcon },
       { id: 'support', label: 'Suporte', icon: SupportIcon },
     ],
   },
 ];
-
-/** Whether this page may show a category: desktop-only pages need the desktop app. */
-export function categoryVisible(category: Pick<SettingsCategory, 'desktopOnly'>, isDesktop: boolean): boolean {
-  return isDesktop || !category.desktopOnly;
-}
-
-/** The groups this account may see here. */
-export function visibleGroups(isDesktop: boolean): SettingsGroup[] {
-  return SETTINGS_GROUPS
-    .map((group) => ({ ...group, categories: group.categories.filter((category) => categoryVisible(category, isDesktop)) }))
-    .filter((group) => group.categories.length > 0);
-}
 
 export function findCategory(id: SettingsTab): SettingsCategory {
   for (const group of SETTINGS_GROUPS) {

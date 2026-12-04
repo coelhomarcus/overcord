@@ -1,7 +1,7 @@
-import { and, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
+import { and, inArray, isNotNull, isNull, lt } from 'drizzle-orm';
 import { config } from '../../config/env.js';
 import { db } from '../../db/client.js';
-import { adminAuditLogs, dataRepairs, externalApiUsage, notifications, outboxEvents, serverAuditLogs } from '../../db/schema.js';
+import { adminAuditLogs, dataRepairs, notifications, outboxEvents, serverAuditLogs } from '../../db/schema.js';
 import type { RetentionTarget } from './retentionPolicy.js';
 
 // Every table that grows with use and has a retention setting. Each batch is its own short
@@ -75,18 +75,6 @@ const builtIn: RetentionTarget[] = [
       const rows = await db.delete(t)
         .where(inArray(t.id, db.select({ id: t.id }).from(t).where(and(isNotNull(t.processedAt), lt(t.processedAt, cutoff))).limit(limit)))
         .returning({ id: t.id });
-      return rows.length;
-    },
-  },
-  {
-    // the hourly counts of calls to Steam, Twitch and the other services (integrations/externalUsage.ts)
-    key: 'external_api_usage',
-    days: () => config.EXTERNAL_USAGE_RETENTION_DAYS,
-    async deleteBatch(cutoff, limit) {
-      const t = externalApiUsage;
-      const rows = await db.delete(t)
-        .where(sql`(${t.hour}, ${t.service}, ${t.purpose}) in (${db.select({ hour: t.hour, service: t.service, purpose: t.purpose }).from(t).where(lt(t.hour, cutoff)).orderBy(t.hour).limit(limit)})`)
-        .returning({ hour: t.hour });
       return rows.length;
     },
   },

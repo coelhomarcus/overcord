@@ -1,7 +1,3 @@
-import { ACTIVITY_CHECKPOINT_MS, ACTIVITY_DAY_MS, closeInterruptedActivitySessions, pruneActivitySessions } from '../modules/activity/activitySessions.js';
-import { activitySessionsWritten, checkpointActivitySessions } from '../modules/presence/presenceStatus.js';
-import { syncConnections } from '../modules/connections/syncWorker.js';
-import { EXTERNAL_USAGE_FLUSH_MS, flushExternalUsage } from '../modules/connections/externalUsageStore.js';
 import { config } from '../config/env.js';
 import { broadcast, restoreCallParticipants, setCallPresenceStore } from '../modules/presence/participants.js';
 import { callPresenceStore, loadCallPresence } from '../modules/presence/callPresenceRepository.js';
@@ -97,11 +93,6 @@ export async function bootstrap(): Promise<void> {
   }
 
   await restoreCalls();
-  await closeInterruptedActivitySessions().catch((err) => log.error('failed to close interrupted activity sessions', err));
-  const pruneActivity = () => pruneActivitySessions().catch((err) => log.error('failed to prune activity sessions', err));
-  void pruneActivity();
-  const activityPruneTimer = setInterval(pruneActivity, ACTIVITY_DAY_MS).unref();
-  const activityCheckpointTimer = setInterval(checkpointActivitySessions, ACTIVITY_CHECKPOINT_MS).unref();
   // LiveKit rooms follow the server's call membership from here on: anyone else is removed
   const callRoomSyncTimer = startCallRoomSync(observeAdminScreens);
   const adminCallMetricsTimer = startAdminCallMetrics();
@@ -124,13 +115,6 @@ export async function bootstrap(): Promise<void> {
 
   // announcements a restart interrupted resume where they stopped (modules/official/announcements.ts)
   void runAnnouncementDeliveries();
-
-  const runConnectionSync = () => syncConnections().catch((err) => log.error('failed to sync profile connections', err));
-  void runConnectionSync();
-  const connectionSyncTimer = setInterval(runConnectionSync, 60_000);
-  connectionSyncTimer.unref();
-  const externalUsageTimer = setInterval(() => void flushExternalUsage(), EXTERNAL_USAGE_FLUSH_MS);
-  externalUsageTimer.unref();
 
   // periodic cleanup of expired and idle sessions — doesn't need to run per
   // request, just enough to keep the table from growing forever. A session
@@ -212,10 +196,6 @@ export async function bootstrap(): Promise<void> {
 
   lifecycle.ready({
     stop() {
-      clearInterval(connectionSyncTimer);
-      clearInterval(externalUsageTimer);
-      clearInterval(activityPruneTimer);
-      clearInterval(activityCheckpointTimer);
       if (callRoomSyncTimer) clearInterval(callRoomSyncTimer);
       clearInterval(adminCallMetricsTimer);
       broadcast({ t: 'server-restart' });
@@ -230,7 +210,7 @@ export async function bootstrap(): Promise<void> {
     },
     closeHttp: async () => {
       await fastify.close();
-      await Promise.all([activitySessionsWritten(), flushAdminCallPeaks(), flushExternalUsage()]);
+      await flushAdminCallPeaks();
     },
   });
 }

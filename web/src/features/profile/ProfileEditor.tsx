@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import type { Area } from 'react-easy-crop';
-import { useNavigate } from 'react-router';
 import { createPortal } from 'react-dom';
 
 import { ImageCropDialog } from '@/shared/ImageCropDialog';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import { cn } from '@/shared/lib/utils';
-import { ROUTES } from '@/shared/lib/routes';
-import { DEFAULT_AVATAR_COLOR, colorFor, normalizeAvatarColor } from '@/shared/Avatar';
+import { DEFAULT_AVATAR_COLOR, normalizeAvatarColor } from '@/shared/Avatar';
 import { UploadProgressModal } from '@/shared/UploadProgressModal';
 import { formatMB } from '@/shared/lib/formatBytes';
 import { AVATAR_MIME_TYPES, MAX_AVATAR_BYTES } from '@/shared/types/protocol';
@@ -16,10 +14,7 @@ import { Button } from '@/shared/ui/primitives/button';
 import { ProfileCard } from './ProfileCard';
 import { ProfileBadges } from './ProfileBadges';
 import { FLOATING_BAR_SLOT_CLASS, FloatingBar, FloatingBarSlotProvider, SAVED_BAR_MS } from '@/shared/FloatingBar';
-import { ProfileConnections } from './ProfileConnections';
-import { ProfileSidebar } from './ProfileSidebar';
-import type { WallDraft } from './ProfileWall';
-import { BANNER_ASPECT_RATIO } from './profileLinks';
+import { BANNER_ASPECT_RATIO } from './profileBanner';
 import { UnsavedProfileChangesDialog } from './UnsavedProfileChangesDialog';
 import { describeProfileSaveError } from './useProfileUpdate';
 import { formatProfileDate } from './useProfileDetails';
@@ -32,11 +27,9 @@ import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { BrushIcon } from '@/shared/ui/icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
 import { useTurbo } from '@/features/turbo/useTurbo';
-import { openTurboCheckout } from '@/features/turbo/turboCheckout';
-import { TurboIcon } from '@/features/turbo/TurboIcon';
-import { TURBO_NAME } from '@/features/turbo/turboText';
+import { TURBO_NAME, TURBO_REQUEST } from '@/features/turbo/turboText';
 import { ProfileCustomizePanel } from './ProfileCustomizePanel';
-import { THEME_HOLD, profileAccent, profileThemeProps, sameStyle } from './profileStyle';
+import { THEME_HOLD, profileThemeProps, sameStyle } from './profileStyle';
 
 const EDITOR_UPLOAD_FAILED = {
   avatar: 'Falha ao enviar a foto.',
@@ -57,10 +50,7 @@ function TurboPreviewBar({ onExit }: { onExit: () => void }) {
       <p className="min-w-0 flex-1 text-label text-text-secondary">Você está vendo uma prévia de como seu perfil poderia ficar com o {TURBO_NAME}.</p>
       <div className="ml-auto flex gap-2">
         <Button type="button" variant="secondary" size="sm" className="touch-target relative" onClick={onExit}>Sair da prévia</Button>
-        <Button type="button" size="sm" className="turbo-fill touch-target relative border-0 font-semibold text-white hover:brightness-110" onClick={() => openTurboCheckout()}>
-          <TurboIcon size={14} onColor />
-          Obter o {TURBO_NAME}
-        </Button>
+        <span className="self-center text-label font-semibold">{TURBO_REQUEST}</span>
       </div>
     </div>
   );
@@ -80,7 +70,6 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
   /** hands the modal the check it runs before closing, and `null` on unmount */
   registerLeaveGuard: (guard: LeaveGuard | null) => void;
 }) {
-  const navigate = useNavigate();
   const { updateProfile, uploadProfileImage, removeProfileImage } = useRoom('updateProfile', 'uploadProfileImage', 'removeProfileImage');
   const state = useRoomState('me');
   const [avatar, setAvatar] = useState(state.me.avatar);
@@ -99,14 +88,8 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
   // the field whose picture is on its way: the crop dialog gives way to the
   // blocking upload modal as soon as the rect is confirmed
   const [activeUpload, setActiveUpload] = useState<'avatar' | 'banner' | null>(null);
-  // what to do once the unsaved-changes prompt is answered (close, or follow a link)
-  const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
+  const [confirmClose, setConfirmClose] = useState(false);
   const [customStatusError, setCustomStatusError] = useState<string | null>(null);
-  // the Wall's unsaved change, if any: it has its own Save, but closing the profile drops it all the same
-  const wallDraft = useRef<WallDraft | null>(null);
-  const onWallDraftChange = useCallback((next: WallDraft | null) => { wallDraft.current = next; }, []);
-  const [wallSaving, setWallSaving] = useState(false);
-  const [wallSaveError, setWallSaveError] = useState<string | null>(null);
   const customStatusActions = useCustomStatusActions(setCustomStatusError);
   const turbo = useTurbo().active;
   // Without Turbo the theme and the name style can only be tried on: the preview shows them here and
@@ -176,20 +159,12 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
   // first instead of silently dropping it.
   useEffect(() => {
     registerLeaveGuard(() => {
-      if (!dirty && !wallDraft.current) return true;
-      setWallSaveError(null);
-      setPendingLeave(() => onClose);
+      if (!dirty) return true;
+      setConfirmClose(true);
       return false;
     });
     return () => registerLeaveGuard(null);
-  }, [registerLeaveGuard, dirty, onClose]);
-
-  function leave(action: () => void) {
-    if (dirty || wallDraft.current) {
-      setWallSaveError(null);
-      setPendingLeave(() => action);
-    } else action();
-  }
+  }, [registerLeaveGuard, dirty]);
 
   async function handleSave() {
     try {
@@ -213,28 +188,14 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
       // dialog stays open, `saveError` shows why
       return;
     }
-    const wall = wallDraft.current;
-    if (wall) {
-      setWallSaveError(null);
-      setWallSaving(true);
-      const saved = await wall.save();
-      setWallSaving(false);
-      if (!saved) {
-        setWallSaveError('Não foi possível salvar o Mural. Confira as conexões e tente novamente.');
-        return;
-      }
-    }
-    const action = pendingLeave;
-    setPendingLeave(null);
-    action?.();
+    setConfirmClose(false);
+    onClose();
   }
 
   function handleDiscardAndLeave() {
     discard();
-    wallDraft.current?.reset();
-    const action = pendingLeave;
-    setPendingLeave(null);
-    action?.();
+    setConfirmClose(false);
+    onClose();
   }
 
   function handleFilePicked(field: 'avatar' | 'banner', e: ChangeEvent<HTMLInputElement>) {
@@ -334,16 +295,15 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
         onPointerDownCapture={rememberTouched}
         onFocusCapture={rememberTouched}
         className={cn(
-          'scrollbar-none min-h-0 overflow-y-auto md:grid md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden',
+          'scrollbar-none min-h-0 overflow-y-auto md:grid md:grid-cols-[minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden',
           // the modal stops clipping on wide screens so the brush tab can hang outside it: the form rounds itself
           // instead. It stays unpositioned, so the tab's box is the modal and the form does not clip it either.
           'lg:rounded-[11px]',
-          customizeColumn && 'lg:grid-cols-[16rem_minmax(0,26rem)_minmax(0,1fr)]',
+          customizeColumn && 'lg:grid-cols-[16rem_minmax(0,1fr)]',
           (showBar || previewing) && 'pb-20 md:pb-0 [&_*]:scroll-mb-24',
           theme.className,
         )}
         style={theme.style}
-        // ProfileModal widens by the column's width while it shows, so the Wall keeps its own
         data-profile-customize={customizeColumn || undefined}
       >
         {wide && (panelCollapsed ? (
@@ -399,7 +359,6 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
             bannerUploading={uploadingBanner}
             onDisplayNameChange={(value) => edit('displayName', value)}
             onBioChange={(value) => edit('bio', value)}
-            hideLinks
             fieldsDisabled={saving}
             footer={(
               <div className="mt-5 flex flex-col gap-5">
@@ -422,32 +381,11 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
                     </div>
                   )}
                 </dl>
-                <ProfileConnections
-                  links={state.me.profileLinks}
-                  steamConnection={details.details?.steamConnection}
-                  onAdd={() => leave(() => { navigate(ROUTES.settingsTab('connections')); onClose(); })}
-                />
               </div>
             )}
           />
           {!wide && <ProfileCustomizePanel className="border-t border-border" {...customizeProps()} />}
         </div>
-        {userId && (
-          <div className="flex min-h-80 min-w-0 flex-col border-t border-border md:min-h-0 md:border-t-0">
-            <ProfileSidebar
-              userId={userId}
-              owner
-              accent={profileAccent(shownStyle, colorFor(userId, draft.avatarColor))}
-              status={details.status}
-              details={details.details}
-              onRetry={details.retry}
-              onOpenProfile={() => {}}
-              onOpenServer={() => {}}
-              onLeave={(go) => leave(() => { go(); onClose(); })}
-              onWallDraftChange={onWallDraftChange}
-            />
-          </div>
-        )}
         <input
           ref={avatarFileInputRef}
           aria-label="Selecionar foto de perfil"
@@ -472,7 +410,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
           error={saveError}
           onReset={dirty ? discard : undefined}
         />
-        {/* the preview's own bar, stacked with the save one when both wait: a preview is never saved, only left or bought */}
+        {/* the preview's own bar, stacked with the save one when both wait: a preview is kept separate from the saved profile */}
         {previewing && barSlot && createPortal(<TurboPreviewBar onExit={() => setPreviewStyle(undefined)} />, barSlot)}
         {/* a phone's modal runs under the home indicator: the bars rest above it */}
         <div ref={setBarSlot} className={cn(FLOATING_BAR_SLOT_CLASS, 'bottom-[calc(1rem+var(--safe-bottom))] md:bottom-4')} />
@@ -481,10 +419,10 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
       {customStatusActions.dialog}
 
       <UnsavedProfileChangesDialog
-        open={pendingLeave !== null}
-        saving={saving || wallSaving}
-        error={saveError ?? wallSaveError}
-        onContinueEditing={() => setPendingLeave(null)}
+        open={confirmClose}
+        saving={saving}
+        error={saveError}
+        onContinueEditing={() => setConfirmClose(false)}
         onDiscardAndLeave={handleDiscardAndLeave}
         onSaveAndLeave={() => void handleSaveAndLeave()}
       />

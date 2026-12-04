@@ -87,9 +87,9 @@ describe('DirectProfilePanel', () => {
     renderWithRoom(<MemoryRouter><DirectProfilePanel user={bea} onOpenProfile={onOpenProfile} /></MemoryRouter>);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: '1 amigo mútuo' }));
-    expect(onOpenProfile).toHaveBeenLastCalledWith('u-bea', 'common');
+    expect(onOpenProfile).toHaveBeenLastCalledWith('u-bea');
     await user.click(screen.getByRole('button', { name: '1 servidor mútuo' }));
-    expect(onOpenProfile).toHaveBeenLastCalledWith('u-bea', 'common');
+    expect(onOpenProfile).toHaveBeenLastCalledWith('u-bea');
   });
 
   it('stays a skeleton as a whole until its details are read, then shows everything at once', async () => {

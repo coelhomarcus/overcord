@@ -41,8 +41,8 @@ const GUIDE: { source: string; note?: string }[] = [
   { source: '> citação' },
   { source: '- item de lista' },
   { source: '1. item numerado' },
-  { source: 'https://overcord.app', note: 'vira link' },
-  { source: '<https://overcord.app>', note: 'link sem o cartão de prévia' },
+  { source: 'https://chat.example.com', note: 'vira link' },
+  { source: '<https://chat.example.com>', note: 'link sem o cartão de prévia' },
 ];
 
 /** The announcement's text field: a row of formatting buttons over it, the help beside them. */

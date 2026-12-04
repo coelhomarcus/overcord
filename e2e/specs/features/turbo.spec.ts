@@ -21,23 +21,13 @@ test.describe('turbo', () => {
     await expect(app.page.getByRole('heading', { name: 'Mais Overcord com o Turbo' })).toBeVisible();
     await expect(app.page.getByRole('row', { name: /Envio de arquivos/ })).toContainText('Até 256MB');
 
-    // the plan card picks how to pay and the checkout opens on it; paying is still to come
-    await app.page.getByRole('navigation', { name: 'Seções do Turbo' }).getByRole('button', { name: 'Planos' }).click();
-    const turboCard = app.page.getByRole('region', { name: 'Escolha seu plano' }).getByRole('article', { name: 'Turbo' });
-    await turboCard.getByText('Pagamento único').click();
-    await turboCard.getByRole('button', { name: 'Assinar' }).click();
-    const checkout = app.page.getByRole('dialog', { name: 'Finalização' });
-    await expect(checkout.getByRole('radio', { name: /Pagamento único/ })).toBeChecked();
-    await expect(checkout.getByRole('button', { name: 'Em breve' })).toBeDisabled();
-    await checkout.getByRole('button', { name: 'Voltar' }).click();
-    await expect(checkout).toHaveCount(0);
+    await expect(app.page.getByText('Peça para o admin').first()).toBeVisible();
 
     // the grant reaches the open page through `my-turbo`, without a reload
     const changed = app.waitForSocketEvent('my-turbo');
     await giveTurbo(users, member, admin);
     await changed;
     await expect(app.page.getByRole('heading', { name: 'Seu Turbo está ativo' })).toBeVisible();
-    await expect(app.page.getByRole('button', { name: 'Assinar' })).toHaveCount(0);
   });
 
   test('a file over 8 MB offers Turbo, and goes once Turbo is granted', async ({ users }) => {

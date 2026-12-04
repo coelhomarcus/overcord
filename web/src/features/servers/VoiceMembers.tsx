@@ -17,16 +17,8 @@ import { useMuteForMe } from '@/features/calls/useMuteForMe';
 import { participantMicMuted, useOwnMic } from '@/features/calls/micState';
 import { useStreamPreview } from '@/features/calls/streamPreviewStore';
 import { WatchButton } from '@/features/calls/WatchButton';
-import { useUserActivity } from '@/features/activity/activityDisplay';
-import { ActivityCard, ActivityIcon } from '@/features/activity/ActivityLine';
-import { activityLine } from '@/features/activity/activityText';
 import { canInChannel, canMoveInto, canMoveOutOf } from './serverUtils';
 import { PERMISSIONS } from './permissionBits';
-
-const ACTIVITY_NOW = {
-  playing: 'Jogando agora',
-  using: 'Usando agora',
-} as const;
 
 /** Who is being dragged out of which voice channel, while the drag lasts. */
 export interface VoiceDrag {
@@ -114,25 +106,6 @@ function LiveBadge({ person, previewable, tapOpensPreview, onWatch }: {
       </PopoverTrigger>
       <PopoverContent side="right" align="center" sideOffset={8} className="w-auto p-1.5">
         <StreamPreview participantId={person.id} name={person.displayName} onWatch={watch} />
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-/** The icon of the game (or app) someone is in, beside their name. Hovering it, focusing it or
- * tapping it opens a small card: "Jogando agora", the name and the time it has run. A tap opens it
- * too, so a finger and a screen reader reach what a mouse sees on hover. */
-function VoiceActivity({ person }: { person: VoicePerson }) {
-  const activity = useUserActivity(person.userId);
-  if (!activity) return null;
-  return (
-    <Popover>
-      <PopoverTrigger openOnHover delay={150} aria-label={activityLine(activity)}
-        className="flex flex-none rounded-sm focus-ring">
-        <ActivityIcon activity={activity} size={16} />
-      </PopoverTrigger>
-      <PopoverContent side="right" align="center" sideOffset={8} className="w-72 p-0">
-        <ActivityCard activity={activity} heading={ACTIVITY_NOW[activity.kind]} className="border-0 bg-transparent" />
       </PopoverContent>
     </Popover>
   );
@@ -315,7 +288,6 @@ export function VoiceMembers({ server, channel, onOpenProfile, onNavigate, drag,
                 </span>
                 <span className="truncate">{person.displayName}</span>
               </button>
-              <VoiceActivity person={person} />
               <VoiceStatus person={person} previewable={canPreview && !person.isMe} tapOpensPreview={touchFirst && !inThisCall} onWatch={watchOf(person)} />
               {/* right-click and long press open the same menu; this is the way
                   for a keyboard or a screen reader, shown only once focused */}

@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { useRoom } from '@/state/RoomContext';
-import { serverNow } from '@/features/activity/serverClock';
+import { serverNow } from '@/shared/lib/serverClock';
 
 /** What a page needs to know about the account's Turbo. Only for showing what is locked: the server
  * checks every limit on its own, so a page that is wrong here only shows the wrong lock. */

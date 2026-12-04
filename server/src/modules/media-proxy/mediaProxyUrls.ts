@@ -1,49 +1,10 @@
-import { STEAM_ASSET_HOST } from '../../integrations/steam/steamAssets.js';
-import { STEAM_IMAGE_HOSTS } from '../../integrations/steam/steamWebApi.js';
-import { TWITCH_IMAGE_HOSTS } from '../../integrations/twitch/twitch.js';
 import crypto from 'node:crypto';
-import { igdbCoverUrl, isCoverImageId, type CoverSize } from '../../integrations/igdb/igdb.js';
 
-// The addresses of /api/media-proxy. Never an open proxy: a picture is either
-// named by an id on a fixed host (IGDB covers, YouTube thumbnails, which the
-// browser can build itself) or carries a URL the server already holds, signed
-// with the instance's key, so only URLs that came out of our own payloads are
-// ever fetched. A leaf module, free of the database, so every module that
-// sends a picture can build its address.
+// Link preview images carry a URL found by the server and signed with the instance's key.
+// YouTube thumbnails use a video ID on a fixed host.
 
 export const MEDIA_PROXY_PATH = '/api/media-proxy';
-/** The same proxy on the administration site, which has no app session: the admin's own session opens it. */
-export const ADMIN_MEDIA_PROXY_PATH = '/api/admin/media-proxy';
-
-/** A payload with every media proxy address moved to the admin site's copy, for an admin page that
- * shows what users see (the profile preview). Other strings pass through untouched. */
-export function forAdminSite<T>(value: T): T {
-  if (typeof value === 'string') {
-    return (value.startsWith(`${MEDIA_PROXY_PATH}/`) ? ADMIN_MEDIA_PROXY_PATH + value.slice(MEDIA_PROXY_PATH.length) : value) as T;
-  }
-  if (Array.isArray(value)) return value.map(forAdminSite) as T;
-  if (value && typeof value === 'object' && !(value instanceof Date)) {
-    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, forAdminSite(item)])) as T;
-  }
-  return value;
-}
-
-/** Signed kinds, each with the host its URLs must be on (null: any public
- * host, for the pictures link previews found on arbitrary pages). */
-const SIGNED_KINDS = {
-  mal: ['cdn.myanimelist.net'],
-  github: ['avatars.githubusercontent.com'],
-  steam: STEAM_IMAGE_HOSTS,
-  twitch: TWITCH_IMAGE_HOSTS,
-  preview: null,
-  // the loop of a Steam mini profile background, the one video the proxy serves
-  'steam-video': [STEAM_ASSET_HOST],
-} as const satisfies Record<string, readonly string[] | null>;
-export type SignedKind = keyof typeof SIGNED_KINDS;
-/** Kinds whose addresses are videos, served by the video side of the proxy. */
-export const VIDEO_KINDS: readonly string[] = ['steam-video'] satisfies SignedKind[];
-
-const COVER_SIZES: readonly CoverSize[] = ['cover_small', 'cover_big'];
+type SignedKind = 'preview';
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 const MAX_TARGET_LENGTH = 2048;
 // 128 bits: unguessable, and short enough to keep the address readable
@@ -61,26 +22,23 @@ function sign(kind: SignedKind, target: string): string {
   return crypto.createHmac('sha256', key!).update(`${kind}\n${target}`).digest('base64url').slice(0, SIGNATURE_LENGTH);
 }
 
-/** The URL as one a kind may fetch, or null: http(s) only (https on the
- * fixed hosts), no credentials, the kind's own host. */
-export function allowedTarget(kind: SignedKind, raw: string): URL | null {
+/** The URL a signed preview may fetch. */
+export function allowedTarget(raw: string): URL | null {
   if (raw.length > MAX_TARGET_LENGTH) return null;
   let url: URL;
   try { url = new URL(raw); } catch { return null; }
   if (url.username || url.password) return null;
-  const host = SIGNED_KINDS[kind];
-  if (host === null) return url.protocol === 'https:' || url.protocol === 'http:' ? url : null;
-  return url.protocol === 'https:' && (host as readonly string[]).includes(url.hostname) && !url.port ? url : null;
+  return url.protocol === 'https:' || url.protocol === 'http:' ? url : null;
 }
 
-/** The proxied address of a picture (or, for a video kind, a video) the server is about to send, or null
+/** The proxied address of a picture the server is about to send, or null
  * when the URL is not one this kind may fetch (it is dropped rather than
  * handed to the browser as is). */
 export function proxiedImageUrl(kind: SignedKind, url: string | null | undefined): string | null {
   if (!url) return null;
   if (url.startsWith(`${MEDIA_PROXY_PATH}/`)) return url;
   if (!key) return url;
-  const target = allowedTarget(kind, url);
+  const target = allowedTarget(url);
   if (!target) return null;
   const href = target.href;
   // the URL rides in the query: base64 makes it a third longer, and a path
@@ -91,30 +49,17 @@ export function proxiedImageUrl(kind: SignedKind, url: string | null | undefined
 /** The URL a signed address stands for, or null for a tampered, foreign or
  * malformed one. */
 export function verifiedTarget(kind: string, signature: string, encoded: unknown): URL | null {
-  if (typeof encoded !== 'string' || !key || !Object.hasOwn(SIGNED_KINDS, kind) || encoded.length > MAX_TARGET_LENGTH * 2) return null;
+  if (typeof encoded !== 'string' || !key || kind !== 'preview' || encoded.length > MAX_TARGET_LENGTH * 2) return null;
   if (!/^[A-Za-z0-9_-]+$/.test(encoded)) return null;
   const href = Buffer.from(encoded, 'base64url').toString('utf8');
-  const expected = Buffer.from(sign(kind as SignedKind, href));
+  const expected = Buffer.from(sign(kind, href));
   const given = Buffer.from(signature);
   if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return null;
-  return allowedTarget(kind as SignedKind, href);
+  return allowedTarget(href);
 }
 
-function isCoverSize(value: string): value is CoverSize {
-  return (COVER_SIZES as readonly string[]).includes(value);
-}
 function isYoutubeId(value: string): boolean {
   return YOUTUBE_ID.test(value);
-}
-
-/** Mirrored by web/src/shared/lib/mediaProxy.ts, which builds the same ones. */
-export function igdbCoverProxyUrl(imageId: string, size: CoverSize): string {
-  return `${MEDIA_PROXY_PATH}/igdb/${size}/${imageId}`;
-}
-
-/** The upstream of an IGDB cover address, or null. */
-export function igdbCoverUpstream(size: string, imageId: string): string | null {
-  return isCoverSize(size) && isCoverImageId(imageId) ? igdbCoverUrl(imageId, size) : null;
 }
 
 /** The upstream of a YouTube thumbnail address, or null. */

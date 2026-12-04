@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import {
-  ADMIN_MEDIA_PROXY_PATH, allowedTarget, forAdminSite, igdbCoverProxyUrl, igdbCoverUpstream, MEDIA_PROXY_PATH, proxiedImageUrl, setMediaProxyKey, verifiedTarget, youtubeThumbnailUpstream,
+  MEDIA_PROXY_PATH, proxiedImageUrl, setMediaProxyKey, verifiedTarget, youtubeThumbnailUpstream,
 } from '../../../src/modules/media-proxy/mediaProxyUrls.js';
 
 const parts = (address: string) => {
@@ -42,21 +42,6 @@ describe('signed addresses', () => {
     assert.equal(verifiedTarget('preview', signature, target), null);
   });
 
-  it('keep each fixed-host kind on its host', () => {
-    assert.ok(proxiedImageUrl('mal', 'https://cdn.myanimelist.net/images/anime/1/2.jpg'));
-    assert.ok(proxiedImageUrl('github', 'https://avatars.githubusercontent.com/u/1?v=4'));
-    assert.ok(proxiedImageUrl('steam', 'https://avatars.fastly.steamstatic.com/a.jpg'));
-    assert.ok(proxiedImageUrl('steam', 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/570/header.jpg'));
-    assert.ok(proxiedImageUrl('twitch', 'https://static-cdn.jtvnw.net/previews/live.jpg'));
-    assert.equal(proxiedImageUrl('steam', 'https://steamcommunity.com/device.png'), null);
-    assert.equal(proxiedImageUrl('twitch', 'https://static-cdn.jtvnw.net.example.com/img.png'), null);
-    // dropped, never handed to the browser as is
-    assert.equal(proxiedImageUrl('mal', 'https://attacker.example/track.png'), null);
-    assert.equal(proxiedImageUrl('github', 'http://avatars.githubusercontent.com/u/1'), null);
-    assert.equal(proxiedImageUrl('github', 'https://avatars.githubusercontent.com:8443/u/1'), null);
-    assert.equal(allowedTarget('mal', 'https://cdn.myanimelist.net.attacker.example/x.jpg'), null);
-  });
-
   it('take any public http(s) picture for previews, but no credentials or other schemes', () => {
     assert.ok(proxiedImageUrl('preview', 'http://example.com/og.png'));
     assert.equal(proxiedImageUrl('preview', 'https://user:pass@example.com/og.png'), null);
@@ -81,14 +66,6 @@ describe('without a key (before boot)', () => {
 });
 
 describe('addresses by id', () => {
-  it('build IGDB covers on the fixed host from a valid id and size only', () => {
-    assert.equal(igdbCoverProxyUrl('co1abc', 'cover_big'), '/api/media-proxy/igdb/cover_big/co1abc');
-    assert.equal(igdbCoverUpstream('cover_small', 'co1abc'), 'https://images.igdb.com/igdb/image/upload/t_cover_small/co1abc.jpg');
-    assert.equal(igdbCoverUpstream('t_original', 'co1abc'), null);
-    assert.equal(igdbCoverUpstream('cover_big', '..%2F..%2Fx'), null);
-    assert.equal(igdbCoverUpstream('cover_big', 'CO1ABC'), null);
-  });
-
   it('build YouTube thumbnails from a video id only', () => {
     assert.equal(youtubeThumbnailUpstream('dQw4w9WgXcQ'), 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
     assert.equal(youtubeThumbnailUpstream('dQw4w9WgXc'), null);
@@ -98,29 +75,8 @@ describe('addresses by id', () => {
   it('are built by the client the same way', () => {
     const web = fs.readFileSync(path.resolve(import.meta.dirname, '../../../../web/src/shared/lib/mediaProxy.ts'), 'utf8');
     assert.ok(web.includes(`MEDIA_PROXY_PATH = '${MEDIA_PROXY_PATH}'`));
-    assert.ok(web.includes('`${MEDIA_PROXY_PATH}/igdb/${size}/${imageId}`'));
     assert.ok(web.includes('`${MEDIA_PROXY_PATH}/youtube/${videoId}`'));
     const routes = fs.readFileSync(path.resolve(import.meta.dirname, '../../../src/modules/media-proxy/mediaProxy.ts'), 'utf8');
-    // the routes take their base as an option (the admin site registers a copy), the app's by default
-    assert.ok(routes.includes('path = MEDIA_PROXY_PATH'));
-    assert.ok(routes.includes('`${path}/igdb/:size/:imageId`'));
-    assert.ok(routes.includes('`${path}/youtube/:videoId`'));
-  });
-});
-
-describe('forAdminSite', () => {
-  it('moves every media proxy address of a payload to the admin site, leaving the rest', () => {
-    const payload = {
-      avatar: '/uploads/a.png',
-      wall: [{ data: { avatarUrl: `${MEDIA_PROXY_PATH}/steam/sig?u=abc`, items: [{ imageUrl: `${MEDIA_PROXY_PATH}/igdb/cover_big/co1` }, { imageUrl: null }] } }],
-      count: 3,
-      label: 'a /api/media-proxy/ mention',
-    };
-    assert.deepEqual(forAdminSite(payload), {
-      avatar: '/uploads/a.png',
-      wall: [{ data: { avatarUrl: `${ADMIN_MEDIA_PROXY_PATH}/steam/sig?u=abc`, items: [{ imageUrl: `${ADMIN_MEDIA_PROXY_PATH}/igdb/cover_big/co1` }, { imageUrl: null }] } }],
-      count: 3,
-      label: 'a /api/media-proxy/ mention',
-    });
+    assert.ok(routes.includes('`${MEDIA_PROXY_PATH}/youtube/:videoId`'));
   });
 });

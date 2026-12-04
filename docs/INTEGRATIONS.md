@@ -11,14 +11,6 @@ Every external service Overcord talks to, including where its calls originate, w
 | [Have I Been Pwned](#have-i-been-pwned) | Refusing breached passwords | Server (on sign-up, password change and reset) | None | No |
 | [Web Push](#web-push) | Browser push notifications | Server | `PUSH_VAPID_*` | No |
 | [KLIPY](#klipy) | GIF picker | Browser | `KLIPY_API_KEY` | No |
-| [MyAnimeList](#myanimelist) | Wall widget | Server (background) | `MAL_CLIENT_ID` | No |
-| [GitHub](#github) | Wall widgets | Server (background) | None | No |
-| [GitHub Releases](#github-releases) | The desktop installer the web app offers | Server (on demand, cached) | `DESKTOP_RELEASES_REPO` | No |
-| [IGDB](#igdb) | Game search for the Wall; names of games someone is playing | Server (on demand) | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | No |
-| [Steam](#steam) | Public profile, recent games and playtime on the Wall | Server (on connect and in the background) | `STEAM_WEB_API_KEY` | No |
-| [Twitch](#twitch) | Live streams and recent VODs on the Wall | Server; browser for the player | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | No |
-| [SteamGridDB](#steamgriddb) (and Steam's CDN) | Activity icons and fallback banners for Steam games on the Wall | Server (on demand; icons stored and banners cached by us) | `STEAMGRIDDB_API_KEY` | No |
-| [Discord application API](#discord-application-api) | Name and pictures of a game reporting through Discord Rich Presence | Server (on demand, cached) | None | No |
 | [Link previews](#link-previews) | Cards for links pasted in chat | Server | None | Built in |
 | [oEmbed providers](#oembed) | Previews for YouTube, Vimeo, SoundCloud, Spotify, X, TikTok, Reddit | Server | None | Built in |
 | [Embedded players](#embedded-players) | YouTube, Twitch, Vimeo, SoundCloud, Streamable players | Browser, after a click | None | Built in |
@@ -78,7 +70,7 @@ Push notifications through each browser vendor's push service, with VAPID (`serv
 - **Destinations:** subscription endpoints come from the browser, so only HTTPS endpoints on `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com`, without a custom port or credentials, are accepted.
 - **Content:** written in Brazilian Portuguese. A DM is titled by the sender, a channel message `#channel · Server`; mentions, friend requests, acceptances and server invitations name who and where. Message text is cut to 120 characters, and left out when the account turns off "Show message text". New messages in one conversation replace the previous notification. The sender's avatar is fetched by the service worker from our origin (external avatars are never used).
 - **Delivery:** by the notification outbox worker, `aes128gcm`, every payload padded with trailing spaces to 3072 bytes before encryption (`PUSH_PAYLOAD_BYTES`), so its size on the wire says nothing about the message's length, a TTL of one hour for chat messages and 24 hours for the rest, honouring `Retry-After`. Nothing is pushed to an account in do not disturb, or for a server, channel or DM whose notification level or mute rules it out; the notification stays in the in-app list either way.
-- **Open tabs:** friend requests, acceptances and invitations also go to the account's open connections as a `notice` socket message, which the desktop app and browsers without push show as a page notification.
+- **Open tabs:** friend requests, acceptances and invitations also go to the account's open connections as a `notice` socket message, which browsers without push show as a page notification.
 - **Configuration:** `PUSH_VAPID_PUBLIC_KEY`, `PUSH_VAPID_PRIVATE_KEY`, `PUSH_VAPID_SUBJECT`, all three or none (the server refuses to start otherwise), from `bunx --bun web-push generate-vapid-keys`. Production needs an HTTPS `APP_URL`. New keys break every existing subscription.
 - **When missing:** push is unavailable and nothing is pushed; open tabs still get `notice`.
 
@@ -90,104 +82,6 @@ GIF search and trending in the composer (`web/src/features/gifs/klipy.ts`; key s
 - **Data sent:** a customer ID of `sha256("klipy:" + userId)` cut to 32 characters, stable per user but not our account ID.
 - **Configuration:** `KLIPY_API_KEY`; the Content-Security-Policy then allows `https://api.klipy.com`.
 - **When missing:** the GIF button is hidden.
-
-## MyAnimeList
-
-The "Recent anime activity" Wall widget (`server/src/integrations/myanimelist/myanimelist.ts`).
-
-- **API:** the official v2 API, the user's 8 most recently updated list entries, with `X-MAL-CLIENT-ID`. Public lists need only the client ID. Covers only from `cdn.myanimelist.net`.
-- **Configuration:** register an app at <https://myanimelist.net/apiconfig> and set `MAL_CLIENT_ID`.
-- **When missing:** MyAnimeList connections report `unavailable`; nothing else is affected.
-- **Data sent:** the username the owner typed.
-
-## GitHub
-
-The "GitHub profile" and "Contributions" Wall widgets (`server/src/integrations/github/github.ts`), with no token, sent with `User-Agent: Overcord`.
-
-- **Requests per sync:** `GET https://api.github.com/users/{username}` for name, avatar and counts, and `GET https://github.com/users/{username}/contributions`, the public contribution calendar. The calendar is HTML, not an API, so a markup change on GitHub can break it; anything unrecognised fails the sync and keeps the previous snapshot.
-- **Rate limit:** anonymous access allows 60 requests per hour per IP, so syncs are spaced 65 seconds apart across instances, and a rate-limit answer pauses the provider. Other traffic from the same IP eats into the budget.
-
-### How connection syncing works
-
-The backend refreshes MyAnimeList, GitHub, Steam and Twitch snapshots in the background. Viewing a profile reads stored snapshots, apart from Twitch's live status.
-
-- The backend checks for due connections at startup, every minute, and after a connection is added or edited. PostgreSQL leases prevent overlapping syncs. Each connection refreshes every 24 hours, and MyAnimeList requests are spaced 1.1 seconds apart.
-- A failed sync keeps the last good snapshot. `not_found`, `private` and `invalid_response` wait for the next day; `rate_limited` and `unavailable` retry with backoff, honouring `Retry-After` and `X-RateLimit-Reset`.
-- Requests time out after 10 seconds, refuse redirects and cap bodies at 2 MB (`server/src/integrations/connectionHttp.ts`).
-- An administrator can put a connection back at the front of the queue or remove it from the account's page in the panel (**Conexões** tab), with a reason recorded as `user.resync_connection` or `user.remove_connection`. A resync still waits for the service's spacing.
-
-### Usage metering
-
-Every request the server makes to a third-party service is counted: the connection syncs and checks, IGDB and SteamGridDB, Twitch's live status and the media proxy's upstream fetches (cache misses). `server/src/integrations/externalUsage.ts` counts in memory by hour, service (Steam, Twitch, GitHub, MyAnimeList, IGDB, SteamGridDB, other) and purpose (`api` for data, `media` for pictures and videos): requests, failures, rate-limit refusals and the bytes read. Each instance adds its counts to `external_api_usage` every minute and on shutdown, so a crash loses at most a minute. Rows are kept `EXTERNAL_USAGE_RETENTION_DAYS` (90 by default). The panel's **Conexões** page shows the last 24 hours and 30 days, the connections per service with their sync state and stored snapshot size, the syncs due in the next day and the connections that keep failing (`GET /api/admin/connections`).
-
-## GitHub Releases
-
-The desktop installer the web app offers: beside the login form, in a one-time announcement for browsers on Windows, and in Settings → Baixar o app. These are the releases installed apps update from ([DEPLOY.md](DEPLOY.md#updates-and-data)).
-
-- **Request:** `GET /api/desktop/downloads` (no session needed) answers the latest release's version, page and Windows installer link, from `GET https://api.github.com/repos/<DESKTOP_RELEASES_REPO>/releases/latest` without a token. Drafts and prereleases are skipped, and a release without a Windows installer counts as none (`server/src/modules/desktop/`).
-- **Rate limit:** 60 unauthenticated requests per hour per server address, so the answer is cached 15 minutes (a failure 1 minute, keeping the last good answer).
-- **Configuration:** `DESKTOP_RELEASES_REPO=<owner>/<repo>`, the repository the desktop workflow publishes to.
-- **When missing:** the route answers 404 and the web app offers no installer. A GitHub outage does the same until the next good answer.
-- **Data sent:** nothing about anyone; the browser downloads straight from GitHub.
-
-## IGDB
-
-Game search for the four games widgets (favorite game, games I like, games in rotation, want to play), and the names of games someone is playing. There is no connected account: the owner picks games by hand, and the server calls IGDB only while someone searches or a game is detected.
-
-- **Code:** `server/src/integrations/igdb/igdb.ts`, `server/src/modules/games/`; the picker is `web/src/features/games/`. IGDB signs in with the [Twitch app token](#twitch).
-- **Search:** `GET /api/games/search?q=` (signed-in) queries `POST https://api.igdb.com/v4/games` for 10 games, editions left out. The browser never talks to IGDB.
-- **Rate limit:** IGDB allows about 4 requests per second per client ID. Queries are normalised (2 to 64 characters), cached 6 hours (500 entries), shared while in flight, and limited to 20 cache misses per user per minute. Real requests are paced through Postgres at one per 300 ms across instances; a search waits up to 2 seconds for a slot, then answers 429. An IGDB 429 holds everyone back for its `Retry-After`.
-- **Errors:** `503 games_unavailable` (no credentials), `502 games_search_failed`, `429 rate_limited`, `400 invalid_request`.
-- **What is stored:** the picked game's snapshot (id, name, slug, cover id, release year) in `profile_games`, validated strictly since it comes from the browser and never refreshed. The server builds the links itself (game pages on `www.igdb.com`, covers through the media proxy from `images.igdb.com`). One favorite, eight games in each other list.
-- **Activity:** `GET /api/activity/game?steam=<app id>&name=<name>` (signed-in) finds the IGDB name of a detected game, by Steam app id first and then by exact name, and returns its icon from [SteamGridDB](#steamgriddb). The answer is shared by everyone in `activity_games` (30 days when found, a day when not), with the same pacing and a budget of 20 misses per user per minute. Without credentials it answers the detected name (`server/src/modules/activity/`).
-- **Configuration:** register an app at <https://dev.twitch.tv/console> (the Twitch account needs two-factor authentication; any OAuth redirect URL, `http://localhost` works) and set `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET`.
-- **When missing:** search answers `games_unavailable` and the picker says so; saved games still show, and the Twitch connection is hidden.
-- **Data sent:** the search text, or a game's Steam app id or name, with the app's credentials; nothing about the user.
-- **Terms:** free for non-commercial use under the Twitch Developer Service Agreement; commercial use needs an IGDB partnership. Covers on the Wall link to igdb.com and the picker credits IGDB.
-
-## Steam
-
-The Wall shows the public Steam profile, drawn like Steam's own mini profile, and its recent games. The recent widget shows playtime for the last two weeks. The most-played widget ranks those games by lifetime playtime. The connection accepts a vanity name, a SteamID64 or a profile URL, and stores the canonical profile URL.
-
-- **API** `ISteamUser` (`ResolveVanityURL`, `GetPlayerSummaries`) and `IPlayerService` (`GetOwnedGames`, `GetSteamLevel`, `GetProfileItemsEquipped`) on `api.steampowered.com`. A signed-out request to the profile on `steamcommunity.com` supplies the game count, in-game status and eligible app IDs. The playtime request includes only the recent games for which that page shows playtime. Steam requires sign-in to view the full library page.
-- **Sync** Connecting checks the profile and its **Game details** are public. The [backend](#how-connection-syncing-works) checks again every 24 hours. If a refresh fails, the Wall hides the saved Steam widgets until the next successful refresh.
-- **Mini profile:** the Points Shop items the profile has equipped (`GetProfileItemsEquipped`): the mini profile background (a still picture and its WebM/MP4 loop), the avatar frame and the animated avatar, all files under `community_assets/images/items/` on `shared.fastly.steamstatic.com`. The background fills the compact widget and stays aligned to the top when cropped. An item Steam describes in an unexpected way is left out, never the profile. Snapshots from before this feature show the plain avatar until their next refresh. Under reduced motion the loop gives way to its still picture and the animated avatar and frame to their first frame. Steam draws levels past 100 as other shapes; we keep the ring with its colours per ten.
-- **Pictures:** the media proxy serves game banners, avatars, frames and the background's still, and its video side serves the background loop. If the standard CDN address for a game banner fails, the proxy checks the public Steam Store `/api/appdetails` endpoint for that app's official header. If that image is also unavailable, it tries [SteamGridDB](#steamgriddb). The lookup is cached with the image and applies to existing widgets. If no banner loads, the tile displays the game's title in the same 460:215 space. With `MEDIA_PROXY=0`, banners use the direct Steam CDN address.
-- **Configuration:** a [Steam Web API key](https://steamcommunity.com/dev/apikey) in `STEAM_WEB_API_KEY`. It stays on the server.
-- **When missing:** the Steam connection option is hidden.
-
-## Twitch
-
-The channel with its game, title and viewer count when live (or its offline banner and the last stream's date), and up to six recent VODs, as Wall widgets. The connection is a login name.
-
-- **API:** `server/src/integrations/twitch/twitch.ts` calls [Helix](https://dev.twitch.tv/docs/api/reference/): `GET /users` to check the login, `GET /videos?type=archive&first=6`, and `GET /streams` for live status. One client-credentials token per process is shared with IGDB and renewed a minute before expiry or after a 401.
-- **Sync:** connecting reads the profile and VODs, and the [backend](#how-connection-syncing-works) refreshes them. Live status is read when a Wall is viewed and cached for 60 seconds per login.
-- **Pictures:** avatars, offline banners and thumbnails through the media proxy, from Twitch's CDN hosts. The player loads from Twitch after the viewer clicks it.
-- **Configuration:** the IGDB app's `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET`.
-- **When missing:** the Twitch connection option is hidden.
-
-## SteamGridDB
-
-Community artwork for activity icons and for Steam games on the Wall whose official banners are unavailable.
-
-- **When:** `GET /api/activity/game` looks the icon up next to the IGDB name; with `kind=using` (an app) it looks up only the icon and answers the name as sent. The page first uploads the icon the desktop app read from the program and sends it as `ref`, a reference for picking among the community's icons.
-- **Choosing:** the game is found by Steam app id, else by exact name (the newest release among equal names). An app is found as SteamGridDB files software, `<name> (Program)`, else by its exact name, and is kept under a key of its own (`app:<name>`) so it never takes a same-named game's icon. A Steam game uses Steam's own icon when it is 64 px or larger; otherwise the community icon closest to the reference (Steam's small icon, or the program's own for a game outside Steam) wins, falling back to the one marked official, then the first. Only safe-for-work, non-humor, non-epilepsy icons are requested.
-- **Wall banners:** the media proxy asks `/api/v2/grids/steam/<app id>` for still grids at 460 × 215 or 920 × 430, excluding NSFW, humorous and epilepsy-tagged artwork. It tries up to three matching images in API order.
-- **Stored:** re-encoded to a 96 px WebP in `UPLOAD_DIR/activity-icons/` and served by us; the choice is kept in `activity_game_icons` (30 days when found, a day when not). Which icon a game or app shows is always the server's when it found one, whatever a client reports; the program's own icon stands only for one it did not. 20 misses per user per minute, past which the answer comes without an icon.
-- **Configuration:** a key from <https://www.steamgriddb.com/profile/preferences/api> in `STEAMGRIDDB_API_KEY`, sent as a bearer token and never to the browser.
-- **When missing or failing:** an activity uses the program's own icon, or a controller or window glyph. A Wall banner still tries Steam's artwork.
-- **Data sent:** a game's Steam app id or name, or an app's name, and the key to SteamGridDB. SteamGridDB artwork downloads go to `cdn2.steamgriddb.com`. Steam receives only the app id for a banner lookup or the artwork address for a download.
-
-## Discord application API
-
-Games that support Discord Rich Presence report what the player is doing to the Discord client over a local pipe; when Discord is not running, the desktop app listens instead ([DEVELOPMENT.md](DEVELOPMENT.md#activity-detection)). A game names only its Discord application id and its pictures by key, so the server asks Discord for the rest (`server/src/integrations/discord/discordApps.ts`, `server/src/modules/activity/activityDiscord.ts`).
-
-- **Route:** `POST /api/activity/discord` (signed-in) with `{ appId, images? }` (at most 2 images) answers the application's name and the icon and images as stored activity icons. 30 requests per user per minute.
-- **Endpoints:** `GET https://discord.com/api/v10/applications/<id>/rpc` (name and icon) and `.../oauth2/applications/<id>/assets` (Rich Presence images), both public. An image can also be an `https:` link the game chose, or Discord's `mp:external/…` form. Every picture is downloaded by the server and stored like the [SteamGridDB](#steamgriddb) icons; browsers never contact Discord or a game's image host.
-- **Cache:** in memory, 24 hours for an application, its assets and a "not found"; 5 minutes (or `Retry-After`) for a failure.
-- **What others see:** the server checks what a game sent before passing it on with the activity: text without control characters, cut to 128 characters, stored pictures only, at most 2 buttons with `https:` links. The activity history keeps only the name and icon.
-- **When failing:** nothing to configure. The activity shows with the desktop app's own name and icon for it.
-- **Data sent:** the application id to Discord's API, and only the picture's address to the CDN or the game's host.
 
 ## Link previews
 
@@ -231,28 +125,18 @@ YouTube and Twitch links, and previews with a `player` on the allowlist (Vimeo, 
 
 ## Media proxy
 
-Serves the third-party pictures above, and the loop behind a Steam mini profile, from our own domain, `GET /api/media-proxy/...` (signed-in users only), so they show on networks that block those services and the services never see who is looking (`server/src/modules/media-proxy/`).
+Serves link preview images, favicons and YouTube thumbnails from our own domain, `GET /api/media-proxy/...` (signed-in users only), so they show on networks that block those services and the services never see who is looking (`server/src/modules/media-proxy/`).
 
-- **Never an open proxy.** A picture is either an id on a fixed host (`igdb/<size>/<image_id>` → `images.igdb.com`, `youtube/<video id>` → `i.ytimg.com`) or a URL the server already holds, signed with HMAC-SHA256 (`<mal|github|steam|twitch|preview|steam-video>/<signature>?u=…`). Each kind reaches only its own hosts; `preview` reaches any public host a link preview found. Anything else is a 404 without a request. Stored data keeps the original URLs, rewritten as they are sent.
+- **Addresses:** YouTube thumbnails use a video ID on `i.ytimg.com`. A preview image uses a signed URL previously discovered by the server. The proxy rejects other addresses before fetching.
 - **Signing key:** made on first boot and kept in `instance_secrets`, so addresses survive a deploy. Nothing to configure.
 - **Safeguards:** `safeRequest`, no redirects on fixed hosts (3 for previews), 8 seconds, 5 MB. The upstream must say `image/*` and the bytes must be JPEG, PNG, GIF, WebP, AVIF or ICO. An SVG is never passed on: it is drawn into a PNG of at most 512 px.
 - **Variants:** `width` and `height` (16, 32, 64, 128, 256, 400, 640, 800, 1280 or 1920, mirrored in `web/src/shared/lib/mediaProxy.ts`), `format=webp`, `quality=high|low` and `animated=false` (first frame only). Made from the cached original, refused past 64 megapixels with every frame counted (`413 image_too_large`), the cap shared with uploads in `server/src/lib/imageLimits.ts`. An animation of more than 300 frames is served as it is.
-- **Videos:** only the `steam-video` kind, from `shared.fastly.steamstatic.com`: up to 16 MB in 20 seconds, the upstream must say `video/*` and the bytes must be WebM or MP4. Read whole into a cache of its own (64 MB) and served by byte range (`Accept-Ranges`, `206`, `416 range_not_satisfiable`), as video players ask. No variants.
 - **Cache:** in memory, up to 64 MB for originals and variants, each up to 7 days; a failure is remembered 30 minutes. Browsers get `Cache-Control: private, max-age=604800`, an `ETag`, `nosniff` and `Cross-Origin-Resource-Policy: same-origin`.
 - **Rate limits:** cache misses and new variants only: 120 per minute per account, 1200 per minute for the server.
-- **Errors:** `404 not_found`, `400 invalid_variant`, `401 unauthenticated`, `415 not_an_image`, `413 image_too_large`, `502 image_unavailable`, `429 rate_limited`; for videos `415 not_a_video`, `413 video_too_large`, `502 video_unavailable` and `416 range_not_satisfiable`.
+- **Errors:** `404 not_found`, `400 invalid_variant`, `401 unauthenticated`, `415 not_an_image`, `413 image_too_large`, `502 image_unavailable`, `429 rate_limited`.
 - **Configuration:** `MEDIA_PROXY=0` stops fetching: the same addresses redirect to the original host, which then sees the viewer's IP, and the policy's `img-src` allows any `https:` host again.
 - **Not covered:** KLIPY GIFs (its terms), and direct video and audio links in chat, which load from their own host after a click.
-- **Administration site:** the panel's profile preview (`GET /api/admin/users/:id/profile`) shows the same pictures through a copy of these routes at `/api/admin/media-proxy/...`, opened by the administrator's panel session instead of the app's. The payload's addresses are rewritten to it (`forAdminSite`).
 
 ## Adding a new integration
 
-1. **Decide who makes the call.** Prefer the server for anything with a secret or a rate limit. Call from the browser only when the provider's terms require it (as with KLIPY), and then serve the key through an authenticated endpoint, never the bundle.
-2. **Put it in the right place.** Adapters in `server/src/integrations/<name>/`, domain logic in `server/src/modules/<domain>/`, frontend-only integrations in their feature folder.
-3. **Make the credential optional.** Read it in `server/src/config/env.ts`, document it in `.env.optional.example`, and degrade quietly when it is empty. Variables that only work together, like the VAPID trio, fail fast when partly set.
-4. **Never trust the destination.** If any part of the URL comes from a user or a response, use `net/safeRequest.ts`, allowlist image hosts, and cap time and size.
-5. **Respect rate limits.** Reuse the backend's [background sync](#how-connection-syncing-works) and its Postgres-coordinated limits for profile snapshots.
-6. **Preserve good data.** A failed or malformed response never replaces a valid snapshot.
-7. **Test with injected requests.** Adapters take their `request` function as a parameter (see `server/tests/integrations/`).
-8. **Allow it in the Content-Security-Policy** if the browser talks to it ([DEVELOPMENT.md](DEVELOPMENT.md#content-security-policy)).
-9. **Document it here:** the table above, the data that leaves our system, and what happens when the credential is missing.
+Use the server network helpers, keep credentials on the server, and document configuration and data sent.

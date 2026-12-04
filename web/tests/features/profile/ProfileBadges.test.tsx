@@ -30,7 +30,7 @@ describe('ProfileBadges', () => {
     const list = screen.getByRole('list', { name: 'Insígnias' });
     expect(within(list).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Turbo', 'Apoiador']);
     await userEvent.setup().click(within(list).getByRole('button', { name: 'Turbo' }));
-    expect(await screen.findByText('Assina o Turbo e ajuda a manter o Overcord no ar.')).toBeInTheDocument();
+    expect(await screen.findByText('Tem Turbo ativo nesta instância.')).toBeInTheDocument();
   });
 
   it('a badge opens the dialog on it, and the dialog switches between them', async () => {
@@ -39,7 +39,7 @@ describe('ProfileBadges', () => {
     await u.click(screen.getByRole('button', { name: 'Apoiador' }));
     const dialog = await screen.findByRole('dialog', { name: 'Insígnias de Bea' });
     expect(within(dialog).getByRole('heading', { name: 'Apoiador' })).toBeInTheDocument();
-    expect(within(dialog).getByText('Ajudou financeiramente a manter o Overcord no ar.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Apoiou o projeto.')).toBeInTheDocument();
 
     await u.click(within(dialog).getByRole('button', { name: 'Desenvolvedor' }));
     expect(within(dialog).getByRole('heading', { name: 'Desenvolvedor' })).toBeInTheDocument();

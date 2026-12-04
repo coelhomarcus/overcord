@@ -4,7 +4,6 @@ import { useRoom } from '@/state/RoomContext';
 import { isPushSubscriptionActive, notificationPermissionState } from '@/shared/notifications';
 import type { NotificationPermissionState } from '@/shared/notifications';
 import { disablePush, enablePush, preparePush, pushSupported, type PushSetup } from '@/shared/pushNotifications';
-import { isDesktopApp } from '@/shared/desktop';
 import { MicrophoneIcon } from '@/shared/ui/icons';
 import { ROUTES } from '@/shared/lib/routes';
 import { playSound } from '@/shared/sounds';
@@ -56,10 +55,6 @@ export function NotificationsSettings() {
   const sounds = useSoundPreferences();
   // null until the account's value arrives, so the switch never flashes the wrong state
   const [showContent, setShowContent] = useState<boolean | null>(null);
-  // The desktop app has no push service: it notifies from the page while it
-  // runs, so the browser's permission and the preference are all there is
-  const pageOnly = isDesktopApp();
-
   useEffect(() => {
     let current = true;
     void preparePush().then((prepared) => {
@@ -129,17 +124,6 @@ export function NotificationsSettings() {
       setNotificationsError('Notificações bloqueadas. Permita o acesso nas configurações do navegador para habilitar.');
       return;
     }
-    if (pageOnly) {
-      const granted = permission === 'granted' || await Notification.requestPermission() === 'granted';
-      setPermission(notificationPermissionState());
-      if (!granted) {
-        setNotificationsError('Notificações bloqueadas. Permita o acesso nas configurações do navegador para habilitar.');
-        return;
-      }
-      setNotificationsError(null);
-      setNotificationsEnabled(true);
-      return;
-    }
     if (!setup) {
       setNotificationsError('Notificações push indisponíveis. Verifique a instalação do app e a configuração do servidor.');
       return;
@@ -164,7 +148,7 @@ export function NotificationsSettings() {
   // on — without the browser's permission they plainly aren't, whatever
   // was saved. The preference itself is left untouched so it can resume on
   // its own the moment permission is granted again.
-  const effectivelyOn = notificationsEnabled && permission === 'granted' && (pageOnly || active);
+  const effectivelyOn = notificationsEnabled && permission === 'granted' && active;
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
 
   // One notice at most, chosen from what is already known on the first paint;
@@ -185,16 +169,13 @@ export function NotificationsSettings() {
         {notice && <SettingsNotice>{notice}</SettingsNotice>}
         <SettingsRow
           label="Ativar notificações na área de trabalho"
-          description={hint ? <>{pageOnly ? 'Mensagens e menções enquanto o Overcord estiver aberto, mesmo com a janela fechada.' : 'Mensagens, menções, solicitações de amizade e convites, mesmo com o app fechado.'} {hint}</> : (pageOnly ? 'Mensagens e menções enquanto o Overcord estiver aberto, mesmo com a janela fechada.' : 'Mensagens, menções, solicitações de amizade e convites, mesmo com o app fechado.')}
+          description={<>Mensagens, menções, solicitações de amizade e convites, mesmo com o app fechado. {hint}</>}
         >
           <Switch size="lg" checked={effectivelyOn} disabled={preparing || busy} onCheckedChange={(v) => void handleToggleNotifications(v)} aria-label="Ativar notificações na área de trabalho" />
         </SettingsRow>
-        {/* the server applies it to push only; the desktop app's notifications come from the page */}
-        {!pageOnly && (
-          <SettingsRow label="Mostrar o texto das mensagens" description="Desative para as notificações mostrarem só quem escreveu e onde, sem o conteúdo da mensagem.">
-            <Switch size="lg" checked={showContent ?? true} disabled={showContent === null} onCheckedChange={(v) => void handleToggleShowContent(v)} aria-label="Mostrar o texto das mensagens" />
-          </SettingsRow>
-        )}
+        <SettingsRow label="Mostrar o texto das mensagens" description="Desative para as notificações mostrarem só quem escreveu e onde, sem o conteúdo da mensagem.">
+          <Switch size="lg" checked={showContent ?? true} disabled={showContent === null} onCheckedChange={(v) => void handleToggleShowContent(v)} aria-label="Mostrar o texto das mensagens" />
+        </SettingsRow>
         {notificationsError && <p role="alert" className="text-label text-red-text">{notificationsError}</p>}
       </SettingsSection>
 

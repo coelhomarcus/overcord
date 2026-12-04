@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ROUTES, callConversationIdFromPath, conversationIdFromPath, conversationPath, friendsSection, friendsView, inAppPath, inviteCodeFromPath, isAwaitingOpen, isDesktopLinkPath, isHomePath, isSettingsTab, messageIdFromSearch, modalForPath, parseFriendsView, serverIdFromPath,
+  ROUTES, callConversationIdFromPath, conversationIdFromPath, conversationPath, friendsSection, friendsView, inAppPath, inviteCodeFromPath, isAwaitingOpen, isHomePath, isSettingsTab, messageIdFromSearch, modalForPath, parseFriendsView, serverIdFromPath,
   withoutLegacyAppPrefix,
 } from '@/shared/lib/routes';
 
@@ -59,24 +59,6 @@ describe('messageIdFromSearch', () => {
     for (const search of ['', '?message=', '?message=0', '?message=-1', '?message=1e3', '?message=abc', '?message=1234567890123456']) {
       expect(messageIdFromSearch(search)).toBeNull();
     }
-  });
-});
-
-describe('isDesktopLinkPath', () => {
-  const id = '0b6f3c1e-2d4a-4c8e-9f10-1a2b3c4d5e6f';
-
-  it('accepts an invite and a conversation, optionally at a message', () => {
-    expect(isDesktopLinkPath('/invite/aB3dEf7h')).toBe(true);
-    expect(isDesktopLinkPath(`/channels/@me/${id}`)).toBe(true);
-    expect(isDesktopLinkPath(`/channels/${id}/${id}?message=42`)).toBe(true);
-  });
-
-  it('refuses every other path of the app and anything off it', () => {
-    for (const path of [
-      '/settings/account', '/admin/users', '/invite/ab', '/invite/abcd/..', '//evil.example/invite/abcd',
-      'https://evil.example/invite/abcd', `/channels/@me/${id}?next=/admin`, `/channels/@me/${id}#x`,
-      `/channels/@me/..`, `/channels/@me/${id}/extra`, '',
-    ]) expect(isDesktopLinkPath(path), path).toBe(false);
   });
 });
 

@@ -44,7 +44,7 @@ export async function buildPresenceSnapshot(p: Participant) {
   const presence: Record<string, VisiblePresence> = {};
   for (const id of onlineUserIds) {
     const entry = visiblePresenceOf(id);
-    if (entry && (entry.status !== 'online' || entry.customStatus || entry.activity)) presence[id] = entry;
+    if (entry && (entry.status !== 'online' || entry.customStatus)) presence[id] = entry;
   }
   return {
     knownUsers: await listUsersByIds([p.userId, ...p.knownPeerIds]),
@@ -99,7 +99,7 @@ export function notifySocialChanged(userIds: string[]): void {
   for (const userId of new Set(userIds)) sendToAccount(userId, { t: 'social-changed' });
 }
 
-/** Every live connection of the account: its tabs, devices and the desktop app. */
+/** Every live connection of the account: across tabs and devices. */
 export function sendToAccount(userId: string, message: { t: string; [key: string]: unknown }): void {
   for (const p of connectionsOf(userId)) send(p.socket, message);
 }

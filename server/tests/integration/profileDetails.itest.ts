@@ -6,7 +6,6 @@ import { config } from '../../src/config/env.js';
 import { servers, users } from '../../src/db/schema.js';
 import { createApp } from '../../src/http/app.js';
 import { createSession } from '../../src/modules/auth/session.js';
-import { listConnections, mutateConnection } from '../../src/modules/connections/connections.js';
 import { listSharedServers } from '../../src/modules/servers/serversRepository.js';
 import { friendsSince, listMutualFriends } from '../../src/modules/friendships/friendshipsRepository.js';
 import { grantBadge, listUserBadges } from '../../src/modules/badges/badgesRepository.js';
@@ -81,26 +80,6 @@ describe('friends since (real Postgres)', () => {
 });
 
 describe('GET /api/users/:userId/profile-details (real Postgres)', () => {
-  it('labels a published Steam connection with its handle or public display name', async () => {
-    const owner = await makeUser('steam'); const friend = await makeUser('friend');
-    await befriend(owner.id, friend.id);
-    const value = '76561197960287930';
-    const url = `https://steamcommunity.com/profiles/${value}`;
-    const headers = await asUser(friend.id);
-    const get = () => app.inject({ method: 'GET', url: `/api/users/${owner.id}/profile-details`, headers });
-    const snapshot = { steamVisibilityVerified: true, widgets: {
-      'steam-profile': { kind: 'steam-profile', name: 'Steam Player', avatarUrl: null, level: 15, owned: 8, currentGame: null },
-    } } as const;
-
-    await mutateConnection(owner.id, 'create', { provider: 'steam', value }, undefined, { snapshot, url });
-    assert.deepEqual((await get()).json().steamConnection, { url, label: 'Steam Player' });
-    const [connection] = await listConnections(owner.id);
-    await mutateConnection(owner.id, 'edit', { value }, connection!.id, { snapshot: { ...snapshot, steamProfileHandle: 'steam-player' }, url });
-    assert.deepEqual((await get()).json().steamConnection, { url, label: '@steam-player' });
-
-    await mutateConnection(owner.id, 'edit', { showOnProfile: false }, connection!.id);
-    assert.equal((await get()).json().steamConnection, undefined);
-  });
   it('sends member-since, friends-since and what the two have in common', async () => {
     const me = await makeUser('me'); const other = await makeUser('ot'); const both = await makeUser('both');
     await befriend(me.id, other.id); await befriend(me.id, both.id); await befriend(other.id, both.id);
@@ -138,8 +117,8 @@ describe('GET /api/users/:userId/profile-details (real Postgres)', () => {
     assert.deepEqual((await details()).badges, []);
 
     const before = Date.now();
-    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 24 * 60 * 60 * 1000 }, source: 'admin', grantedBy: null, reason: 'teste' }));
-    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 7 * 24 * 60 * 60 * 1000 }, source: 'admin', grantedBy: null, reason: 'teste' }));
+    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 24 * 60 * 60 * 1000 }, grantedBy: null, reason: 'teste' }));
+    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 7 * 24 * 60 * 60 * 1000 }, grantedBy: null, reason: 'teste' }));
     await grantBadge(db, { userId: other.id, badge: 'supporter', source: 'admin', grantedBy: null });
     await turboChanged(other.id);
     const held = (await details()).badges;
@@ -160,8 +139,8 @@ describe('GET /api/users/:userId/profile-details (real Postgres)', () => {
     const DAY = 24 * 60 * 60 * 1000;
     const twoDaysAgo = new Date(Date.now() - 2 * DAY);
     // a day that ran from two days ago to yesterday, then a week chained right after it
-    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: DAY }, source: 'admin', grantedBy: null, reason: 'teste' }, twoDaysAgo));
-    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 7 * DAY }, source: 'admin', grantedBy: null, reason: 'teste' }, twoDaysAgo));
+    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: DAY }, grantedBy: null, reason: 'teste' }, twoDaysAgo));
+    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 7 * DAY }, grantedBy: null, reason: 'teste' }, twoDaysAgo));
     await turboChanged(other.id);
     const res = await app.inject({ method: 'GET', url: `/api/users/${other.id}/profile-details`, headers: await asUser(me.id) });
     const [turbo] = (res.json() as { badges: { id: string; grantedAt: string }[] }).badges;

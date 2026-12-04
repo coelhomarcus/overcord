@@ -1,19 +1,11 @@
-import { useState } from 'react';
-
 import { Avatar } from '@/shared/Avatar';
 import { Button } from '@/shared/ui/primitives/button';
-import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTrigger } from '@/shared/ui/primitives/tabs';
 import { useRoom } from '@/state/RoomContext';
 import { ServerIcon } from '@/shared/ui/ServerIcon';
-import { ProfileWall, type WallDraft } from './ProfileWall';
 import type { ProfileDetails } from '@/shared/api/api';
 import { UserStatusDot } from '@/features/status/UserStatus';
 import { rememberProfilePreview } from './profileCache';
-import { ProfileActivity } from '@/features/activity/ProfileActivity';
 
-export type ProfileTab = 'wall' | 'activity' | 'common';
-
-const TAB = 'touch-target relative h-11 shrink-0 rounded-none px-0 text-body font-semibold text-text-muted hover:text-text-secondary data-active:text-text-primary';
 const ROW = 'flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-fill-hover focus-ring';
 
 /** Says how much of a capped list is shown, when it is not all of it. */
@@ -22,27 +14,14 @@ function Truncated({ shown, total }: { shown: number; total: number }) {
   return <p className="px-2.5 pt-2 text-caption text-text-muted">{`Mostrando ${shown} de ${total}.`}</p>;
 }
 
-/** Keeps the Wall and mutual relationships beside the profile card. */
-export function ProfileSidebar({ userId, name, owner, accent, initialTab = 'wall', status, details, onRetry, onOpenProfile, onOpenServer, onLeave, onWallDraftChange }: {
-  userId: string;
-  /** the display name, for what the Activity tab says about them */
-  name?: string;
-  /** read once, on mount: the modal opened from "what you have in common" starts there */
-  initialTab?: ProfileTab;
-  owner: boolean;
-  /** the profile's highlight colour (a CSS colour), which the Wall's widgets use */
-  accent: string;
+export function ProfileSidebar({ status, details, onRetry, onOpenProfile, onOpenServer }: {
   status: 'loading' | 'ready' | 'error';
   details: ProfileDetails | null;
   onRetry: () => void;
   onOpenProfile: (userId: string) => void;
   onOpenServer: (serverId: string) => void;
-  /** goes to another page from the Wall: `go` navigates, and the profile decides when */
-  onLeave: (go: () => void) => void;
-  onWallDraftChange?: (draft: WallDraft | null) => void;
 }) {
   const { onlineUserIds } = useRoom('onlineUserIds');
-  const [tab, setTab] = useState<ProfileTab>(initialTab);
   const friends = details?.mutualFriends;
   const servers = details?.mutualServers;
 
@@ -68,90 +47,60 @@ export function ProfileSidebar({ userId, name, owner, accent, initialTab = 'wall
   }
 
   return (
-    <Tabs
-      // your own profile has no "in common" tab
-      value={owner && tab === 'common' ? 'wall' : tab}
-      onValueChange={(value) => { if (value === 'wall' || value === 'activity' || value === 'common') setTab(value); }}
-      className="min-h-0 min-w-0 flex-1 flex-col items-stretch gap-3 p-4 md:p-5"
-    >
-      {/* underlined text tabs over a full-width rule drawn as an inset shadow, so the
-          active bar stays inside the box and cannot make the list scroll vertically;
-          kept clear of the dialog's close button in the corner */}
-      <TabsList aria-label="Abas do perfil" className="scrollbar-none flex h-auto min-w-0 w-full flex-none justify-start gap-4 overflow-x-auto overflow-y-hidden rounded-none border-0 bg-transparent p-0 shadow-[inset_0_-1px_0_var(--color-border)] whitespace-nowrap">
-        <TabsIndicator className="top-auto bottom-0 h-0.5 rounded-full bg-text-primary" />
-        <TabsTrigger value="wall" className={TAB}>Mural</TabsTrigger>
-        <TabsTrigger value="activity" className={TAB}>Atividade</TabsTrigger>
-        {!owner && <TabsTrigger value="common" className={TAB}>Em comum</TabsTrigger>}
-      </TabsList>
-
-      {/* the scroll box reaches the column's edges (content stays where it was), so the Wall's controls that
-          float over a widget's corner are not cut off by it */}
-      <div className="scrollbar-none min-h-0 md:-mx-5 md:flex-1 md:overflow-y-auto md:overscroll-contain md:px-5">
-        {/* Inactive panels unmount by default, and the wall's first paint is a
-            loading state, so switching away and back always flashed it. */}
-        <TabsPanel value="wall" keepMounted>
-          <ProfileWall userId={userId} owner={owner} accent={accent} onLeave={onLeave} onDraftChange={onWallDraftChange} />
-        </TabsPanel>
-        <TabsPanel value="activity">
-          <ProfileActivity userId={userId} name={name ?? ''} self={owner} />
-        </TabsPanel>
-        {!owner && (
-          <TabsPanel value="common" keepMounted aria-busy={status === 'loading'}>
-            {mutualsFallback ?? (
-              <div className="flex flex-col gap-5">
-                <section className="flex flex-col gap-0.5">
-                  <h3 className="px-2.5 pb-1 text-caption font-semibold text-text-muted">Servidores em comum</h3>
-                  {servers!.items.length === 0 ? (
-                    <p className="px-2.5 py-2 text-label text-text-muted">Nenhum servidor em comum.</p>
-                  ) : (
-                    <ul className="flex flex-col gap-0.5">
-                      {servers!.items.map((server) => (
-                        <li key={server.id}>
-                          <button type="button" onClick={() => onOpenServer(server.id)} className={ROW}>
-                            <ServerIcon id={server.id} name={server.name} icon={server.icon} size={40} active />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-label font-semibold text-text-primary">{server.name}</span>
-                              <span className="block truncate text-caption text-text-muted">{server.memberCount === 1 ? `${server.memberCount} membro` : `${server.memberCount} membros`}</span>
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <Truncated shown={servers!.items.length} total={servers!.total} />
-                </section>
-                <section className="flex flex-col gap-0.5">
-                  <h3 className="px-2.5 pb-1 text-caption font-semibold text-text-muted">Amigos mútuos</h3>
-                  {friends!.items.length === 0 ? (
-                    <p className="px-2.5 py-2 text-label text-text-muted">Nenhum amigo mútuo.</p>
-                  ) : (
-                    <ul className="flex flex-col gap-0.5">
-                      {friends!.items.map((friend) => {
-                        const online = onlineUserIds.has(friend.id);
-                        return (
-                          <li key={friend.id}>
-                            <button type="button" onClick={() => { rememberProfilePreview(friend); onOpenProfile(friend.id); }} className={ROW}>
-                              <span className="relative flex-none">
-                                <Avatar id={friend.id} name={friend.displayName} avatar={friend.avatar} avatarColor={friend.avatarColor} size={40} />
-                                <UserStatusDot userId={friend.id} className="absolute -bottom-0.5 -right-0.5 size-3.5 border-2 text-bg-modal" />
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span className="block truncate text-label font-semibold text-text-primary">{friend.displayName}</span>
-                                <span className="block truncate text-caption text-text-muted">@{friend.username}{online ? ' · online' : ''}</span>
-                              </span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                  <Truncated shown={friends!.items.length} total={friends!.total} />
-                </section>
-              </div>
+    <section aria-label="Em comum" aria-busy={status === 'loading'} className="scrollbar-none min-h-0 p-4 md:flex-1 md:overflow-y-auto md:overscroll-contain md:p-5">
+      <h2 className="mb-4 border-b border-border pb-3 text-body font-semibold text-text-primary">Em comum</h2>
+      {mutualsFallback ?? (
+        <div className="flex flex-col gap-5">
+          <section className="flex flex-col gap-0.5">
+            <h3 className="px-2.5 pb-1 text-caption font-semibold text-text-muted">Servidores em comum</h3>
+            {servers!.items.length === 0 ? (
+              <p className="px-2.5 py-2 text-label text-text-muted">Nenhum servidor em comum.</p>
+            ) : (
+              <ul className="flex flex-col gap-0.5">
+                {servers!.items.map((server) => (
+                  <li key={server.id}>
+                    <button type="button" onClick={() => onOpenServer(server.id)} className={ROW}>
+                      <ServerIcon id={server.id} name={server.name} icon={server.icon} size={40} active />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-label font-semibold text-text-primary">{server.name}</span>
+                        <span className="block truncate text-caption text-text-muted">{server.memberCount === 1 ? `${server.memberCount} membro` : `${server.memberCount} membros`}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
-          </TabsPanel>
-        )}
-      </div>
-    </Tabs>
+            <Truncated shown={servers!.items.length} total={servers!.total} />
+          </section>
+          <section className="flex flex-col gap-0.5">
+            <h3 className="px-2.5 pb-1 text-caption font-semibold text-text-muted">Amigos mútuos</h3>
+            {friends!.items.length === 0 ? (
+              <p className="px-2.5 py-2 text-label text-text-muted">Nenhum amigo mútuo.</p>
+            ) : (
+              <ul className="flex flex-col gap-0.5">
+                {friends!.items.map((friend) => {
+                  const online = onlineUserIds.has(friend.id);
+                  return (
+                    <li key={friend.id}>
+                      <button type="button" onClick={() => { rememberProfilePreview(friend); onOpenProfile(friend.id); }} className={ROW}>
+                        <span className="relative flex-none">
+                          <Avatar id={friend.id} name={friend.displayName} avatar={friend.avatar} avatarColor={friend.avatarColor} size={40} />
+                          <UserStatusDot userId={friend.id} className="absolute -bottom-0.5 -right-0.5 size-3.5 border-2 text-bg-modal" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-label font-semibold text-text-primary">{friend.displayName}</span>
+                          <span className="block truncate text-caption text-text-muted">@{friend.username}{online ? ' · online' : ''}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <Truncated shown={friends!.items.length} total={friends!.total} />
+          </section>
+        </div>
+      )}
+    </section>
   );
 }

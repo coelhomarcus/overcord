@@ -159,7 +159,7 @@ describe('MemberListPanel', () => {
     renderWithRoom(<MemberListPanel server={server} onOpenProfile={onOpenProfile} />);
     await user.click(await screen.findByRole('button', { name: 'Abrir perfil de Bia' }));
     await user.click(screen.getByRole('button', { name: 'Ver perfil completo' }));
-    expect(onOpenProfile).toHaveBeenCalledWith('u-bia', undefined);
+    expect(onOpenProfile).toHaveBeenCalledWith('u-bia');
   });
 
   it('sums up what you have in common under the name and opens it on the full profile', async () => {
@@ -175,7 +175,7 @@ describe('MemberListPanel', () => {
     expect(await screen.findByRole('button', { name: '6 amigos mútuos' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '2 servidores mútuos' }));
     expect(mockedApi.fetchProfileDetails).toHaveBeenCalledWith('u-bia', expect.anything());
-    expect(onOpenProfile).toHaveBeenCalledWith('u-bia', 'common');
+    expect(onOpenProfile).toHaveBeenCalledWith('u-bia');
   });
 
   it('keeps the compact profile a skeleton until both reads land, then shows it whole', async () => {

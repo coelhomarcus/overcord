@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { GameControllerIcon, SmileyIcon, XIcon } from '@/shared/ui/icons';
+import { SmileyIcon, XIcon } from '@/shared/ui/icons';
 import { Button } from '@/shared/ui/primitives/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/primitives/dialog';
 import { Input } from '@/shared/ui/primitives/input';
@@ -7,10 +7,7 @@ import { Label } from '@/shared/ui/primitives/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/primitives/popover';
 import { EmojiPicker } from '@/features/emoji/EmojiPicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/primitives/select';
-import { useRoom, useRoomState } from '@/state/RoomContext';
-import { wallKey, walls } from '@/features/profile/profileCache';
-import { useResource } from '@/shared/lib/resourceCache';
-import type { GameItem } from '@/features/games/types';
+import { useRoom } from '@/state/RoomContext';
 import { timeOptions, useTimeFormat } from '@/shared/lib/timeFormat';
 import { EXPIRY_CHOICES, expiresAtFor, liveCustomStatus, type ExpiryChoice } from './statusDisplay';
 import { Emoji } from '@/features/emoji/Emoji';
@@ -26,24 +23,12 @@ const CUSTOM_EXPIRY = {
 
 /** Mirrors CUSTOM_STATUS_TEXT_MAX on the server (modules/presence/userStatus.ts). */
 const CUSTOM_STATUS_TEXT_MAX = 128;
-const GAME_EMOJI = '🎮';
 /** "keep" leaves an existing expiry as it was: it was picked against a clock that has moved on since. */
 type ExpiryValue = ExpiryChoice | 'keep';
-
-/** The "games in rotation" list from the Wall, for the one-click "playing …" shortcut. The Wall
- * returns it among the widgets on the profile or, when that widget is not on it, among `available`. */
-function useRotationGames(userId: string | null, enabled: boolean): GameItem[] {
-  // the same cached Wall the profile shows: the shortcut is there at once when it was seen
-  const wall = useResource(walls, enabled && userId ? wallKey(userId, true) : null).value;
-  const widget = wall && [...wall.widgets, ...(wall.available ?? [])].find((w) => w.type === 'igdb-playing-games');
-  // the shortcut is optional: without the list the editor still works
-  return widget?.data?.kind === 'games' ? widget.data.items : [];
-}
 
 export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const timeFormat = useTimeFormat();
   const { ownStatus, setPresence } = useRoom('ownStatus', 'setPresence');
-  const state = useRoomState('me');
   const current = liveCustomStatus(ownStatus.customStatus);
   const [emoji, setEmoji] = useState('');
   const [text, setText] = useState('');
@@ -53,7 +38,6 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
   const [error, setError] = useState<string | null>(null);
   const textId = useId();
   const expiryId = useId();
-  const games = useRotationGames(state.me.userId, open);
 
   // a fresh draft from what is set now, every time the editor opens
   useEffect(() => {
@@ -143,25 +127,6 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
                 )}
               </div>
             </div>
-
-            {games.length > 0 && (
-              <div className="flex flex-col gap-1.5">
-                <span className="select-none text-label font-medium text-text-secondary">Dos seus jogos em rotação</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {games.map((game) => (
-                    <button
-                      key={game.igdbId}
-                      type="button"
-                      onClick={() => { setEmoji(GAME_EMOJI); setText(`jogando ${game.name}`.slice(0, CUSTOM_STATUS_TEXT_MAX)); }}
-                      className="flex max-w-full items-center gap-1.5 rounded-full border border-border-strong bg-fill-subtle px-2.5 py-1 text-label transition-colors focus-ring hover:bg-fill-hover"
-                    >
-                      <GameControllerIcon size={14} className="flex-none text-text-muted" />
-                      <span className="truncate">{game.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={expiryId} className="text-label font-medium text-text-secondary">Limpar depois de</Label>

@@ -72,14 +72,12 @@ function setViewport(width: number) {
 }
 
 describe('ConversationSidebar — home', () => {
-  it('shows what the other person is playing in place of their custom status', () => {
-    const activity = { key: 'minecraft', kind: 'playing' as const, name: 'Minecraft', icon: null, startedAt: new Date().toISOString() };
+  it("shows the other person's custom status", () => {
     renderSidebar('/channels/@me', { presenceByUser: new Map([
-      ['u-bea', { status: 'online', customStatus: { emoji: '', text: 'estudando', expiresAt: null }, activity }],
+      ['u-bea', { status: 'online', customStatus: { emoji: '', text: 'estudando', expiresAt: null } }],
       ['u-caio', { status: 'online', customStatus: { emoji: '', text: 'estudando', expiresAt: null } }],
     ]) });
-    expect(screen.getByRole('button', { name: 'Bea' })).toHaveTextContent('Jogando Minecraft');
-    expect(screen.getByRole('button', { name: 'Bea' })).not.toHaveTextContent('estudando');
+    expect(screen.getByRole('button', { name: 'Bea' })).toHaveTextContent('estudando');
     expect(screen.getByRole('button', { name: 'Caio' })).toHaveTextContent('estudando');
   });
 

@@ -33,13 +33,6 @@ describe('useSettingsSearch', () => {
     expect(found?.entry).toMatchObject({ categoryId: 'appearance', sectionId: 'time-format' });
   });
 
-  it('"github" finds Conexões via synonym (no sectionId)', () => {
-    const { result } = renderHook(() => useSettingsSearch());
-    act(() => result.current.setQuery('github'));
-    expect(titles(result.current.results)).toContain('Conexões');
-    expect(result.current.results.find((r) => r.title === 'Conexões')?.entry.sectionId).toBeUndefined();
-  });
-
   it('"som" finds Sons and/or Alto-falante', () => {
     const { result } = renderHook(() => useSettingsSearch());
     act(() => result.current.setQuery('som'));
@@ -61,12 +54,9 @@ describe('useSettingsSearch', () => {
 });
 
 describe('useSettingsSearch downloads', () => {
-  it('finds both ways to install under the downloads tab, on every browser', () => {
+  it('finds web installation under the downloads tab', () => {
     const { result } = renderHook(() => useSettingsSearch());
     act(() => result.current.setQuery('instalar'));
     expect(result.current.results.find((r) => r.title === 'Web app')?.entry).toMatchObject({ categoryId: 'downloads', sectionId: 'web-app' });
-
-    act(() => result.current.setQuery('windows'));
-    expect(result.current.results.find((r) => r.title === 'App para Windows')?.entry).toMatchObject({ categoryId: 'downloads', sectionId: 'windows-app' });
   });
 });
