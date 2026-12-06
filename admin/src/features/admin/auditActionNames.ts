@@ -65,8 +65,6 @@ export const AUDIT_ACTION_NAMES: Record<string, string> = {
   'account.data_export_download': 'Cópia dos dados baixada',
   'account.data_export': 'Cópia dos dados',
   'system.backup_download': 'Backup baixado',
-  'user.grant_badge': 'Insígnia concedida',
-  'user.revoke_badge': 'Insígnia removida',
   'user.grant_turbo': 'Turbo concedido',
   'user.revoke_turbo': 'Turbo removido',
   'user.remove_connection': 'Conexão removida',

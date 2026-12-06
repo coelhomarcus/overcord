@@ -21,7 +21,7 @@ export const turboHeadline = (feature: TurboFeature, sizes: TurboSizes): { title
   general: { title: 'Mais Overcord com o Turbo', body: 'Um perfil com a sua cara, arquivos maiores, transmissões melhores e suas expressões em qualquer lugar.' },
 })[feature];
 
-export interface TurboPerk { feature: Exclude<TurboFeature, 'general'> | 'badge'; title: string; detail: string }
+export interface TurboPerk { feature: Exclude<TurboFeature, 'general'>; title: string; detail: string }
 
 /** What Turbo gives, in the order the upsell and the page list it. */
 export const turboPerks = (sizes: TurboSizes): readonly TurboPerk[] => [
@@ -31,5 +31,4 @@ export const turboPerks = (sizes: TurboSizes): readonly TurboPerk[] => [
   { feature: 'streamQuality', title: 'Transmissão em HD', detail: '1080p a 60 fps e 1440p a 30 ou 60 fps.' },
   { feature: 'expressions', title: 'Expressões de qualquer servidor', detail: 'Emojis, figurinhas e sons dos seus servidores em qualquer conversa e nas DMs.' },
   { feature: 'uncompressed', title: 'Imagens sem compactar', detail: 'Escolha enviar a foto como ela é.' },
-  { feature: 'badge', title: 'Insígnia Turbo', detail: 'No seu perfil, enquanto o Turbo estiver ativo.' },
 ];

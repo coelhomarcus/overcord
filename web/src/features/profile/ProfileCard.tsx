@@ -16,6 +16,7 @@ import type { CustomStatus, ProfileStyle } from '@/shared/types/protocol';
 import { OfficialTag } from '@/features/official/OfficialTag';
 import { THEME_HOLD, drawableNameStyle, fontInfo, profileThemeProps } from './profileStyle';
 import { StyledName } from './StyledName';
+import { ProfileTurboIcon } from './ProfileTurboIcon';
 
 interface ProfileCardData {
   id: string;
@@ -63,8 +64,7 @@ interface ProfileCardProps {
   actions?: ReactNode;
   /** shown at the end of the name's line, above the username */
   nameAction?: ReactNode;
-  /** shown beside the username (the profile's badges) */
-  badges?: ReactNode;
+  turboActive?: boolean;
   footer?: ReactNode;
 }
 
@@ -102,7 +102,7 @@ export function ProfileCard({
   user, status, customStatus, onEditCustomStatus, onClearCustomStatus, onOpenProfile,
   onAvatarUpload, onAvatarRemove, avatarUploading,
   onBannerUpload, onBannerRemove, bannerUploading,
-  className, bare, fieldsDisabled, actions, nameAction, badges, footer,
+  className, bare, fieldsDisabled, actions, nameAction, turboActive, footer,
   onDisplayNameChange, onBioChange, onAvatarColorChange,
 }: ProfileCardProps) {
   const nameStyle = drawableNameStyle(user.profileStyle?.name);
@@ -224,7 +224,7 @@ export function ProfileCard({
             <label className="group/name flex min-w-0 items-center gap-2 border-b border-transparent focus-within:border-primary/50 hover:border-border-strong">
               {/* with a name style, the field shows the styled name over its own text until it takes focus,
                   in the same font so the two line up */}
-              <span className="relative grid min-w-0 flex-1">
+              <span className={cn('relative grid min-w-0', turboActive ? 'max-w-full' : 'flex-1')}>
                 <input
                   aria-label="Nome de exibição"
                   maxLength={MAX_DISPLAY_NAME_LEN}
@@ -234,7 +234,8 @@ export function ProfileCard({
                   onChange={(e) => onDisplayNameChange(e.target.value)}
                   style={nameStyle ? { fontFamily: fontInfo(nameStyle.font).family, fontWeight: fontInfo(nameStyle.font).weight } : undefined}
                   className={cn(
-                    'peer w-full min-w-0 bg-transparent text-display font-bold text-text-primary outline-none placeholder:text-text-muted/70 disabled:opacity-60',
+                    'peer bg-transparent text-display font-bold text-text-primary outline-none placeholder:text-text-muted/70 disabled:opacity-60',
+                    turboActive ? 'min-w-[1ch] field-sizing-content' : 'w-full min-w-0',
                     nameStyle && 'text-transparent caret-text-primary placeholder:text-transparent focus:text-text-primary focus:placeholder:text-text-muted/70',
                   )}
                 />
@@ -244,24 +245,23 @@ export function ProfileCard({
                   </span>
                 )}
               </span>
-              <PencilSimpleIcon size={18} aria-hidden className="flex-none text-text-muted opacity-60 transition-opacity group-hover/name:opacity-100 group-focus-within/name:opacity-100" />
+              {turboActive && <ProfileTurboIcon />}
+              <PencilSimpleIcon size={18} aria-hidden className="ml-auto flex-none text-text-muted opacity-60 transition-opacity group-hover/name:opacity-100 group-focus-within/name:opacity-100" />
             </label>
           ) : (
             <div className="flex min-w-0 items-center gap-3">
               <h2 className="min-w-0 flex-1 text-display font-bold break-words text-text-primary">
                 <StyledName name={user.displayName} style={nameStyle} motion="always" />
+                {turboActive && <ProfileTurboIcon className="ml-2 align-middle" />}
                 {user.official && <OfficialTag size="md" className="ml-2 align-middle" />}
               </h2>
               {nameAction && <div className="flex-none">{nameAction}</div>}
             </div>
           )}
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="flex min-w-0 items-center gap-0.5 truncate text-label text-text-muted">
-              <AtIcon size={14} className="flex-none" />
-              <span className="truncate">{user.username}</span>
-            </p>
-            {badges}
-          </div>
+          <p className="flex min-w-0 items-center gap-0.5 truncate text-label text-text-muted">
+            <AtIcon size={14} className="flex-none" />
+            <span className="truncate">{user.username}</span>
+          </p>
         </div>
 
         {actions && <div className="mt-4">{actions}</div>}

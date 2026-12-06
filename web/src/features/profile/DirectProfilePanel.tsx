@@ -6,7 +6,6 @@ import { Skeleton, SkeletonGroup } from '@/shared/ui/primitives/skeleton';
 import type { PublicUser } from '@/shared/types/protocol';
 import { BANNER_ASPECT_RATIO, bannerStyle } from './profileBanner';
 import { formatProfileDate, useProfileDetails } from './useProfileDetails';
-import { ProfileBadges } from './ProfileBadges';
 import { OfficialTag } from '@/features/official/OfficialTag';
 import { ProfileMutuals } from './ProfileMutuals';
 import { UserCustomStatusBubble, UserStatusDot } from '@/features/status/UserStatus';
@@ -88,7 +87,6 @@ export function DirectProfilePanel({ user, onOpenProfile }: { user: PublicUser; 
             <AtIcon size={14} aria-hidden className="flex-none" />
             <span className="truncate">{user.username}</span>
           </p>
-          <ProfileBadges badges={details?.badges} user={user} className="mt-2" />
           <ProfileMutuals details={details} onOpen={() => onOpenProfile(user.id)} ringClassName="ring-bg-card" className="mt-2" />
         </div>
         <section className="mt-4 flex flex-col gap-3">

@@ -306,16 +306,14 @@ When you add state that lives in the process, add a row.
 
 ## Profiles
 
-Profiles show bios, badges and mutual friends and servers.
+Profiles show bios and mutual friends and servers.
 Profile controls and status bubbles use an opaque surface, including over banners and with a Turbo theme.
-
-### Profile badges
-
-Administrators manage manual badges from the account panel. The Turbo badge follows active grants and disappears at expiry or revocation.
 
 ### Turbo
 
 Administrators grant Turbo under **Users → Turbo** for 1 day, 1 week, 1 month, 1 year (365 days), or until a chosen date. Fixed durations stack after the current grant. Revoking ends active and scheduled periods. Existing expiry dates survive the migration.
+
+A diamond beside the display name in the full and compact profiles indicates active Turbo. The account's own profiles follow `welcome.turbo` and `my-turbo`. Other accounts' profiles refresh `turboUntil` when opened and hide the icon when that time passes.
 
 The admin endpoint accepts `1d`, `7d`, `30d`, `365d`, or `until`, with an audit reason. `turboChanged` refreshes permissions and broadcasts `my-turbo`. The server checks all limits. The Turbo page and locked controls point users to their instance admin.
 

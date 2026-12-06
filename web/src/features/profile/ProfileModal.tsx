@@ -15,7 +15,7 @@ import { useUserProfile } from './profileCache';
 import { Skeleton, SkeletonGroup } from '@/shared/ui/primitives/skeleton';
 import { BANNER_ASPECT_RATIO } from './profileBanner';
 import { useCustomStatus, useUserStatus } from '@/features/status/statusDisplay';
-import { ProfileBadges } from './ProfileBadges';
+import { useTurboActiveFor } from '@/features/turbo/useTurbo';
 import { THEME_HOLD, profileThemeProps } from './profileStyle';
 import { cn } from '@/shared/lib/utils';
 
@@ -66,7 +66,8 @@ export function ProfileModal({ userId, onClose, onOpenProfile }: ProfileModalPro
   const fetched = useUserProfile(shownId && !knownUser ? shownId : null);
   const user = knownUser ?? fetched.value ?? null;
   const open = !!userId;
-  const details = useProfileDetails(shownId);
+  const details = useProfileDetails(shownId, open);
+  const turboActive = useTurboActiveFor(details.details?.turboUntil ?? null);
   const owner = !!user && user.id === state.me.userId;
   const status = useUserStatus(user?.id);
   const customStatus = useCustomStatus(user?.id);
@@ -133,7 +134,7 @@ export function ProfileModal({ userId, onClose, onOpenProfile }: ProfileModalPro
                     user={user}
                     status={status}
                     customStatus={customStatus}
-                    badges={<ProfileBadges badges={details.details?.badges} user={user} />}
+                    turboActive={turboActive}
                     actions={(
                       <ProfileActions
                         userId={user.id}

@@ -1,6 +1,6 @@
 import { enableAuthenticator } from '../../fixtures/admin';
 import { giveTurbo } from '../../fixtures/turbo';
-import { befriend, createServer } from '../../fixtures/api';
+import { acceptInvite, befriend, createInvite, createServer } from '../../fixtures/api';
 import { squarePng } from '../../fixtures/images';
 import { expect, test } from '../../fixtures/test';
 import { grantAdmin } from '../../stack/stack';
@@ -100,17 +100,25 @@ test.describe('turbo', () => {
     await expect(a.page.getByRole('dialog', { name: 'Use emojis, figurinhas e sons de qualquer servidor' })).toBeVisible();
   });
 
-  test('a friend sees the Turbo badge on the profile while it lasts', async ({ users }) => {
+  test('a friend sees the Turbo diamond beside the name in both profiles', async ({ users }) => {
     const member = await users.create('member');
     const friend = await users.create('friend');
     await befriend(member, friend);
+    const server = await createServer(friend.api, 'E2E Turbo profile');
+    await acceptInvite(member.api, await createInvite(friend.api, server.id));
     await giveTurbo(users, member);
 
     const app = await friend.app();
-    await app.page.goto('/friends');
-    await app.page.getByRole('button', { name: `Ver perfil de ${member.username}`, exact: true }).click();
+    await app.openChannel(server.id, server.text.id);
+    const members = app.page.getByRole('complementary', { name: 'Membros' });
+    await members.getByRole('button', { name: `Abrir perfil de ${member.username}`, exact: true }).click();
+    const compactName = app.page.getByRole('heading', { name: new RegExp(member.username), level: 2 });
+    await expect(compactName.getByRole('img', { name: 'Turbo', exact: true })).toBeVisible();
+
+    await app.page.getByRole('button', { name: 'Ver perfil completo', exact: true }).click();
     const profile = app.page.getByRole('dialog', { name: `Perfil de ${member.username}` });
-    const badges = profile.getByRole('list', { name: 'Insígnias', exact: true });
-    await expect(badges.getByRole('button', { name: 'Turbo', exact: true })).toBeVisible();
+    const fullName = profile.getByRole('heading', { name: new RegExp(`^${member.username}`), level: 2 });
+    await expect(fullName.getByRole('img', { name: 'Turbo', exact: true })).toBeVisible();
+    await expect(profile.getByRole('list', { name: 'Insígnias', exact: true })).toHaveCount(0);
   });
 });

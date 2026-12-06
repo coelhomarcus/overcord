@@ -277,36 +277,6 @@ test('an admin downloads a full backup of the instance as one ZIP', async ({ use
   expect(link.status()).toBe(403);
 });
 
-test('an administrator profile shows granted badges without the role', async ({ users }) => {
-  const admin = await users.create('admin');
-  const friend = await users.create('friend');
-  await befriend(admin, friend);
-  await enableAuthenticator(admin);
-  grantAdmin(admin.username);
-
-  const page = await admin.context.newPage();
-  await page.goto(`${ADMIN_URL}/admin/users/${admin.id}?tab=badges`);
-  await signInWithCode(page, admin);
-  await page.getByRole('button', { name: 'Conceder', exact: true }).last().click();
-  const dialog = page.getByRole('dialog', { name: 'Conceder insígnia' });
-  await dialog.getByRole('textbox', { name: 'Motivo (fica registrado na auditoria)', exact: true }).fill('Apoiou o projeto');
-  await dialog.getByRole('button', { name: 'Conceder', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Remover', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Insígnias (1)' })).toBeVisible();
-
-  const app = await friend.app();
-  await app.page.goto('/friends');
-  await app.page.getByRole('button', { name: `Ver perfil de ${admin.username}`, exact: true }).click();
-  const profile = app.page.getByRole('dialog', { name: `Perfil de ${admin.username}` });
-  const badges = profile.getByRole('list', { name: 'Insígnias', exact: true });
-  await expect(badges.getByRole('button')).toHaveCount(1);
-  await expect(profile.getByText('Admin', { exact: true })).toHaveCount(0);
-  await badges.getByRole('button', { name: 'Apoiador', exact: true }).click();
-  const all = app.page.getByRole('dialog', { name: `Insígnias de ${admin.username}` });
-  await expect(all.getByRole('heading', { name: 'Apoiador' })).toBeVisible();
-  await expect(all.getByText('Apoiou o projeto.')).toBeVisible();
-});
-
 test('an administrator gives an account Turbo for one year and takes it back', async ({ users }) => {
   const admin = await users.create('admin');
   const member = await users.create('member');

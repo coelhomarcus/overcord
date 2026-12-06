@@ -53,9 +53,7 @@ export function AdminFieldRow({ label, children }: { label: string; children: Re
   );
 }
 
-export function AdminActionRow({ icon, title, description, note, children }: {
-  /** drawn before the title, such as a badge's own icon */
-  icon?: ReactNode;
+export function AdminActionRow({ title, description, note, children }: {
   title: string;
   description: ReactNode;
   /** why the action is unavailable, when it is */
@@ -64,13 +62,10 @@ export function AdminActionRow({ icon, title, description, note, children }: {
 }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3 py-3.5 first:pt-0 last:pb-0">
-      <div className="flex min-w-0 flex-1 basis-52 items-start gap-3">
-        {icon && <div className="flex-none pt-0.5">{icon}</div>}
-        <div className="min-w-0 flex-1">
-          <p className="text-label font-medium text-text-strong">{title}</p>
-          <p className="mt-1 text-label text-text-muted">{description}</p>
-          {note && <p className="mt-1.5 text-caption text-text-secondary">{note}</p>}
-        </div>
+      <div className="min-w-0 flex-1 basis-52">
+        <p className="text-label font-medium text-text-strong">{title}</p>
+        <p className="mt-1 text-label text-text-muted">{description}</p>
+        {note && <p className="mt-1.5 text-caption text-text-secondary">{note}</p>}
       </div>
       <div className="flex max-w-full flex-wrap items-center gap-2 [&_button]:h-9 [&_button]:px-3">{children}</div>
     </div>

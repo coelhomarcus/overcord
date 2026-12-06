@@ -12,11 +12,12 @@ import { ProfileActions } from '@/features/friends/ProfileActions';
 import { bannerStyle } from '@/features/profile/profileBanner';
 import { rememberProfilePreview, useUserProfile } from '@/features/profile/profileCache';
 import { ProfileMutuals } from '@/features/profile/ProfileMutuals';
-import { ProfileBadges } from '@/features/profile/ProfileBadges';
+import { ProfileTurboIcon } from '@/features/profile/ProfileTurboIcon';
+import { useTurboActiveFor } from '@/features/turbo/useTurbo';
 import { THEME_HOLD, profileThemeProps } from '@/features/profile/profileStyle';
 import { StyledName } from '@/features/profile/StyledName';
 import { useProfileDetails } from '@/features/profile/useProfileDetails';
-import { useRoom, useRoomState } from '@/state/RoomContext';
+import { useRoom, useRoomSelector, useRoomState } from '@/state/RoomContext';
 import type { PublicUser } from '@/shared/types/protocol';
 import { cn } from '@/shared/lib/utils';
 import { hasPermission, PERMISSIONS } from './permissionBits';
@@ -75,12 +76,13 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
   const profileRead = useUserProfile(open && !currentUser ? member.user.id : null);
   const fetched = profileRead.value;
   const isMe = user.id === state.me.userId;
-  // your own card reads them too, for your badges
-  const detailsRead = useProfileDetails(open ? user.id : null);
+  const ownTurboUntil = useRoomSelector((room) => open && isMe ? room.turboUntil : null);
+  const detailsRead = useProfileDetails(open && !isMe ? user.id : null);
+  const turboActive = useTurboActiveFor(isMe ? ownTurboUntil : detailsRead.details?.turboUntil ?? null);
   // a preview seeded from a list row (no bio, no banner) still waits for the real read;
   // a failed read shows the card without what it could not read
   const profileReady = !!currentUser || (profileRead.status !== 'loading' && !(profileRead.entry?.local && profileRead.entry.fetching));
-  const ready = profileReady && detailsRead.status !== 'loading';
+  const ready = profileReady && (isMe || detailsRead.status !== 'loading');
   const banner = currentUser?.banner || fetched?.banner || '';
   const bio = currentUser?.bio || fetched?.bio || '';
   // a known user's style is current; one only seen in the member list is as fresh as that list
@@ -204,16 +206,15 @@ export function MemberQuickProfile({ server, member, currentUser, offline, open,
             <div className="min-w-0">
               <h2 className="flex min-w-0 items-center gap-1.5 text-heading font-bold text-text-primary">
                 <StyledName name={user.displayName} style={profileStyle?.name} motion="always" className="truncate" />
+                {turboActive && <ProfileTurboIcon />}
                 {member.isOwner && <CrownIcon size={14} weight="fill" className="flex-none text-yellow" aria-label="Dono do servidor" />}
               </h2>
               <p className="truncate text-label text-text-secondary">@{user.username}</p>
             </div>
           </div>
-          <ProfileBadges badges={detailsRead.details?.badges} user={user} className="mt-2" />
           {!isMe && (
             <ProfileMutuals details={detailsRead.details} onOpen={() => openFullProfile()} ringClassName="ring-bg-modal" className="mt-3" />
           )}
-
 
           {bio && (
             <div className="mt-4">

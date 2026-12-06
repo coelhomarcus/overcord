@@ -6,7 +6,7 @@ import { actionLabel, isKnownAction } from '@/features/admin/adminFormat';
 
 describe('audit action names', () => {
   it('names the account and authenticator actions', () => {
-    for (const action of ['account.two_factor_enable', 'account.authenticator_enable', 'account.recovery_code_login', 'user.grant_badge', 'system.backup_download']) {
+    for (const action of ['account.two_factor_enable', 'account.authenticator_enable', 'account.recovery_code_login', 'system.backup_download']) {
       expect(isKnownAction(action)).toBe(true);
       expect(actionLabel(action)).not.toBe(action);
     }
