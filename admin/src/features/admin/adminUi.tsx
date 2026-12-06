@@ -57,7 +57,6 @@ const ACTION_DOT: Record<string, string> = {
   server: 'bg-chart-2',
   webhook: 'bg-chart-3',
   report: 'bg-chart-4',
-  feedback: 'bg-chart-3',
   support: 'bg-chart-2',
   official: 'bg-chart-1',
 };

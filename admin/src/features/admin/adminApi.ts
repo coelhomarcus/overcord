@@ -151,24 +151,6 @@ export const fetchAdminWebhooks = (filters: { q?: string }, cursor: string | nul
 export const fetchAdminWebhook = (id: string) => adminFetch<AdminWebhookDetail>(`/api/admin/webhooks/${encodeURIComponent(id)}`);
 export const revokeWebhook = (id: string, reason: string) => post(`/api/admin/webhooks/${encodeURIComponent(id)}/revoke`, { reason });
 
-// ---- feedback ----------------------------------------------------------------
-
-export type FeedbackStatus = 'open' | 'reviewing' | 'approved' | 'declined';
-export interface AdminFeedbackRow {
-  id: string; category: string; title: string; status: FeedbackStatus; author: string | null; authorId: string;
-  answered: boolean; createdAt: string;
-}
-export interface AdminFeedbackDetail {
-  feedback: AdminFeedbackRow & { body: string; response: string; responder: string | null; respondedAt: string | null };
-  history: AuditRow[];
-}
-
-export const fetchAdminFeedbackList = (filters: { status?: string; category?: string }, cursor: string | null) =>
-  adminFetch<Page<AdminFeedbackRow>>(`/api/admin/feedback${qs({ ...filters, cursor })}`);
-export const fetchAdminFeedback = (id: string) => adminFetch<AdminFeedbackDetail>(`/api/admin/feedback/${encodeURIComponent(id)}`);
-export const reviewFeedback = (id: string, input: { status: FeedbackStatus; response: string }) =>
-  post(`/api/admin/feedback/${encodeURIComponent(id)}/review`, input);
-
 // ---- support tickets -----------------------------------------------------------
 
 export type SupportStatus = 'open' | 'in_progress' | 'waiting_user' | 'resolved';

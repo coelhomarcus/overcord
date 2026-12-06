@@ -140,9 +140,11 @@
 // old tab ignores the field and draws every profile and name plainly, so the minimum stays at 7.
 // Version 44 retires activity reports and their optional presence fields. Old clients can still
 // join, and the old profile link fields carry empty arrays.
+// Version 45 retires the server-only `feedback-updated` event with the Feedback pages. An older
+// tab can stay connected, and the retired HTTP routes return 404. The minimum stays at 7.
 // Raising MIN_PROTOCOL_VERSION also drops open tabs out of their calls (they are refused and
 // disconnect), so keep it for changes an old client cannot tolerate.
-export const PROTOCOL_VERSION = 44;
+export const PROTOCOL_VERSION = 45;
 export const MIN_PROTOCOL_VERSION = 7;
 export const MIC_STARTING_PROTOCOL_VERSION = 18;
 export const CALL_ELSEWHERE_PROTOCOL_VERSION = 20;

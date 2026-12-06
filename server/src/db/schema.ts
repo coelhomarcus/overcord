@@ -1068,30 +1068,6 @@ export const turboGrants = pgTable('turbo_grants', {
   check('turbo_grants_period_check', sql`${t.endsAt} > ${t.startsAt}`),
 ]);
 
-/** What someone sent through Feedback (modules/feedback): an idea, a problem or anything else, and where
- * the team is with it. `teamUpdatedAt` is the last time an admin changed its status or answer and
- * `seenAt` the last time its author opened their feedback after that, so the app can point out news.
- * Goes with the author's account. */
-export const feedback = pgTable('feedback', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  category: varchar('category', { length: 16 }).$type<'idea' | 'problem' | 'other'>().notNull(),
-  title: varchar('title', { length: 100 }).notNull(),
-  body: text('body').notNull(),
-  status: varchar('status', { length: 16 }).$type<'open' | 'reviewing' | 'approved' | 'declined'>().notNull().default('open'),
-  response: text('response').notNull().default(''),
-  respondedBy: text('responded_by').references(() => users.id, { onDelete: 'set null' }),
-  respondedAt: timestamp('responded_at', { withTimezone: true }),
-  teamUpdatedAt: timestamp('team_updated_at', { withTimezone: true }),
-  seenAt: timestamp('seen_at', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [
-  index('feedback_status_created_idx').on(t.status, t.createdAt, t.id),
-  index('feedback_user_created_idx').on(t.userId, t.createdAt),
-  check('feedback_category_check', sql`${t.category} IN ('idea','problem','other')`),
-  check('feedback_status_check', sql`${t.status} IN ('open','reviewing','approved','declined')`),
-]);
-
 /** A message the official account sent to every account (modules/official/announcements.ts), each copy
  * in its DM with that account. `audienceCount` is how many active accounts existed when it was sent; the
  * delivery runs in the background and resumes after a restart until `finishedAt` is set. */

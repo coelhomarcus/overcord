@@ -18,7 +18,7 @@ export function DirectComposerGate({ conversationId, children }: { conversationI
     return (
       <div className="mx-3 mb-3 flex items-center gap-3 rounded-lg border border-border bg-bg-secondary px-4 py-3 md:mx-4 md:mb-4">
         <SealCheckIcon size={20} weight="fill" aria-hidden className="flex-none text-accent-text" />
-        <p className="text-label text-text-muted">Esta é a conta oficial do Overcord. Ela só envia avisos e novidades, e não recebe respostas. Para falar com a equipe, use o Feedback.</p>
+        <p className="text-label text-text-muted">Esta é a conta oficial do Overcord. Ela só envia avisos e novidades, e não recebe respostas.</p>
       </div>
     );
   }

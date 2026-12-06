@@ -38,10 +38,8 @@ export interface ProfileTheme { primary: string; accent: string }
 export interface NameStyle { font: NameFont; effect: NameEffect; colors: string[] }
 export interface ProfileStyle { theme?: ProfileTheme; name?: NameStyle }
 
-/** Wire protocol version this build speaks; the server refuses older ones
- * (client_outdated). Keep in sync with server/src/realtime/protocolVersion.ts
- * — version 43 adds Turbo's profile customization: `profileStyle`. */
-export const PROTOCOL_VERSION = 44;
+/** Wire protocol version this build speaks. Keep in sync with server/src/realtime/protocolVersion.ts. */
+export const PROTOCOL_VERSION = 45;
 
 /** Turbo: until when the account holds it (ISO date), null without it. Only for showing
  * what is locked; the server checks every limit on its own. */
@@ -532,8 +530,6 @@ export type ServerMessage =
   | { t: 'my-preferences'; changes: Record<string, unknown> }
   // the account gained or lost Turbo (protocol 40), in this tab or from the administration site
   | ({ t: 'my-turbo' } & TurboStatus)
-  // the account's feedback changed (a new one, or the team's status or answer): read it again (protocol 41)
-  | { t: 'feedback-updated' }
   // one of the account's support tickets changed (opened, a message from either side, its status, or read in
   // another tab): read it again (protocol 42)
   | { t: 'support-updated'; ticketId: string }

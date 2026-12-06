@@ -20,8 +20,6 @@ import {
 import { getAdminWebhook, listAdminWebhooks, revokeWebhook, type WebhookActionResult } from './adminWebhooks.js';
 import { getAdminUserProfile } from './adminUserProfile.js';
 import { claimReport, getAdminReport, listAdminReports, resolveReport, type ReportActionResult } from './adminReports.js';
-import { getAdminFeedback, listAdminFeedback, reviewFeedback } from './adminFeedback.js';
-import { parseFeedbackReview } from '../feedback/feedbackPolicy.js';
 import { getAdminSupportTicket, listAdminSupport, replyToTicket, setTicketStatus } from './adminSupport.js';
 import { MAX_SUPPORT_MESSAGE, isSupportStatus, parseSupportReply } from '../support/supportPolicy.js';
 import { createOfficialAccount, findOfficialUser, getOfficialAccount, updateOfficialProfile, type OfficialActionResult } from '../official/officialAccount.js';
@@ -85,9 +83,8 @@ function respondOfficial(reply: FastifyReply, result: OfficialActionResult): voi
   sendError(reply, status, code, message);
 }
 
-/** The preamble of an action that changes content rather than restricts anyone (answering feedback,
- * the official account): an active admin right now, inside the action rate limit, with no reason asked,
- * since the content itself is what gets audited. */
+/** Authenticate and rate-limit official account and support actions. These actions record the
+ * change in the audit trail without asking the administrator for a reason. */
 async function acting(request: FastifyRequest, reply: FastifyReply) {
   const session = await requireAdminSession(request, reply);
   if (!session) return null;
@@ -287,22 +284,6 @@ export function registerAdminRoutes(fastify: FastifyInstance): void {
       return sendError(reply, 400, 'invalid_action', 'Ação inválida.');
     }
     respond(reply, await resolveReport({ actor: m.actor, reason: m.reason, requestId: request.id }, request.params.id, { dismiss: m.body.dismiss === true, action }));
-  });
-
-  fastify.get('/api/admin/feedback', (request: FastifyRequest<{ Querystring: Query }>, reply) => reading(request, reply, () => {
-    const { status, category, cursor } = request.query;
-    return listAdminFeedback({ status, category }, cursor);
-  }));
-  fastify.get('/api/admin/feedback/:id', (request: FastifyRequest<{ Params: IdParams }>, reply) => reading(request, reply, () => getAdminFeedback(request.params.id)));
-  // the status and the answer the author reads, set together
-  fastify.post('/api/admin/feedback/:id/review', async (request: FastifyRequest<{ Params: IdParams }>, reply) => {
-    const a = await acting(request, reply);
-    if (!a) return;
-    const review = parseFeedbackReview(a.body);
-    if (!review) return sendError(reply, 400, 'invalid_feedback', 'Escolha uma situação válida; a resposta vai até 2000 caracteres.');
-    const result = await reviewFeedback({ actor: a.actor, requestId: request.id }, request.params.id, review);
-    if (result.code === 'ok') return sendJson(reply, 200, { ok: true });
-    respond(reply, result);
   });
 
   // support tickets (modules/support): the queue, a ticket's conversation, answering and its status

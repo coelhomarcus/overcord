@@ -317,12 +317,6 @@ A diamond beside the display name in the full and compact profiles indicates act
 
 The admin endpoint accepts `1d`, `7d`, `30d`, `365d`, or `until`, with an audit reason. `turboChanged` refreshes permissions and broadcasts `my-turbo`. The server checks all limits. The Turbo page and locked controls point users to their instance admin.
 
-### Feedback
-
-People send feedback from the page at `/feedback` (`web/src/features/feedback/`), under Turbo in the DM list: a category (`idea`, `problem`, `other`), a title and a description, checked by `parseFeedbackInput` (`server/src/modules/feedback/feedbackPolicy.ts`) and limited to 10 an hour per account. `GET /api/feedback` lists the account's own feedback, never who on the team answered. An admin moves one between `open`, `reviewing`, `approved` and `declined` and writes the answer in the administration site (Feedback), through `POST /api/admin/feedback/:id/review`, recorded as `feedback.review`.
-
-Each change by the team sets `team_updated_at`; opening the page posts `/api/feedback/seen`, which sets `seen_at`. An item is news (`unseen`) while the first is newer, and the DM list's Feedback button shows a dot. The server sends `feedback-updated` (protocol 41) to the author's tabs on every change, and they read the list again (`reloadMyFeedback`).
-
 ### Support
 
 People open tickets in Settings > Suporte (`/settings/support`, `web/src/features/support/`), the last category, also reached from the support icon beside the inbox in the top bar (`SupportButton`). A ticket has a category (`question`, `problem`, `account`, `other`), a subject and a conversation in `support_messages`, checked by `parseSupportTicketInput` and `parseSupportMessage` (`server/src/modules/support/supportPolicy.ts`). Opening one is limited to 5 an hour per account and messages to 60 an hour. `/api/support/tickets` lists, opens and reads the account's own tickets, and `/api/support/tickets/:id/messages` answers; the author never learns which admin wrote.

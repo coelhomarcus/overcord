@@ -1,8 +1,8 @@
-import { ClockCounterClockwiseIcon, DashboardIcon, FileArchiveIcon, FlagIcon, HardDrivesIcon, MegaphoneIcon, PersonFeedbackIcon, ScrollIcon, SquaresFourIcon, SupportIcon, UsersIcon, WebhooksLogoIcon, type IconComponent } from '@/shared/ui/icons';
+import { ClockCounterClockwiseIcon, DashboardIcon, FileArchiveIcon, FlagIcon, HardDrivesIcon, MegaphoneIcon, ScrollIcon, SquaresFourIcon, SupportIcon, UsersIcon, WebhooksLogoIcon, type IconComponent } from '@/shared/ui/icons';
 // Labels are one or two short words: the sidebar keeps each on a single line, and the page's own
 // title can say more ("Chamadas" opens "Chamadas e transmissões").
 export interface AdminSection {
-  id: 'overview' | 'call-metrics' | 'users' | 'servers' | 'webhooks' | 'reports' | 'support' | 'feedback' | 'official' | 'audit' | 'system' | 'backup';
+  id: 'overview' | 'call-metrics' | 'users' | 'servers' | 'webhooks' | 'reports' | 'support' | 'official' | 'audit' | 'system' | 'backup';
   label: string;
   icon: IconComponent;
 }
@@ -31,7 +31,6 @@ export const ADMIN_GROUPS: AdminGroup[] = [
     label: 'Comunidade',
     sections: [
       { id: 'support', label: 'Suporte', icon: SupportIcon },
-      { id: 'feedback', label: 'Feedback', icon: PersonFeedbackIcon },
       { id: 'official', label: 'Conta oficial', icon: MegaphoneIcon },
     ],
   },

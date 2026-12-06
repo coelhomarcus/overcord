@@ -38,7 +38,6 @@ export const AUDIT_ACTION_NAMES: Record<string, string> = {
   'report.dismiss': 'Denúncia dispensada',
   'support.reply': 'Ticket respondido',
   'support.status': 'Situação do ticket alterada',
-  'feedback.review': 'Feedback revisado',
   'official.create': 'Conta oficial criada',
   'official.update': 'Conta oficial editada',
   'official.announce': 'Anúncio enviado',

@@ -7,7 +7,7 @@ import { cn } from '@/shared/lib/utils';
 import { useRoomState } from '@/state/RoomContext';
 import { TEAM_NAME } from './supportText';
 
-// A conversation with the Overcord team (a support ticket, a feedback and its answer), drawn the way
+// A support conversation with the Overcord team, drawn the way
 // the chat draws messages (features/chat/MessageRow.tsx): an avatar and a name over each run of
 // messages, the text under them, so talking to the team reads like talking to anyone else here.
 
