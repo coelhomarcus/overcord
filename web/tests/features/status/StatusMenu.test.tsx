@@ -5,7 +5,6 @@ import { renderWithRoom } from '@tests/fixtures/roomContextFixture';
 import { initialRoomState } from '@/state/roomReducer';
 import { StatusMenu } from '@/features/status/StatusMenu';
 import type { OwnStatus } from '@/shared/types/protocol';
-import { liveAnnouncements } from '@tests/fixtures/announcerFixture';
 
 const me = {
   ...initialRoomState,
@@ -35,6 +34,7 @@ describe('StatusMenu', () => {
     expect(within(card).getByRole('heading', { name: 'Fulana' })).toBeInTheDocument();
     expect(within(card).getByText('fulana')).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'Status: Não perturbe' })).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Copiar ID do usuário' })).not.toBeInTheDocument();
   });
 
   it('the status row opens the four statuses with the current one checked', async () => {
@@ -108,15 +108,6 @@ describe('StatusMenu', () => {
     expect(onOpenProfile).toHaveBeenCalledTimes(1);
   });
 
-  it('copies the user ID and says so', async () => {
-    const { user } = renderMenu();
-    const card = await openCard(user);
-    await user.click(within(card).getByRole('button', { name: /Copiar ID do usuário/ }));
-    await expect(navigator.clipboard.readText()).resolves.toBe('user-42');
-    expect(within(card).getByRole('button', { name: /Copiar ID do usuário/ })).toHaveTextContent('Copiado');
-    expect(liveAnnouncements()).toEqual(['Copiado']);
-  });
-
   it('while reconnecting the status row says so and cannot be changed', async () => {
     const { user } = renderMenu(undefined, true);
     const card = await openCard(user);
@@ -136,7 +127,7 @@ describe('StatusMenu', () => {
     await user.keyboard('{Escape}');
     await vi.waitFor(() => expect(screen.queryByRole('menuitemradio')).not.toBeInTheDocument());
     await user.keyboard('{ArrowDown}');
-    expect(within(card).getByRole('button', { name: /Copiar ID do usuário/ })).toHaveFocus();
+    expect(within(card).getByRole('button', { name: 'Abrir perfil' })).toHaveFocus();
     await user.keyboard('{Escape}');
     await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Status e perfil' })).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Status e perfil' })).toHaveFocus();

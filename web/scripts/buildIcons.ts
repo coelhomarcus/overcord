@@ -109,7 +109,6 @@ export const FLUENT_ICONS: Record<string, string> = {
   HashIcon: 'number_symbol',
   HeadphonesIcon: 'headphones',
   HeartIcon: 'heart',
-  IdentificationBadgeIcon: 'contact_card',
   IdentificationCardIcon: 'contact_card',
   ImageBrokenIcon: 'image_off',
   ImageIcon: 'image',
