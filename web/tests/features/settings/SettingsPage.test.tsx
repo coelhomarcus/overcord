@@ -92,7 +92,7 @@ describe('SettingsPage — category navigation', () => {
     renderSettings({ state: userState });
     const nav = screen.getByRole('navigation', { name: 'Categorias de ajustes' });
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Minha conta', 'Segurança', 'Dados e privacidade', 'Aparência', 'Voz e vídeo', 'Chat', 'Notificações', 'Instalar o app', 'Suporte',
+      'Minha conta', 'Segurança', 'Dados e privacidade', 'Aparência', 'Voz e vídeo', 'Chat', 'Notificações', 'Suporte',
     ]);
     for (const heading of ['Conta', 'Exibição', 'Voz, vídeo e chat', 'Ajuda']) {
       expect(within(nav).getByText(heading)).toBeInTheDocument();
@@ -149,7 +149,7 @@ describe('SettingsPage — compact mode (index and detail)', () => {
     renderRouted({ state: userState }, '/settings');
     const nav = screen.getByRole('navigation', { name: 'Categorias de ajustes' });
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Minha conta', 'Segurança', 'Dados e privacidade', 'Aparência', 'Voz e vídeo', 'Chat', 'Notificações', 'Instalar o app', 'Suporte',
+      'Minha conta', 'Segurança', 'Dados e privacidade', 'Aparência', 'Voz e vídeo', 'Chat', 'Notificações', 'Suporte',
     ]);
     for (const heading of ['Conta', 'Exibição', 'Voz, vídeo e chat', 'Ajuda']) {
       expect(within(nav).getByText(heading)).toBeInTheDocument();

@@ -22,12 +22,12 @@ describe('settings catalog', () => {
       { heading: 'Conta', ids: ['account', 'security', 'privacy'] },
       { heading: 'Exibição', ids: ['appearance'] },
       { heading: 'Voz, vídeo e chat', ids: ['av', 'chat', 'notifications'] },
-      { heading: 'Ajuda', ids: ['downloads', 'support'] },
+      { heading: 'Ajuda', ids: ['support'] },
     ]);
   });
 
   it('lists every supported category', () => {
     const ids = SETTINGS_GROUPS.flatMap((group) => group.categories.map((category) => category.id));
-    expect([...ids].sort()).toEqual(['account', 'av', 'chat', 'downloads', 'notifications', 'privacy', 'security', 'appearance', 'support'].sort());
+    expect([...ids].sort()).toEqual(['account', 'av', 'chat', 'notifications', 'privacy', 'security', 'appearance', 'support'].sort());
   });
 });

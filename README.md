@@ -19,7 +19,7 @@ O Overcord é um projeto de código aberto, totalmente self-hosted, sem fins luc
 - **Voz e vídeo:** canais de voz, chamadas por DM, câmera, compartilhamento de tela e painel de sons.
 - **Servidores:** categorias, cargos, permissões, convites, moderação e [webhooks](docs/WEBHOOK.md).
 - **Pessoas:** amizades, bloqueios, presença, perfis e amigos em comum.
-- **Conta:** temas, notificações, gerenciamento de sessões, exportação de dados e instalação como web app (PWA).
+- **Conta:** temas, notificações, gerenciamento de sessões e exportação de dados.
 - **Administração:** painel da instância para gerenciar contas, servidores, denúncias e auditoria.
 
 O **Turbo** libera limites maiores, personalização de perfil e expressões de outros servidores. Para obter, **peça para o admin** da sua instância.

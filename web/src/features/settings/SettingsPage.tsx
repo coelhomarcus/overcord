@@ -13,7 +13,6 @@ import { AccountSettings } from './AccountSettings';
 import { AppearanceSettings } from './AppearanceSettings';
 import { AudioVideoSettings } from './AudioVideoSettings';
 import { ChatSettings } from './ChatSettings';
-import { DownloadsSettings } from './DownloadsSettings';
 import { NotificationsSettings } from './NotificationsSettings';
 import { PrivacyTab } from './PrivacyTab';
 import { SecuritySettings } from './SecuritySettings';
@@ -35,7 +34,6 @@ function CategoryPage({ tab, onOpenProfile }: { tab: SettingsTab; onOpenProfile:
     case 'av': return <AudioVideoSettings />;
     case 'chat': return <ChatSettings />;
     case 'notifications': return <NotificationsSettings />;
-    case 'downloads': return <DownloadsSettings />;
     case 'support': return <SupportSettings />;
   }
 }

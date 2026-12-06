@@ -38,6 +38,5 @@ export const SETTINGS_SEARCH_INDEX: SearchEntry[] = [
   { categoryId: 'chat', sectionId: 'uploads', title: 'Imagens e arquivos', keywords: 'compactar, imagem, anexo' },
   { categoryId: 'notifications', sectionId: 'overview', title: 'Notificações na área de trabalho', keywords: 'permissão, avisos, mensagens, push, área de trabalho, privacidade, conteúdo, texto da mensagem, prévia' },
   { categoryId: 'notifications', sectionId: 'sounds', title: 'Sons', keywords: 'volume, som, testar som, mudo, mensagem, menção, chamada, prévia' },
-  { categoryId: 'downloads', sectionId: 'web-app', title: 'Web app', keywords: 'instalar, instalação, app, pwa, tela de início, atalho, ícone, adicionar à tela de início, celular, iphone, android' },
   { categoryId: 'support', sectionId: 'support-tickets', title: 'Suporte', keywords: 'ajuda, ticket, chamado, dúvida, problema, contato, equipe, atendimento, falar com o suporte' },
 ];

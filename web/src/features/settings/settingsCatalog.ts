@@ -1,4 +1,4 @@
-import { BellIcon, ChatCircleTextIcon, DownloadSimpleIcon, IdentificationCardIcon, KeyIcon, LockIcon, MicrophoneIcon, PaintBrushIcon, SupportIcon, type IconComponent } from '@/shared/ui/icons';
+import { BellIcon, ChatCircleTextIcon, IdentificationCardIcon, KeyIcon, LockIcon, MicrophoneIcon, PaintBrushIcon, SupportIcon, type IconComponent } from '@/shared/ui/icons';
 
 import type { SettingsTab } from '@/shared/lib/routes';
 
@@ -42,7 +42,6 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     label: 'Ajuda',
     categories: [
-      { id: 'downloads', label: 'Instalar o app', icon: DownloadSimpleIcon },
       { id: 'support', label: 'Suporte', icon: SupportIcon },
     ],
   },

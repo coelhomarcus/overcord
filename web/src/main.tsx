@@ -5,7 +5,6 @@ import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { installGlobalErrorHandlers } from '@/shared/lib/logger';
 import './styles/index.css';
 import { followAppearance } from '@/features/settings/appearancePreferences';
-import { startInstallPromptCapture } from '@/features/install/installPrompt';
 import { followColorTheme } from '@/features/settings/useColorThemePreference';
 
 // Hover an element and press ⌘C / Ctrl+C to copy its source for the agent.
@@ -15,7 +14,8 @@ if (import.meta.env.DEV) {
 }
 
 installGlobalErrorHandlers();
-startInstallPromptCapture();
+// Keep automatic install prompts off while the manifest serves existing app integrations.
+window.addEventListener('beforeinstallprompt', (event) => event.preventDefault());
 followColorTheme();
 followAppearance();
 

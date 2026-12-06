@@ -1,6 +1,6 @@
 // Shared because the router and feature links need the same paths; features must not import app/.
 
-const SETTINGS_TABS = ['account', 'security', 'privacy', 'appearance', 'av', 'chat', 'notifications', 'downloads', 'support'] as const;
+const SETTINGS_TABS = ['account', 'security', 'privacy', 'appearance', 'av', 'chat', 'notifications', 'support'] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 /** Tabs that were moved or retired: an old link (or a bookmark) still lands on the

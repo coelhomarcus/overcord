@@ -8,7 +8,7 @@ export function isIOSDevice(): boolean {
 
 /** iOS Safari has no display-mode media query for a Home Screen app on older
  * versions, only this flag. */
-export function iosStandalone(): boolean {
+function iosStandalone(): boolean {
   return typeof navigator !== 'undefined' && (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 
