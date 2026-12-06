@@ -27,8 +27,6 @@ export function describeAdminError(err: unknown): string {
       case ERROR_CODES.confirmation_mismatch: return 'A confirmação não confere.';
       case ERROR_CODES.already_admin: return 'Essa conta já é administradora.';
       case ERROR_CODES.not_admin: return 'Essa conta não é administradora.';
-      case ERROR_CODES.already_held: return 'Essa conta já tem essa insígnia. A página foi atualizada.';
-      case ERROR_CODES.not_held: return 'Essa conta não tem mais essa insígnia. A página foi atualizada.';
       case ERROR_CODES.target_inactive: return 'Só uma conta ativa pode virar administradora.';
       case ERROR_CODES.already_suspended: return 'Já estava suspenso: o estado mudou antes da sua ação. Os dados foram atualizados.';
       case ERROR_CODES.not_suspended: return 'Já estava ativo: o estado mudou antes da sua ação. Os dados foram atualizados.';

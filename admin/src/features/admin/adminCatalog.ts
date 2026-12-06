@@ -1,46 +1,44 @@
-import { ClockCounterClockwiseIcon, DashboardIcon, FileArchiveIcon, FlagIcon, HardDrivesIcon, MegaphoneIcon, PersonFeedbackIcon, ScrollIcon, SquaresFourIcon, SupportIcon, UsersIcon, WebhooksLogoIcon, type IconComponent } from '@/shared/ui/icons';
+import { ClockCounterClockwiseIcon, DashboardIcon, FileArchiveIcon, FlagIcon, HardDrivesIcon, MegaphoneIcon, ScrollIcon, SquaresFourIcon, SupportIcon, UsersIcon, WebhooksLogoIcon, type IconComponent } from '@/shared/ui/icons';
 // Labels are one or two short words: the sidebar keeps each on a single line, and the page's own
 // title can say more ("Chamadas" opens "Chamadas e transmissões").
 export interface AdminSection {
-  id: 'overview' | 'call-metrics' | 'users' | 'servers' | 'webhooks' | 'reports' | 'support' | 'feedback' | 'official' | 'audit' | 'system' | 'backup';
-  label: string;
+  id: 'overview' | 'call-metrics' | 'users' | 'servers' | 'webhooks' | 'reports' | 'support' | 'official' | 'audit' | 'system' | 'backup';
   icon: IconComponent;
 }
 
 interface AdminGroup {
-  label?: string;
+  labelKey?: 'management' | 'moderation' | 'community' | 'operations';
   sections: AdminSection[];
 }
 
-const OVERVIEW: AdminSection = { id: 'overview', label: 'Visão geral', icon: DashboardIcon };
+const OVERVIEW: AdminSection = { id: 'overview', icon: DashboardIcon };
 export const ADMIN_GROUPS: AdminGroup[] = [
-  { sections: [OVERVIEW, { id: 'call-metrics', label: 'Chamadas', icon: ClockCounterClockwiseIcon }] },
+  { sections: [OVERVIEW, { id: 'call-metrics', icon: ClockCounterClockwiseIcon }] },
   {
-    label: 'Gestão',
+    labelKey: 'management',
     sections: [
-      { id: 'users', label: 'Usuários', icon: UsersIcon },
-      { id: 'servers', label: 'Servidores', icon: SquaresFourIcon },
-      { id: 'webhooks', label: 'Webhooks', icon: WebhooksLogoIcon },
+      { id: 'users', icon: UsersIcon },
+      { id: 'servers', icon: SquaresFourIcon },
+      { id: 'webhooks', icon: WebhooksLogoIcon },
     ],
   },
   {
-    label: 'Moderação',
-    sections: [{ id: 'reports', label: 'Denúncias', icon: FlagIcon }],
+    labelKey: 'moderation',
+    sections: [{ id: 'reports', icon: FlagIcon }],
   },
   {
-    label: 'Comunidade',
+    labelKey: 'community',
     sections: [
-      { id: 'support', label: 'Suporte', icon: SupportIcon },
-      { id: 'feedback', label: 'Feedback', icon: PersonFeedbackIcon },
-      { id: 'official', label: 'Conta oficial', icon: MegaphoneIcon },
+      { id: 'support', icon: SupportIcon },
+      { id: 'official', icon: MegaphoneIcon },
     ],
   },
   {
-    label: 'Operação',
+    labelKey: 'operations',
     sections: [
-      { id: 'audit', label: 'Auditoria', icon: ScrollIcon },
-      { id: 'system', label: 'Sistema', icon: HardDrivesIcon },
-      { id: 'backup', label: 'Backup', icon: FileArchiveIcon },
+      { id: 'audit', icon: ScrollIcon },
+      { id: 'system', icon: HardDrivesIcon },
+      { id: 'backup', icon: FileArchiveIcon },
     ],
   },
 ];

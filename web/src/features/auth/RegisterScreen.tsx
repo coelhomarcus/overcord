@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CircleNotchIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -34,6 +35,7 @@ export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup 
   /** the server waits for the email to be confirmed before the account exists */
   onPendingSignup: (signup: PendingSignup) => void;
 }) {
+  const { t } = useTranslation('auth');
   const { register } = useAuth();
   const { email, username, password, code } = draft;
   const [showPassword, setShowPassword] = useState(false);
@@ -60,7 +62,7 @@ export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (pending) return;
-    const required = 'Este campo é obrigatório.';
+    const required = t('required');
     const missing: RegisterFieldErrors = {
       username: username.trim() ? undefined : required,
       email: email.trim() ? undefined : required,
@@ -83,25 +85,25 @@ export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup 
     } catch (err) {
       const field = err instanceof ApiError ? fieldOfError(err.code) : null;
       if (field) setFieldErrors({ [field]: (err as ApiError).message });
-      else setFormError(err instanceof ApiError ? err.message : 'Não foi possível criar a conta.');
+      else setFormError(err instanceof ApiError ? err.message : t('registerError'));
     }
     setPending(false);
   }
 
   return (
     <AuthCard>
-      <AuthHeading title="Criar uma conta" subtitle="É rapidinho, e a turma já está te esperando." />
+      <AuthHeading title={t('registerTitle')} subtitle={t('registerSubtitle')} />
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
         <AuthField
           id="registerUsername"
-          label="Nome de usuário"
+          label={t('username')}
           required
           autoFocus
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
           maxLength={MAX_USERNAME_LEN}
-          hint="Use de 3 a 20 caracteres: letras, números, underlines _, pontos ou hífens."
+          hint={t('usernameHint')}
           value={username}
           onChange={field('username')}
           onBlur={leave('username')}
@@ -109,7 +111,7 @@ export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup 
         />
         <AuthField
           id="registerEmail"
-          label="E-mail"
+          label={t('email')}
           required
           type="email"
           autoComplete="email"
@@ -121,11 +123,11 @@ export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup 
         />
         <AuthField
           id="registerPassword"
-          label="Senha"
+          label={t('password')}
           required
           type={showPassword ? 'text' : 'password'}
           autoComplete="new-password"
-          hint="Use pelo menos 8 caracteres."
+          hint={t('passwordHint')}
           rightSlot={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
           value={password}
           onChange={field('password')}
@@ -134,11 +136,11 @@ export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup 
         />
         <AuthField
           id="registerCode"
-          label="Código de convite"
+          label={t('inviteCode')}
           required
           autoComplete="off"
           spellCheck={false}
-          hint="Peça o código a quem te convidou para o Overcord."
+          hint={t('inviteCodeHelp')}
           value={code}
           onChange={field('code')}
           error={errorOf('code')}
@@ -147,11 +149,11 @@ export function RegisterScreen({ draft, onDraftChange, onLogin, onPendingSignup 
         {/* blocked while a field breaks a rule: its message, under it, says what to fix */}
         <Button type="submit" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" disabled={pending || blocked}>
           {pending && <CircleNotchIcon size={20} className="animate-spin" />}
-          {pending ? 'Criando conta…' : 'Criar conta'}
+          {pending ? t('creatingAccount') : t('createAccount')}
         </Button>
       </form>
       <p className="mt-4 text-center">
-        <AuthLink onClick={onLogin}>Já tem uma conta? Entre aqui</AuthLink>
+        <AuthLink onClick={onLogin}>{t('alreadyHaveAccount')}</AuthLink>
       </p>
     </AuthCard>
   );

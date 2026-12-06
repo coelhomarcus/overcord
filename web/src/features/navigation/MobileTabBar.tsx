@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { TrayIcon, ChatCircleIcon, PhoneIcon, SquaresFourIcon, UserCircleIcon } from '@/shared/ui/icons';
 import { useMemo } from 'react';
 import { Avatar } from '@/shared/Avatar';
@@ -10,12 +11,12 @@ import { useContentLocation } from '@/shared/lib/contentLocation';
 import { ROUTES, isHomePath, serverIdFromPath } from '@/shared/lib/routes';
 import { AppLink } from '@/shared/ui/app-link';
 import { useRoom, useRoomState } from '@/state/RoomContext';
-import { plural } from '@/shared/lib/plural';
 
 /** The phone's top-level sections. Switching one replaces the history entry:
  * they are siblings, so a back swipe leaves the section instead of walking
  * through every tab visited, the way a native tab bar behaves. */
 export function MobileTabBar({ activeCallConversationId, onReturnToCall }: { activeCallConversationId: string | null; onReturnToCall: () => void }) {
+  const { t } = useTranslation('shell');
   const { pathname } = useContentLocation();
   const { conversations, servers, badgeByConversation, allUsers } = useRoom('conversations', 'servers', 'badgeByConversation', 'allUsers');
   const state = useRoomState('me');
@@ -31,10 +32,10 @@ export function MobileTabBar({ activeCallConversationId, onReturnToCall }: { act
   // the Servers tab goes back to the server last open, its channel list on screen
   const serverTab = currentServerId ? ROUTES.server(currentServerId) : servers[0] ? ROUTES.server(servers[0].id) : ROUTES.home;
   const tabs = [
-    { key: 'servers', to: serverTab, label: 'Servidores', icon: SquaresFourIcon, count: serversUnread, active: !!currentServerId },
-    { key: 'messages', to: ROUTES.home, label: 'Mensagens', icon: ChatCircleIcon, count: directUnread + pendingIncomingCount, active: isHomePath(pathname) },
-    { key: 'notifications', to: ROUTES.notifications, label: 'Caixa de entrada', icon: TrayIcon, count: notificationsUnread, active: pathname === ROUTES.notifications },
-    { key: 'profile', to: ROUTES.profile, label: 'Perfil', icon: UserCircleIcon, count: 0, active: pathname === ROUTES.profile },
+    { key: 'servers', to: serverTab, label: t('servers'), icon: SquaresFourIcon, count: serversUnread, active: !!currentServerId },
+    { key: 'messages', to: ROUTES.home, label: t('messages'), icon: ChatCircleIcon, count: directUnread + pendingIncomingCount, active: isHomePath(pathname) },
+    { key: 'notifications', to: ROUTES.notifications, label: t('mobileInbox'), icon: TrayIcon, count: notificationsUnread, active: pathname === ROUTES.notifications },
+    { key: 'profile', to: ROUTES.profile, label: t('profile'), icon: UserCircleIcon, count: 0, active: pathname === ROUTES.profile },
   ] as const;
 
   return (
@@ -42,13 +43,13 @@ export function MobileTabBar({ activeCallConversationId, onReturnToCall }: { act
       {activeCallConversationId && (
         <button type="button" onClick={onReturnToCall} className="flex h-12 w-full items-center gap-2 border-b border-border bg-bg-secondary px-4 text-left text-label focus-ring focus-visible:ring-inset">
           <PhoneIcon size={18} weight="fill" className="flex-none text-green" aria-hidden />
-          <span className="min-w-0 flex-1 truncate">{`Em chamada: ${conversationTitle(call, state.me.userId, allUsers)}`}</span>
-          <span className="font-semibold text-green">Voltar</span>
+          <span className="min-w-0 flex-1 truncate">{t('currentCall', { name: conversationTitle(call, state.me.userId, allUsers) })}</span>
+          <span className="font-semibold text-green">{t('return')}</span>
         </button>
       )}
-      <nav aria-label="Navegação principal" className="grid h-16 grid-cols-4 items-stretch pb-0">
+      <nav aria-label={t('mainNavigation')} className="grid h-16 grid-cols-4 items-stretch pb-0">
         {tabs.map(({ key, to, label, icon: Icon, count, active }) => {
-          const accessibleLabel = count > 0 ? plural(count, `${label}, ${count} não lida`, `${label}, ${count} não lidas`) : label;
+          const accessibleLabel = count > 0 ? t('tabUnread', { label, count }) : label;
           return (
             <AppLink key={key} to={to} replace aria-label={accessibleLabel} aria-current={active ? 'page' : undefined} className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 text-caption ${active ? 'font-semibold text-primary' : 'text-text-muted'}`}>
               {active && <span aria-hidden className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-primary" />}

@@ -20,7 +20,6 @@ const profile: adminApi.AdminUserProfile = {
     memberSince: '2026-01-01T00:00:00.000Z', online: true, presence: 'invisible',
     customStatus: { emoji: '🎮', text: 'jogando', expiresAt: null },
   },
-  badges: [{ id: 'developer', grantedAt: '2026-02-01T00:00:00.000Z' }],
 
 };
 
@@ -34,13 +33,12 @@ beforeEach(() => {
 });
 
 describe('the profile preview tab', () => {
-  it('shows the profile card, badges and status', async () => {
+  it('shows the profile card and status', async () => {
     open('preview');
     const preview = await screen.findByTestId('profile-preview');
     expect(within(preview).getByRole('heading', { name: 'Ana' })).toBeInTheDocument();
     expect(within(preview).getByText('Oi, eu sou a Ana.')).toBeInTheDocument();
     expect(within(preview).getByText('jogando')).toBeInTheDocument();
-    expect(within(preview).getByRole('img', { name: 'Desenvolvedor' })).toBeInTheDocument();
     // an invisible account reads as offline to a visitor
     expect(within(preview).getByRole('img', { name: 'Offline' })).toBeInTheDocument();
     expect(mocked.fetchAdminUserProfile).toHaveBeenCalledWith('u1');

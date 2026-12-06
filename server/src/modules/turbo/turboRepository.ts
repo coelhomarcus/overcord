@@ -1,11 +1,11 @@
-import { and, desc, eq, gt, isNull, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '../../db/client.js';
 import { turboGrants, users } from '../../db/schema.js';
 import { setAccountTurboUntil, sendToUser } from '../presence/participants.js';
 import { invalidateSessionsForUser } from '../auth/session.js';
 import type { Tx } from '../users/userPairLock.js';
-import { coverageEnd, coverageStart, nextGrantStart, type TurboPeriod } from './turboCoverage.js';
+import { coverageEnd, nextGrantStart, type TurboPeriod } from './turboCoverage.js';
 
 // Whether an account has Turbo is read on every send, upload and call action that Turbo changes, so the
 // account's live grants are kept in memory. The server runs as one instance (DEVELOPMENT.md#single-
@@ -39,16 +39,6 @@ async function cachedPeriods(userId: string, now: Date): Promise<TurboPeriod[]> 
  * every limit Turbo lifts: never take this from the client. */
 export async function turboUntil(userId: string, now = new Date()): Promise<Date | null> {
   return coverageEnd(await cachedPeriods(userId, now), now);
-}
-
-/** Since when the account's current Turbo has lasted, or null without it: what its profile badge shows.
- * Read from every grant that has started, not the cached live ones: an earlier grant of the same stretch
- * may already be over. Only accounts with Turbo get this far. */
-export async function turboSince(userId: string, now = new Date()): Promise<Date | null> {
-  if (!(await hasTurbo(userId, now))) return null;
-  const started = await db.select({ startsAt: turboGrants.startsAt, endsAt: turboGrants.endsAt }).from(turboGrants)
-    .where(and(eq(turboGrants.userId, userId), isNull(turboGrants.revokedAt), lte(turboGrants.startsAt, now)));
-  return coverageStart(started, now);
 }
 
 export async function hasTurbo(userId: string, now = new Date()): Promise<boolean> {

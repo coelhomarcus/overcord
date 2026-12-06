@@ -6,8 +6,6 @@ const TONES: Record<string, string> = {
   failed: 'var(--color-red)',
   open: 'var(--color-yellow)',
   reviewing: 'var(--color-blue)',
-  approved: 'var(--color-green)',
-  declined: 'var(--color-red)',
   in_progress: 'var(--color-blue)',
   admin: 'var(--color-text-strong)',
 };

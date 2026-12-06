@@ -1,7 +1,6 @@
 import Diamond from 'kubai-icons-react/icons/diamond';
 import type { KubaiIconProps } from 'kubai-icons-react';
 
-/** Turbo's violet, the same as its profile badge (features/badges/badgeCatalog.tsx). */
 const TURBO_ICON_COLOR = '#A35BFF';
 
 /** Turbo's mark: the Kubai diamond, which turns over when hovered. `onColor` draws it in white for a mark

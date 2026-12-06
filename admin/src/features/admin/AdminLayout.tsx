@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { LanguageSelect } from '@/shared/i18n/LanguageSelect';
 import { useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { Avatar } from '@/shared/Avatar';
@@ -20,6 +22,7 @@ export function AdminLayout({ viewer, onSignOut, signingOut, signOutFailed }: {
   signingOut: boolean;
   signOutFailed: boolean;
 }) {
+  const { t } = useTranslation('navigation');
   const areaRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -30,7 +33,7 @@ export function AdminLayout({ viewer, onSignOut, signingOut, signOutFailed }: {
   const wide = useAdminLayout(areaRef) === 'wide';
   const section = sectionForPath(pathname);
   const detail = /^\/admin\/[^/]+\/[^/]+\/?$/.test(pathname);
-  const label = section ? section.label : 'Administração';
+  const label = t(section?.id ?? 'heading');
 
   useEffect(() => invalidateAdminLists, []);
 
@@ -44,7 +47,7 @@ export function AdminLayout({ viewer, onSignOut, signingOut, signOutFailed }: {
   }, [pathname]);
 
   const signOut = (
-    <Button type="button" variant="outline" size="icon" className="size-10 rounded-xl text-text-secondary" aria-label="Sair" title="Sair" disabled={signingOut} onClick={onSignOut}>
+    <Button type="button" variant="outline" size="icon" className="size-10 rounded-xl text-text-secondary" aria-label={t('signOut')} title={t('signOut')} disabled={signingOut} onClick={onSignOut}>
       <SignOutIcon aria-hidden className="size-4.5" />
     </Button>
   );
@@ -57,7 +60,7 @@ export function AdminLayout({ viewer, onSignOut, signingOut, signOutFailed }: {
       </span>
       <span className="hidden min-w-0 flex-1 flex-col min-[360px]:flex">
         <span className="truncate text-label leading-tight font-medium text-text-strong" title={`@${viewer.username}`}>@{viewer.username}</span>
-        {wide && <span className="truncate text-caption leading-tight text-text-muted">Administrador</span>}
+        {wide && <span className="truncate text-caption leading-tight text-text-muted">{t('administrator')}</span>}
       </span>
     </div>
   );
@@ -78,18 +81,18 @@ export function AdminLayout({ viewer, onSignOut, signingOut, signOutFailed }: {
               {!wide && <AdminMobileNavigation />}
               <Link to={ADMIN_PATH} className="rounded-md focus-ring"><AdminBrand /></Link>
             </div>
-            {!wide && <div className="flex min-w-0 items-center gap-2">{account}{signOut}</div>}
+            {!wide && <div className="flex min-w-0 flex-wrap items-center justify-end gap-2"><LanguageSelect />{account}{signOut}</div>}
           </header>
-          {signOutFailed && <ErrorBanner className="m-4">Não foi possível encerrar a sessão. Tente novamente.</ErrorBanner>}
+          {signOutFailed && <ErrorBanner className="m-4">{t('signOutFailed')}</ErrorBanner>}
           <main ref={scrollerRef} aria-label={label} className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain select-text [scrollbar-gutter:stable]">
             {wide && (
               <div className={cn('mx-auto flex w-full items-center justify-between gap-4 px-4 pt-5 @[640px]:px-7', detail ? 'max-w-[1080px]' : 'max-w-[1480px]')}>
                 <p className="flex min-w-0 items-center gap-2 text-label text-text-muted">
-                  <span>Administração</span>
+                  <span>{t('heading')}</span>
                   <CaretRightIcon size={14} aria-hidden className="flex-none text-text-faint" />
                   <span className="truncate font-medium text-text-strong">{label}</span>
                 </p>
-                <div className="flex flex-none items-center gap-2">{account}{signOut}</div>
+                <div className="flex flex-none items-center gap-2"><LanguageSelect />{account}{signOut}</div>
               </div>
             )}
             <div className={cn(

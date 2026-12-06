@@ -1,5 +1,4 @@
 
-import type { HeldBadge } from '@/features/badges/badgeCatalog';
 import type { InvitationCard, ProfileStyle, PublicUser } from '@/shared/types/protocol';
 import { apiFetch, type LoginChallenge } from '@/shared/api/transport';
 
@@ -364,8 +363,8 @@ export interface ProfileDetails {
   friendsSince: string | null;
   mutualFriends: { items: SocialUser[]; total: number };
   mutualServers: { items: SharedServer[]; total: number };
-  /** in catalog order; missing from a server older than badges */
-  badges?: HeldBadge[];
+  /** When active Turbo ends. Older servers omit this field. */
+  turboUntil?: string | null;
 }
 
 /** Same access, and the same 404 for "no" and "doesn't exist", as fetchUserProfile. */

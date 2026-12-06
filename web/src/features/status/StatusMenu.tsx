@@ -1,12 +1,11 @@
+import { useTranslation } from 'react-i18next';
 import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
-import { CaretRightIcon, IdentificationBadgeIcon, PencilSimpleIcon } from '@/shared/ui/icons';
+import { CaretRightIcon, PencilSimpleIcon } from '@/shared/ui/icons';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/primitives/popover';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
 } from '@/shared/ui/primitives/dropdown-menu';
 import { cn } from '@/shared/lib/utils';
-import { CopyLabel, CopyStatusIcon } from '@/shared/CopyFeedback';
-import { useCopyToClipboard } from '@/shared/hooks/useCopyToClipboard';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import type { PresenceStatus } from '@/shared/types/protocol';
 import { ProfileCard } from '@/features/profile/ProfileCard';
@@ -32,7 +31,7 @@ const ROW = cn(
 
 /** The user panel's card: who you are (banner, avatar, name, links; the avatar or banner opens your
  * full profile), your custom status as the bubble beside the avatar, and below it your status (a
- * submenu with the four), editing your profile and copying your ID. `trigger` is the panel's
+ * submenu with the four) and access to profile editing. `trigger` is the panel's
  * avatar-and-name button. */
 export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
   trigger: ReactElement;
@@ -41,18 +40,17 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
   /** a refused or unanswered change, already worded for the user */
   onError: (message: string) => void;
 }) {
+  const { t } = useTranslation('shell');
   const { ownStatus, setPresence, reconnecting } = useRoom('ownStatus', 'setPresence', 'reconnecting');
   const state = useRoomState('me');
   const [open, setOpen] = useState(false);
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
-  const { copied, copy } = useCopyToClipboard();
   const popupRef = useRef<HTMLDivElement | null>(null);
   const customActions = useCustomStatusActions(onError);
   const custom = liveCustomStatus(ownStatus.customStatus);
   const me = state.me;
-  const userId = me.userId ?? me.id ?? '';
   const shown = reconnecting ? 'reconnecting' : ownStatus.effective;
-  const statusLabel = reconnecting ? 'Reconectando…' : STATUS_LABEL[ownStatus.effective];
+  const statusLabel = reconnecting ? t('reconnecting') : STATUS_LABEL[ownStatus.effective];
 
   function change(patch: Parameters<typeof setPresence>[0]) {
     setPresence(patch).catch((err: unknown) => onError(err instanceof Error ? err.message : 'Não foi possível mudar seu status. Tente de novo.'));
@@ -97,7 +95,7 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
           align={side === 'right' ? 'end' : 'start'}
           sideOffset={8}
           ref={popupRef}
-          aria-label="Status e perfil"
+          aria-label={t('statusAndProfile')}
           onKeyDownCapture={moveFocus}
           className={cn('scrollbar-none max-h-(--available-height) w-80 max-w-[calc(100vw-1rem)] gap-0 overflow-y-auto bg-bg-modal p-0', theme.className)}
           style={theme.style}
@@ -105,7 +103,7 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
           <ProfileCard
             bare
             user={{
-              id: userId || 'me',
+              id: me.userId ?? me.id ?? 'me',
               displayName: me.displayName,
               username: me.name,
               avatar: me.avatar,
@@ -122,45 +120,36 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
             onEditCustomStatus={() => { setOpen(false); customActions.openEditor(); }}
             onClearCustomStatus={clearCustom}
             footer={(
-              <div className="mt-4 flex flex-col gap-2">
-                <div className={GROUP}>
-                  <button type="button" className={ROW} onClick={() => { setOpen(false); onOpenProfile(); }}>
-                    <PencilSimpleIcon size={18} />
-                    Editar perfil
-                  </button>
-                  <DropdownMenu open={statusMenuOpen} onOpenChange={setStatusMenuOpen} modal={false}>
-                    <DropdownMenuTrigger
-                      disabled={reconnecting}
-                      aria-label={`Status: ${statusLabel}`}
-                      onKeyDown={(e) => { if (e.key === 'ArrowRight') { e.preventDefault(); setStatusMenuOpen(true); } }}
-                      render={<button type="button" className={ROW} />}
-                    >
-                      <StatusDot status={shown} className="ml-1 size-3 flex-none text-bg-tertiary" />
-                      <span className="min-w-0 flex-1 truncate">{statusLabel}</span>
-                      <CaretRightIcon size={16} />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent side="right" align="start" sideOffset={12} alignOffset={-6} className="w-72 p-1.5">
-                      <DropdownMenuRadioGroup value={ownStatus.status} onValueChange={(value) => { if (value !== ownStatus.status) change({ status: value as PresenceStatus }); }}>
-                        {STATUS_CHOICES.map((status) => (
-                          <DropdownMenuRadioItem key={status} value={status} closeOnClick className="items-start whitespace-normal py-2">
-                            <StatusDot status={status} className="mt-1 size-3 flex-none text-popover" />
-                            <span className="min-w-0 flex-1">
-                              <span className="block">{STATUS_LABEL[status]}</span>
-                              <span className="block text-caption font-normal text-text-muted">{STATUS_DESCRIPTION[status]}</span>
-                            </span>
-                          </DropdownMenuRadioItem>
-                        ))}
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-                <div className={GROUP}>
-                  <button type="button" className={ROW} onClick={() => void copy(userId)} disabled={!userId}>
-                    <CopyStatusIcon copied={copied} size={18} icon={IdentificationBadgeIcon} checkClassName="text-green!" />
-                    <span className="min-w-0 flex-1 truncate">Copiar ID do usuário</span>
-                    <span className="flex-none text-caption font-normal text-green"><CopyLabel copied={copied} /></span>
-                  </button>
-                </div>
+              <div className={cn(GROUP, 'mt-4')}>
+                <button type="button" className={ROW} onClick={() => { setOpen(false); onOpenProfile(); }}>
+                  <PencilSimpleIcon size={18} />
+                  Editar perfil
+                </button>
+                <DropdownMenu open={statusMenuOpen} onOpenChange={setStatusMenuOpen} modal={false}>
+                  <DropdownMenuTrigger
+                    disabled={reconnecting}
+                    aria-label={`Status: ${statusLabel}`}
+                    onKeyDown={(e) => { if (e.key === 'ArrowRight') { e.preventDefault(); setStatusMenuOpen(true); } }}
+                    render={<button type="button" className={ROW} />}
+                  >
+                    <StatusDot status={shown} className="ml-1 size-3 flex-none text-bg-tertiary" />
+                    <span className="min-w-0 flex-1 truncate">{statusLabel}</span>
+                    <CaretRightIcon size={16} />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent side="right" align="start" sideOffset={12} alignOffset={-6} className="w-72 p-1.5">
+                    <DropdownMenuRadioGroup value={ownStatus.status} onValueChange={(value) => { if (value !== ownStatus.status) change({ status: value as PresenceStatus }); }}>
+                      {STATUS_CHOICES.map((status) => (
+                        <DropdownMenuRadioItem key={status} value={status} closeOnClick className="items-start whitespace-normal py-2">
+                          <StatusDot status={status} className="mt-1 size-3 flex-none text-popover" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block">{STATUS_LABEL[status]}</span>
+                            <span className="block text-caption font-normal text-text-muted">{STATUS_DESCRIPTION[status]}</span>
+                          </span>
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             )}
           />

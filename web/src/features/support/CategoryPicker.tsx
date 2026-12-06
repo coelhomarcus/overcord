@@ -1,7 +1,7 @@
 import type { QuestionIcon } from '@/shared/ui/icons';
 import { cn } from '@/shared/lib/utils';
 
-/** The kind of a ticket or a feedback: a row of pills, each a radio, the chosen one's hint under them. */
+/** The kind of a support ticket: a row of pills, each a radio, the chosen one's hint under them. */
 export function CategoryPicker<T extends string>({ options, value, onChange, hint, disabled }: {
   options: readonly { value: T; label: string; icon: typeof QuestionIcon }[];
   value: T;

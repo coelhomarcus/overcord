@@ -51,12 +51,10 @@ describe('useSettingsSearch', () => {
     act(() => result.current.setQuery('admin'));
     expect(titles(result.current.results)).not.toContain('Administração');
   });
-});
 
-describe('useSettingsSearch downloads', () => {
-  it('finds web installation under the downloads tab', () => {
+  it('omits app installation from search', () => {
     const { result } = renderHook(() => useSettingsSearch());
     act(() => result.current.setQuery('instalar'));
-    expect(result.current.results.find((r) => r.title === 'Web app')?.entry).toMatchObject({ categoryId: 'downloads', sectionId: 'web-app' });
+    expect(result.current.results).toEqual([]);
   });
 });

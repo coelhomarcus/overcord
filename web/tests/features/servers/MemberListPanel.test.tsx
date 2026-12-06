@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRoom } from '@tests/fixtures/roomContextFixture';
 import { groupMembers, MemberListPanel } from '@/features/servers/MemberListPanel';
@@ -201,16 +201,14 @@ describe('MemberListPanel', () => {
     expect(screen.queryByText('Carregando perfil…')).not.toBeInTheDocument();
   });
 
-  it('shows your own badges but no common ground on your own compact profile', async () => {
+  it('shows your own Turbo by the name without mutuals in the compact profile', async () => {
     const user = userEvent.setup();
-    mockedApi.fetchProfileDetails.mockResolvedValue({
-      memberSince: '2024-01-01T00:00:00.000Z', friendsSince: null,
-      mutualFriends: { items: [], total: 0 }, mutualServers: { items: [], total: 0 },
-      badges: [{ id: 'developer', grantedAt: '2026-01-01T00:00:00.000Z' }],
+    renderWithRoom(<MemberListPanel server={server} onOpenProfile={vi.fn()} />, {
+      state: asMe('u-bia'), turboUntil: '2099-01-15T12:00:00.000Z',
     });
-    renderWithRoom(<MemberListPanel server={server} onOpenProfile={vi.fn()} />, { state: asMe('u-bia') });
     await user.click(await screen.findByRole('button', { name: 'Abrir perfil de Bia' }));
-    expect(await screen.findByRole('button', { name: 'Desenvolvedor' })).toBeInTheDocument();
+    const heading = await screen.findByRole('heading', { name: /Bia/ });
+    expect(within(heading).getByRole('img', { name: 'Turbo' })).toBeInTheDocument();
     expect(screen.queryByText(/mútuo/)).not.toBeInTheDocument();
   });
 

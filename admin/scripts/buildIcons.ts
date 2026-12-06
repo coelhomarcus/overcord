@@ -57,7 +57,6 @@ export const FLUENT_ICONS: Record<string, string> = {
   MegaphoneIcon: 'megaphone',
   MenuIcon: 'navigation',
   PencilSimpleIcon: 'edit',
-  PersonFeedbackIcon: 'person_feedback',
   QuestionIcon: 'question_circle',
   QuotesIcon: 'text_quote',
   RefreshIcon: 'arrow_sync',

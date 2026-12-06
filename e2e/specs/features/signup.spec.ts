@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { Browser, Page } from '@playwright/test';
-import { test, expect } from '../../fixtures/test';
+import { test, expect, preferPortuguese } from '../../fixtures/test';
 import { BASE_URL, emailCount, registrationCode, sql, waitForEmailCode, waitForEmailLink } from '../../stack/stack';
 
 // Sign-ups wait for their email in the stack (EMAIL_CONFIRMATION_REQUIRED=1 in e2e/docker/compose.yml): the
@@ -10,6 +10,7 @@ const LINK = /http:\/\/localhost:8080\/register\/confirm#[A-Za-z0-9_-]{43}/;
 
 async function openForm(browser: Browser): Promise<Page> {
   const context = await browser.newContext({ baseURL: BASE_URL, locale: 'pt-BR' });
+  await preferPortuguese(context);
   const page = await context.newPage();
   await page.goto('/');
   await page.getByRole('button', { name: 'Registre-se' }).click();
@@ -67,6 +68,7 @@ test.describe('sign-up with email confirmation', () => {
     const link = await waitForEmailLink(person.email, 0, LINK);
 
     const phone = await browser.newContext({ baseURL: BASE_URL, locale: 'pt-BR', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await preferPortuguese(phone);
     const phonePage = await phone.newPage();
     await phonePage.goto(link);
     await expect(phonePage.getByRole('heading', { name: 'E-mail confirmado' })).toBeVisible();
@@ -139,6 +141,7 @@ test.describe('sign-up with email confirmation', () => {
 
     // another browser, days later in spirit: the password is right, the email was never confirmed
     const context = await browser.newContext({ baseURL: BASE_URL, locale: 'pt-BR' });
+    await preferPortuguese(context);
     const page = await context.newPage();
     await page.goto('/');
     await page.getByLabel('Usuário').fill(person.username);

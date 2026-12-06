@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CaretRightIcon, MagnifyingGlassIcon, PencilSimpleIcon, iconWeight } from '@/shared/ui/icons';
 
 import { Avatar } from '@/shared/Avatar';
@@ -20,6 +21,7 @@ function GroupLabel({ children }: { children: string }) {
 /** Who you are, at the top of the list, as the way into your profile: it
  * opens your own profile modal, where the profile is edited in place. */
 function ProfileShortcut({ onOpenProfile }: { onOpenProfile: (userId: string) => void }) {
+  const { t } = useTranslation('settings');
   const { me } = useRoomState('me');
   return (
     <button
@@ -32,7 +34,7 @@ function ProfileShortcut({ onOpenProfile }: { onOpenProfile: (userId: string) =>
         <span className="block truncate text-body font-semibold text-text-primary">{me.displayName}</span>
         <span className="flex items-center gap-1 text-caption text-text-muted group-hover/profile:text-text-secondary">
           <PencilSimpleIcon size={12} aria-hidden className="flex-none" />
-          <span className="truncate">Editar perfil</span>
+          <span className="truncate">{t('editProfile')}</span>
         </span>
       </span>
     </button>
@@ -40,17 +42,18 @@ function ProfileShortcut({ onOpenProfile }: { onOpenProfile: (userId: string) =>
 }
 
 function SettingsSearchField({ query, onChange, onClear }: { query: string; onChange: (value: string) => void; onClear: () => void }) {
+  const { t } = useTranslation('settings');
   return (
     <div className="mb-3 flex flex-none items-center gap-2 rounded-md border border-border bg-fill-subtle px-3">
       <MagnifyingGlassIcon size={20} className="flex-none text-text-muted" aria-hidden />
       <input
         value={query}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Buscar"
-        aria-label="Buscar"
+        placeholder={t('search')}
+        aria-label={t('search')}
         className="h-9 min-w-0 flex-1 bg-transparent text-label outline-none placeholder:text-text-muted"
       />
-      {query && <CloseButton size="xs" label="Limpar busca" onClick={onClear} />}
+      {query && <CloseButton size="xs" label={t('clearSearch')} onClick={onClear} />}
     </div>
   );
 }
@@ -58,9 +61,10 @@ function SettingsSearchField({ query, onChange, onClear }: { query: string; onCh
 /** The single-column results list, shared by both nav surfaces — a search
  * result is already a flat list regardless of which one triggered it. */
 function SettingsSearchResults({ results, query }: { results: SettingsSearchResult[]; query: string }) {
+  const { t } = useTranslation('settings');
   if (results.length === 0) {
     // the search field above already has its own clear button
-    return <EmptyState size="compact" illustration="search" title="Nada encontrado" description={`Nenhum ajuste corresponde a “${query}”.`} className="px-2" />;
+    return <EmptyState size="compact" illustration="search" title={t('noResults')} description={t('noMatchingSettings', { query })} className="px-2" />;
   }
   return (
     <div className="flex flex-col gap-0.5">
@@ -70,7 +74,7 @@ function SettingsSearchResults({ results, query }: { results: SettingsSearchResu
         const to = entry.sectionId ? `${ROUTES.settingsTab(entry.categoryId)}#${entry.sectionId}` : ROUTES.settingsTab(entry.categoryId);
         return (
           <AppLink
-            key={`${entry.categoryId}:${entry.title}`}
+            key={`${entry.categoryId}:${entry.key}`}
             to={to}
             className="flex min-h-11 items-center gap-3 rounded-md px-2.5 text-body font-medium text-text-primary focus-ring hover:bg-nav-hover"
           >
@@ -90,9 +94,10 @@ function SettingsSearchResults({ results, query }: { results: SettingsSearchResu
  * per-section list under the open category did nothing visible on pages that
  * fit on screen, so the page's own titles are the way around it. */
 export function SettingsSidebar({ active, onOpenProfile }: { active: SettingsTab; onOpenProfile: (userId: string) => void }) {
+  const { t } = useTranslation('settings');
   const { query, setQuery, results } = useSettingsSearch();
   return (
-    <nav aria-label="Categorias de ajustes" className="flex w-[279px] flex-none flex-col px-[18px] py-6">
+    <nav aria-label={t('categories')} className="flex w-[279px] flex-none flex-col px-[18px] py-6">
       <ProfileShortcut onOpenProfile={onOpenProfile} />
       <SettingsSearchField query={query} onChange={setQuery} onClear={() => setQuery('')} />
       {query ? (
@@ -100,9 +105,9 @@ export function SettingsSidebar({ active, onOpenProfile }: { active: SettingsTab
       ) : (
         <div className="flex flex-col">
           {SETTINGS_GROUPS.map((group, index) => (
-            <div key={group.label} className="flex flex-col">
+            <div key={group.labelKey} className="flex flex-col">
               {index > 0 && <span aria-hidden className="mx-2.5 my-2 h-px flex-none bg-border-divider" />}
-              <GroupLabel>{group.label}</GroupLabel>
+              <GroupLabel>{t(group.labelKey)}</GroupLabel>
               {group.categories.map((category) => {
                 const Icon = category.icon;
                 const current = category.id === active;
@@ -119,7 +124,7 @@ export function SettingsSidebar({ active, onOpenProfile }: { active: SettingsTab
                     {/* Discord/Fluxer: a plain light-gray fill for the active item, no accent color */}
                     {current && <ActiveFill className="rounded-lg" />}
                     <Icon size={20} weight={iconWeight(current)} aria-hidden className="flex-none" />
-                    <span className="truncate">{category.label}</span>
+                    <span className="truncate">{t(category.id)}</span>
                   </AppLink>
                 );
               })}
@@ -134,9 +139,10 @@ export function SettingsSidebar({ active, onOpenProfile }: { active: SettingsTab
 /** The compact landing screen: the same groups, icons and labels as the sidebar,
  * one full-width row each. */
 export function SettingsIndex({ onOpenProfile }: { onOpenProfile: (userId: string) => void }) {
+  const { t } = useTranslation('settings');
   const { query, setQuery, results } = useSettingsSearch();
   return (
-    <nav aria-label="Categorias de ajustes" className="flex flex-col px-4 py-4 @[520px]:px-6">
+    <nav aria-label={t('categories')} className="flex flex-col px-4 py-4 @[520px]:px-6">
       <ProfileShortcut onOpenProfile={onOpenProfile} />
       <SettingsSearchField query={query} onChange={setQuery} onClear={() => setQuery('')} />
       {query ? (
@@ -144,8 +150,8 @@ export function SettingsIndex({ onOpenProfile }: { onOpenProfile: (userId: strin
       ) : (
         <div className="flex flex-col gap-1">
           {SETTINGS_GROUPS.map((group) => (
-            <div key={group.label} className="flex flex-col gap-0.5 pt-4 first:pt-0">
-              <GroupLabel>{group.label}</GroupLabel>
+            <div key={group.labelKey} className="flex flex-col gap-0.5 pt-4 first:pt-0">
+              <GroupLabel>{t(group.labelKey)}</GroupLabel>
               {group.categories.map((category) => {
                 const Icon = category.icon;
                 return (
@@ -156,7 +162,7 @@ export function SettingsIndex({ onOpenProfile }: { onOpenProfile: (userId: strin
                     className="flex min-h-11 items-center gap-3 rounded-md px-2.5 text-body font-medium text-text-primary focus-ring hover:bg-nav-hover"
                   >
                     <Icon size={20} aria-hidden className="flex-none text-text-muted" />
-                    <span className="min-w-0 flex-1 truncate">{category.label}</span>
+                    <span className="min-w-0 flex-1 truncate">{t(category.id)}</span>
                     <CaretRightIcon size={16} aria-hidden className="flex-none text-text-muted" />
                   </AppLink>
                 );

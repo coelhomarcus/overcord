@@ -44,7 +44,6 @@ import { notifyLiveNotice, setNotificationClickHandler } from '@/shared/notifica
 import { DEFAULT_MAX_ATTACHMENT_BYTES } from '@/shared/types/protocol';
 import { useTurboActiveFor } from '@/features/turbo/useTurbo';
 import { openTurboUpsell } from '@/features/turbo/turboUpsell';
-import { reloadMyFeedback } from '@/features/feedback/myFeedback';
 import { reloadSupportTicket } from '@/features/support/mySupport';
 import type { AttachmentLimits, ClientMessage, Conversation, ServerMessage } from '@/shared/types/protocol';
 import { logger } from '@/shared/lib/logger';
@@ -529,9 +528,6 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         break;
       case 'my-turbo':
         setTurboUntil(m.until);
-        break;
-      case 'feedback-updated':
-        reloadMyFeedback();
         break;
       case 'support-updated':
         reloadSupportTicket(m.ticketId);

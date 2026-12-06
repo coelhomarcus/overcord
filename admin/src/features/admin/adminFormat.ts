@@ -15,10 +15,10 @@ export function formatWhen(iso: string | null | undefined): string {
 }
 
 /** Compact date for table cells (`07/10/2026 04:34`): the long form is for detail pages. */
-export function formatWhenShort(iso: string | null | undefined): string {
+export function formatWhenShort(iso: string | null | undefined, locale: string = LOCALE): string {
   if (!iso) return '-';
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 /** A date with no time (`07/10/2026`): for columns where the hour adds nothing, like when an account was created. */
@@ -30,11 +30,11 @@ export function formatDateShort(iso: string | null | undefined): string {
 
 /** A chart column for a calendar day (`2026-11-28`, already in the admin time zone, so read as UTC):
  * `28/11` under the column, the weekday and date in its tooltip. */
-export function chartDay(day: string): { axisLabel: string; fullLabel: string } {
+export function chartDay(day: string, locale: string = LOCALE): { axisLabel: string; fullLabel: string } {
   const date = new Date(day);
   return {
-    axisLabel: date.toLocaleDateString(LOCALE, { timeZone: 'UTC', day: '2-digit', month: '2-digit' }),
-    fullLabel: date.toLocaleDateString(LOCALE, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }),
+    axisLabel: date.toLocaleDateString(locale, { timeZone: 'UTC', day: '2-digit', month: '2-digit' }),
+    fullLabel: date.toLocaleDateString(locale, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }),
   };
 }
 
@@ -95,5 +95,4 @@ export function reportResolutionLabel(value: string | null | undefined): string 
 export const STATUS_LABEL: Partial<Record<string, string>> = {
   active: 'Ativo', suspended: 'Suspenso', open: 'Aberta', reviewing: 'Em análise', resolved: 'Resolvida', dismissed: 'Dispensada',
   admin: 'Admin', user: 'Usuário', failed: 'falhou',
-  approved: 'Aprovado', declined: 'Recusado',
 };

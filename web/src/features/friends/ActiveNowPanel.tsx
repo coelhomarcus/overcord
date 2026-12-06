@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ChatCircleIcon, SpeakerHighIcon, UserIcon } from '@/shared/ui/icons';
 import { useId, useMemo } from 'react';
 import type { ReactNode } from 'react';
@@ -21,6 +22,7 @@ type CallMember = Pick<Participant, 'userId' | 'displayName' | 'avatar' | 'avata
 type Person = { userId: string; displayName: string; avatar: string; avatarPoster?: string; avatarColor: string };
 
 export function ActiveNowPanel({ onOpenProfile }: { onOpenProfile: (userId: string) => void }) {
+  const { t } = useTranslation('shell');
   const { conversations, servers, friendUserIds, openCall, activeCallConversationId } = useRoom('conversations', 'servers', 'friendUserIds', 'openCall', 'activeCallConversationId');
   const { me } = useRoomState('me');
   const roster = useCallRoster();
@@ -59,10 +61,10 @@ export function ActiveNowPanel({ onOpenProfile }: { onOpenProfile: (userId: stri
   }, [calls, roster, me, activeCallConversationId]);
 
   return (
-    <aside aria-label="Ativo agora" className="flex w-[360px] flex-none flex-col overflow-y-auto border-l border-border-subtle px-4 py-4">
-      <h2 className="mb-4 text-heading font-bold text-text-primary">Ativo agora</h2>
+    <aside aria-label={t('activeNow')} className="flex w-[360px] flex-none flex-col overflow-y-auto border-l border-border-subtle px-4 py-4">
+      <h2 className="mb-4 text-heading font-bold text-text-primary">{t('activeNow')}</h2>
       {calls.length === 0 ? (
-        <EmptyState size="compact" illustration="speaker" title="Está tranquilo por enquanto…" description="Quando um amigo entrar em uma chamada de voz, aparece aqui." />
+        <EmptyState size="compact" illustration="speaker" title={t('quietNow')} description={t('quietNowHelp')} />
       ) : (
         <ul className="flex flex-col gap-4">
           {calls.map(({ conversation, friends }) => {
@@ -95,6 +97,7 @@ function CardHeader({ person, title, subtitle, trailing, onOpenProfile }: {
   trailing?: ReactNode;
   onOpenProfile: (userId: string) => void;
 }) {
+  const { t } = useTranslation('shell');
   const subtitleId = useId();
   const menu = useRowMenu();
   const { openDirect, requestChatView, friendUserIds } = useRoom('openDirect', 'requestChatView', 'friendUserIds');
@@ -104,7 +107,7 @@ function CardHeader({ person, title, subtitle, trailing, onOpenProfile }: {
         {...menu.primaryProps}
         type="button"
         onClick={() => onOpenProfile(person.userId)}
-        aria-label={`Ver perfil de ${person.displayName}`}
+        aria-label={t('viewProfileOf', { name: person.displayName })}
         aria-describedby={subtitleId}
         className="cutout-subtle flex w-full items-center gap-3 bg-fill-subtle px-4 py-3 text-left transition-colors focus-ring focus-visible:ring-inset hover:cutout-active hover:bg-fill-active"
       >
@@ -121,10 +124,10 @@ function CardHeader({ person, title, subtitle, trailing, onOpenProfile }: {
       <RowMenuButton menu={menu} name={person.displayName}
         className="sr-only right-1 top-2 size-6 bg-surface-400 focus-visible:not-sr-only focus-visible:absolute" />
       <RowMenu menu={menu}>
-        <DropdownMenuItem onClick={() => onOpenProfile(person.userId)}><UserIcon size={16} />Ver perfil</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onOpenProfile(person.userId)}><UserIcon size={16} />{t('viewProfile')}</DropdownMenuItem>
         {friendUserIds.has(person.userId) && (
           <DropdownMenuItem onClick={() => { openDirect(person.userId); requestChatView(); }}>
-            <ChatCircleIcon size={16} />Mensagem
+            <ChatCircleIcon size={16} />{t('message')}
           </DropdownMenuItem>
         )}
       </RowMenu>
@@ -142,18 +145,19 @@ function CallCard({ conversation, server, friends, members, joined, onJoin, onOp
   onJoin: () => void;
   onOpenProfile: (userId: string) => void;
 }) {
+  const { t } = useTranslation('shell');
   const lead = friends[0]!;
-  const place = server ? conversation.title : 'Chamada privada';
+  const place = server ? conversation.title : t('privateCall');
   return (
     <li className="cutout overflow-hidden rounded-lg border border-border-subtle bg-surface-app">
       <CardHeader
         person={lead}
-        title={friends.length > 1 ? `${lead.displayName} e mais ${friends.length - 1}` : lead.displayName}
-        subtitle={server ? server.name : 'Em uma chamada com você'}
+        title={friends.length > 1 ? t('andMore', { name: lead.displayName, count: friends.length - 1 }) : lead.displayName}
+        subtitle={server ? server.name : t('inYourCall')}
         trailing={server ? <ServerIcon id={server.id} name={server.name} icon={server.icon} size={32} /> : undefined}
         onOpenProfile={onOpenProfile}
       />
-      <section aria-label={`Chamada de voz em ${place}`} className="flex items-center gap-3 px-4 py-3">
+      <section aria-label={t('voiceCallAt', { place })} className="flex items-center gap-3 px-4 py-3">
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 text-label font-semibold text-text-primary">
             <SpeakerHighIcon size={16} weight="fill" aria-hidden className="flex-none text-green" />
@@ -171,7 +175,7 @@ function CallCard({ conversation, server, friends, members, joined, onJoin, onOp
           </span>
         </span>
         <Button type="button" size="sm" variant={joined ? 'secondary' : 'default'} onClick={onJoin} className="flex-none">
-          {joined ? 'Ver chamada' : 'Entrar'}
+          {joined ? t('viewCall') : t('joinVoiceCall')}
         </Button>
       </section>
     </li>

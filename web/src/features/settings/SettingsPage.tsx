@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowLeftIcon } from '@/shared/ui/icons';
 import { useEffect, useRef } from 'react';
 
@@ -13,13 +14,11 @@ import { AccountSettings } from './AccountSettings';
 import { AppearanceSettings } from './AppearanceSettings';
 import { AudioVideoSettings } from './AudioVideoSettings';
 import { ChatSettings } from './ChatSettings';
-import { DownloadsSettings } from './DownloadsSettings';
 import { NotificationsSettings } from './NotificationsSettings';
 import { PrivacyTab } from './PrivacyTab';
 import { SecuritySettings } from './SecuritySettings';
 import { SettingsContent, SettingsPageHeader } from '@/shared/ui/settings-layout';
 import { SettingsIndex, SettingsSidebar } from './SettingsNavigation';
-import { findCategory } from './settingsCatalog';
 import { useSettingsLayout } from './useSettingsLayout';
 
 interface SettingsPageProps {
@@ -35,7 +34,6 @@ function CategoryPage({ tab, onOpenProfile }: { tab: SettingsTab; onOpenProfile:
     case 'av': return <AudioVideoSettings />;
     case 'chat': return <ChatSettings />;
     case 'notifications': return <NotificationsSettings />;
-    case 'downloads': return <DownloadsSettings />;
     case 'support': return <SupportSettings />;
   }
 }
@@ -44,6 +42,7 @@ function CategoryPage({ tab, onOpenProfile }: { tab: SettingsTab; onOpenProfile:
  * categories beside the open one and the round ESC button after it; narrow,
  * an index of categories that opens one at a time. */
 export function SettingsPage({ onOpenProfile }: SettingsPageProps) {
+  const { t } = useTranslation('settings');
   const { tab } = useParams<{ tab?: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -60,7 +59,7 @@ export function SettingsPage({ onOpenProfile }: SettingsPageProps) {
   // compact: it is the index
   const showIndex = mode === 'compact' && active === null;
   const current: SettingsTab = active ?? 'account';
-  const category = findCategory(current);
+  const categoryLabel = t(current);
 
   // opening another category starts at its top, with its title focused; a hash
   // (/settings/av#video) wins and scrolls to — and focuses — that section
@@ -94,7 +93,7 @@ export function SettingsPage({ onOpenProfile }: SettingsPageProps) {
   const page = (
     // under the modal's bar the page starts as far down as Discord's
     <SettingsContent className={mode === 'wide' && closeModal ? '@[520px]:pt-[74px]' : undefined}>
-      <SettingsPageHeader title={category.label} headingRef={headingRef} />
+      <SettingsPageHeader title={categoryLabel} headingRef={headingRef} />
       <CategoryPage tab={current} onOpenProfile={onOpenProfile} />
     </SettingsContent>
   );
@@ -113,12 +112,12 @@ export function SettingsPage({ onOpenProfile }: SettingsPageProps) {
           {/* Discord's bar over the page: its name (already the page's hidden heading) and the close button */}
           {closeModal && (
             <div className="flex h-[55px] flex-none items-center justify-between gap-4 border-b border-border-divider pl-[18px] pr-[11px]">
-              <p aria-hidden className="truncate text-title font-semibold text-text-strong">{category.label}</p>
+              <p aria-hidden className="truncate text-title font-semibold text-text-strong">{categoryLabel}</p>
               <CloseButton size="md" onClick={closeModal} />
             </div>
           )}
           {/* a stable gutter: a short page and a scrolling one keep the column in the same place */}
-          <main ref={scrollerRef} aria-label={category.label} className="@container flex min-h-0 min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+          <main ref={scrollerRef} aria-label={categoryLabel} className="@container flex min-h-0 min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
             {page}
           </main>
         </div>
@@ -132,20 +131,20 @@ export function SettingsPage({ onOpenProfile }: SettingsPageProps) {
     return (
       <>
       <PageHeader
-        title={compactDetail ? category.label : 'Ajustes'}
+        title={compactDetail ? categoryLabel : t('title')}
         leading={compactDetail ? (
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label="Voltar às configurações"
+            aria-label={t('back')}
             onClick={() => (fromIndex ? navigate(-1) : navigate(ROUTES.settings))}
           >
             <ArrowLeftIcon size={20} aria-hidden />
           </Button>
         ) : undefined}
       />
-      <main ref={scrollerRef} aria-label={showIndex ? 'Ajustes' : category.label} className="@container min-h-0 min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+      <main ref={scrollerRef} aria-label={showIndex ? t('title') : categoryLabel} className="@container min-h-0 min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
         {showIndex ? <SettingsIndex onOpenProfile={onOpenProfile} /> : page}
       </main>
       </>

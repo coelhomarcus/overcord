@@ -8,7 +8,6 @@ import { createApp } from '../../src/http/app.js';
 import { createSession } from '../../src/modules/auth/session.js';
 import { listSharedServers } from '../../src/modules/servers/serversRepository.js';
 import { friendsSince, listMutualFriends } from '../../src/modules/friendships/friendshipsRepository.js';
-import { grantBadge, listUserBadges } from '../../src/modules/badges/badgesRepository.js';
 import { grantTurbo, revokeTurbo, turboChanged } from '../../src/modules/turbo/turboRepository.js';
 import { befriend, db, makeServerWithMembers, makeUser, pool } from './helpers.js';
 
@@ -95,7 +94,7 @@ describe('GET /api/users/:userId/profile-details (real Postgres)', () => {
     assert.deepEqual(body.mutualServers.items.map((g: { id: string }) => g.id), [serverId]);
   });
 
-  it('returns the join date, empty badges and no mutuals on your own new profile', async () => {
+  it('returns the join date, no Turbo and no mutuals on your own new profile', async () => {
     const me = await makeUser('me');
     const res = await app.inject({ method: 'GET', url: `/api/users/${me.id}/profile-details`, headers: await asUser(me.id) });
     assert.equal(res.statusCode, 200);
@@ -106,46 +105,27 @@ describe('GET /api/users/:userId/profile-details (real Postgres)', () => {
       friendsSince: null,
       mutualFriends: { items: [], total: 0 },
       mutualServers: { items: [], total: 0 },
-      badges: [],
+      turboUntil: null,
     });
   });
 
-  it('shows the Turbo badge first while the account holds Turbo, and drops it when Turbo ends', async () => {
+  it('reports the end of chained Turbo grants and clears it on revocation', async () => {
     const me = await makeUser('turbme'); const other = await makeUser('turbot');
     await befriend(me.id, other.id);
-    const details = async () => (await app.inject({ method: 'GET', url: `/api/users/${other.id}/profile-details`, headers: await asUser(me.id) })).json() as { badges: { id: string; grantedAt: string }[] };
-    assert.deepEqual((await details()).badges, []);
+    const headers = await asUser(me.id);
+    const details = async () => (await app.inject({ method: 'GET', url: `/api/users/${other.id}/profile-details`, headers })).json<{ turboUntil: string | null }>();
+    assert.equal((await details()).turboUntil, null);
 
-    const before = Date.now();
-    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 24 * 60 * 60 * 1000 }, grantedBy: null, reason: 'teste' }));
-    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 7 * 24 * 60 * 60 * 1000 }, grantedBy: null, reason: 'teste' }));
-    await grantBadge(db, { userId: other.id, badge: 'supporter', source: 'admin', grantedBy: null });
+    const day = 24 * 60 * 60 * 1000;
+    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: day }, grantedBy: null, reason: 'teste' }));
+    const last = await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 7 * day }, grantedBy: null, reason: 'teste' }));
+    assert.ok(last !== 'ends_before_start');
     await turboChanged(other.id);
-    const held = (await details()).badges;
-    assert.deepEqual(held.map((badge) => badge.id), ['turbo', 'supporter']);
-    // since the first of the chained grants, not the second
-    assert.ok(Math.abs(Date.parse(held[0]!.grantedAt) - before) < 60_000);
-    // nothing is stored for it
-    assert.deepEqual((await listUserBadges(other.id)).map((badge) => badge.id), ['supporter']);
+    assert.equal((await details()).turboUntil, last.endsAt.toISOString());
 
     await db.transaction((tx) => revokeTurbo(tx, other.id));
     await turboChanged(other.id);
-    assert.deepEqual((await details()).badges.map((badge) => badge.id), ['supporter']);
-  });
-
-  it('dates the Turbo badge from the first grant of the stretch, even one that already ended', async () => {
-    const me = await makeUser('turbsme'); const other = await makeUser('turbsot');
-    await befriend(me.id, other.id);
-    const DAY = 24 * 60 * 60 * 1000;
-    const twoDaysAgo = new Date(Date.now() - 2 * DAY);
-    // a day that ran from two days ago to yesterday, then a week chained right after it
-    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: DAY }, grantedBy: null, reason: 'teste' }, twoDaysAgo));
-    await db.transaction((tx) => grantTurbo(tx, { userId: other.id, period: { durationMs: 7 * DAY }, grantedBy: null, reason: 'teste' }, twoDaysAgo));
-    await turboChanged(other.id);
-    const res = await app.inject({ method: 'GET', url: `/api/users/${other.id}/profile-details`, headers: await asUser(me.id) });
-    const [turbo] = (res.json() as { badges: { id: string; grantedAt: string }[] }).badges;
-    assert.equal(turbo?.id, 'turbo');
-    assert.equal(turbo?.grantedAt, twoDaysAgo.toISOString());
+    assert.equal((await details()).turboUntil, null);
   });
 
   it('a stranger gets the same 404 as an account that does not exist, and no session gets 401', async () => {

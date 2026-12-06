@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CheckCircleIcon, CircleNotchIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -16,6 +17,7 @@ const signIn = () => window.location.assign('/');
 /** Where the link in the old address's "email changed" notice lands, signed in or not. A new password goes
  * with the undo, since whoever changed the email knew the old one. */
 export function EmailChangeUndoScreen({ hash }: { hash: string }) {
+  const { t } = useTranslation('auth');
   const token = linkTokenOf(hash);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -28,7 +30,7 @@ export function EmailChangeUndoScreen({ hash }: { hash: string }) {
     e.preventDefault();
     if (pending || !token) return;
     if (password.length < MIN_PASSWORD_LEN) {
-      setPasswordError(password ? 'Use pelo menos 8 caracteres.' : 'Este campo é obrigatório.');
+      setPasswordError(password ? t('passwordHint') : t('required'));
       return;
     }
     setPasswordError(undefined);
@@ -39,7 +41,7 @@ export function EmailChangeUndoScreen({ hash }: { hash: string }) {
     } catch (err) {
       const code = err instanceof ApiError ? err.code : '';
       if (code === ERROR_CODES.breached_password || code === ERROR_CODES.weak_password) setPasswordError(describeApiError(err));
-      else setMessage(describeApiError(err, 'Não foi possível desfazer a troca.'));
+      else setMessage(describeApiError(err, t('undoEmailFailed')));
     }
     setPending(false);
   }
@@ -51,8 +53,8 @@ export function EmailChangeUndoScreen({ hash }: { hash: string }) {
           <div className="mb-5 flex justify-center text-green" aria-hidden>
             <CheckCircleIcon size={56} weight="fill" />
           </div>
-          <AuthHeading title="E-mail restaurado" subtitle={`A conta @${username} voltou para este e-mail e todos os dispositivos foram desconectados. Entre com a senha nova.`} />
-          <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" autoFocus onClick={signIn}>Entrar</Button>
+          <AuthHeading title={t('emailRestored')} subtitle={`A conta @${username} voltou para este e-mail e todos os dispositivos foram desconectados. Entre com a senha nova.`} />
+          <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" autoFocus onClick={signIn}>{t('signIn')}</Button>
         </AuthCard>
       </AuthBackdrop>
     );
@@ -62,8 +64,8 @@ export function EmailChangeUndoScreen({ hash }: { hash: string }) {
     return (
       <AuthBackdrop>
         <AuthCard>
-          <AuthHeading title="Link inválido" subtitle="Abra o link completo do e-mail que avisou sobre a troca. Se ele não funcionar, recupere a conta com &quot;Esqueceu sua senha?&quot; na tela de entrada." />
-          <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" onClick={signIn}>Ir para a entrada</Button>
+          <AuthHeading title={t('invalidLink')} subtitle={t('invalidUndoLink')} />
+          <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" onClick={signIn}>{t('goToSignIn')}</Button>
         </AuthCard>
       </AuthBackdrop>
     );
@@ -73,18 +75,18 @@ export function EmailChangeUndoScreen({ hash }: { hash: string }) {
     <AuthBackdrop>
       <AuthCard>
         <AuthHeading
-          title="Desfazer troca de e-mail"
-          subtitle="A conta volta para este e-mail e todos os dispositivos são desconectados. Crie uma senha nova: quem trocou o e-mail sabia a anterior."
+          title={t('undoEmailChange')}
+          subtitle={t('undoEmailInstructions')}
         />
         <form noValidate onSubmit={submit} className="flex flex-col">
           <AuthField
             id="emailUndoPassword"
-            label="Nova senha"
+            label={t('newPassword')}
             required
             autoFocus
             type={showPassword ? 'text' : 'password'}
             autoComplete="new-password"
-            hint="Use pelo menos 8 caracteres."
+            hint={t('passwordHint')}
             rightSlot={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
             value={password}
             onChange={setPassword}
@@ -93,7 +95,7 @@ export function EmailChangeUndoScreen({ hash }: { hash: string }) {
           {message && <ErrorBanner className="mt-4">{message}</ErrorBanner>}
           <Button type="submit" size="lg" className="mt-5 h-12 w-full rounded-xl text-body font-semibold" disabled={pending}>
             {pending && <CircleNotchIcon size={20} className="animate-spin" />}
-            {pending ? 'Desfazendo…' : 'Desfazer troca'}
+            {pending ? t('undoingEmailChange') : t('undoChange')}
           </Button>
         </form>
       </AuthCard>

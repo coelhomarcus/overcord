@@ -15,19 +15,19 @@ describe('settings catalog', () => {
 
   it('groups the categories by what they are about, in a fixed order', () => {
     const groups = SETTINGS_GROUPS.map((group) => ({
-      heading: group.label,
+      heading: group.labelKey,
       ids: group.categories.map((category) => category.id),
     }));
     expect(groups).toEqual([
-      { heading: 'Conta', ids: ['account', 'security', 'privacy'] },
-      { heading: 'Exibição', ids: ['appearance'] },
-      { heading: 'Voz, vídeo e chat', ids: ['av', 'chat', 'notifications'] },
-      { heading: 'Ajuda', ids: ['downloads', 'support'] },
+      { heading: 'groupAccount', ids: ['account', 'security', 'privacy'] },
+      { heading: 'groupDisplay', ids: ['appearance'] },
+      { heading: 'groupVoice', ids: ['av', 'chat', 'notifications'] },
+      { heading: 'groupHelp', ids: ['support'] },
     ]);
   });
 
   it('lists every supported category', () => {
     const ids = SETTINGS_GROUPS.flatMap((group) => group.categories.map((category) => category.id));
-    expect([...ids].sort()).toEqual(['account', 'av', 'chat', 'downloads', 'notifications', 'privacy', 'security', 'appearance', 'support'].sort());
+    expect([...ids].sort()).toEqual(['account', 'av', 'chat', 'notifications', 'privacy', 'security', 'appearance', 'support'].sort());
   });
 });

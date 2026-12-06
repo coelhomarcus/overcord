@@ -1,6 +1,6 @@
 // Shared because the router and feature links need the same paths; features must not import app/.
 
-const SETTINGS_TABS = ['account', 'security', 'privacy', 'appearance', 'av', 'chat', 'notifications', 'downloads', 'support'] as const;
+const SETTINGS_TABS = ['account', 'security', 'privacy', 'appearance', 'av', 'chat', 'notifications', 'support'] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 /** Tabs that were moved or retired: an old link (or a bookmark) still lands on the
@@ -37,8 +37,6 @@ export const ROUTES = {
   notifications: '/notifications',
   /** what Turbo, provides: opened from the DM list, under Friends */
   turbo: '/turbo',
-  /** send the team an idea or a problem and follow the answers: opened from the DM list, under Turbo */
-  feedback: '/feedback',
   /** where the system share sheet lands: choose the conversation for what was shared */
   share: '/share',
   profile: '/profile',
@@ -107,9 +105,9 @@ export function callConversationIdFromPath(pathname: string): string | null {
   return match ? decode(match[1]) : null;
 }
 
-/** Home: the friends page, the Turbo and Feedback pages and the DMs. */
+/** Home: the friends page, Turbo and the DMs. */
 export function isHomePath(pathname: string): boolean {
-  return pathname === ROUTES.home || pathname.startsWith(`${ROUTES.home}/`) || pathname === ROUTES.friends || pathname === ROUTES.turbo || pathname === ROUTES.feedback;
+  return pathname === ROUTES.home || pathname.startsWith(`${ROUTES.home}/`) || pathname === ROUTES.friends || pathname === ROUTES.turbo;
 }
 
 export function isChannelsPath(pathname: string): boolean {

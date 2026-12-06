@@ -2,7 +2,6 @@ import { ApiError, apiFetch } from '@/shared/api/transport';
 import { ERROR_CODES } from '@/shared/api/errorCodes';
 import { reportAdminAccessLost, reportAdminSessionEnded } from './adminAccess';
 import { invalidateAdminLists } from './adminListCache';
-import type { BadgeId, HeldBadge } from '@/features/badges/badgeCatalog';
 
 // The server enforces access; hiding admin routes in the UI is not authorization.
 
@@ -54,8 +53,6 @@ export interface AuditRow {
 export interface AdminUserDetail {
   user: AdminUserRow & { email: string | null; statusReason: string; statusChangedAt: string | null };
   servers: { id: string; name: string; status: string; isOwner: boolean }[];
-  /** missing from a server older than badges */
-  badges?: (HeldBadge & { source: 'admin' | 'automatic' })[];
   /** missing from a server older than Turbo */
   turbo?: AdminTurbo;
   storage: { bytes: number; files: number };
@@ -92,9 +89,6 @@ export const requestAdminRoleCode = (id: string, action: 'grant' | 'revoke', rea
 export const changeAdminRole = (id: string, action: 'grant' | 'revoke', reason: string, code: string) =>
   post(adminRolePath(id, action), { reason, code });
 export const revokeUserSessions = (id: string, reason: string) => post(`/api/admin/users/${encodeURIComponent(id)}/revoke-sessions`, { reason });
-export const grantBadge = (id: string, badge: BadgeId, reason: string) => post(`/api/admin/users/${encodeURIComponent(id)}/badges/${badge}`, { reason });
-export const revokeBadge = (id: string, badge: BadgeId, reason: string) =>
-  adminFetch<{ ok: true }>(`/api/admin/users/${encodeURIComponent(id)}/badges/${badge}`, { method: 'DELETE', body: JSON.stringify({ reason }) });
 /** Adds Turbo after what the account holds: a preset length, or until a moment (ISO) within 12 months. */
 export const grantTurbo = (id: string, period: { duration: TurboDuration } | { until: string }, reason: string) =>
   post(`/api/admin/users/${encodeURIComponent(id)}/turbo`, { ...period, reason });
@@ -114,7 +108,6 @@ export interface AdminUserProfile {
     online: boolean; presence: string;
     customStatus: { emoji: string; text: string; expiresAt: string | null } | null;
   };
-  badges: HeldBadge[];
 }
 
 export const fetchAdminUserProfile = (id: string) => adminFetch<AdminUserProfile>(`/api/admin/users/${encodeURIComponent(id)}/profile`);
@@ -157,24 +150,6 @@ export const fetchAdminWebhooks = (filters: { q?: string }, cursor: string | nul
   adminFetch<Page<AdminWebhookRow>>(`/api/admin/webhooks${qs({ ...filters, cursor })}`);
 export const fetchAdminWebhook = (id: string) => adminFetch<AdminWebhookDetail>(`/api/admin/webhooks/${encodeURIComponent(id)}`);
 export const revokeWebhook = (id: string, reason: string) => post(`/api/admin/webhooks/${encodeURIComponent(id)}/revoke`, { reason });
-
-// ---- feedback ----------------------------------------------------------------
-
-export type FeedbackStatus = 'open' | 'reviewing' | 'approved' | 'declined';
-export interface AdminFeedbackRow {
-  id: string; category: string; title: string; status: FeedbackStatus; author: string | null; authorId: string;
-  answered: boolean; createdAt: string;
-}
-export interface AdminFeedbackDetail {
-  feedback: AdminFeedbackRow & { body: string; response: string; responder: string | null; respondedAt: string | null };
-  history: AuditRow[];
-}
-
-export const fetchAdminFeedbackList = (filters: { status?: string; category?: string }, cursor: string | null) =>
-  adminFetch<Page<AdminFeedbackRow>>(`/api/admin/feedback${qs({ ...filters, cursor })}`);
-export const fetchAdminFeedback = (id: string) => adminFetch<AdminFeedbackDetail>(`/api/admin/feedback/${encodeURIComponent(id)}`);
-export const reviewFeedback = (id: string, input: { status: FeedbackStatus; response: string }) =>
-  post(`/api/admin/feedback/${encodeURIComponent(id)}/review`, input);
 
 // ---- support tickets -----------------------------------------------------------
 

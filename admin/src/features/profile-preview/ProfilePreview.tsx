@@ -1,5 +1,4 @@
 import type { AdminUserProfile } from '@/features/admin/adminApi';
-import { BadgeIcon, badgeName, knownBadges } from '@/features/badges/badgeCatalog';
 import { Avatar, colorFor } from '@/shared/Avatar';
 import { LOCALE } from '@/shared/lib/locale';
 import { cn } from '@/shared/lib/utils';
@@ -34,24 +33,6 @@ function CustomStatusBubble({ custom }: { custom: NonNullable<AdminUserProfile['
   );
 }
 
-function PreviewBadges({ badges }: { badges: AdminUserProfile['badges'] }) {
-  const held = knownBadges(badges);
-  if (!held.length) return null;
-  return (
-    <ul aria-label="Insígnias" className="flex w-fit max-w-full flex-wrap items-center gap-0.5 rounded-lg bg-fill-subtle p-0.5">
-      {held.slice(0, 6).map((badge) => (
-        <li key={badge.id} className="flex">
-          <span title={`${badgeName(badge.id)} · desde ${formatDate(badge.grantedAt)}`} aria-label={badgeName(badge.id)} role="img"
-            className="flex size-7 items-center justify-center rounded-md transition-colors hover:bg-fill-hover">
-            <BadgeIcon id={badge.id} size={20} />
-          </span>
-        </li>
-      ))}
-      {held.length > 6 && <li className="flex h-7 items-center px-1.5 text-label font-semibold text-text-secondary">{`+${held.length - 6}`}</li>}
-    </ul>
-  );
-}
-
 export function ProfilePreview({ data }: { data: AdminUserProfile }) {
   const { profile } = data;
   const presence = visiblePresence(profile);
@@ -80,13 +61,10 @@ export function ProfilePreview({ data }: { data: AdminUserProfile }) {
 
           <div className="mt-3 flex min-w-0 flex-col gap-1">
             <h2 className="min-w-0 text-display font-bold break-words text-text-primary">{profile.displayName}</h2>
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="flex min-w-0 items-center gap-0.5 truncate text-label text-text-muted">
-                <AtIcon size={14} aria-hidden className="flex-none" />
-                <span className="truncate">{profile.username}</span>
-              </p>
-              <PreviewBadges badges={data.badges} />
-            </div>
+            <p className="flex min-w-0 items-center gap-0.5 truncate text-label text-text-muted">
+              <AtIcon size={14} aria-hidden className="flex-none" />
+              <span className="truncate">{profile.username}</span>
+            </p>
           </div>
 
           {profile.bio && (

@@ -150,14 +150,15 @@ export interface ResourceState<V> {
 
 /** Reads `key` from `cache` and keeps it fresh: what is cached renders at once,
  * and a read goes out when the component mounts, when `key` changes and when
- * `token` moves (a revision of whatever the resource depends on). `null` reads nothing. */
-export function useResource<V>(cache: ResourceCache<V>, key: string | null, token?: unknown): ResourceState<V> {
+ * `token` moves (a revision of whatever the resource depends on). `enabled` pauses requests while
+ * keeping the cached value available. `null` reads nothing. */
+export function useResource<V>(cache: ResourceCache<V>, key: string | null, token?: unknown, enabled = true): ResourceState<V> {
   const entry = useSyncExternalStore(cache.subscribe, () => (key ? cache.peek(key) : undefined));
 
   // a request another component already has in flight at the same token is shared (see `load`)
   useEffect(() => {
-    if (key) void cache.load(key, token).catch(() => {});
-  }, [cache, key, token]);
+    if (key && enabled) void cache.load(key, token).catch(() => {});
+  }, [cache, enabled, key, token]);
 
   let status: ResourceState<V>['status'] = 'loading';
   if (entry?.hasValue) status = 'ready';

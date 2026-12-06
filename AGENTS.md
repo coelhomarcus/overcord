@@ -6,7 +6,7 @@ Overcord is an open-source, self-hosted project for study. The React web and adm
 
 - Work and commit on `develop`. Promote to `main` through a pull request from `develop`.
 - Group code by feature in `web/src/features/<domain>/` and `server/src/modules/<domain>/`. Keep feature-specific hooks, components and handlers with their owner. Put tests in the package's `tests/` directory, mirroring `src/`.
-- Write identifiers, comments, test titles, commit messages and docs in English, except README.md, which is in Portuguese for the people who use the platform. Comments explain decisions. UI text is Brazilian Portuguese, written where it is used, and tests quote it.
+- Write identifiers, comments, test titles, commit messages and documentation in English. Comments explain decisions.
 - Make one logical change per commit. Use a lowercase, imperative subject such as `fix: revoke deleted invitations`. Use `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build` or `ci`, with an optional scope. Aim for under 60 characters, omit the final period and explain non-obvious motivation in the body.
 
 ## Frontend
@@ -33,8 +33,7 @@ Overcord is an open-source, self-hosted project for study. The React web and adm
 
 ### Text
 
-- Overcord serves Brazil only and has no i18n layer. Write each string in Portuguese where it is shown. Text chosen by a value goes in a typed map next to its owner, and text shared by several files goes in a text module of its feature, such as `features/servers/permissionText.ts`.
-- Format dates and numbers with `LOCALE` from `shared/lib/locale.ts` and counted phrases with `plural` from `shared/lib/plural.ts`, which applies pt-BR rules. Preserve proper names.
+- Use i18next for new and edited UI copy. English is the default and fallback. Define semantic keys in the owning namespace, provide Brazilian Portuguese translations, and use `useTranslation` inside React components. Use the active locale for dates and numbers and i18next plural forms for counted phrases. Preserve proper names. See [Localization](docs/DEVELOPMENT.md#localization).
 
 ## Backend
 
@@ -55,4 +54,4 @@ Overcord is an open-source, self-hosted project for study. The React web and adm
 - Check existing scripts before writing a one-off. A new `server/src/scripts/` command needs a usage comment, a package script and an entry in the [script table](docs/DEVELOPMENT.md#scripts).
 - Use `bun run check` for server and web checks. See [Run the checks](docs/DEVELOPMENT.md#run-the-checks).
 - Verify changes to real flows such as uploads, calls, conversations and auth locally with two accounts. Run the matching [E2E project](docs/DEVELOPMENT.md#end-to-end-tests) for affected behavior, including `restart` for restart guarantees and `upgrade` for compatibility, and add a spec for new user-facing flows.
-- Set up E2E data through the app's HTTP routes. Find controls by role and pt-BR label. Check whether optional controls exist before clicking and wait for `welcome` before sending a socket action after a restart.
+- Set up E2E data through the app's HTTP routes. Find controls by role and by the label in the scenario’s selected language. Check whether optional controls exist before clicking and wait for `welcome` before sending a socket action after a restart.

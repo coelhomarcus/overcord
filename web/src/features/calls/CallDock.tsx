@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { ArrowSquareInIcon, GearIcon, MicrophoneIcon, MicrophoneSlashIcon, MonitorIcon, PhoneSlashIcon, SpeakerHighIcon, SpeakerSlashIcon, VideoCameraIcon, VideoCameraSlashIcon, iconWeight } from '@/shared/ui/icons';
 import { useLocation, useNavigate } from 'react-router';
@@ -71,6 +72,7 @@ function useTransientError(ms = 5000) {
 }
 
 export function CallDock({ onReturnToCall, onOpenProfile, layout = 'wide', onNavigate }: CallDockProps) {
+  const { t } = useTranslation('shell');
   const {
     conversations, allUsers, activeCallConversationId, dmStartedAt,
     startCamera, stopCamera, startSharing, stopSharing, activateMic, toggleMicMuted,
@@ -92,12 +94,12 @@ export function CallDock({ onReturnToCall, onOpenProfile, layout = 'wide', onNav
   const micProblem = myMic.activated ? null : state.micProblem;
   const { canSpeak, canStream } = useCallPublishRights();
   const micLocked = inCall && !canSpeak;
-  const micLabel = micLocked ? 'Você não tem permissão para falar neste canal' : inCall
-    ? (micProblem ? MIC_PROBLEM_LABEL[micProblem] : !myMic.activated && !myMic.starting ? 'Ativar microfone' : myMic.muted ? 'Desmutar' : 'Mutar')
-    : preferMuted ? 'Desmutar' : 'Mutar';
+  const micLabel = micLocked ? t('voiceDenied') : inCall
+    ? (micProblem ? MIC_PROBLEM_LABEL[micProblem] : !myMic.activated && !myMic.starting ? t('activateMic') : myMic.muted ? t('unmute') : t('mute'))
+    : preferMuted ? t('unmute') : t('mute');
   const micMuted = inCall ? (myMic.muted || !!micProblem || micLocked) : preferMuted;
-  const cameraLabel = !canStream ? 'Você não tem permissão para vídeo e tela neste canal' : cameraOn ? 'Parar câmera' : 'Ligar câmera';
-  const shareLabel = !canStream ? 'Você não tem permissão para vídeo e tela neste canal' : sharing ? 'Parar compartilhamento' : 'Compartilhar tela';
+  const cameraLabel = !canStream ? t('streamDenied') : cameraOn ? t('stopCamera') : t('startCamera');
+  const shareLabel = !canStream ? t('streamDenied') : sharing ? t('stopShare') : t('startShare');
   const title = conversationTitle(
     conversations.find((conversation) => conversation.id === activeCallConversationId) ?? null,
     state.me.userId,
@@ -134,12 +136,12 @@ export function CallDock({ onReturnToCall, onOpenProfile, layout = 'wide', onNav
     <Tooltip>
       <TooltipTrigger
         onClick={() => void leaveCall()}
-        aria-label="Sair da chamada"
+        aria-label={t('leaveCall')}
         className={cn(DOCK_BUTTON, compact ? 'bg-red text-white hover:bg-red-hover' : 'text-text-secondary hover:bg-fill-hover hover:text-red-text')}
       >
         <PhoneSlashIcon size={20} weight="fill" />
       </TooltipTrigger>
-      <TooltipContent side={compact ? 'right' : 'top'}>Sair da chamada</TooltipContent>
+      <TooltipContent side={compact ? 'right' : 'top'}>{t('leaveCall')}</TooltipContent>
     </Tooltip>
   );
   const tipSide = compact ? 'right' : 'top';
@@ -170,7 +172,7 @@ export function CallDock({ onReturnToCall, onOpenProfile, layout = 'wide', onNav
       ))}
       {elsewhere && (compact ? (
         <Tooltip>
-          <TooltipTrigger onClick={bringCallHere} aria-label="Trazer a chamada para esta aba" className={cn(DOCK_BUTTON, DOCK_NEUTRAL)}>
+          <TooltipTrigger onClick={bringCallHere} aria-label={t('moveCallHere')} className={cn(DOCK_BUTTON, DOCK_NEUTRAL)}>
             <ArrowSquareInIcon size={20} />
           </TooltipTrigger>
           <TooltipContent side="right">{`${ELSEWHERE_TEXT[elsewhere.kind]} · ${elsewhereTitle}`}</TooltipContent>
@@ -182,10 +184,10 @@ export function CallDock({ onReturnToCall, onOpenProfile, layout = 'wide', onNav
             <p className="truncate text-caption text-text-secondary">{elsewhereTitle}</p>
           </div>
           <Tooltip>
-            <TooltipTrigger onClick={bringCallHere} aria-label="Trazer a chamada para esta aba" className={cn(DOCK_BUTTON, DOCK_NEUTRAL)}>
+            <TooltipTrigger onClick={bringCallHere} aria-label={t('moveCallHere')} className={cn(DOCK_BUTTON, DOCK_NEUTRAL)}>
               <ArrowSquareInIcon size={20} />
             </TooltipTrigger>
-            <TooltipContent side="top">Trazer a chamada para esta aba</TooltipContent>
+            <TooltipContent side="top">{t('moveCallHere')}</TooltipContent>
           </Tooltip>
         </div>
       ))}
@@ -198,7 +200,7 @@ export function CallDock({ onReturnToCall, onOpenProfile, layout = 'wide', onNav
           trigger={(
             <button
               type="button"
-              aria-label="Status e perfil"
+              aria-label={t('statusAndProfile')}
               className={cn(
                 'flex items-center gap-2 rounded-lg text-left transition-colors focus-ring hover:bg-fill-hover data-popup-open:bg-fill-hover',
                 compact ? 'p-0.5' : 'min-w-0 flex-1 py-1 pl-1 pr-2',
@@ -213,7 +215,7 @@ export function CallDock({ onReturnToCall, onOpenProfile, layout = 'wide', onNav
                 <span className="min-w-0 leading-tight">
                   <span className="block truncate text-label font-semibold text-text-primary">{state.me.displayName}</span>
                   {reconnecting
-                    ? <span className="block truncate text-caption text-text-secondary">Reconectando…</span>
+                    ? <span className="block truncate text-caption text-text-secondary">{t('reconnecting')}</span>
                     : customStatus
                       ? <CustomStatusText custom={customStatus} className="text-caption text-text-secondary" />
                       : <span className="block truncate text-caption text-text-secondary">{STATUS_LABEL[ownStatus.effective]}</span>}
@@ -236,12 +238,12 @@ export function CallDock({ onReturnToCall, onOpenProfile, layout = 'wide', onNav
         <Tooltip>
           <TooltipTrigger
             onClick={toggleDeafened}
-            aria-label={deafened ? 'Voltar a ouvir' : 'Parar de ouvir'}
+            aria-label={deafened ? t('listenAgain') : t('stopListening')}
             className={cn(DOCK_BUTTON, deafened ? DOCK_RED : DOCK_NEUTRAL)}
           >
             {deafened ? <SpeakerSlashIcon size={20} weight={iconWeight(true)} /> : <SpeakerHighIcon size={20} />}
           </TooltipTrigger>
-          <TooltipContent side={tipSide}>{deafened ? 'Voltar a ouvir' : 'Parar de ouvir'}</TooltipContent>
+          <TooltipContent side={tipSide}>{deafened ? t('listenAgain') : t('stopListening')}</TooltipContent>
         </Tooltip>
         {inCall && (
           <>
@@ -273,14 +275,14 @@ export function CallDock({ onReturnToCall, onOpenProfile, layout = 'wide', onNav
           <TooltipTrigger
             // a button, not a link: it opens the settings modal
             onClick={() => { navigate(ROUTES.settings); onNavigate?.(); }}
-            aria-label="Ajustes"
+            aria-label={t('settings')}
             aria-haspopup="dialog"
             aria-expanded={onSettings}
             className={cn(DOCK_BUTTON, onSettings ? 'bg-fill-active text-text-primary' : DOCK_NEUTRAL)}
           >
             <GearIcon size={20} weight={iconWeight(onSettings)} aria-hidden />
           </TooltipTrigger>
-          <TooltipContent side={tipSide}>Ajustes</TooltipContent>
+          <TooltipContent side={tipSide}>{t('settings')}</TooltipContent>
         </Tooltip>
       </div>
     </div>

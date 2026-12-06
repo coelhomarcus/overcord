@@ -694,6 +694,20 @@
       "when": 1796352784081,
       "tag": "0098_remove_profile_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1796552222884,
+      "tag": "0099_remove_profile_badges",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1796553003152,
+      "tag": "0100_remove_feedback",
+      "breakpoints": true
     }
   ]
 }

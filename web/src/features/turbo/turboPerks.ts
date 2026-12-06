@@ -1,4 +1,4 @@
-import { CrownIcon, ImageIcon, MonitorIcon, PaintBrushIcon, PaperclipIcon, SmileyIcon, TextAaIcon, type IconComponent } from '@/shared/ui/icons';
+import { ImageIcon, MonitorIcon, PaintBrushIcon, PaperclipIcon, SmileyIcon, TextAaIcon, type IconComponent } from '@/shared/ui/icons';
 import { LOCALE } from '@/shared/lib/locale';
 import type { TurboPerk } from './turboText';
 
@@ -10,7 +10,6 @@ export const PERK_ICON: Record<TurboPerk['feature'], IconComponent> = {
   streamQuality: MonitorIcon,
   expressions: SmileyIcon,
   uncompressed: ImageIcon,
-  badge: CrownIcon,
 };
 
 /** "15 de janeiro de 2099": the day a Turbo lasts until. */

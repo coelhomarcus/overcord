@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { ADMIN_PATH } from '@/features/admin/adminCatalog';
@@ -14,6 +15,7 @@ import { Button } from '@/shared/ui/primitives/button';
 type AccessNotice = 'access' | 'session' | null;
 
 export function AdminApp() {
+  const { t } = useTranslation(['common', 'auth']);
   const [user, setUser] = useState<AdminIdentity | null>(null);
   const [notice, setNotice] = useState<AccessNotice>(null);
   const [checking, setChecking] = useState(true);
@@ -61,14 +63,14 @@ export function AdminApp() {
     }
   }
 
-  if (checking) return <p role="status" className="grid h-full place-items-center text-text-muted">Carregando…</p>;
+  if (checking) return <p role="status" className="grid h-full place-items-center text-text-muted">{t('loading')}</p>;
   if (checkFailed) return (
     <main className="grid h-full place-content-center gap-3 p-4">
-      <ErrorBanner>Não foi possível carregar.</ErrorBanner>
-      <Button onClick={() => { setChecking(true); setCheckFailed(false); checkSession(); }}>Tentar de novo</Button>
+      <ErrorBanner>{t('loadError')}</ErrorBanner>
+      <Button onClick={() => { setChecking(true); setCheckFailed(false); checkSession(); }}>{t('retry')}</Button>
     </main>
   );
-  if (!user) return <AdminLogin onSignedIn={signIn} notice={notice && (notice === 'access' ? 'Você não tem mais acesso à administração' : 'Sua sessão terminou')} />;
+  if (!user) return <AdminLogin onSignedIn={signIn} notice={notice && (notice === 'access' ? t('auth:accessLost') : t('auth:sessionEnded'))} />;
 
   return (
     <Routes>

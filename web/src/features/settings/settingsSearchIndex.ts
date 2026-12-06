@@ -1,4 +1,7 @@
+import type { en } from '@/shared/i18n/locales/en';
 import type { SettingsTab } from '@/shared/lib/routes';
+
+type SearchKey = keyof typeof en.settingsSearch extends infer Key ? Key extends `${infer Entry}Title` ? Entry : never : never;
 
 export interface SearchEntry {
   categoryId: SettingsTab;
@@ -6,38 +9,36 @@ export interface SearchEntry {
    * `/settings/:categoryId#:sectionId`. Without one the result opens the
    * tab at its top. */
   sectionId?: string;
-  title: string;
-  /** comma separated, matched along with the title and the category */
-  keywords: string;
+  key: SearchKey;
 }
 
 // One entry per SettingsSection that exists today (grep '<SettingsSection id='
 // across features/settings/*.tsx to keep this honest) — curated, not
 // generated, since the sections live scattered across several files.
 export const SETTINGS_SEARCH_INDEX: SearchEntry[] = [
-  { categoryId: 'account', sectionId: 'account-info', title: 'Informações da conta', keywords: 'nome de usuário, username, trocar nome de usuário, nome de exibição, admin, conta' },
-  { categoryId: 'account', sectionId: 'account-info', title: 'E-mail', keywords: 'email, trocar e-mail, confirmar e-mail, código' },
-  { categoryId: 'account', sectionId: 'session', title: 'Sessão', keywords: 'sair, logout, encerrar sessão' },
-  { categoryId: 'account', sectionId: 'delete-account', title: 'Excluir conta', keywords: 'excluir conta, apagar conta, deletar, encerrar conta, lgpd, remover meus dados' },
-  { categoryId: 'security', sectionId: 'password', title: 'Senha', keywords: 'senha, trocar senha, alterar senha, password' },
-  { categoryId: 'security', sectionId: 'authenticator', title: 'App autenticador', keywords: 'autenticador, microsoft authenticator, google authenticator, totp, código, duas etapas, 2fa, códigos de recuperação' },
-  { categoryId: 'security', sectionId: 'two-factor', title: 'Verificação em duas etapas', keywords: '2fa, dois fatores, duas etapas, código, verificação, segurança' },
-  { categoryId: 'security', sectionId: 'login-alerts', title: 'Avisos de login', keywords: 'novo login, aviso de login, e-mail, notificação, novo dispositivo, segurança' },
-  { categoryId: 'security', sectionId: 'sessions', title: 'Sessões ativas', keywords: 'sessões, dispositivos, navegadores, encerrar sessão, sair de outros dispositivos, segurança' },
-  { categoryId: 'privacy', sectionId: 'presence', title: 'Status', keywords: 'status, ausente, ausente automaticamente, inativo, presença' },
-  { categoryId: 'privacy', sectionId: 'blocked', title: 'Contas bloqueadas', keywords: 'bloqueado, desbloquear, bloquear, privacidade' },
-  { categoryId: 'privacy', sectionId: 'data-export', title: 'Baixar meus dados', keywords: 'baixar dados, exportar, cópia dos dados, backup, lgpd, portabilidade, download' },
-  { categoryId: 'appearance', sectionId: 'theme', title: 'Tema', keywords: 'tema, cores, black, preto, old, antigo, graphite, grafite, aparência' },
-  { categoryId: 'appearance', sectionId: 'density', title: 'Densidade', keywords: 'densidade, compacta, compacto, confortável, espaçamento, espaço, linhas, aparência' },
-  { categoryId: 'appearance', sectionId: 'typography', title: 'Tamanho do texto e fonte', keywords: 'texto, fonte, tamanho, letra, tipografia, maior, menor, figtree, sistema, acessibilidade, aparência' },
-  { categoryId: 'appearance', sectionId: 'time-format', title: 'Formato de tempo', keywords: 'hora, horário, 12 horas, 24 horas, am, pm' },
-  { categoryId: 'av', sectionId: 'voice', title: 'Voz', keywords: 'microfone, mic, alto-falante, fone, volume, testar microfone, entrada, saída' },
-  { categoryId: 'av', sectionId: 'input-profile', title: 'Perfil de entrada', keywords: 'isolamento de voz, estúdio, ruído, eco, processamento' },
-  { categoryId: 'av', sectionId: 'video', title: 'Vídeo', keywords: 'vídeo, webcam, câmera, prévia' },
-  { categoryId: 'av', sectionId: 'calls', title: 'Chamadas', keywords: 'banner, estatísticas, ocultar participantes, tiles' },
-  { categoryId: 'chat', sectionId: 'uploads', title: 'Imagens e arquivos', keywords: 'compactar, imagem, anexo' },
-  { categoryId: 'notifications', sectionId: 'overview', title: 'Notificações na área de trabalho', keywords: 'permissão, avisos, mensagens, push, área de trabalho, privacidade, conteúdo, texto da mensagem, prévia' },
-  { categoryId: 'notifications', sectionId: 'sounds', title: 'Sons', keywords: 'volume, som, testar som, mudo, mensagem, menção, chamada, prévia' },
-  { categoryId: 'downloads', sectionId: 'web-app', title: 'Web app', keywords: 'instalar, instalação, app, pwa, tela de início, atalho, ícone, adicionar à tela de início, celular, iphone, android' },
-  { categoryId: 'support', sectionId: 'support-tickets', title: 'Suporte', keywords: 'ajuda, ticket, chamado, dúvida, problema, contato, equipe, atendimento, falar com o suporte' },
+  { categoryId: 'account', sectionId: 'account-info', key: 'accountInfo' },
+  { categoryId: 'account', sectionId: 'account-info', key: 'accountEmail' },
+  { categoryId: 'account', sectionId: 'session', key: 'session' },
+  { categoryId: 'account', sectionId: 'delete-account', key: 'deleteAccount' },
+  { categoryId: 'security', sectionId: 'password', key: 'password' },
+  { categoryId: 'security', sectionId: 'authenticator', key: 'authenticator' },
+  { categoryId: 'security', sectionId: 'two-factor', key: 'twoFactor' },
+  { categoryId: 'security', sectionId: 'login-alerts', key: 'loginAlerts' },
+  { categoryId: 'security', sectionId: 'sessions', key: 'sessions' },
+  { categoryId: 'privacy', sectionId: 'presence', key: 'presence' },
+  { categoryId: 'privacy', sectionId: 'blocked', key: 'blocked' },
+  { categoryId: 'privacy', sectionId: 'data-export', key: 'dataExport' },
+  { categoryId: 'appearance', sectionId: 'language', key: 'language' },
+  { categoryId: 'appearance', sectionId: 'theme', key: 'theme' },
+  { categoryId: 'appearance', sectionId: 'density', key: 'density' },
+  { categoryId: 'appearance', sectionId: 'typography', key: 'typography' },
+  { categoryId: 'appearance', sectionId: 'time-format', key: 'timeFormat' },
+  { categoryId: 'av', sectionId: 'voice', key: 'voice' },
+  { categoryId: 'av', sectionId: 'input-profile', key: 'inputProfile' },
+  { categoryId: 'av', sectionId: 'video', key: 'video' },
+  { categoryId: 'av', sectionId: 'calls', key: 'calls' },
+  { categoryId: 'chat', sectionId: 'uploads', key: 'uploads' },
+  { categoryId: 'notifications', sectionId: 'overview', key: 'notifications' },
+  { categoryId: 'notifications', sectionId: 'sounds', key: 'sounds' },
+  { categoryId: 'support', sectionId: 'support-tickets', key: 'support' },
 ];

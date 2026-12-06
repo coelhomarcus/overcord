@@ -26,9 +26,7 @@ describe('TurboPage', () => {
     const upload = within(table).getByRole('row', { name: /Envio de arquivos/ });
     expect(upload).toHaveTextContent('Até 8MB');
     expect(upload).toHaveTextContent('Até 256MB');
-    const badge = within(table).getByRole('row', { name: /Insígnia Turbo/ });
-    expect(within(badge).getByText('Não incluído')).toBeInTheDocument();
-    expect(within(badge).getByText('Incluído')).toBeInTheDocument();
+    expect(within(table).queryByRole('row', { name: /Insígnia Turbo/ })).not.toBeInTheDocument();
   });
 
   it('shows when an active grant expires', () => {

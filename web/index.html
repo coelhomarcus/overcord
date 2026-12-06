@@ -1,14 +1,12 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Overcord</title>
-    <meta name="description" content="Chat, chamadas de voz e vídeo e compartilhamento de tela em tempo real." />
+    <meta name="description" content="Chat, voice and video calls, and live screen sharing." />
     <script>
       (function () {
-        var language = (localStorage.getItem('ss-locale') || navigator.language || '').toLowerCase().startsWith('en') ? 'en-US' : 'pt-BR';
-        document.documentElement.lang = language;
         // Carry browser preferences forward when an existing origin changes brand.
         try {
           ['preferences', 'preferencesOwner', 'colorTheme', 'density', 'textSize', 'font'].forEach(function (name) {

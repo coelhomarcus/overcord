@@ -125,7 +125,7 @@ export function NotificationsSettings() {
       return;
     }
     if (!setup) {
-      setNotificationsError('Notificações push indisponíveis. Verifique a instalação do app e a configuração do servidor.');
+      setNotificationsError('Notificações push indisponíveis neste dispositivo.');
       return;
     }
     setBusy(true);

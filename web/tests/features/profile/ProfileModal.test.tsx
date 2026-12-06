@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PublicUser } from '@/shared/types/protocol';
 import { renderWithRoom } from '@tests/fixtures/roomContextFixture';
@@ -52,19 +52,42 @@ const user: PublicUser = {
 };
 
 describe('ProfileModal', () => {
-  it('shows earned badges on an administrator profile without showing the role', async () => {
+  it('shows Turbo beside the display name without exposing the administrator role', async () => {
     const admin = { ...user, id: 'admin-profile', role: 'admin' } as const;
     mocked.fetchProfileDetails.mockResolvedValue({
       ...NOTHING,
-      badges: [{ id: 'supporter', grantedAt: '2026-02-01T12:00:00.000Z' }],
+      turboUntil: '2099-01-15T12:00:00.000Z',
     });
     renderWithRoom(<MemoryRouter><ProfileModal userId={admin.id} onClose={vi.fn()} onOpenProfile={vi.fn()} /></MemoryRouter>, {
       allUsers: new Map([[admin.id, admin]]),
     });
 
     const profile = within(screen.getByRole('dialog', { name: 'Perfil de Marcus' }));
-    expect(await profile.findByRole('button', { name: /^Apoiador$/ })).toBeVisible();
+    const name = profile.getByRole('heading', { name: /^Marcus/, level: 2 });
+    expect(await within(name).findByRole('img', { name: 'Turbo' })).toBeVisible();
     expect(profile.queryByText('Admin', { exact: true })).not.toBeInTheDocument();
+  });
+
+  it('refreshes Turbo when the same profile is reopened after revocation', async () => {
+    const member = { ...user, id: 'turbo-profile' };
+    mocked.fetchProfileDetails.mockResolvedValueOnce({ ...NOTHING, turboUntil: '2099-01-15T12:00:00.000Z' });
+    const userActions = userEvent.setup();
+    function Harness() {
+      const [userId, setUserId] = useState<string | null>(member.id);
+      return (
+        <MemoryRouter>
+          <button type="button" onClick={() => setUserId(member.id)}>Abrir perfil</button>
+          <ProfileModal userId={userId} onClose={() => setUserId(null)} onOpenProfile={setUserId} />
+        </MemoryRouter>
+      );
+    }
+    renderWithRoom(<Harness />, { allUsers: new Map([[member.id, member]]) });
+    expect(await screen.findByRole('img', { name: 'Turbo' })).toBeVisible();
+    await userActions.click(screen.getByRole('button', { name: 'Fechar' }));
+    await userActions.click(screen.getByRole('button', { name: 'Abrir perfil' }));
+    expect(await screen.findByRole('dialog', { name: 'Perfil de Marcus' })).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole('img', { name: 'Turbo' })).not.toBeInTheDocument());
+    expect(mocked.fetchProfileDetails).toHaveBeenCalledTimes(2);
   });
 
   it('does not offer image previews from the avatar or banner', () => {

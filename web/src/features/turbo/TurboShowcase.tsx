@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react';
 import FileVideo from 'kubai-icons-react/icons/file-video';
-import Gem from 'kubai-icons-react/icons/gem';
 import Heart from 'kubai-icons-react/icons/heart';
 import MonitorSparkle from 'kubai-icons-react/icons/monitor-sparkle';
 import Smile from 'kubai-icons-react/icons/smile';
 import Star from 'kubai-icons-react/icons/star';
 import Sticker from 'kubai-icons-react/icons/sticker';
 import type { KubaiIconComponent } from 'kubai-icons-react';
-import { BadgeIcon } from '@/features/badges/badgeCatalog';
 import { profileThemeProps } from '@/features/profile/profileStyle';
 import { StyledName } from '@/features/profile/StyledName';
 import type { NameStyle, ProfileStyle } from '@/shared/types/protocol';
@@ -162,26 +160,6 @@ function ImagesVisual() {
   );
 }
 
-function BadgeVisual() {
-  return (
-    <TurboPanel>
-      <div className="w-[62%] overflow-hidden rounded-xl bg-[#1b1530] ring-1 ring-white/15">
-        <div className="turbo-fill h-12" />
-        <div className="flex flex-col gap-2 px-4 pb-4">
-          <span className="-mt-7 size-14 rounded-full bg-[linear-gradient(135deg,#7ad7ff,#7a5cff)] ring-4 ring-[#1b1530]" />
-          <span className="flex items-center gap-2">
-            <span className="text-body font-bold">Você</span>
-            <span className="flex rounded-md bg-white/10 p-0.5"><BadgeIcon id="turbo" size={20} trigger="parent" /></span>
-          </span>
-          <span className="h-2 w-3/4 rounded-full bg-white/12" />
-          <span className="h-2 w-1/2 rounded-full bg-white/12" />
-        </div>
-      </div>
-      <Gem size={64} color="#FF7AD9" trigger="parent" className="absolute top-3 right-4" />
-    </TurboPanel>
-  );
-}
-
 const visuals = (sizes: TurboSizes): Record<TurboPerk['feature'], ReactNode> => ({
   nameStyle: <NameStyleVisual />,
   profileTheme: <ProfileThemeVisual />,
@@ -189,18 +167,16 @@ const visuals = (sizes: TurboSizes): Record<TurboPerk['feature'], ReactNode> => 
   streamQuality: <StreamVisual />,
   expressions: <ExpressionsVisual />,
   uncompressed: <ImagesVisual />,
-  badge: <BadgeVisual />,
 });
 
-/** What Turbo gives, one card per perk: the profile's two first and wide, then the rest, two side by side
- * in the middle and the badge wide again at the end. */
+/** What Turbo gives, one card per perk. The last two share a row on wide screens. */
 export function TurboBestOf({ id, sizes }: { id: string; sizes: TurboSizes }) {
   const perks = turboPerks(sizes);
   const pictures = visuals(sizes);
   const card = (perk: TurboPerk, layout: 'left' | 'right' | 'stacked') => (
     <FeatureCard key={perk.feature} title={perk.title} body={perk.detail} visual={pictures[perk.feature]} layout={layout} />
   );
-  const [nameStyle, profileTheme, uploads, stream, expressions, images, badge] = perks;
+  const [nameStyle, profileTheme, uploads, stream, expressions, images] = perks;
   return (
     <TurboSection id={id} title={`Melhor do ${TURBO_NAME}`}>
       <div className="flex flex-col gap-6">
@@ -212,7 +188,6 @@ export function TurboBestOf({ id, sizes }: { id: string; sizes: TurboSizes }) {
           {expressions && card(expressions, 'stacked')}
           {images && card(images, 'stacked')}
         </div>
-        {badge && card(badge, 'left')}
       </div>
     </TurboSection>
   );

@@ -4,7 +4,7 @@ import { Avatar } from '@/shared/Avatar';
 import { Button } from '@/shared/ui/primitives/button';
 import { formatFileSize } from '@/shared/lib/formatBytes';
 import { useCursorList } from '@/shared/hooks/useCursorList';
-import { changeAdminRole, deleteUser, fetchAdminUser, fetchAudit, grantBadge, reactivateUser, requestAdminAccountCode, requestAdminRoleCode, revokeBadge, revokeUserSessions, suspendUser } from './adminApi';
+import { changeAdminRole, deleteUser, fetchAdminUser, fetchAudit, reactivateUser, requestAdminAccountCode, requestAdminRoleCode, revokeUserSessions, suspendUser } from './adminApi';
 import { AdminDetailTabs } from './AdminDetailTabs';
 import { AdminEntityHeader } from './AdminEntityHeader';
 import { AdminActionRow, AdminFieldRow, AdminFields, AdminSection } from './AdminSection';
@@ -21,11 +21,10 @@ import { AppLink } from '@/shared/ui/app-link';
 import { AuditListSkeleton } from './AdminSkeletons';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { reportAdminSessionEnded } from './adminAccess';
-import { GRANTABLE_BADGES, BadgeIcon, badgeDescription, badgeName, knownBadges, type BadgeId } from '@/features/badges/badgeCatalog';
 
-type Dialog = 'suspend' | 'reactivate' | 'revoke' | 'delete' | 'grant-admin' | 'revoke-admin' | { badge: BadgeId; action: 'grant' | 'revoke' } | null;
+type Dialog = 'suspend' | 'reactivate' | 'revoke' | 'delete' | 'grant-admin' | 'revoke-admin' | null;
 
-const TABS = ['overview', 'preview', 'servers', 'badges', 'turbo', 'moderation', 'history'] as const;
+const TABS = ['overview', 'preview', 'servers', 'turbo', 'moderation', 'history'] as const;
 type Tab = (typeof TABS)[number];
 const QUERY: QuerySchema<'tab'> = { tab: { default: 'overview', allowed: TABS } };
 
@@ -66,8 +65,6 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
   // another administrator: suspending or deleting them asks for the password and an emailed code
   const adminTarget = isAdmin && !isSelf;
   const adminTargetNote = adminTarget ? ` Como esta conta é de outro administrador, confirme com sua senha e um código enviado ao seu e-mail.` : '';
-  const badges = knownBadges(detail.badges);
-  const badgeDialog = dialog && typeof dialog === 'object' ? dialog : null;
   // revoking your own sessions ends this very session: the re-read would fail, and that is the expected outcome
   const revokeSessions = async (reason: string) => {
     if (!isSelf) return mutate(() => revokeUserSessions(user.id, reason));
@@ -86,7 +83,6 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
         subtitle={`@${user.username}`}
         id={user.id}
         badges={<>
-          {badges.map((badge) => <BadgeIcon key={badge.id} id={badge.id} size={22} title={badgeName(badge.id)} />)}
           <Badge value={user.role} /><Badge value={user.status} />
         </>}
       />
@@ -99,7 +95,6 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
           { id: 'overview', label: 'Resumo' },
           { id: 'preview', label: 'Prévia do perfil' },
           { id: 'servers', label: `Servidores (${servers.length})` },
-          { id: 'badges', label: `Insígnias (${badges.length})` },
           ...(turbo ? [{ id: 'turbo' as const, label: 'Turbo' }] : []),
           { id: 'moderation', label: 'Moderação' },
           { id: 'history', label: 'Histórico' },
@@ -119,12 +114,6 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
             <AdminFieldRow label="Armazenamento atribuível">{`${formatFileSize(storage.bytes)} em ${storage.files} arquivo(s)`}</AdminFieldRow>
             <AdminFieldRow label="Servidores">
               {servers.length === 0 ? 'Não participa de nenhum servidor.' : <AdminTextLink to={{ search: '?tab=servers' }}>{`Ver os ${servers.length} servidor(es)`}</AdminTextLink>}
-            </AdminFieldRow>
-            <AdminFieldRow label="Insígnias">
-              <span className="inline-flex flex-wrap items-center gap-2">
-                {badges.length === 0 ? 'Nenhuma' : badges.map((badge) => badgeName(badge.id)).join(', ')}
-                <AdminTextLink to={{ search: '?tab=badges' }}>Gerenciar insígnias</AdminTextLink>
-              </span>
             </AdminFieldRow>
             {turbo && (
               <AdminFieldRow label="Turbo">
@@ -155,31 +144,6 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
               ))}
             </ul>
           )}
-        </AdminSection>
-      )}
-
-      {tab === 'badges' && (
-        <AdminSection title="Insígnias" description="As insígnias aparecem no perfil da conta. Conceder ou remover fica registrado no histórico.">
-          <div className="flex flex-col divide-y divide-border-divider">
-            {GRANTABLE_BADGES.map(({ id: badgeId }) => {
-              const held = badges.find((badge) => badge.id === badgeId);
-              return (
-                <AdminActionRow
-                  key={badgeId}
-                  icon={<BadgeIcon id={badgeId} size={28} />}
-                  title={badgeName(badgeId)}
-                  description={badgeDescription(badgeId)}
-                  note={held
-                    ? `Concedida em ${formatWhen(held.grantedAt)} (${held.source === 'automatic' ? 'automaticamente' : 'por um administrador'})`
-                    : 'A conta não tem esta insígnia.'}
-                >
-                  {held
-                    ? <Button type="button" size="sm" variant="secondary" onClick={() => setDialog({ badge: badgeId, action: 'revoke' })}>Remover</Button>
-                    : <Button type="button" size="sm" onClick={() => setDialog({ badge: badgeId, action: 'grant' })}>Conceder</Button>}
-                </AdminActionRow>
-              );
-            })}
-          </div>
         </AdminSection>
       )}
 
@@ -268,16 +232,6 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
           requestCode: (reason, password) => requestAdminRoleCode(user.id, roleAction, reason, password),
           onConfirm: (reason, code) => mutate(() => changeAdminRole(user.id, roleAction, reason, code)),
         }} />)}
-      <ReasonDialog open={!!badgeDialog} onOpenChange={(o) => !o && setDialog(null)}
-        title={badgeDialog?.action === 'revoke' ? 'Remover insígnia' : 'Conceder insígnia'}
-        description={badgeDialog ? (badgeDialog.action === 'revoke' ? `@${user.username} deixa de exibir a insígnia "${badgeName(badgeDialog.badge)}" no perfil.` : `@${user.username} vai exibir a insígnia "${badgeName(badgeDialog.badge)}" no perfil.`) : ''}
-        confirmLabel={badgeDialog?.action === 'revoke' ? 'Remover' : 'Conceder'}
-        destructive={badgeDialog?.action === 'revoke'}
-        onSubmit={(reason) => {
-          if (!badgeDialog) return Promise.resolve();
-          const { badge, action } = badgeDialog;
-          return mutate(() => (action === 'grant' ? grantBadge(user.id, badge, reason) : revokeBadge(user.id, badge, reason)));
-        }} />
       <ReasonDialog open={dialog === 'delete'} onOpenChange={(o) => !o && setDialog(null)} title="Excluir conta"
         description={'Definitivo. Servidores que ela possui passam ao membro mais antigo; servidores sem outros membros são apagados. As mensagens já enviadas continuam no histórico.' + adminTargetNote}
         confirmLabel="Excluir para sempre" destructive confirmText={user.username}

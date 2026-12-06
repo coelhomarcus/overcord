@@ -1,15 +1,14 @@
-import { BellIcon, ChatCircleTextIcon, DownloadSimpleIcon, IdentificationCardIcon, KeyIcon, LockIcon, MicrophoneIcon, PaintBrushIcon, SupportIcon, type IconComponent } from '@/shared/ui/icons';
+import { BellIcon, ChatCircleTextIcon, IdentificationCardIcon, KeyIcon, LockIcon, MicrophoneIcon, PaintBrushIcon, SupportIcon, type IconComponent } from '@/shared/ui/icons';
 
 import type { SettingsTab } from '@/shared/lib/routes';
 
 export interface SettingsCategory {
   id: SettingsTab;
-  label: string;
   icon: IconComponent;
 }
 
 export interface SettingsGroup {
-  label: string;
+  labelKey: 'groupAccount' | 'groupDisplay' | 'groupVoice' | 'groupHelp';
   categories: SettingsCategory[];
 }
 
@@ -18,32 +17,31 @@ export interface SettingsGroup {
 // ids can't (a retired id goes to LEGACY_SETTINGS_TABS).
 export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
-    label: 'Conta',
+    labelKey: 'groupAccount',
     categories: [
-      { id: 'account', label: 'Minha conta', icon: IdentificationCardIcon },
-      { id: 'security', label: 'Segurança', icon: KeyIcon },
-      { id: 'privacy', label: 'Dados e privacidade', icon: LockIcon },
+      { id: 'account', icon: IdentificationCardIcon },
+      { id: 'security', icon: KeyIcon },
+      { id: 'privacy', icon: LockIcon },
     ],
   },
   {
-    label: 'Exibição',
+    labelKey: 'groupDisplay',
     categories: [
-      { id: 'appearance', label: 'Aparência', icon: PaintBrushIcon },
+      { id: 'appearance', icon: PaintBrushIcon },
     ],
   },
   {
-    label: 'Voz, vídeo e chat',
+    labelKey: 'groupVoice',
     categories: [
-      { id: 'av', label: 'Voz e vídeo', icon: MicrophoneIcon },
-      { id: 'chat', label: 'Chat', icon: ChatCircleTextIcon },
-      { id: 'notifications', label: 'Notificações', icon: BellIcon },
+      { id: 'av', icon: MicrophoneIcon },
+      { id: 'chat', icon: ChatCircleTextIcon },
+      { id: 'notifications', icon: BellIcon },
     ],
   },
   {
-    label: 'Ajuda',
+    labelKey: 'groupHelp',
     categories: [
-      { id: 'downloads', label: 'Instalar o app', icon: DownloadSimpleIcon },
-      { id: 'support', label: 'Suporte', icon: SupportIcon },
+      { id: 'support', icon: SupportIcon },
     ],
   },
 ];

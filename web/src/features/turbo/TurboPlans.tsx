@@ -34,7 +34,6 @@ const compareGroups = (sizes: TurboSizes): readonly CompareGroup[] => [
       { label: 'Cor da faixa', free: true, turbo: true },
       { label: 'Estilo do nome: fontes, efeitos e cores', free: false, turbo: true },
       { label: 'Tema do perfil em duas cores', free: false, turbo: true },
-      { label: 'Insígnia Turbo', free: false, turbo: true },
     ],
   },
 ];

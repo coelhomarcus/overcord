@@ -1,4 +1,3 @@
-import type { BadgeId, BadgeSource } from '../modules/badges/badgeCatalog.js';
 import type { ProfileStyle } from '../modules/profile/profileStyle.js';
 import { pgTable, uuid, text, varchar, timestamp, date, integer, bigint, jsonb, serial, boolean, uniqueIndex, index, primaryKey, check, customType, foreignKey, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { sql, type SQL } from 'drizzle-orm';
@@ -1054,22 +1053,6 @@ export const userPreferences = pgTable('user_preferences', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** The profile badges an account holds, one row per badge (modules/badges/badgeCatalog.ts lists them).
- * `source` says who manages the row: an admin grants and removes 'admin' rows by hand, while 'automatic'
- * rows belong to a rule that awards the badge (none yet) and that rule alone may remove them, so a sync
- * never takes back a badge an admin gave. `grantedBy` is the admin, kept null once that account is gone. */
-export const userBadges = pgTable('user_badges', {
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  badge: varchar('badge', { length: 32 }).$type<BadgeId>().notNull(),
-  source: varchar('source', { length: 16 }).$type<BadgeSource>().notNull(),
-  grantedBy: text('granted_by').references(() => users.id, { onDelete: 'set null' }),
-  grantedAt: timestamp('granted_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [
-  primaryKey({ columns: [t.userId, t.badge] }),
-  check('user_badges_badge_check', sql`${t.badge} IN ('developer','supporter')`),
-  check('user_badges_source_check', sql`${t.source} IN ('admin','automatic')`),
-]);
-
 /** Time granted by administrators. Periods stack and remain in the account's history. */
 export const turboGrants = pgTable('turbo_grants', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -1083,30 +1066,6 @@ export const turboGrants = pgTable('turbo_grants', {
 }, (t) => [
   index('turbo_grants_user_ends_idx').on(t.userId, t.endsAt),
   check('turbo_grants_period_check', sql`${t.endsAt} > ${t.startsAt}`),
-]);
-
-/** What someone sent through Feedback (modules/feedback): an idea, a problem or anything else, and where
- * the team is with it. `teamUpdatedAt` is the last time an admin changed its status or answer and
- * `seenAt` the last time its author opened their feedback after that, so the app can point out news.
- * Goes with the author's account. */
-export const feedback = pgTable('feedback', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  category: varchar('category', { length: 16 }).$type<'idea' | 'problem' | 'other'>().notNull(),
-  title: varchar('title', { length: 100 }).notNull(),
-  body: text('body').notNull(),
-  status: varchar('status', { length: 16 }).$type<'open' | 'reviewing' | 'approved' | 'declined'>().notNull().default('open'),
-  response: text('response').notNull().default(''),
-  respondedBy: text('responded_by').references(() => users.id, { onDelete: 'set null' }),
-  respondedAt: timestamp('responded_at', { withTimezone: true }),
-  teamUpdatedAt: timestamp('team_updated_at', { withTimezone: true }),
-  seenAt: timestamp('seen_at', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [
-  index('feedback_status_created_idx').on(t.status, t.createdAt, t.id),
-  index('feedback_user_created_idx').on(t.userId, t.createdAt),
-  check('feedback_category_check', sql`${t.category} IN ('idea','problem','other')`),
-  check('feedback_status_check', sql`${t.status} IN ('open','reviewing','approved','declined')`),
 ]);
 
 /** A message the official account sent to every account (modules/official/announcements.ts), each copy

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CheckCircleIcon, CircleNotchIcon } from '@/shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, confirmSignup, resendSignupEmail } from '@/shared/api/api';
@@ -23,9 +24,10 @@ type State =
  * signed up goes straight into the new account; another one is told to sign in (it is remembered, so no extra
  * code is asked). An expired link sends a new email from here. */
 export function RegistrationConfirmScreen({ hash }: { hash: string }) {
+  const { t } = useTranslation('auth');
   const token = linkTokenOf(hash);
   const [state, setState] = useState<State>(token ? { kind: 'confirming' } : {
-    kind: 'failed', title: 'Link inválido', message: 'Abra o link completo do e-mail de confirmação. Se ele não funcionar, cadastre-se de novo.',
+    kind: 'failed', title: t('invalidLink'), message: t('invalidConfirmationLink'),
   });
   // StrictMode runs effects twice in development; the second call would only read "already confirmed"
   const startedRef = useRef(false);
@@ -43,10 +45,10 @@ export function RegistrationConfirmScreen({ hash }: { hash: string }) {
     }).catch((err: unknown) => {
       const code = err instanceof ApiError ? err.code : '';
       if (code === ERROR_CODES.code_expired) setState({ kind: 'expired', resending: false, error: null });
-      else if (code === ERROR_CODES.registration_not_found) setState({ kind: 'failed', title: 'Link inválido', message: describeApiError(err) });
+      else if (code === ERROR_CODES.registration_not_found) setState({ kind: 'failed', title: t('invalidLink'), message: describeApiError(err) });
       // a name or an address another account took meanwhile: the server's text says what to do
-      else if (code === ERROR_CODES.username_taken || code === ERROR_CODES.email_taken) setState({ kind: 'failed', title: 'Não foi possível concluir o cadastro', message: (err as ApiError).message });
-      else setState({ kind: 'failed', title: 'Não foi possível confirmar', message: describeApiError(err, 'Tente abrir o link de novo em alguns instantes.') });
+      else if (code === ERROR_CODES.username_taken || code === ERROR_CODES.email_taken) setState({ kind: 'failed', title: t('confirmSignupFailed'), message: (err as ApiError).message });
+      else setState({ kind: 'failed', title: t('confirmFailed'), message: describeApiError(err, t('retryConfirmationLink')) });
     });
   }, [token]);
 
@@ -59,7 +61,7 @@ export function RegistrationConfirmScreen({ hash }: { hash: string }) {
       else setState({ kind: 'resent', email: result.confirmation.email });
     } catch (err) {
       const taken = err instanceof ApiError && (err.code === ERROR_CODES.username_taken || err.code === ERROR_CODES.email_taken);
-      setState({ kind: 'expired', resending: false, error: taken ? (err as ApiError).message : describeApiError(err, 'Não foi possível enviar o e-mail.') });
+      setState({ kind: 'expired', resending: false, error: taken ? (err as ApiError).message : describeApiError(err, t('sendEmailFailed')) });
     }
   }
 
@@ -69,7 +71,7 @@ export function RegistrationConfirmScreen({ hash }: { hash: string }) {
         {state.kind === 'confirming' && (
           <div className="flex flex-col items-center gap-4" role="status">
             <CircleNotchIcon size={32} className="animate-spin text-text-muted" aria-hidden />
-            <AuthHeading title="Confirmando seu e-mail…" />
+            <AuthHeading title={t('confirmEmailBusy')} />
           </div>
         )}
         {state.kind === 'confirmed' && (
@@ -78,32 +80,32 @@ export function RegistrationConfirmScreen({ hash }: { hash: string }) {
               <CheckCircleIcon size={56} weight="fill" />
             </div>
             <AuthHeading
-              title={state.alreadyConfirmed ? 'E-mail já confirmado' : 'E-mail confirmado'}
-              subtitle={`A conta @${state.username} está pronta. Entre com seu usuário e senha. Se a tela de cadastro ainda estiver aberta, ela entra sozinha.`}
+              title={state.alreadyConfirmed ? t('emailAlreadyConfirmed') : t('emailConfirmed')}
+              subtitle={t('accountReady', { username: state.username })}
             />
-            <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" autoFocus onClick={goToApp}>Entrar</Button>
+            <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" autoFocus onClick={goToApp}>{t('signIn')}</Button>
           </>
         )}
         {state.kind === 'expired' && (
           <>
-            <AuthHeading title="O link expirou" subtitle="O link de confirmação vale por 24 horas. Peça um novo e-mail: seu cadastro continua guardado." />
+            <AuthHeading title={t('signupLinkExpired')} subtitle={t('signupLinkExpiredHelp')} />
             {state.error && <ErrorBanner className="mb-4">{state.error}</ErrorBanner>}
             <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" disabled={state.resending} onClick={() => void resend()}>
               {state.resending && <CircleNotchIcon size={20} className="animate-spin" />}
-              {state.resending ? 'Enviando…' : 'Enviar novo e-mail'}
+              {state.resending ? t('sending') : t('sendNewEmail')}
             </Button>
           </>
         )}
         {state.kind === 'resent' && (
           <>
-            <AuthHeading title="Enviamos um novo e-mail" subtitle={`Abra o link mais recente enviado para ${state.email} para concluir o cadastro.`} />
-            <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" onClick={goToApp}>Ir para a entrada</Button>
+            <AuthHeading title={t('resendEmailDone')} subtitle={`Abra o link mais recente enviado para ${state.email} para concluir o cadastro.`} />
+            <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" onClick={goToApp}>{t('goToSignIn')}</Button>
           </>
         )}
         {state.kind === 'failed' && (
           <>
             <AuthHeading title={state.title} subtitle={state.message} />
-            <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" onClick={goToApp}>Ir para a entrada</Button>
+            <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" onClick={goToApp}>{t('goToSignIn')}</Button>
           </>
         )}
       </AuthCard>

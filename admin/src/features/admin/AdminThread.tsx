@@ -15,7 +15,7 @@ import { RESTORE_LIST } from './useAdminBack';
 /** What the person sees as the author of every team message, whoever wrote it. */
 export const TEAM_NAME = 'Equipe Overcord';
 
-/** A ticket or a feedback: a conversation with the person on the left, what it is and what happened
+/** A support ticket: a conversation with the person on the left, what it is and what happened
  * to it on the right, the way a conversation in the app sits beside its members. Narrower, the side
  * folds under the conversation. */
 export function AdminThreadLayout({ back, backLabel, title, status, meta, side, children }: {
