@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { XIcon } from '@/shared/ui/icons';
 import { forwardRef } from "react"
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
@@ -33,11 +34,12 @@ const CloseButton = forwardRef<
   HTMLButtonElement,
   Omit<ButtonPrimitive.Props, "children"> & VariantProps<typeof closeButtonVariants> & { label?: string }
 >(function CloseButton({ className, variant = "ghost", size = "sm", label, ...props }, ref) {
+  const { t } = useTranslation();
   return (
     <ButtonPrimitive
       ref={ref}
       data-slot="close-button"
-      aria-label={label ?? 'Fechar'}
+      aria-label={label ?? t('close')}
       className={cn(closeButtonVariants({ variant, size }), className)}
       {...props}
     >

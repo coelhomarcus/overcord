@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { UsersIcon } from '@/shared/ui/icons';
 import { cn } from '@/shared/lib/utils';
 import { useContentLocation } from '@/shared/lib/contentLocation';
@@ -15,10 +16,11 @@ import { TURBO_NAME } from '@/features/turbo/turboText';
  * inbox on the right.
  */
 export function TopBar({ className, title, server }: { className?: string; title?: string; server: ServerSummary | null }) {
+  const { t } = useTranslation('shell');
   const { pathname } = useContentLocation();
   const onFriends = pathname === ROUTES.home || pathname === ROUTES.friends;
   const onTurbo = pathname === ROUTES.turbo;
-  const label = server ? server.name : onFriends ? 'Amigos' : onTurbo ? TURBO_NAME : isHomePath(pathname) ? 'Mensagens diretas' : title ?? 'Overcord';
+  const label = server ? server.name : onFriends ? t('friends') : onTurbo ? TURBO_NAME : isHomePath(pathname) ? t('directMessages') : title ?? 'Overcord';
   return (
     <header className={cn('relative h-titlebar flex-none items-center justify-center bg-surface-rail px-3', className)}>
       <span className="flex min-w-0 items-center gap-2 text-label font-medium text-text-primary">

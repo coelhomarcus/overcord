@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CheckIcon, CircleNotchIcon, EnvelopeIcon, SignOutIcon } from '@/shared/ui/icons';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -15,6 +16,7 @@ import { EMAIL_RE, MAX_EMAIL_LEN } from './credentialRules';
 /** Blocks an account with no email until it proves it owns one. Linking goes through the same
  * emailed-code flow as an email change (the server has no unverified way to set an address). */
 export function EmailRequiredModal() {
+  const { t } = useTranslation('auth');
   const { user, refresh, logout } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -31,7 +33,7 @@ export function EmailRequiredModal() {
   async function handleRequest(event: FormEvent) {
     event.preventDefault();
     const trimmed = email.trim();
-    if (!EMAIL_RE.test(trimmed)) { setError('Informe um e-mail válido.'); return; }
+    if (!EMAIL_RE.test(trimmed)) { setError(t('validEmail')); return; }
     setError(null);
     setPending(true);
     try {
@@ -40,7 +42,7 @@ export function EmailRequiredModal() {
       setCode('');
       setOtpStatus('idle');
     } catch (err) {
-      setError(describeApiError(err, 'Não foi possível enviar o código.'));
+      setError(describeApiError(err, t('sendCodeFailed')));
     } finally {
       setPending(false);
     }
@@ -54,7 +56,7 @@ export function EmailRequiredModal() {
       await requestEmailChange(targetEmail, password);
       flashResent();
     } catch (err) {
-      setError(describeApiError(err, 'Não foi possível reenviar o código.'));
+      setError(describeApiError(err, t('resendCodeFailed')));
     } finally {
       setPending(false);
     }
@@ -73,7 +75,7 @@ export function EmailRequiredModal() {
       await refresh();
     } catch (err) {
       setOtpStatus('error');
-      setError(describeApiError(err, 'Não foi possível vincular o e-mail.'));
+      setError(describeApiError(err, t('linkEmailFailed')));
     } finally {
       setPending(false);
       confirmingRef.current = false;
@@ -92,35 +94,35 @@ export function EmailRequiredModal() {
     <Dialog open={Boolean(user && !user.email)} onOpenChange={() => {}}>
       <DialogContent showCloseButton={false} className="max-w-md bg-bg-modal">
         <DialogHeader>
-          <DialogTitle>Vincule seu e-mail</DialogTitle>
+          <DialogTitle>{t('linkEmail')}</DialogTitle>
           <DialogDescription>
-            {targetEmail ? `Digite o código enviado para ${targetEmail}. Ele expira em 30 minutos.` : 'Para proteger sua conta e permitir a recuperação de senha, informe um e-mail. Enviaremos um código para confirmar que ele é seu.'}
+            {targetEmail ? t('emailLinkCodeSent', { email: targetEmail }) : t('linkEmailInstructions')}
           </DialogDescription>
         </DialogHeader>
         {targetEmail ? (
           <div className="flex flex-col gap-3">
             <OTPInput
-              label="Código de confirmação"
-              hint="Digite os 6 dígitos enviados para seu e-mail."
-              errorMessage={error ?? 'Confira o código e tente novamente.'}
-              successMessage="E-mail vinculado."
+              label={t('confirmationCode')}
+              hint={t('emailCodeHint')}
+              errorMessage={error ?? t('checkCode')}
+              successMessage={t('emailLinked')}
               value={code}
               status={otpStatus}
               disabled={pending}
               onChange={(value) => { setCode(value); setOtpStatus('idle'); setError(null); }}
               onComplete={(value) => { void handleConfirm(value); }}
-              aria-label="Código de confirmação de e-mail"
+              aria-label={t('emailConfirmationCode')}
             />
             <Button type="button" disabled={pending || code.length !== 6} onClick={() => void handleConfirm()}>
               {pending ? <CircleNotchIcon size={20} className="animate-spin" /> : <CheckIcon size={20} weight="fill" />}
-              {pending ? 'Confirmando…' : 'Vincular e-mail'}
+              {pending ? t('confirming') : t('linkEmailAction')}
             </Button>
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => void handleResend()}>
-                {resent ? 'Código reenviado' : 'Reenviar código'}
+                {resent ? t('codeResent') : t('resendCode')}
               </Button>
               <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={useOtherEmail}>
-                Usar outro e-mail
+                {t('useOtherEmail')}
               </Button>
             </div>
             {error && otpStatus !== 'error' && <p role="alert" className="text-label text-red-text">{error}</p>}
@@ -128,33 +130,33 @@ export function EmailRequiredModal() {
         ) : (
           <form onSubmit={handleRequest} className="flex flex-col gap-3">
             <Input
-              aria-label="E-mail"
+              aria-label={t('email')}
               type="email"
               autoFocus
               autoComplete="email"
               maxLength={MAX_EMAIL_LEN}
-              placeholder="voce@exemplo.com"
+              placeholder={t('emailPlaceholder')}
               value={email}
               onChange={(event) => { setEmail(event.target.value); setError(null); }}
             />
             <Input
-              aria-label="Senha atual"
+              aria-label={t('currentPassword')}
               type="password"
               autoComplete="current-password"
-              placeholder="Senha atual"
+              placeholder={t('currentPassword')}
               value={password}
               onChange={(event) => { setPassword(event.target.value); setError(null); }}
             />
             {error && <p role="alert" className="text-label text-red-text">{error}</p>}
             <Button type="submit" disabled={pending || !email || !password}>
               {pending ? <CircleNotchIcon size={20} className="animate-spin" /> : <EnvelopeIcon size={20} weight="fill" />}
-              {pending ? 'Enviando…' : 'Enviar código'}
+              {pending ? t('sending') : t('sendCode')}
             </Button>
           </form>
         )}
         <Button type="button" variant="ghost" onClick={() => void logout()}>
           <SignOutIcon size={20} />
-          Sair da conta
+          {t('signOut')}
         </Button>
       </DialogContent>
     </Dialog>

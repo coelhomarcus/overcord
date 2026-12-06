@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { CaretRightIcon, PencilSimpleIcon } from '@/shared/ui/icons';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/primitives/popover';
@@ -39,6 +40,7 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
   /** a refused or unanswered change, already worded for the user */
   onError: (message: string) => void;
 }) {
+  const { t } = useTranslation('shell');
   const { ownStatus, setPresence, reconnecting } = useRoom('ownStatus', 'setPresence', 'reconnecting');
   const state = useRoomState('me');
   const [open, setOpen] = useState(false);
@@ -48,7 +50,7 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
   const custom = liveCustomStatus(ownStatus.customStatus);
   const me = state.me;
   const shown = reconnecting ? 'reconnecting' : ownStatus.effective;
-  const statusLabel = reconnecting ? 'Reconectando…' : STATUS_LABEL[ownStatus.effective];
+  const statusLabel = reconnecting ? t('reconnecting') : STATUS_LABEL[ownStatus.effective];
 
   function change(patch: Parameters<typeof setPresence>[0]) {
     setPresence(patch).catch((err: unknown) => onError(err instanceof Error ? err.message : 'Não foi possível mudar seu status. Tente de novo.'));
@@ -93,7 +95,7 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
           align={side === 'right' ? 'end' : 'start'}
           sideOffset={8}
           ref={popupRef}
-          aria-label="Status e perfil"
+          aria-label={t('statusAndProfile')}
           onKeyDownCapture={moveFocus}
           className={cn('scrollbar-none max-h-(--available-height) w-80 max-w-[calc(100vw-1rem)] gap-0 overflow-y-auto bg-bg-modal p-0', theme.className)}
           style={theme.style}

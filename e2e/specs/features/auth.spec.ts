@@ -1,4 +1,4 @@
-import { test, expect } from '../../fixtures/test';
+import { test, expect, preferPortuguese } from '../../fixtures/test';
 import { BASE_URL, emailCount, registrationCode, waitForEmailCode, waitForEmailLink } from '../../stack/stack';
 import { appCode, rememberAuthenticator } from '../../fixtures/totp';
 
@@ -26,6 +26,7 @@ test.describe('auth', () => {
     const breached = 'senha-vazada-e2e';
     const refusal = 'Essa senha apareceu em vazamentos de dados de outros sites. Escolha uma senha diferente.';
     const context = await browser.newContext({ baseURL: BASE_URL, locale: 'pt-BR' });
+    await preferPortuguese(context);
     const page = await context.newPage();
     await page.goto('/');
     await page.getByRole('button', { name: 'Registre-se' }).click();
@@ -63,6 +64,7 @@ test.describe('auth', () => {
     const link = await waitForEmailLink(oldEmail, seenOld, /http:\/\/localhost:8080\/account\/email\/undo#[A-Za-z0-9_-]{43}/);
 
     const context = await browser.newContext({ baseURL: BASE_URL, locale: 'pt-BR' });
+    await preferPortuguese(context);
     const page = await context.newPage();
     await page.goto(link);
     await expect(page.getByRole('heading', { name: 'Desfazer troca de e-mail' })).toBeVisible();
@@ -99,6 +101,7 @@ test.describe('auth', () => {
     const alice = await users.create('alice');
     const email = `${alice.username}@example.test`;
     const context = await browser.newContext({ baseURL: BASE_URL, locale: 'pt-BR' });
+    await preferPortuguese(context);
     const page = await context.newPage();
     await page.goto('/');
 
@@ -142,6 +145,7 @@ test.describe('auth', () => {
     const email = `${alice.username}@example.test`;
     const seen = await emailCount(email);
     const context = await browser.newContext({ baseURL: BASE_URL, locale: 'pt-BR' });
+    await preferPortuguese(context);
     const page = await context.newPage();
     await page.goto('/');
 
@@ -184,6 +188,7 @@ test.describe('auth', () => {
 
     for (const proof of ['app', 'recovery'] as const) {
       const context = await browser.newContext({ baseURL: BASE_URL, locale: 'pt-BR' });
+      await preferPortuguese(context);
       const other = await context.newPage();
       await other.goto('/');
       await other.getByLabel('Usuário').fill(alice.username);
@@ -218,6 +223,7 @@ test.describe('auth', () => {
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
 
     const context = await browser.newContext({ baseURL: BASE_URL, locale: 'pt-BR' });
+    await preferPortuguese(context);
     const other = await context.newPage();
     await other.goto('/');
     await other.getByLabel('Usuário').fill(alice.username);

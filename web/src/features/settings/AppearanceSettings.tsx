@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { LanguageSelect } from '@/shared/i18n/LanguageSelect';
 import { CheckIcon } from '@/shared/ui/icons';
 import { useRoom } from '@/state/RoomContext';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
@@ -8,39 +10,19 @@ import { TIME_FORMATS, setTimeFormat, timeOptions, useTimeFormat, type TimeForma
 import { COLOR_THEME_IDS, COLOR_THEME_LABELS } from './useColorThemePreference';
 import type { ColorThemeId } from './useColorThemePreference';
 import { DENSITIES, FONTS, TEXT_SCALE, TEXT_SIZES, setDensity, setFont, setTextSize, useAppearance } from './appearancePreferences';
-import { LOCALE } from '@/shared/lib/locale';
 
-const APPEARANCE_DENSITY = {
-  description: 'O espaço entre as mensagens e a altura das linhas nas listas de conversas, canais e membros.',
-  compact: {
-    label: 'Compacta',
-    description: 'Mais mensagens e conversas cabem na tela.',
-  },
-  default: {
-    label: 'Padrão',
-    description: 'O espaçamento de sempre.',
-  },
-  comfortable: {
-    label: 'Confortável',
-    description: 'Mais respiro entre as mensagens e as linhas.',
-  },
+const DENSITY_LABEL = {
+  compact: ['densityCompact', 'densityCompactHelp'],
+  default: ['densityDefault', 'densityDefaultHelp'],
+  comfortable: ['densityComfortable', 'densityComfortableHelp'],
 } as const;
 
-const APPEARANCE_FONT = {
-  label: 'Fonte',
-  figtree: {
-    label: 'Figtree',
-    description: 'A fonte do Overcord.',
-  },
-  system: {
-    label: 'Fonte do sistema',
-    description: 'A mesma dos outros apps deste dispositivo.',
-  },
+const FONT_LABEL = {
+  figtree: ['fontFigtree', 'fontFigtreeHelp'],
+  system: ['fontSystem', 'fontSystemHelp'],
 } as const;
 
-// Each theme's own app background, drawn as is: the swatch has to look like
-// the theme even while another one is active.
-const TEXT_SIZE_LABEL: Record<(typeof TEXT_SIZES)[number], string> = { small: 'Pequeno', default: 'Padrão', large: 'Grande', larger: 'Maior' };
+const TEXT_SIZE_LABEL = { small: 'textSizeSmall', default: 'textSizeDefault', large: 'textSizeLarge', larger: 'textSizeLarger' } as const;
 
 const THEME_SWATCH: Record<ColorThemeId, string> = {
   black: '#000000',
@@ -53,16 +35,21 @@ const THEME_SWATCH: Record<ColorThemeId, string> = {
 };
 
 export function AppearanceSettings() {
+  const { t, i18n } = useTranslation(['settings', 'common']);
   const { colorTheme, setColorTheme } = useRoom('colorTheme', 'setColorTheme');
   const { density, textSize, font } = useAppearance();
   const timeFormat = useTimeFormat();
 
   return (
     <SettingsSections>
-      <SettingsSection id="theme" title="Tema" description="Muda fundos, textos e botões da interface em todos os seus dispositivos.">
+      <SettingsSection id="language" title={t('common:language')} description={t('languageHelp')}>
+        <LanguageSelect hideLabel />
+      </SettingsSection>
+
+      <SettingsSection id="theme" title={t('theme')} description={t('themeDescription')}>
         <div className="flex flex-col gap-4">
-          <SettingsSubheading>Temas</SettingsSubheading>
-          <div role="radiogroup" aria-label="Temas" className="flex flex-wrap gap-3">
+          <SettingsSubheading>{t('themes')}</SettingsSubheading>
+          <div role="radiogroup" aria-label={t('themes')} className="flex flex-wrap gap-3">
             {COLOR_THEME_IDS.map((id) => {
               const selected = id === colorTheme;
               const name = COLOR_THEME_LABELS[id];
@@ -74,7 +61,7 @@ export function AppearanceSettings() {
                         type="button"
                         role="radio"
                         aria-checked={selected}
-                        aria-label={`Tema ${name}`}
+                        aria-label={t('themeOption', { name })}
                         onClick={() => setColorTheme(id)}
                         className={cn(
                           'relative size-11 rounded-lg border focus-ring transition-shadow focus-visible:ring-offset-2 focus-visible:ring-offset-surface-app',
@@ -98,77 +85,79 @@ export function AppearanceSettings() {
         </div>
       </SettingsSection>
 
-      <SettingsSection id="density" title="Densidade" description="O espaço entre as mensagens e a altura das linhas nas listas de conversas, canais e membros.">
+      <SettingsSection id="density" title={t('density')} description={t('densityDescription')}>
         <div className="flex flex-col gap-6">
           <AppearancePreview />
           <SettingsRadioGroup
-            label="Densidade"
+            label={t('density')}
             value={density}
             onChange={setDensity}
             options={DENSITIES.map((value) => ({
               value,
-              label: APPEARANCE_DENSITY[value].label,
-              description: APPEARANCE_DENSITY[value].description,
+              label: t(DENSITY_LABEL[value][0]),
+              description: t(DENSITY_LABEL[value][1]),
             }))}
           />
         </div>
       </SettingsSection>
 
-      <SettingsSection id="typography" title="Texto" description="Muda só o texto: espaçamentos e ícones continuam do mesmo tamanho.">
+      <SettingsSection id="typography" title={t('text')} description={t('textHelp')}>
         <div className="flex flex-col gap-8">
           <div className="flex flex-col gap-4">
             <div>
-              <SettingsSubheading>Tamanho do texto</SettingsSubheading>
-              <p className="mt-1 text-label text-text-muted">Fica salvo só neste dispositivo, porque depende da tela.</p>
+              <SettingsSubheading>{t('textSize')}</SettingsSubheading>
+              <p className="mt-1 text-label text-text-muted">{t('textSizeHelp')}</p>
             </div>
             <SettingsRadioGroup
-              label="Tamanho do texto"
+              label={t('textSize')}
               value={textSize}
               onChange={setTextSize}
               options={TEXT_SIZES.map((value) => ({
                 value,
-                label: TEXT_SIZE_LABEL[value],
+                label: t(TEXT_SIZE_LABEL[value]),
                 description: `${16 * TEXT_SCALE[value]} px`,
               }))}
             />
           </div>
           <div className="flex flex-col gap-4">
-            <SettingsSubheading>Fonte</SettingsSubheading>
+            <SettingsSubheading>{t('font')}</SettingsSubheading>
             <SettingsRadioGroup
-              label="Fonte"
+              label={t('font')}
               value={font}
               onChange={setFont}
               options={FONTS.map((value) => ({
                 value,
-                label: APPEARANCE_FONT[value].label,
-                description: APPEARANCE_FONT[value].description,
+                label: t(FONT_LABEL[value][0]),
+                description: t(FONT_LABEL[value][1]),
               }))}
             />
           </div>
         </div>
       </SettingsSection>
 
-      <SettingsSection id="time-format" title="Formato de tempo">
+      <SettingsSection id="time-format" title={t('timeFormat')}>
         <SettingsRadioGroup
-          label="Formato de tempo"
+          label={t('timeFormat')}
           value={timeFormat}
           onChange={setTimeFormat}
-          options={TIME_FORMATS.map((format) => ({
-            value: format,
-            label: TIME_FORMAT_LABEL[format],
-            description: format === 'auto' ? `Segue o padrão do Brasil (${timeExample(format)}).` : timeExample(format),
-          }))}
+          options={TIME_FORMATS.map((format) => {
+            const example = SAMPLE_TIME.toLocaleTimeString(i18n.resolvedLanguage, timeOptions(format));
+            return {
+              value: format,
+              label: t(TIME_FORMAT_LABEL[format]),
+              description: format === 'auto' ? t('timeAutoHelp', { example }) : example,
+            };
+          })}
         />
       </SettingsSection>
     </SettingsSections>
   );
 }
 
-const TIME_FORMAT_LABEL: Record<TimeFormat, string> = { auto: 'Auto', '12h': '12 horas', '24h': '24 horas' };
+const TIME_FORMAT_LABEL = { auto: 'timeAuto', '12h': 'time12', '24h': 'time24' } as const satisfies Record<TimeFormat, string>;
 
 // an afternoon time, so 12 and 24 hours read differently
 const SAMPLE_TIME = new Date(2026, 0, 1, 14, 30);
-const timeExample = (format: TimeFormat) => SAMPLE_TIME.toLocaleTimeString(LOCALE, timeOptions(format));
 
 // only its clock is shown
 const PREVIEW_TIME = new Date(2026, 0, 15, 21, 4);
@@ -177,11 +166,12 @@ const PREVIEW_TIME = new Date(2026, 0, 15, 21, 4);
  * size shows here as it will in a conversation. Decorative: the choices below
  * say everything a screen reader needs. */
 function AppearancePreview() {
+  const { t, i18n } = useTranslation('settings');
   const timeFormat = useTimeFormat();
-  const time = PREVIEW_TIME.toLocaleTimeString(LOCALE, timeOptions(timeFormat));
+  const time = PREVIEW_TIME.toLocaleTimeString(i18n.resolvedLanguage, timeOptions(timeFormat));
   const messages = [
-    { id: 'preview-ana', name: 'Ana', lines: ['Alguém topa jogar hoje à noite?', 'Começo umas nove.'] },
-    { id: 'preview-bruno', name: 'Bruno', lines: ['Tô dentro! Te encontro no canal de voz.'] },
+    { id: 'preview-ana', name: 'Ana', lines: [t('previewMessage1'), t('previewMessage2')] },
+    { id: 'preview-bruno', name: 'Bruno', lines: [t('previewMessage3')] },
   ];
   return (
     <div aria-hidden className="pointer-events-none select-none overflow-hidden rounded-lg border border-border-subtle bg-surface-app py-3">

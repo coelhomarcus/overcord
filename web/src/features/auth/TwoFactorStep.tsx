@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CircleNotchIcon } from '@/shared/ui/icons';
 import { useRef, useState } from 'react';
 import { ApiError } from '@/shared/api/transport';
@@ -20,6 +21,7 @@ export function TwoFactorStep({ challenge, onBack, completeLogin, resendLoginCod
   completeLogin: (challenge: string, code: string) => Promise<void>;
   resendLoginCode: (challenge: string) => Promise<unknown>;
 }) {
+  const { t } = useTranslation('auth');
   const [code, setCode] = useState('');
   const [status, setStatus] = useState<OTPStatus>('idle');
   const [message, setMessage] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export function TwoFactorStep({ challenge, onBack, completeLogin, resendLoginCod
     if (submittingRef.current) return;
     if (usingRecovery ? !nextCode : nextCode.length !== 6) {
       setStatus('error');
-      setMessage('Digite os 6 dígitos do código.');
+      setMessage(t('enterSixDigits'));
       return;
     }
     submittingRef.current = true;
@@ -48,7 +50,7 @@ export function TwoFactorStep({ challenge, onBack, completeLogin, resendLoginCod
     } catch (err) {
       if (err instanceof ApiError && err.code === ERROR_CODES.login_expired) { onBack(true); return; }
       setStatus('error');
-      setMessage(describeApiError(err, 'Não foi possível confirmar o código.'));
+      setMessage(describeApiError(err, t('confirmCodeFailed')));
     }
     setPending(false);
     submittingRef.current = false;
@@ -64,7 +66,7 @@ export function TwoFactorStep({ challenge, onBack, completeLogin, resendLoginCod
       flashResent();
     } catch (err) {
       if (err instanceof ApiError && err.code === ERROR_CODES.login_expired) { onBack(true); return; }
-      setMessage(describeApiError(err, 'Não foi possível reenviar o código.'));
+      setMessage(describeApiError(err, t('resendCodeFailed')));
     }
     setPending(false);
   }
@@ -77,23 +79,23 @@ export function TwoFactorStep({ challenge, onBack, completeLogin, resendLoginCod
 
   const newBrowser = !authenticator && challenge.reason === 'new_browser';
   const subtitle = authenticator
-    ? (usingRecovery ? 'Digite um dos códigos de recuperação que você guardou. Cada um funciona só uma vez.' : 'Abra seu app autenticador e digite o código de 6 dígitos da Overcord.')
+    ? (usingRecovery ? t('recoveryCodeHelp') : t('authenticatorHelp'))
     : newBrowser
-      ? `Este navegador ainda não entrou na sua conta. Para confirmar que é você, enviamos um código para ${challenge.email}. Ele expira em 10 minutos.`
-      : `Enviamos um código para ${challenge.email}. Ele expira em 10 minutos.`;
+      ? t('newBrowserCodeSent', { email: challenge.email })
+      : t('emailCodeSent', { email: challenge.email });
 
   return (
     <div className="flex flex-col">
-      <AuthHeading title={newBrowser ? 'Confirme que é você' : 'Verificação em duas etapas'} subtitle={subtitle} />
+      <AuthHeading title={newBrowser ? t('verifyNewBrowser') : t('twoFactorTitle')} subtitle={subtitle} />
       {usingRecovery ? (
         <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
           <AuthField
             id="loginRecoveryCode"
-            label="Código de recuperação"
-            hint="No formato xxxxx-xxxxx."
+            label={t('recoveryCode')}
+            hint={t('recoveryCodeHint')}
             value={recoveryCode}
             onChange={(value) => { setRecoveryCode(value); setMessage(null); setStatus('idle'); }}
-            error={status === 'error' ? message ?? 'Confira o código e tente novamente.' : undefined}
+            error={status === 'error' ? message ?? t('checkCode') : undefined}
             autoComplete="one-time-code"
             autoCapitalize="none"
             spellCheck={false}
@@ -104,33 +106,33 @@ export function TwoFactorStep({ challenge, onBack, completeLogin, resendLoginCod
       ) : (
       <OTPInput
         className="self-center items-center text-center [&>label]:font-semibold [&>label]:text-text-strong"
-        label="Código de verificação"
-        hint={authenticator ? 'O código muda a cada 30 segundos.' : 'Digite os 6 dígitos enviados para seu e-mail.'}
-        errorMessage={message ?? 'Confira o código e tente novamente.'}
-        successMessage="Código confirmado."
+        label={t('verificationCode')}
+        hint={authenticator ? t('authenticatorCodeHint') : t('emailCodeHint')}
+        errorMessage={message ?? t('checkCode')}
+        successMessage={t('codeVerified')}
         value={code}
         status={status}
         disabled={pending}
         onChange={(value) => { setCode(value); setStatus('idle'); setMessage(null); }}
         onComplete={(value) => { void submit(value); }}
         autoFocus
-        aria-label="Código de verificação"
+        aria-label={t('verificationCode')}
       />
       )}
       <Button type="button" size="lg" className="mt-5 h-12 w-full rounded-xl text-body font-semibold" disabled={pending} onClick={() => void submit()}>
         {pending && <CircleNotchIcon size={20} className="animate-spin" />}
-        {pending ? 'Entrando…' : 'Confirmar'}
+        {pending ? t('signingIn') : t('confirm')}
       </Button>
       {message && status !== 'error' && <ErrorBanner className="mt-4">{message}</ErrorBanner>}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <AuthLink onClick={() => onBack(false)}>Voltar para entrar</AuthLink>
+        <AuthLink onClick={() => onBack(false)}>{t('backToSignIn')}</AuthLink>
         {authenticator ? (
           <AuthLink disabled={pending} onClick={toggleRecovery}>
-            {usingRecovery ? 'Usar o app autenticador' : 'Usar um código de recuperação'}
+            {usingRecovery ? t('useAuthenticator') : t('useRecoveryCode')}
           </AuthLink>
         ) : (
           <AuthLink disabled={pending} onClick={() => void resend()}>
-            {resent ? 'Código reenviado' : 'Reenviar código'}
+            {resent ? t('codeResent') : t('resendCode')}
           </AuthLink>
         )}
       </div>

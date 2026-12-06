@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CircleNotchIcon } from '@/shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/state/AuthContext';
@@ -17,10 +18,10 @@ const POLL_MS = 5000;
 // After a 429 the server's wait is in a header this client cannot read; this is a safe pause before trying again.
 const RATE_LIMITED_WAIT_SEC = 60;
 
-const SEND_FAILURE_TEXT: Record<NonNullable<PendingSignup['sendFailure']>, string> = {
-  failed: 'Não conseguimos enviar o e-mail agora. Seu cadastro está guardado: tente reenviar em alguns instantes.',
-  rate_limited: 'Já enviamos vários e-mails para esse endereço. Use o código do e-mail mais recente ou aguarde para pedir outro.',
-};
+const SEND_FAILURE_TEXT = {
+  failed: 'signupEmailSendFailed',
+  rate_limited: 'signupEmailRateLimited',
+} as const satisfies Record<NonNullable<PendingSignup['sendFailure']>, string>;
 
 /** The server's own text for a name or an address another account took meanwhile: it says what to do. */
 function describeRefusal(err: unknown, fallback: string): string {
@@ -37,12 +38,13 @@ export function ConfirmEmailStep({ signup, onEditEmail, onBack }: {
   onEditEmail?: () => void;
   onBack: () => void;
 }) {
+  const { t } = useTranslation('auth');
   const { confirmSignupCode, checkSignup } = useAuth();
   const [current, setCurrent] = useState(signup);
   const [code, setCode] = useState('');
   const [status, setStatus] = useState<OTPStatus>('idle');
   const [message, setMessage] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(signup.emailSent === false && signup.sendFailure ? SEND_FAILURE_TEXT[signup.sendFailure] : null);
+  const [notice, setNotice] = useState<string | null>(signup.emailSent === false && signup.sendFailure ? t(SEND_FAILURE_TEXT[signup.sendFailure]) : null);
   const [pending, setPending] = useState(false);
   const [gone, setGone] = useState(false);
   const [resendIn, setResendIn] = useState(signup.resendAfterSec ?? 0);
@@ -99,7 +101,7 @@ export function ConfirmEmailStep({ signup, onEditEmail, onBack }: {
     if (submittingRef.current) return;
     if (nextCode.length !== 6) {
       setStatus('error');
-      setMessage('Digite os 6 dígitos do código.');
+      setMessage(t('enterSixDigits'));
       return;
     }
     submittingRef.current = true;
@@ -113,7 +115,7 @@ export function ConfirmEmailStep({ signup, onEditEmail, onBack }: {
     } catch (err) {
       if (!handleRefusal(err)) {
         setStatus('error');
-        setMessage(describeRefusal(err, 'Não foi possível confirmar o código.'));
+        setMessage(describeRefusal(err, t('confirmCodeFailed')));
       }
     }
     setPending(false);
@@ -139,7 +141,7 @@ export function ConfirmEmailStep({ signup, onEditEmail, onBack }: {
     } catch (err) {
       if (!handleRefusal(err)) {
         if (err instanceof ApiError && err.status === 429) setResendIn(RATE_LIMITED_WAIT_SEC);
-        setNotice(describeRefusal(err, 'Não foi possível reenviar o e-mail.'));
+        setNotice(describeRefusal(err, t('resendEmailFailed')));
       }
     }
     setPending(false);
@@ -149,58 +151,58 @@ export function ConfirmEmailStep({ signup, onEditEmail, onBack }: {
     return (
       <div className="flex flex-col">
         <AuthHeading
-          title="Cadastro não encontrado"
-          subtitle="Se você já confirmou o e-mail, entre com seu usuário e senha. Se não, cadastre-se de novo: nenhuma conta foi criada sem a confirmação."
+          title={t('signupNotFound')}
+          subtitle={t('signupNotFoundHelp')}
         />
-        <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" onClick={onBack}>Ir para a entrada</Button>
-        {onEditEmail && <AuthLink className="mt-3 self-start" onClick={onEditEmail}>Cadastrar de novo</AuthLink>}
+        <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" onClick={onBack}>{t('goToSignIn')}</Button>
+        {onEditEmail && <AuthLink className="mt-3 self-start" onClick={onEditEmail}>{t('registerAgain')}</AuthLink>}
       </div>
     );
   }
 
-  const resendLabel = resent ? 'E-mail reenviado' : resendIn > 0 ? `Reenviar em ${resendIn} s` : 'Reenviar e-mail';
+  const resendLabel = resent ? t('emailResent') : resendIn > 0 ? t('resendIn', { count: resendIn }) : t('resendEmail');
 
   return (
     <div className="flex flex-col">
       <AuthHeading
-        title="Confirme seu e-mail"
+        title={t('confirmEmailTitle')}
         subtitle={current.expired
-          ? `O código e o link enviados para ${current.email} expiraram. Peça um novo e-mail para concluir o cadastro.`
-          : `Enviamos um código e um link para ${current.email}. Abra o link ou digite o código para concluir o cadastro de @${current.username}.`}
+          ? t('signupCodeExpired', { email: current.email })
+          : t('signupCodeSent', { email: current.email, username: current.username })}
       />
       {notice && <ErrorBanner className="mb-4">{notice}</ErrorBanner>}
       {current.expired ? (
         <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" disabled={pending || resendIn > 0} onClick={() => void resend()}>
           {pending && <CircleNotchIcon size={20} className="animate-spin" />}
-          {resendIn > 0 ? `Reenviar em ${resendIn} s` : 'Enviar novo e-mail'}
+          {resendIn > 0 ? t('resendIn', { count: resendIn }) : t('sendNewEmail')}
         </Button>
       ) : (
         <>
           <OTPInput
             className="self-center items-center text-center [&>label]:font-semibold [&>label]:text-text-strong"
-            label="Código de confirmação"
-            hint="Digite os 6 dígitos enviados para seu e-mail."
-            errorMessage={message ?? 'Confira o código e tente novamente.'}
-            successMessage="E-mail confirmado."
+            label={t('confirmationCode')}
+            hint={t('emailCodeHint')}
+            errorMessage={message ?? t('checkCode')}
+            successMessage={t('emailConfirmedWithPeriod')}
             value={code}
             status={status}
             disabled={pending}
             onChange={(value) => { setCode(value); setStatus('idle'); setMessage(null); }}
             onComplete={(value) => { void submit(value); }}
             autoFocus
-            aria-label="Código de confirmação"
+            aria-label={t('confirmationCode')}
           />
           <Button type="button" size="lg" className="mt-5 h-12 w-full rounded-xl text-body font-semibold" disabled={pending} onClick={() => void submit()}>
             {pending && <CircleNotchIcon size={20} className="animate-spin" />}
-            {pending ? 'Confirmando…' : 'Confirmar'}
+            {pending ? t('confirming') : t('confirm')}
           </Button>
           <div className="mt-4">
-            <SettingsNotice>Não chegou? Confira a caixa de spam. Esta tela entra sozinha quando você abrir o link, mesmo em outro aparelho.</SettingsNotice>
+            <SettingsNotice>{t('confirmEmailHelp')}</SettingsNotice>
           </div>
         </>
       )}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        {onEditEmail ? <AuthLink onClick={onEditEmail}>Corrigir e-mail</AuthLink> : <AuthLink onClick={onBack}>Voltar para entrar</AuthLink>}
+        {onEditEmail ? <AuthLink onClick={onEditEmail}>{t('changeEmail')}</AuthLink> : <AuthLink onClick={onBack}>{t('backToSignIn')}</AuthLink>}
         {!current.expired && (
           <AuthLink disabled={pending || resendIn > 0} onClick={() => void resend()}>{resendLabel}</AuthLink>
         )}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { LanguageSelect } from '@/shared/i18n/LanguageSelect';
 import { cn } from '@/shared/lib/utils';
 import { OvercordMark } from '@/shared/ui/OvercordMark';
 import { MosaicLayer } from './MosaicLayer';
@@ -32,6 +33,7 @@ export function AuthBackdrop({ children }: { children: ReactNode }) {
         <span className="text-heading font-extrabold tracking-tight">Overcord</span>
       </div>
       <div className="flex w-full justify-center sm:max-w-120">{children}</div>
+      <LanguageSelect className="mt-4 text-white" />
     </div>
   );
 }

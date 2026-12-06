@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ChecksIcon, TrashIcon, TrayIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 
@@ -11,7 +12,6 @@ import { NotificationList } from './NotificationList';
 import { useNotificationActions } from './useNotificationActions';
 import { NotificationStateProvider } from './NotificationStateProvider';
 import { useHasNotificationState } from './useUnreadNotifications';
-import { plural } from '@/shared/lib/plural';
 
 const INBOX_ACTION = 'grid size-9 flex-none place-items-center rounded-lg border border-border-control bg-bg-control text-text-primary transition-colors hover:bg-bg-control-hover disabled:pointer-events-none disabled:opacity-50';
 
@@ -22,11 +22,12 @@ export function NotificationBell({ collapsed = false, onNavigate }: { collapsed?
 }
 
 function NotificationBellContent({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
+  const { t } = useTranslation('shell');
   const { unread, error, dismiss, select, markAll, clearAll } = useNotificationActions();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'notifications' | 'saved'>('notifications');
 
-  const label = unread > 0 ? plural(unread, `Caixa de Entrada, ${unread} não lida`, `Caixa de Entrada, ${unread} não lidas`) : 'Caixa de Entrada';
+  const label = unread > 0 ? t('inboxUnread', { count: unread }) : t('inbox');
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -44,28 +45,28 @@ function NotificationBellContent({ collapsed, onNavigate }: { collapsed: boolean
       <PopoverContent side="bottom" align="end" sideOffset={6} className="w-[min(30rem,calc(100vw-1.5rem))] gap-0 rounded-[12px] border-border-default bg-bg-modal p-0">
         <div className="flex items-center gap-2 border-b border-border-default px-4 py-4">
           <TrayIcon size={24} weight="fill" className="flex-none text-text-primary" aria-hidden />
-          <h2 className="flex-1 select-none text-heading font-bold text-text-strong">Caixa de Entrada</h2>
+          <h2 className="flex-1 select-none text-heading font-bold text-text-strong">{t('inbox')}</h2>
           {tab === 'notifications' && (<>
           <Tooltip>
             <TooltipTrigger
-              aria-label="Marcar todas como lidas"
+              aria-label={t('markAllRead')}
               disabled={unread === 0}
               onClick={markAll}
               className={INBOX_ACTION}
             >
               <ChecksIcon size={18} weight="fill" />
             </TooltipTrigger>
-            <TooltipContent side="bottom">Marcar todas como lidas</TooltipContent>
+            <TooltipContent side="bottom">{t('markAllRead')}</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger
-              aria-label="Limpar tudo"
+              aria-label={t('clearAll')}
               onClick={clearAll}
               className={cn(INBOX_ACTION, 'hover:text-red-text')}
             >
               <TrashIcon size={18} weight="fill" />
             </TooltipTrigger>
-            <TooltipContent side="bottom">Limpar tudo</TooltipContent>
+            <TooltipContent side="bottom">{t('clearAll')}</TooltipContent>
           </Tooltip>
           </>)}
         </div>
@@ -73,13 +74,13 @@ function NotificationBellContent({ collapsed, onNavigate }: { collapsed: boolean
         <Tabs value={tab} onValueChange={(value) => setTab(value as typeof tab)} className="border-b border-border-default px-3 py-2">
           <TabsList className="h-9">
             <TabsIndicator />
-            <TabsTrigger value="notifications" className="h-7">Notificações</TabsTrigger>
-            <TabsTrigger value="saved" className="h-7">Salvas</TabsTrigger>
+            <TabsTrigger value="notifications" className="h-7">{t('notifications')}</TabsTrigger>
+            <TabsTrigger value="saved" className="h-7">{t('saved')}</TabsTrigger>
           </TabsList>
         </Tabs>
         {tab === 'notifications' ? (
           <>
-            {error && <p role="alert" className="mx-3 mt-3 rounded-md bg-red/12 px-2.5 py-1.5 text-label text-red-text">Não foi possível atualizar. Tente de novo.</p>}
+            {error && <p role="alert" className="mx-3 mt-3 rounded-md bg-red/12 px-2.5 py-1.5 text-label text-red-text">{t('refreshFailed')}</p>}
             <div className="p-2">
               <NotificationList onSelect={(entry) => { setOpen(false); select(entry); onNavigate?.(); }} onDismiss={dismiss} />
             </div>

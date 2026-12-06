@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { installGlobalErrorHandlers } from '@/shared/lib/logger';
+import { followLanguage } from '@/shared/i18n';
 import './styles/index.css';
 import { followAppearance } from '@/features/settings/appearancePreferences';
 import { followColorTheme } from '@/features/settings/useColorThemePreference';
@@ -14,6 +15,7 @@ if (import.meta.env.DEV) {
 }
 
 installGlobalErrorHandlers();
+followLanguage();
 // Keep automatic install prompts off while the manifest serves existing app integrations.
 window.addEventListener('beforeinstallprompt', (event) => event.preventDefault());
 followColorTheme();

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { buttonVariants } from '@/shared/ui/primitives/button';
@@ -10,12 +11,7 @@ import { CountBadge } from '@/shared/CountBadge';
 import { useFriends } from './FriendsContext';
 import { AppLink } from '@/shared/ui/app-link';
 
-const VIEW_LABEL = {
-  ariaLabel: 'Visualização de Amigos',
-  all: 'Todos',
-  online: 'Online',
-  pending: 'Pendentes',
-} as const;
+const VIEW_LABEL = { all: 'friendAll', online: 'friendOnline', pending: 'friendPending' } as const;
 
 export type FriendsHeaderLayout = 'inline' | 'row' | 'select';
 
@@ -28,15 +24,17 @@ function useModeCounts(): Partial<Record<FriendsView, number>> {
 }
 
 function ModeBadge({ count }: { count: number }) {
-  return <CountBadge label={`${count} aguardando resposta`}>{count > 99 ? '99+' : count}</CountBadge>;
+  const { t } = useTranslation('shell');
+  return <CountBadge label={t('friendPendingCount', { count })}>{count > 99 ? '99+' : count}</CountBadge>;
 }
 
 /** The list views, as links: the URL is the state, so Back/Forward and
  * shared links mean the same view. */
 export function FriendsModeNav({ view, className }: { view: FriendsView; className?: string }) {
+  const { t } = useTranslation('shell');
   const counts = useModeCounts();
   return (
-    <nav aria-label="Visualização de Amigos" className={cn('flex items-center gap-2', className)}>
+    <nav aria-label={t('friendsView')} className={cn('flex items-center gap-2', className)}>
       {MODES.map((mode) => {
         const count = counts[mode] ?? 0;
         const current = mode === view;
@@ -51,7 +49,7 @@ export function FriendsModeNav({ view, className }: { view: FriendsView; classNa
             )}
           >
             {current && <ActiveFill />}
-            <span>{VIEW_LABEL[mode]}</span>
+            <span>{t(VIEW_LABEL[mode])}</span>
             {count > 0 && mode === 'pending' && <ModeBadge count={count} />}
           </AppLink>
         );
@@ -62,13 +60,14 @@ export function FriendsModeNav({ view, className }: { view: FriendsView; classNa
 
 /** The same views as one labelled select, for a narrow page area. */
 export function FriendsModeSelect({ view }: { view: FriendsView }) {
+  const { t } = useTranslation('shell');
   const counts = useModeCounts();
   const navigate = useNavigate();
   const current = MODES.find((mode) => mode === view) ?? MODES[0];
-  const text = (mode: (typeof MODES)[number]) => (counts[mode] ? `${VIEW_LABEL[mode]} (${counts[mode]})` : VIEW_LABEL[mode]);
+  const text = (mode: (typeof MODES)[number]) => (counts[mode] ? `${t(VIEW_LABEL[mode])} (${counts[mode]})` : t(VIEW_LABEL[mode]));
   return (
     <Select value={current} onValueChange={(next) => next && navigate(friendsView(next as FriendsView), { replace: true })}>
-      <SelectTrigger aria-label="Visualização de Amigos" className="w-full">
+      <SelectTrigger aria-label={t('friendsView')} className="w-full">
         <SelectValue>{() => text(current)}</SelectValue>
       </SelectTrigger>
       <SelectContent>
@@ -81,14 +80,15 @@ export function FriendsModeSelect({ view }: { view: FriendsView }) {
 /** "Adicionar amigo": an accent pill beside the views, which turns into
  * accent text on its own page. */
 export function AddFriendButton({ active }: { active: boolean }) {
+  const { t } = useTranslation('shell');
   return (
     <AppLink
       to={friendsView('add')}
       aria-current={active ? 'page' : undefined}
-      aria-label="Adicionar amigo"
+      aria-label={t('addFriend')}
       className={cn(buttonVariants({ size: 'default' }), 'text-body', active && 'bg-transparent text-accent-text hover:bg-transparent')}
     >
-      <span>Adicionar amigo</span>
+      <span>{t('addFriend')}</span>
     </AppLink>
   );
 }

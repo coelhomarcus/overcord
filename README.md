@@ -22,6 +22,8 @@ Overcord is an open-source, self-hosted project for learning, with no commercial
 - **Accounts** with themes, notifications, session management, and data export.
 - **Administration** with tools to manage accounts, servers, reports, and audit logs.
 
+English is the default for localized screens. Choose Brazilian Portuguese on the sign-in screen or under Appearance.
+
 **Turbo** unlocks higher limits, profile customization, and access to emoji, stickers, and sounds from other servers. Ask your instance administrator for access.
 
 ## ⚡ Installation

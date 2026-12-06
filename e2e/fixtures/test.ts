@@ -19,7 +19,13 @@ export interface User {
 
 /** `phone`: the context is a touch phone (390x844, touch, mobile), so `(hover: none)` and
  * `(pointer: coarse)` match and the app shows its compact layout. */
-interface DeviceOptions { device?: 'desktop' | 'phone' }
+interface DeviceOptions { device?: 'desktop' | 'phone'; language?: 'en' | 'pt-BR' }
+
+export function preferPortuguese(context: BrowserContext) {
+  return context.addInitScript(() => {
+    if (localStorage.getItem('overcord.language') === null) localStorage.setItem('overcord.language', 'pt-BR');
+  });
+}
 
 export interface Users {
   /** A fresh account in its own browser context (own cookies, own storage),
@@ -29,8 +35,8 @@ export interface Users {
   login(username: string, password: string): Promise<User>;
 }
 
-async function newContext(browser: Browser, { device = 'desktop' }: DeviceOptions = {}): Promise<BrowserContext> {
-  return browser.newContext({
+async function newContext(browser: Browser, { device = 'desktop', language = 'pt-BR' }: DeviceOptions = {}): Promise<BrowserContext> {
+  const context = await browser.newContext({
     baseURL: BASE_URL,
     locale: 'pt-BR',
     permissions: ['microphone', 'camera'],
@@ -38,6 +44,9 @@ async function newContext(browser: Browser, { device = 'desktop' }: DeviceOption
       ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }
       : { viewport: { width: 1280, height: 800 } }),
   });
+  // Existing scenarios assert the Portuguese UI. English scenarios start with fresh storage.
+  if (language === 'pt-BR') await preferPortuguese(context);
+  return context;
 }
 
 function wrap(id: string, username: string, password: string, context: BrowserContext): User {

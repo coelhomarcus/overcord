@@ -1,3 +1,4 @@
+import { i18n } from '@/shared/i18n';
 import { announce } from './announce';
 
 /** Puts `text` on the clipboard and says "Copied" to screen readers. Returns whether it worked: a
@@ -8,6 +9,6 @@ export async function copyToClipboard(text: string): Promise<boolean> {
   } catch {
     return false;
   }
-  announce('Copiado');
+  announce(i18n.t('copied'));
   return true;
 }

@@ -6,9 +6,11 @@ import { AdminApp } from '@/app/AdminApp';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { installGlobalErrorHandlers } from '@/shared/lib/logger';
 import { TooltipProvider } from '@/shared/ui/primitives/tooltip';
+import { followLanguage } from '@/shared/i18n';
 import './styles/admin.css';
 
 installGlobalErrorHandlers();
+followLanguage();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -159,6 +159,16 @@ Every script runs from the repository root.
 
 The scripts behind `db:*`, `admin:*`, `backup*`, `restore` and `test:integration` live in `server/src/scripts/`, each with a header comment on how to call it.
 
+## Localization
+
+The web and admin builds each load typed i18next catalogs from `src/shared/i18n/locales/`. English is the default and fallback. The language picker on the sign-in screens, in web Appearance settings and in the admin header stores the choice in the browser under `overcord.language`. Each origin has its own preference.
+
+Use `useTranslation('namespace')` in React and keep complete messages in the namespace that owns them. Pass variables with named placeholders such as `{{email}}` and use `count` with i18next plural forms. Format dates and numbers for the active language. Resolve known API errors by stable code and keep protocol values independent of translated copy.
+
+To add a language, copy the English catalog in each build, register it alongside the other resources and add the language and its native name to the picker map. Cover its plural forms and verify the new locale with a browser scenario. The browser fixtures select Brazilian Portuguese for existing scenarios and offer a fresh English context for testing the default.
+
+The initial migration covers authentication, the main navigation, the Friends overview, settings search, appearance controls and the admin overview. Migrate the remaining screens by feature. Transactional emails and push notifications still use their existing server copy.
+
 ## End-to-end tests
 
 `e2e/` drives the real app in Chrome with several accounts at once. The Docker stack runs the app behind Traefik alongside a LiveKit dev server, a disposable in-memory Postgres and a mail sink, which also stands in for Have I Been Pwned with one breached password, `senha-vazada-e2e`, and refuses the first email to any address starting with `falha-uma-vez-`. Sign-ups wait for their email (`EMAIL_CONFIRMATION_REQUIRED=1`). Chrome connects to LiveKit through a published port, while the backend reaches the room management API on the Compose network. Stop `overcord-dev-livekit` and `overcord-dev-mailsink` before the tests if they are running, since those ports overlap. The app answers `http://localhost:8080` and, as the admin site, `http://127.0.0.1:8080`.
@@ -181,7 +191,7 @@ Playwright runs on Bun and uses the installed Google Chrome. Its CLI scripts use
 1. Global setup builds the image and starts the stack (`e2e/stack/`). Tests share it and run one at a time.
 2. The `users` fixture (`e2e/fixtures/test.ts`) signs up real accounts, each in its own browser context, and confirms each one with the code from the sink. `users.create(prefix, { device: 'phone' })` makes it a touch phone. Chrome gets a fake camera and microphone, so calls carry real media through LiveKit.
 3. Data is set up through the app's HTTP routes (`e2e/fixtures/api.ts`), never by writing to the database, which the app caches in memory.
-4. The spec drives the UI by role and pt-BR label (`e2e/fixtures/app.ts`) and checks what a person would see. `waitForSocketEvent` waits for a server event in a tab, and emailed codes come from the sink (`waitForEmailCode` in `e2e/stack/stack.ts`). A Content-Security-Policy violation in any console fails the test.
+4. The spec drives the UI by role and localized label (`e2e/fixtures/app.ts`) and checks what a person would see. `waitForSocketEvent` waits for a server event in a tab, and emailed codes come from the sink (`waitForEmailCode` in `e2e/stack/stack.ts`). A Content-Security-Policy violation in any console fails the test.
 5. Restart and upgrade specs change the server under the open tabs: `deploy()` recreates the app container like a redeploy (and fixes the uploads owner as [DEPLOY.md](DEPLOY.md#folders-and-permissions) asks), `stopApp()`/`startApp()` keep it down for a while.
 
 ### What is covered

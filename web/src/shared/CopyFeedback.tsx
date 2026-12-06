@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState, type ReactNode } from 'react';
 import { CheckIcon, CopyIcon, type IconComponent } from '@/shared/ui/icons';
 import { cn } from '@/shared/lib/utils';
@@ -28,5 +29,6 @@ export function CopyStatusIcon({ copied, size, icon: Idle = CopyIcon, className,
 /** A copy control's text: "Copied" while `copied` is on, otherwise its own words (or nothing, for a
  * label that only appears to confirm). */
 export function CopyLabel({ copied, children = null }: { copied: boolean; children?: ReactNode }) {
-  return copied ? 'Copiado' : children;
+  const { t } = useTranslation();
+  return copied ? t('copied') : children;
 }

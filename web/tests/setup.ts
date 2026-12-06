@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
+import { i18n } from '@/shared/i18n';
+
+await i18n.changeLanguage('pt-BR');
 import { clearResourceCaches } from '@/shared/lib/resourceCache';
 import { forgetAccountPreferences } from '@/shared/preferences/accountPreferences';
 import { closeTurboUpsell } from '@/features/turbo/turboUpsell';
