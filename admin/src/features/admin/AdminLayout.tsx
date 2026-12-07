@@ -81,7 +81,7 @@ export function AdminLayout({ viewer, onSignOut, signingOut, signOutFailed }: {
               {!wide && <AdminMobileNavigation />}
               <Link to={ADMIN_PATH} className="rounded-md focus-ring"><AdminBrand /></Link>
             </div>
-            {!wide && <div className="flex min-w-0 flex-wrap items-center justify-end gap-2"><LanguageSelect />{account}{signOut}</div>}
+            {!wide && <div className="flex min-w-0 flex-wrap items-center justify-end gap-2"><LanguageSelect size="sm" />{account}{signOut}</div>}
           </header>
           {signOutFailed && <ErrorBanner className="m-4">{t('signOutFailed')}</ErrorBanner>}
           <main ref={scrollerRef} aria-label={label} className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain select-text [scrollbar-gutter:stable]">
@@ -92,7 +92,7 @@ export function AdminLayout({ viewer, onSignOut, signingOut, signOutFailed }: {
                   <CaretRightIcon size={14} aria-hidden className="flex-none text-text-faint" />
                   <span className="truncate font-medium text-text-strong">{label}</span>
                 </p>
-                <div className="flex flex-none items-center gap-2"><LanguageSelect />{account}{signOut}</div>
+                <div className="flex flex-none items-center gap-2"><LanguageSelect size="sm" />{account}{signOut}</div>
               </div>
             )}
             <div className={cn(

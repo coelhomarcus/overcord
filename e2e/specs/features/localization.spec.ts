@@ -12,12 +12,13 @@ test('the app defaults to English and remembers a language change', async ({ use
   await expect(page.getByRole('heading', { name: 'Friends', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('link', { name: 'Appearance', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('pt-BR');
+  await page.getByRole('combobox', { name: 'Language', exact: true }).press('Enter');
+  await page.getByRole('option', { name: 'Português (Brasil)', exact: true }).click();
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await expect(page.getByRole('heading', { name: 'Aparência', exact: true })).toBeAttached();
   await page.reload();
-  await expect(page.getByRole('combobox', { name: 'Idioma', exact: true })).toHaveValue('pt-BR');
+  await expect(page.getByRole('combobox', { name: 'Idioma', exact: true })).toContainText('Português (Brasil)');
 });
 
 test('the admin uses its own language preference for sign-in and navigation', async ({ users }) => {
@@ -34,14 +35,16 @@ test('the admin uses its own language preference for sign-in and navigation', as
   await page.reload();
   await expect(page.getByRole('link', { name: 'Audit log', exact: true })).toBeVisible();
 
-  await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('pt-BR');
+  await page.getByRole('combobox', { name: 'Language', exact: true }).click();
+  await page.getByRole('option', { name: 'Português (Brasil)', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Auditoria', exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('combobox', { name: 'Idioma', exact: true })).toHaveValue('pt-BR');
+  await expect(page.getByRole('combobox', { name: 'Idioma', exact: true })).toContainText('Português (Brasil)');
 
   const app = await admin.app();
   await expect(app.page.getByRole('heading', { name: 'Friends', exact: true })).toBeVisible();
 });
+
 
 test('the chat composer follows the chosen language', async ({ users }) => {
   const member = await users.create('member', { language: 'en' });
@@ -56,7 +59,8 @@ test('the chat composer follows the chosen language', async ({ users }) => {
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('link', { name: 'Appearance', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('pt-BR');
+  await page.getByRole('combobox', { name: 'Language', exact: true }).click();
+  await page.getByRole('option', { name: 'Português (Brasil)', exact: true }).click();
   await page.goto(channel);
   await expect(page.getByPlaceholder(`Conversar em #${server.text.name}`)).toBeVisible();
 });
