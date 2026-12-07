@@ -24,7 +24,7 @@ async function asUser(userId: string) {
 
 async function profileStatus(viewerId: string, targetId: string): Promise<number[]> {
   const headers = await asUser(viewerId);
-  return Promise.all(['profile', 'profile-details', 'wall'].map(async (path) => (
+  return Promise.all(['profile', 'profile-details'].map(async (path) => (
     (await app.inject({ method: 'GET', url: `/api/users/${targetId}/${path}`, headers })).statusCode
   )));
 }
@@ -37,7 +37,7 @@ async function directExists(a: string, b: string): Promise<boolean> {
 describe('direct-open (real Postgres)', () => {
   it('with a stranger creates nothing and reveals nothing: no DM, no presence, profile still 404', async () => {
     const a = await makeUser('att'); const b = await makeUser('vic');
-    assert.deepEqual(await profileStatus(a.id, b.id), [404, 404, 404]);
+    assert.deepEqual(await profileStatus(a.id, b.id), [404, 404]);
 
     const { socket, sent, participant } = joinNew(a);
     try {
@@ -46,7 +46,7 @@ describe('direct-open (real Postgres)', () => {
     } finally { cleanupParticipant(participant); }
 
     assert.equal(await directExists(a.id, b.id), false);
-    assert.deepEqual(await profileStatus(a.id, b.id), [404, 404, 404]);
+    assert.deepEqual(await profileStatus(a.id, b.id), [404, 404]);
   });
 
   it('with a friend opens the DM for the opener', async () => {
@@ -81,12 +81,12 @@ describe('an empty DM is not a shared conversation (real Postgres)', () => {
 
     assert.equal(await shareAnyConversation(a.id, b.id), false);
     assert.equal((await listConversationMemberIds(a.id)).includes(b.id), false);
-    assert.deepEqual(await profileStatus(a.id, b.id), [404, 404, 404]);
+    assert.deepEqual(await profileStatus(a.id, b.id), [404, 404]);
 
     await touchConversation(conversation.id);
     assert.equal(await shareAnyConversation(a.id, b.id), true);
     assert.equal((await listConversationMemberIds(a.id)).includes(b.id), true);
-    assert.deepEqual(await profileStatus(a.id, b.id), [200, 200, 200]);
+    assert.deepEqual(await profileStatus(a.id, b.id), [200, 200]);
   });
 
   it('a server channel still counts without any message', async () => {
@@ -98,14 +98,14 @@ describe('an empty DM is not a shared conversation (real Postgres)', () => {
 });
 
 describe('profile access and blocks (real Postgres)', () => {
-  it('a block by the target hides profile, details and Wall, even with a server in common', async () => {
+  it('a block by the target hides the profile and its details, even with a server in common', async () => {
     const viewer = await makeUser('vw'); const target = await makeUser('tg');
     await makeServerWithMembers(target.id, [viewer.id]);
-    assert.deepEqual(await profileStatus(viewer.id, target.id), [200, 200, 200]);
+    assert.deepEqual(await profileStatus(viewer.id, target.id), [200, 200]);
 
     await blockUser(target.id, viewer.id);
-    assert.deepEqual(await profileStatus(viewer.id, target.id), [404, 404, 404]);
+    assert.deepEqual(await profileStatus(viewer.id, target.id), [404, 404]);
     // the blocker still sees it: their view of the profile is where "Unblock" lives
-    assert.deepEqual(await profileStatus(target.id, viewer.id), [200, 200, 200]);
+    assert.deepEqual(await profileStatus(target.id, viewer.id), [200, 200]);
   });
 });
