@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 
 import { Sheet } from '@/shared/ui/motion/sheet';
@@ -6,6 +7,7 @@ import { EmojiPicker } from '@/features/emoji/EmojiPicker';
 import { registerReactionSheet } from './reactionSheet';
 
 export function ReactionSheetHost() {
+  const { t: translateUi } = useTranslation('chat');
   const [open, setOpen] = useState(false);
   const onPickRef = useRef<((reaction: string) => void) | null>(null);
   const [serverId, setServerId] = useState<string | null>(null);
@@ -18,7 +20,7 @@ export function ReactionSheetHost() {
   }), []);
 
   return (
-    <Sheet open={open} onOpenChange={setOpen} side="bottom" ariaLabel="Mais emojis" className="bg-bg-modal">
+    <Sheet open={open} onOpenChange={setOpen} side="bottom" ariaLabel={translateUi('moreEmojis')} className="bg-bg-modal">
       {warmed && (
         <EmojiPicker
           className="h-[min(26rem,70dvh)]"

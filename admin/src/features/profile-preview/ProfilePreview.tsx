@@ -1,14 +1,18 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import type { AdminUserProfile } from '@/features/admin/adminApi';
 import { Avatar, colorFor } from '@/shared/Avatar';
-import { LOCALE } from '@/shared/lib/locale';
+import { currentLocale } from '@/shared/lib/locale';
 import { cn } from '@/shared/lib/utils';
 import { AtIcon } from '@/shared/ui/icons';
 
 
-const formatDate = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+const formatDate = (iso: string) => new Date(iso).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 type Presence = 'online' | 'idle' | 'dnd' | 'offline';
-const PRESENCE_LABEL: Record<Presence, string> = { online: 'Disponível', idle: 'Ausente', dnd: 'Não perturbe', offline: 'Offline' };
+function getPresenceLabel(translate = uiI18n.getFixedT(null, 'profilePreview')): Record<Presence, string> {
+  return { online: translate('optionAvailable'), idle: translate('optionAbsent'), dnd: translate('optionDonTDisturb'), offline: 'Offline' };
+}
 const PRESENCE_FILL: Record<Presence, string> = { online: 'bg-green', idle: 'bg-yellow', dnd: 'bg-red', offline: 'bg-text-muted' };
 
 /** What a visitor sees: an invisible account reads as offline. */
@@ -34,6 +38,7 @@ function CustomStatusBubble({ custom }: { custom: NonNullable<AdminUserProfile['
 }
 
 export function ProfilePreview({ data }: { data: AdminUserProfile }) {
+  const { t: translateUi } = useTranslation('profilePreview');
   const { profile } = data;
   const presence = visiblePresence(profile);
   const bannerStyle = profile.banner
@@ -48,7 +53,7 @@ export function ProfilePreview({ data }: { data: AdminUserProfile }) {
           <div className="-mt-12 flex items-end gap-3">
             <div className="relative rounded-full bg-bg-modal p-1">
               <Avatar id={profile.id} name={profile.displayName} avatar={profile.avatar} poster={profile.avatarPoster} avatarColor={profile.avatarColor} size={92} />
-              <span role="img" aria-label={PRESENCE_LABEL[presence]}
+              <span role="img" aria-label={getPresenceLabel(translateUi)[presence]}
                 className={cn('absolute right-1 bottom-1 block size-5 overflow-hidden rounded-full border-4 border-current text-bg-modal', PRESENCE_FILL[presence])}>
                 {presence === 'idle' && <span className="absolute top-0 left-0 size-1/2 rounded-full bg-current" />}
                 {presence === 'dnd' && <span className="absolute top-1/2 left-1/2 h-1/4 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current" />}
@@ -77,7 +82,7 @@ export function ProfilePreview({ data }: { data: AdminUserProfile }) {
           <div className="mt-5 flex flex-col gap-5">
             <dl className="grid grid-cols-2 gap-3">
               <div>
-                <dt className="text-caption font-medium text-text-muted">Membro desde</dt>
+                <dt className="text-caption font-medium text-text-muted">{translateUi('memberSince')}</dt>
                 <dd className="mt-0.5 text-label text-text-secondary">{formatDate(profile.memberSince)}</dd>
               </div>
             </dl>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useState } from 'react';
 import { useParams } from 'react-router';
 import { Avatar } from '@/shared/Avatar';
@@ -29,11 +30,12 @@ export function WebhookDetailPage() {
 
 /** The whole audit trail of the webhook, by cursor. `revision` re-reads it after something changed. */
 function WebhookHistory({ id, revision }: { id: string; revision: string }) {
+  const { t: translateUi } = useTranslation('community');
   const fetchPage = useCallback((cursor: string | null) => fetchAudit({ targetType: 'webhook', targetId: id }, cursor), [id]);
   const list = useCursorList(fetchPage, id, { getKey: (row) => row.id, revision });
   return (
-    <AdminSection title="Histórico completo" description="Tudo o que a administração registrou sobre este webhook, da ação mais recente à mais antiga.">
-      <ListChrome list={list} empty={{ title: 'Nenhuma ação registrada sobre este webhook', compact: true }} skeleton={<AuditListSkeleton />}><AuditList items={list.items} /></ListChrome>
+    <AdminSection title={translateUi('fullHistory')} description={translateUi('everythingTheAdministrationHasRecordedAboutThisWebhookFromTheMost')}>
+      <ListChrome list={list} empty={{ title: translateUi('noRegisteredActionOnThisWebhook'), compact: true }} skeleton={<AuditListSkeleton />}><AuditList items={list.items} /></ListChrome>
     </AdminSection>
   );
 }
@@ -42,13 +44,14 @@ function WebhookHistory({ id, revision }: { id: string; revision: string }) {
  * the server's business (suspend the server, or its managers delete it);
  * the admin's lever here is cutting off a leaked URL. */
 function WebhookDetail({ id }: { id: string }) {
+  const { t: translateUi } = useTranslation('community');
   const back = useAdminBack('/admin/webhooks');
   const { filters } = useAdminQuery(QUERY);
   const tab = filters.tab as Tab;
   const { data: detail, status, refresh, mutate, refreshing, refreshFailed, reload } = useAdminDetail(id, (webhookId) => fetchAdminWebhook(webhookId));
   const [revokeOpen, setRevokeOpen] = useState(false);
 
-  if (!detail) return <DetailStatusView status={status} missing="Webhook não encontrado." failed="Não foi possível carregar o webhook." backTo={back} backLabel="Voltar" onRetry={reload} />;
+  if (!detail) return <DetailStatusView status={status} missing={translateUi('webhookNotFound')} failed={translateUi('couldNotLoadWebhook')} backTo={back} backLabel={translateUi('back')} onRetry={reload} />;
 
   const { webhook } = detail;
   return (
@@ -64,42 +67,42 @@ function WebhookDetail({ id }: { id: string }) {
       />
 
       <AdminDetailTabs<Tab>
-        label="Seções do webhook"
+        label={translateUi('webhookSections')}
         active={tab}
         defaultTab="overview"
         tabs={[
-          { id: 'overview', label: 'Resumo' },
-          { id: 'moderation', label: 'Moderação' },
-          { id: 'history', label: 'Histórico' },
+          { id: 'overview', label: translateUi('summary') },
+          { id: 'moderation', label: translateUi('moderation') },
+          { id: 'history', label: translateUi('history') },
         ]}
       />
 
       {tab === 'overview' && (
-        <AdminSection title="Webhook" description="O token nunca é mostrado aqui: só quem gerencia o canal vê a URL, ao gerá-la.">
+        <AdminSection title="Webhook" description={translateUi('theTokenIsNeverShownHereOnlyThoseWhoManageThe')}>
           <AdminFields>
-            <AdminFieldRow label="Publica em">
+            <AdminFieldRow label={translateUi('postsTo')}>
               <AppLink to={`/admin/servers/${webhook.serverId}`} className="hover:underline">#{webhook.channelName} · {webhook.serverName}</AppLink>
             </AdminFieldRow>
-            <AdminFieldRow label="Criado em">{formatWhen(webhook.createdAt)}</AdminFieldRow>
-            <AdminFieldRow label="URL gerada em">{formatWhen(webhook.tokenRotatedAt)}</AdminFieldRow>
-            <AdminFieldRow label="Último uso">{webhook.lastUsedAt ? formatWhen(webhook.lastUsedAt) : 'nunca'}</AdminFieldRow>
-            <AdminFieldRow label="Mensagens">{`${webhook.messageCount} no total · ${webhook.messagesLast24h} nas últimas 24h`}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('createdIn')}>{formatWhen(webhook.createdAt)}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('urlGeneratedOn')}>{formatWhen(webhook.tokenRotatedAt)}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('lastUse')}>{webhook.lastUsedAt ? formatWhen(webhook.lastUsedAt) : translateUi('never')}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('messages')}>{translateUi('messagecountInTotalMessageslast24hInTheLastH', { messageCount: webhook.messageCount, messagesLast24h: webhook.messagesLast24h })}</AdminFieldRow>
           </AdminFields>
         </AdminSection>
       )}
 
       {tab === 'moderation' && (
-        <AdminSection danger title="Zona de perigo" description="Ações que não têm volta.">
-          <AdminActionRow title="Revogar o webhook" description="A URL atual para de funcionar na hora. Para voltar a receber avisos, quem gerencia o canal precisa gerar uma nova URL.">
-            <Button type="button" size="sm" variant="destructive" onClick={() => setRevokeOpen(true)}>Revogar webhook</Button>
+        <AdminSection danger title={translateUi('dangerZone')} description={translateUi('actionsThatHaveNoTurningBack')}>
+          <AdminActionRow title={translateUi('revokeTheWebhook')} description={translateUi('theCurrentUrlStopsWorkingOnTimeToGetBackNotices')}>
+            <Button type="button" size="sm" variant="destructive" onClick={() => setRevokeOpen(true)}>{translateUi('revokeWebhook')}</Button>
           </AdminActionRow>
         </AdminSection>
       )}
 
       {tab === 'history' && <WebhookHistory id={webhook.id} revision={detail.history[0]?.id ?? ''} />}
 
-      <ReasonDialog open={revokeOpen} onOpenChange={setRevokeOpen} title="Revogar webhook"
-        description="A URL atual para de funcionar na hora. Quem gerencia o canal precisa gerar uma nova para voltar a receber avisos." confirmLabel="Revogar" destructive
+      <ReasonDialog open={revokeOpen} onOpenChange={setRevokeOpen} title={translateUi('revokeWebhook')}
+        description={translateUi('theCurrentUrlStopsWorkingOnTimeWhoeverManagesTheChannel')} confirmLabel={translateUi('repeal')} destructive
         onSubmit={(reason) => mutate(() => revokeWebhook(webhook.id, reason))} />
     </div>
   );

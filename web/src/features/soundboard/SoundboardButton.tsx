@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CaretDownIcon, ClockIcon, LockSimpleIcon, MagnifyingGlassIcon, MusicNotesIcon, PlusIcon, SpeakerHighIcon, SpeakerLowIcon, SpeakerSlashIcon } from '@/shared/ui/icons';
 import { useMemo, useRef, useState } from 'react';
 
@@ -16,7 +17,7 @@ import { Emoji } from '@/features/emoji/Emoji';
 import { TurboBadge } from '@/features/turbo/TurboBadge';
 import { openTurboUpsell } from '@/features/turbo/turboUpsell';
 import { useExpressionLock } from '@/features/turbo/useExpressionLock';
-import { TURBO_LOCKED_LABEL } from '@/features/turbo/turboText';
+import { getTurboLockedLabel } from '@/features/turbo/turboText';
 
 const MAX_FREQUENT = 6;
 
@@ -45,6 +46,8 @@ interface Section {
  * server fans it out, see soundboard.ts#handlePlay), members of that server
  * or not. */
 export function SoundboardButton({ conversationId, callServerId, className, activeClassName, iconClassName }: SoundboardButtonProps) {
+  const { t: translateUi } = useTranslation('soundboard');
+  const { t: translateTurbo } = useTranslation('turbo');
   const { sendWs, fullscreenElement, servers } = useRoom('sendWs', 'fullscreenElement', 'servers');
   const state = useRoomState('me');
   const accountId = state.me.userId ?? null;
@@ -114,7 +117,7 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
     });
   }
 
-  const label = (section: Section) => (section.serverId ? serverById.get(section.serverId)?.name ?? '' : 'Utilizados com frequência');
+  const label = (section: Section) => (section.serverId ? serverById.get(section.serverId)?.name ?? '' : translateUi('frequentlyUsed'));
   const VolumeIcon = volume === 0 ? SpeakerSlashIcon : volume < 50 ? SpeakerLowIcon : SpeakerHighIcon;
 
   return (
@@ -125,10 +128,10 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
     <div className="relative flex flex-none">
     <Popover open={open} onOpenChange={handleOpenChange}>
       <Tooltip>
-        <TooltipTrigger render={<PopoverTrigger aria-label="Efeitos sonoros" className={cn(className, open && activeClassName)} />}>
+        <TooltipTrigger render={<PopoverTrigger aria-label={translateUi('soundEffects')} className={cn(className, open && activeClassName)} />}>
           <MusicNotesIcon size="100%" className={iconClassName} />
         </TooltipTrigger>
-        <TooltipContent>Efeitos sonoros</TooltipContent>
+        <TooltipContent>{translateUi('soundEffects')}</TooltipContent>
       </Tooltip>
       <PopoverContent side="top" className="flex w-[min(30rem,calc(100vw-1.5rem))] flex-col gap-0 p-0" container={fullscreenElement ?? undefined}>
         <div className="flex-none p-3 pb-2">
@@ -138,8 +141,8 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
               autoFocus
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Encontre o som perfeito"
-              aria-label="Encontre o som perfeito"
+              placeholder={translateUi('findThePerfectSound')}
+              aria-label={translateUi('findThePerfectSound')}
               className="h-full min-w-0 flex-1 bg-transparent text-label outline-none placeholder:text-text-muted"
             />
           </label>
@@ -147,7 +150,7 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
 
         <div className="flex h-80 min-h-0">
           {sections.length > 1 && !query && (
-            <nav aria-label="Servidores do soundboard" className="flex w-12 flex-none flex-col items-center gap-1 overflow-y-auto border-r border-border-divider py-2 [scrollbar-width:none]">
+            <nav aria-label={translateUi('soundboardServers')} className="flex w-12 flex-none flex-col items-center gap-1 overflow-y-auto border-r border-border-divider py-2 [scrollbar-width:none]">
               {sections.map((section) => {
                 const server = section.serverId ? serverById.get(section.serverId) : undefined;
                 return (
@@ -193,7 +196,7 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
                             type="button"
                             onClick={() => play(sound, serverId)}
                             onPointerEnter={() => { if (!locked) void loadSoundBuffer(serverId, sound.id).catch(() => {}); }}
-                            aria-label={locked ? `Tocar ${sound.name}, ${TURBO_LOCKED_LABEL.toLowerCase()}` : `Tocar ${sound.name}`}
+                            aria-label={locked ? translateUi('playNameValue2', { name: sound.name, value2: getTurboLockedLabel(translateTurbo).toLowerCase() }) : translateUi('playName', { name: sound.name })}
                             className={cn(
                               'flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-lg bg-fill-subtle px-2.5 py-2 text-label font-medium text-text-primary transition-colors hover:bg-fill-hover focus-ring active:translate-y-px motion-reduce:active:translate-y-0',
                               locked && 'text-text-muted',
@@ -210,7 +213,7 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
                         <Tooltip>
                           <TooltipTrigger
                             type="button"
-                            aria-label={section.full ? `${label(section)} já usou todos os espaços de som` : `Adicionar som em ${label(section)}`}
+                            aria-label={section.full ? translateUi('value1HasUsedAllSoundSpaces', { value1: label(section) }) : translateUi('addSoundInValue1', { value1: label(section) })}
                             aria-disabled={section.full || undefined}
                             onClick={() => { if (section.full) return; setOpen(false); setAddingTo(section.serverId); }}
                             className={cn(
@@ -220,7 +223,7 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
                           >
                             <PlusIcon size={18} weight="fill" />
                           </TooltipTrigger>
-                          <TooltipContent>{section.full ? `${label(section)} já usou todos os espaços de som` : `Adicionar som em ${label(section)}`}</TooltipContent>
+                          <TooltipContent>{section.full ? translateUi('value1HasUsedAllSoundSpaces', { value1: label(section) }) : translateUi('addSoundInValue1', { value1: label(section) })}</TooltipContent>
                         </Tooltip>
                       )}
                     </div>
@@ -230,21 +233,21 @@ export function SoundboardButton({ conversationId, callServerId, className, acti
             })}
             {status === 'ready' && !anySounds && !query && (
               <div className="flex flex-col items-center gap-1 px-4 py-4 text-center">
-                <p className="text-label text-text-secondary">Nenhum dos seus servidores tem sons ainda.</p>
-                <p className="text-caption text-text-muted">{canAddAnywhere ? 'Adicione o primeiro pelo botão + de um servidor.' : 'Peça a quem gerencia um servidor para adicionar sons.'}</p>
+                <p className="text-label text-text-secondary">{translateUi('noneOfYourServersHaveSoundsYet')}</p>
+                <p className="text-caption text-text-muted">{canAddAnywhere ? translateUi('addTheFirstOneByTheButtonOfAServer') : translateUi('askWhoManagesAServerToAddSounds')}</p>
               </div>
             )}
             {status === 'ready' && query && sections.length === 0 && (
-              <p className="py-6 text-center text-label text-text-muted">Nenhum som encontrado.</p>
+              <p className="py-6 text-center text-label text-text-muted">{translateUi('noSoundFound')}</p>
             )}
-            {(status === 'loading' || status === 'idle') && <p className="py-6 text-center text-caption text-text-muted">Carregando sons…</p>}
-            {status === 'error' && <p className="py-6 text-center text-caption text-text-muted">Não foi possível carregar os sons.</p>}
+            {(status === 'loading' || status === 'idle') && <p className="py-6 text-center text-caption text-text-muted">{translateUi('loadingSounds')}</p>}
+            {status === 'error' && <p className="py-6 text-center text-caption text-text-muted">{translateUi('couldNotLoadSounds')}</p>}
           </div>
         </div>
 
         <div className="flex flex-none items-center gap-3 border-t border-border px-3 py-3">
           <VolumeIcon size={18} className="flex-none text-text-muted" aria-hidden />
-          <Slider aria-label="Volume dos efeitos sonoros" value={[volume]} min={0} max={100} onValueChange={changeVolume} />
+          <Slider aria-label={translateUi('volumeOfSoundEffects')} value={[volume]} min={0} max={100} onValueChange={changeVolume} />
         </div>
       </PopoverContent>
     </Popover>

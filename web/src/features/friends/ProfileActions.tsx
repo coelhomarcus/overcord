@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ChatCircleIcon, DotsThreeIcon, FlagIcon, PencilSimpleIcon, ProhibitIcon, UserCheckIcon, UserMinusIcon, UserPlusIcon } from '@/shared/ui/icons';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
@@ -27,9 +28,10 @@ function relationAfterRequest(outcome: FriendRequestOutcome): Relation {
 
 /** Takes you from a glimpse of your own profile to the full one, where it is edited. */
 function EditProfileButton({ onClick }: { onClick: () => void }) {
+  const { t: translateUi } = useTranslation('friends');
   return (
     <Button type="button" variant="secondary" size="sm" onClick={onClick}>
-      <PencilSimpleIcon size={20} /><span>Editar perfil</span>
+      <PencilSimpleIcon size={20} /><span>{translateUi('editProfile')}</span>
     </Button>
   );
 }
@@ -50,6 +52,7 @@ export function ProfileActions({ userId, username, displayName, onNavigate, onRe
   showMessage?: boolean;
   showFriendRequestActions?: boolean;
 }) {
+  const { t: translateUi } = useTranslation('friends');
   const timeFormat = useTimeFormat();
   const { openDirect, requestChatView } = useRoom('openDirect', 'requestChatView');
   const { bump } = useFriends();
@@ -65,14 +68,14 @@ export function ProfileActions({ userId, username, displayName, onNavigate, onRe
       bump();
     } catch (err) {
       if (err instanceof SupersededChange) return;
-      setError(failure === 'send' ? describeSendError(err) : 'Não foi possível concluir a ação. Tente de novo.');
+      setError(failure === 'send' ? describeSendError(err) : translateUi('unableToCompleteActionTryAgain'));
     }
   }
 
   if (state.status === 'loading') {
     // the size of one small button, where the buttons will be: nothing moves when they arrive
     return (
-      <SkeletonGroup label="Carregando…" className={cn('flex flex-col gap-2 px-4 pb-4', className)}>
+      <SkeletonGroup label={translateUi('loading')} className={cn('flex flex-col gap-2 px-4 pb-4', className)}>
         <Skeleton className="h-8 w-28" />
       </SkeletonGroup>
     );
@@ -80,8 +83,8 @@ export function ProfileActions({ userId, username, displayName, onNavigate, onRe
   if (state.status === 'error') {
     return (
       <div className={cn('flex items-center gap-2 px-4 pb-4 text-label text-text-muted', className)}>
-        <span>Não foi possível carregar as ações.</span>
-        <Button type="button" variant="ghost" size="sm" onClick={retry}>Tentar de novo</Button>
+        <span>{translateUi('unableToLoadActions')}</span>
+        <Button type="button" variant="ghost" size="sm" onClick={retry}>{translateUi('tryAgain')}</Button>
       </div>
     );
   }
@@ -93,14 +96,14 @@ export function ProfileActions({ userId, username, displayName, onNavigate, onRe
   function moreMenu(items: ReactNode): ReactNode {
     return (
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button type="button" variant="outline" size="icon-sm" aria-label="Mais ações" />}>
+        <DropdownMenuTrigger render={<Button type="button" variant="outline" size="icon-sm" aria-label={translateUi('moreActions')} />}>
           <DotsThreeIcon size={16} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-max min-w-0">{items}</DropdownMenuContent>
       </DropdownMenu>
     );
   }
-  const reportItem = onReport && <DropdownMenuItem variant="destructive" onClick={onReport}><FlagIcon size={16} />Denunciar</DropdownMenuItem>;
+  const reportItem = onReport && <DropdownMenuItem variant="destructive" onClick={onReport}><FlagIcon size={16} />{translateUi('report')}</DropdownMenuItem>;
 
   let actions;
   switch (relation) {
@@ -112,20 +115,20 @@ export function ProfileActions({ userId, username, displayName, onNavigate, onRe
         <>
           {showMessage && (
             <Button type="button" size="sm" onClick={() => { openDirect(userId); requestChatView(); onNavigate?.(); }}>
-              <ChatCircleIcon size={20} weight="fill" /><span>Mensagem</span>
+              <ChatCircleIcon size={20} weight="fill" /><span>{translateUi('message')}</span>
             </Button>
           )}
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button type="button" variant="outline" size="icon-sm" aria-label="Amizade" />}>
+            <DropdownMenuTrigger render={<Button type="button" variant="outline" size="icon-sm" aria-label={translateUi('friendship')} />}>
               <UserCheckIcon size={16} />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-max min-w-0">
-              <DropdownMenuItem variant="destructive" onClick={() => setConfirm({ kind: 'remove', userId, displayName })}><UserMinusIcon size={16} />Remover amizade</DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onClick={() => setConfirm({ kind: 'remove', userId, displayName })}><UserMinusIcon size={16} />{translateUi('removeFriendship')}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           {moreMenu(
             <>
-              <DropdownMenuItem variant="destructive" onClick={() => setConfirm({ kind: 'block', userId, displayName })}><ProhibitIcon size={16} />Bloquear</DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onClick={() => setConfirm({ kind: 'block', userId, displayName })}><ProhibitIcon size={16} />{translateUi('block')}</DropdownMenuItem>
               {reportItem}
             </>,
           )}
@@ -135,33 +138,33 @@ export function ProfileActions({ userId, username, displayName, onNavigate, onRe
     case 'outgoing':
       actions = (
         <>
-          <span className="flex items-center gap-1.5 text-label text-text-muted"><UserCheckIcon size={16} />Solicitação enviada</span>
-          <Button type="button" variant="ghost" size="sm" onClick={() => void change('none', () => cancelFriendRequest(userId))}><span>Cancelar</span></Button>
+          <span className="flex items-center gap-1.5 text-label text-text-muted"><UserCheckIcon size={16} />{translateUi('requestSent')}</span>
+          <Button type="button" variant="ghost" size="sm" onClick={() => void change('none', () => cancelFriendRequest(userId))}><span>{translateUi('cancel')}</span></Button>
         </>
       );
       break;
     case 'incoming':
       actions = showFriendRequestActions ? (
         <>
-          <Button type="button" size="sm" onClick={() => void change('friends', () => acceptFriendRequest(userId))}><span>Aceitar</span></Button>
-          <Button type="button" variant="ghost" size="sm" onClick={() => void change('none', () => declineFriendRequest(userId))}><span>Recusar</span></Button>
+          <Button type="button" size="sm" onClick={() => void change('friends', () => acceptFriendRequest(userId))}><span>{translateUi('accept')}</span></Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => void change('none', () => declineFriendRequest(userId))}><span>{translateUi('refuse')}</span></Button>
         </>
       ) : null;
       break;
     case 'blocked':
       actions = (
         <>
-          <span className="flex items-center gap-1.5 text-label text-text-muted"><ProhibitIcon size={16} />Você bloqueou essa pessoa</span>
-          <Button type="button" variant="secondary" size="sm" onClick={() => void change('none', () => unblockUser(userId))}><span>Desbloquear</span></Button>
+          <span className="flex items-center gap-1.5 text-label text-text-muted"><ProhibitIcon size={16} />{translateUi('youVeBlockedThisPerson')}</span>
+          <Button type="button" variant="secondary" size="sm" onClick={() => void change('none', () => unblockUser(userId))}><span>{translateUi('unlock')}</span></Button>
         </>
       );
       break;
     default:
       actions = retryAfter ? (
-        <span className="text-label text-text-muted">{`Você poderá enviar uma nova solicitação a partir de ${formatRetryAfter(retryAfter, timeFormat)}.`}</span>
+        <span className="text-label text-text-muted">{translateUi('youCanSendANewRequestFromValue1', { value1: formatRetryAfter(retryAfter, timeFormat) })}</span>
       ) : (
         <Button type="button" size="sm" onClick={() => void change('outgoing', () => sendFriendRequest(username), 'send', relationAfterRequest)}>
-          <UserPlusIcon size={20} weight="fill" /><span>Adicionar amigo</span>
+          <UserPlusIcon size={20} weight="fill" /><span>{translateUi('addFriend')}</span>
         </Button>
       );
   }

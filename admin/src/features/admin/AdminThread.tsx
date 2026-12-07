@@ -1,8 +1,10 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { useId } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { LinkProps } from 'react-router';
 import { Avatar } from '@/shared/Avatar';
-import { LOCALE } from '@/shared/lib/locale';
+import { currentLocale } from '@/shared/lib/locale';
 import { cn } from '@/shared/lib/utils';
 import { SupportIcon } from '@/shared/ui/icons';
 import { AppLink } from '@/shared/ui/app-link';
@@ -13,7 +15,9 @@ import { statusTone } from './statusTones';
 import { RESTORE_LIST } from './useAdminBack';
 
 /** What the person sees as the author of every team message, whoever wrote it. */
-export const TEAM_NAME = 'Equipe Overcord';
+export function getTeamName(translate = uiI18n.getFixedT(null, 'support')) {
+  return translate('optionTeamOvercord');
+}
 
 /** A support ticket: a conversation with the person on the left, what it is and what happened
  * to it on the right, the way a conversation in the app sits beside its members. Narrower, the side
@@ -28,6 +32,7 @@ export function AdminThreadLayout({ back, backLabel, title, status, meta, side, 
   side: ReactNode;
   children: ReactNode;
 }) {
+  const { t: translateSupportText } = useTranslation('support');
   return (
     <div className="flex flex-col gap-5">
       <AdminBackLink to={back} state={RESTORE_LIST}>{backLabel}</AdminBackLink>
@@ -40,7 +45,7 @@ export function AdminThreadLayout({ back, backLabel, title, status, meta, side, 
       </header>
       <div className="grid min-w-0 items-start gap-5 @[880px]:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex min-w-0 flex-col gap-5">{children}</div>
-        <aside aria-label="Detalhes" className="flex min-w-0 flex-col gap-5">{side}</aside>
+        <aside aria-label={translateSupportText('details')} className="flex min-w-0 flex-col gap-5">{side}</aside>
       </div>
     </div>
   );
@@ -66,6 +71,8 @@ export interface ThreadAuthor {
 /** A message as the app draws one: avatar, name and time on the first of a run, the text under them.
  * A run continues while the same side keeps writing within a few minutes. */
 export function AdminThreadMessage({ author, at, body, continued }: { author: ThreadAuthor; at: string; body: string; continued?: boolean }) {
+  const { t: translateUi } = useTranslation('support');
+  const { t: translateSupport } = useTranslation('support');
   return (
     <li className={cn('group flex gap-3 rounded-lg px-2 py-1 hover:bg-fill-subtle', !continued && 'mt-3 first:mt-0')}>
       <div className="w-10 flex-none">
@@ -81,13 +88,13 @@ export function AdminThreadMessage({ author, at, body, continued }: { author: Th
           <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
             {author.team ? (
               <>
-                <span className="font-medium text-accent-text">{TEAM_NAME}</span>
+                <span className="font-medium text-accent-text">{getTeamName(translateSupport)}</span>
                 {author.name && <span className="text-caption text-text-muted">@{author.name}</span>}
               </>
             ) : author.name ? (
               <AppLink to={`/admin/users/${author.id}`} className="truncate rounded-sm font-medium text-text-strong focus-ring hover:underline">@{author.name}</AppLink>
             ) : (
-              <span className="font-medium text-text-muted">conta apagada</span>
+              <span className="font-medium text-text-muted">{translateUi('accountDeleted')}</span>
             )}
             <time dateTime={at} className="text-caption text-text-muted">{formatWhen(at)}</time>
           </p>
@@ -98,11 +105,11 @@ export function AdminThreadMessage({ author, at, body, continued }: { author: Th
   );
 }
 
-const authorName = (author: ThreadAuthor) => (author.team ? TEAM_NAME : author.name ? `@${author.name}` : 'conta apagada');
+const authorName = (author: ThreadAuthor, translate = uiI18n.getFixedT(null, 'support')) => (author.team ? getTeamName() : author.name ? `@${author.name}` : translate('optionAccountDeleted'));
 
 function shortTime(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' });
 }
 
 /** The writing box of a thread: the text field with its controls under it, inside one bordered box. */
@@ -125,6 +132,7 @@ export function AdminStatusPicker<T extends string>({ name, legend, value, curre
   onChange: (next: T) => void;
   disabled?: boolean;
 }) {
+  const { t: translateSupportText } = useTranslation('support');
   const chosen = options.find((option) => option.value === value);
   return (
     <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-1.5">
@@ -138,7 +146,7 @@ export function AdminStatusPicker<T extends string>({ name, legend, value, curre
               <input type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} className="sr-only" />
               <span aria-hidden className="size-1.5 rounded-full bg-(--tone)" />
               {option.label}
-              {option.value === current && <span className="sr-only"> (atual)</span>}
+              {option.value === current && <span className="sr-only"> {translateSupportText('current')}</span>}
             </label>
           );
         })}
@@ -150,12 +158,13 @@ export function AdminStatusPicker<T extends string>({ name, legend, value, curre
 
 /** The facts beside a thread, label above value, the way a profile lists them. */
 export function AdminThreadFacts({ id, idLabel, status, children }: { id: string; idLabel: string; status: { value: string; label: string }; children: ReactNode }) {
+  const { t: translateUi } = useTranslation('support');
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="admin-panel admin-card-inset flex flex-col gap-4">
-      <h2 id={headingId} className="text-[1.0625rem] leading-snug font-medium tracking-[-0.01em] text-text-strong">Detalhes</h2>
+      <h2 id={headingId} className="text-[1.0625rem] leading-snug font-medium tracking-[-0.01em] text-text-strong">{translateUi('details')}</h2>
       <dl className="flex flex-col gap-3.5">
-        <AdminThreadFact label="Situação"><Badge value={status.value} label={status.label} /></AdminThreadFact>
+        <AdminThreadFact label={translateUi('status')}><Badge value={status.value} label={status.label} /></AdminThreadFact>
         {children}
         <AdminThreadFact label="ID">
           <span className="flex min-w-0 items-center gap-1">
@@ -179,7 +188,8 @@ export function AdminThreadFact({ label, children }: { label: string; children: 
 
 /** Who wrote in, with their avatar, linking to their account in the admin. */
 export function AdminThreadPerson({ id, name }: { id: string; name: string | null }) {
-  if (!name) return <span className="text-text-muted">conta apagada</span>;
+  const { t: translateUi } = useTranslation('support');
+  if (!name) return <span className="text-text-muted">{translateUi('accountDeleted')}</span>;
   return (
     <AppLink to={`/admin/users/${id}`} className="flex min-w-0 items-center gap-2 rounded-md focus-ring hover:underline">
       <Avatar id={id} name={name} avatar="" size={24} />

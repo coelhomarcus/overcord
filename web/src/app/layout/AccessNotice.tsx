@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CheckCircleIcon, UserMinusIcon } from '@/shared/ui/icons';
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
@@ -10,6 +11,7 @@ const DISMISS_AFTER_MS = 10_000;
 
 /** A short notice at the top of the app that leaves on its own. */
 function TopNotice({ icon, text, onClear }: { icon: ReactNode; text: string; onClear: () => void }) {
+  const { t: translateUi } = useTranslation('appUi');
 
   useEffect(() => {
     const timer = setTimeout(onClear, DISMISS_AFTER_MS);
@@ -20,7 +22,7 @@ function TopNotice({ icon, text, onClear }: { icon: ReactNode; text: string; onC
     <div role="status" className="fixed left-1/2 top-4 z-60 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-border-strong bg-bg-floating/90 py-2 pl-3.5 pr-2 text-label font-medium text-text-primary shadow-popover backdrop-blur-xl">
       {icon}
       <span className="min-w-0 truncate">{text}</span>
-      <CloseButton size="xs" label="Dispensar aviso" onClick={onClear} />
+      <CloseButton size="xs" label={translateUi('dismissWarning')} onClick={onClear} />
     </div>
   );
 }
@@ -34,7 +36,8 @@ export function AccessNotice() {
 
 /** A sign-in that cancelled the account's scheduled deletion. */
 export function AccountNotice() {
+  const { t: translateUi } = useTranslation('appUi');
   const { accountNotice, clearAccountNotice } = useAuth();
   if (accountNotice?.kind !== 'deletionCancelled') return null;
-  return <TopNotice icon={<CheckCircleIcon size={15} weight="fill" className="flex-none text-green" />} text="Exclusão da conta cancelada. Que bom ter você de volta!" onClear={clearAccountNotice} />;
+  return <TopNotice icon={<CheckCircleIcon size={15} weight="fill" className="flex-none text-green" />} text={translateUi('excludingTheCancelledAccount')} onClear={clearAccountNotice} />;
 }

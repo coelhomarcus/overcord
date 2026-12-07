@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useState } from 'react';
 import { Button } from '@/shared/ui/primitives/button';
 import { EmptyState } from '@/shared/ui/empty-state';
@@ -21,6 +22,7 @@ const blockedKey = (entry: SocialEntry) => entry.user.id;
 /** How you appear to others (automatic idle), the accounts you blocked and a copy of your data. Only
  * YOUR blocks are listed — who blocked you is never exposed anywhere. */
 export function PrivacyTab({ onOpenProfile }: { onOpenProfile: (userId: string) => void }) {
+  const { t: translateUi } = useTranslation('settingsUi');
   const { revision, bump } = useFriends();
   const pending = usePendingIds();
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -34,7 +36,7 @@ export function PrivacyTab({ onOpenProfile }: { onOpenProfile: (userId: string) 
     if (!outcome) return;
     if (!outcome.ok) {
       // the person stays listed and the action can be tried again
-      setFeedback({ tone: 'error', text: 'Não foi possível desbloquear. Tente de novo.' });
+      setFeedback({ tone: 'error', text: translateUi('unableToUnlockTryAgain') });
       return;
     }
     list.removeItem(userId);
@@ -46,11 +48,11 @@ export function PrivacyTab({ onOpenProfile }: { onOpenProfile: (userId: string) 
       <SettingsSection id="presence" title="Status">
         <AutoIdleSetting />
       </SettingsSection>
-      <SettingsSection id="blocked" title="Contas bloqueadas" description="Quem você bloqueia não consegue te enviar mensagens nem te ligar em conversa privada. Desbloquear não devolve a amizade: vocês precisam se adicionar de novo." contentClassName="gap-3">
+      <SettingsSection id="blocked" title={translateUi('blockedAccounts')} description={translateUi('whoeverYouBlockCannotSendYouMessagesOrCallYouIn')} contentClassName="gap-3">
         <ActionFeedback feedback={feedback} onClear={clearFeedback} />
         {list.status === 'loading' && (
           // the same height as a few rows, so the page does not jump when they arrive
-          <SkeletonGroup label="Carregando…" className="flex flex-col gap-1">
+          <SkeletonGroup label={translateUi('loading')} className="flex flex-col gap-1">
             {[0, 1, 2].map((i) => (
               <div key={i} className="flex h-[60px] items-center gap-3 px-2">
                 <Skeleton shape="circle" className="size-10" />
@@ -60,10 +62,10 @@ export function PrivacyTab({ onOpenProfile }: { onOpenProfile: (userId: string) 
           </SkeletonGroup>
         )}
         {list.status === 'error' && (
-          <LoadError message="Não foi possível carregar a lista." onRetry={list.retry} />
+          <LoadError message={translateUi('couldNotLoadList')} onRetry={list.retry} />
         )}
         {list.status === 'ready' && list.items.length === 0 && (
-          <EmptyState size="compact" illustration="shield" title="Você não bloqueou ninguém" description="Quem você bloquear aparece aqui, e dá para desbloquear quando quiser." className="rounded-lg border border-border-divider" />
+          <EmptyState size="compact" illustration="shield" title={translateUi('youDidnTBlockAnyone')} description={translateUi('whoeverYouBlockShowsUpHereAndYouCanUnlockIt')} className="rounded-lg border border-border-divider" />
         )}
 
         {list.items.length > 0 && (
@@ -71,7 +73,7 @@ export function PrivacyTab({ onOpenProfile }: { onOpenProfile: (userId: string) 
             {list.items.map(({ user }) => (
               <SocialUserRow key={user.id} user={user} onOpenProfile={() => onOpenProfile(user.id)}>
                 <Button type="button" variant="secondary" size="sm" disabled={pending.isPending(user.id)} onClick={() => void handleUnblock(user.id)}>
-                  Desbloquear
+                  {translateUi('unlock')}
                 </Button>
               </SocialUserRow>
             ))}
@@ -80,7 +82,7 @@ export function PrivacyTab({ onOpenProfile }: { onOpenProfile: (userId: string) 
 
         {list.status === 'ready' && <LoadMoreFooter list={list} />}
       </SettingsSection>
-      <SettingsSection id="data-export" title="Seus dados">
+      <SettingsSection id="data-export" title={translateUi('yourData')}>
         <DataExportSettings />
       </SettingsSection>
     </SettingsSections>

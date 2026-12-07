@@ -9,6 +9,7 @@ export const PREFERENCE_KINDS = {
   density: 'token',
   font: 'token',
   timeFormat: 'token',
+  notificationLanguage: 'token',
   'sounds.message': 'boolean',
   'sounds.mention': 'boolean',
   'sounds.call': 'boolean',

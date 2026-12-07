@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CaretDownIcon, CaretUpIcon } from '@/shared/ui/icons';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
@@ -66,6 +67,7 @@ export function __resetPreviewCacheForTests(): void {
 }
 
 export function TextPreviewCard({ attachment, maxWidth }: { attachment: ChatAttachmentData; maxWidth?: number }) {
+  const { t: translateUi } = useTranslation('media');
   const [preview, setPreview] = useState<PreviewResponse | null>(() => previewCache.get(attachment.id) ?? null);
   const [expanded, setExpanded] = useState(false);
   const [highlightedHtml, setHighlightedHtml] = useState<string | null>(null);
@@ -120,11 +122,11 @@ export function TextPreviewCard({ attachment, maxWidth }: { attachment: ChatAtta
           <div className="flex items-center justify-between gap-3 border-t border-border px-3 py-1.5 text-caption text-text-muted">
             <button type="button" onClick={() => setExpanded((v) => !v)} className="flex items-center gap-1 rounded-sm focus-ring hover:text-text-primary">
               {expanded ? <CaretUpIcon size={12} /> : <CaretDownIcon size={12} />}
-              {expanded ? 'Mostrar menos' : 'Mostrar mais'}
+              {expanded ? translateUi('showLess') : translateUi('showMore')}
             </button>
             {preview.truncated && (
               <button type="button" onClick={() => downloadFile(url, attachment.name)} className="rounded-sm focus-ring hover:text-text-primary">
-                Baixar pra ver tudo
+                {translateUi('downToSeeEverything')}
               </button>
             )}
           </div>

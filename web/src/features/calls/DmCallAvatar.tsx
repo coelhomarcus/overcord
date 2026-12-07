@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CircleNotchIcon, MicrophoneSlashIcon, SpeakerSlashIcon } from '@/shared/ui/icons';
 import { useCallback } from 'react';
 import type { MouseEvent } from 'react';
@@ -29,6 +30,7 @@ interface DmCallAvatarProps {
 /** Someone in a DM call without video: a round avatar with a green ring
  * while they talk and a red badge while they are muted or deafened. */
 export function DmCallAvatar({ peer, isMine, size, loading = false }: DmCallAvatarProps) {
+  const { t: translateUi } = useTranslation('calls');
   const { deafened, openTileMenu } = useRoom('deafened', 'openTileMenu');
   const state = useRoomState('participants');
   const myMic = useOwnMic();
@@ -38,7 +40,7 @@ export function DmCallAvatar({ peer, isMine, size, loading = false }: DmCallAvat
   // the server's mirror, which is already right before their LiveKit track lands.
   const isDeafened = isMine ? deafened : (participant?.deafened ?? false);
   const isMuted = isMine ? myMic.muted : !!participant && participantMicMuted(participant);
-  const status = isDeafened ? 'Áudio desativado' : isMuted ? 'Microfone desativado' : null;
+  const status = isDeafened ? translateUi('audioDisabled') : isMuted ? 'Microfone desativado' : null;
   const badgeSize = Math.max(14, Math.round(size * 0.3));
 
   const handleContextMenu = useCallback((e: MouseEvent) => {

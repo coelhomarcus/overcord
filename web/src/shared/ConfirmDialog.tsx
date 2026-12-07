@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useRef, useState } from 'react';
 import { describeApiError } from '@/shared/api/errorText';
 import { ErrorBanner } from '@/shared/ErrorBanner';
@@ -23,8 +24,9 @@ export function ConfirmDialog({
   open, onOpenChange, title, description,
   confirmLabel, cancelLabel, destructive = false, onConfirm, onConfirmAsync,
 }: ConfirmDialogProps) {
-  const resolvedConfirmLabel = confirmLabel ?? 'Confirmar';
-  const resolvedCancelLabel = cancelLabel ?? 'Cancelar';
+  const { t: translateUi } = useTranslation('sharedUi');
+  const resolvedConfirmLabel = confirmLabel ?? translateUi('confirm');
+  const resolvedCancelLabel = cancelLabel ?? translateUi('cancel');
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

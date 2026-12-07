@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowBendUpLeftIcon, ChatTextIcon, FileXIcon, TrashIcon } from '@/shared/ui/icons';
 import { useCallback, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -64,6 +65,7 @@ function MessageActions({ item, close, children }: {
   close: () => void;
   children: (actions: ViewerAction[], dialogs: ReactNode) => ReactNode;
 }) {
+  const { t: translateUi } = useTranslation('chat');
   const { conversations, messagesByConversation, activeConversationId, jumpToMessage, setReplyingTo, removeChatAttachment } = useRoom('conversations', 'messagesByConversation', 'activeConversationId', 'jumpToMessage', 'setReplyingTo', 'removeChatAttachment');
   const state = useRoomState('me');
   const { requestDelete, confirmDialog } = useMessageDeleteConfirm({ onConfirmed: close });
@@ -75,12 +77,12 @@ function MessageActions({ item, close, children }: {
 
   const actions: ViewerAction[] = [];
   if (message && can?.reply && activeConversationId === message.conversationId) {
-    actions.push({ id: 'reply', label: 'Responder', icon: ArrowBendUpLeftIcon, onSelect: () => { close(); setReplyingTo(message); } });
+    actions.push({ id: 'reply', label: translateUi('reply'), icon: ArrowBendUpLeftIcon, onSelect: () => { close(); setReplyingTo(message); } });
   }
   if (context) {
     actions.push({
       id: 'jump',
-      label: 'Ir para a mensagem',
+      label: translateUi('goToMessage'),
       icon: ChatTextIcon,
       onSelect: () => {
         close();
@@ -92,7 +94,7 @@ function MessageActions({ item, close, children }: {
   if (message && attachment && can?.removeAttachment) {
     actions.push({
       id: 'remove-attachment',
-      label: 'Remover anexo',
+      label: translateUi('removeAttachment'),
       icon: FileXIcon,
       destructive: true,
       onSelect: () => setRemoval({ msgId: message.msgId, id: attachment.id, name: attachment.name }),
@@ -101,7 +103,7 @@ function MessageActions({ item, close, children }: {
   if (message && can?.delete) {
     actions.push({
       id: 'delete',
-      label: 'Excluir mensagem',
+      label: translateUi('deleteMessage'),
       icon: TrashIcon,
       destructive: true,
       onSelect: ({ shiftKey }) => {
@@ -119,9 +121,9 @@ function MessageActions({ item, close, children }: {
       <ConfirmDialog
         open={!!removal}
         onOpenChange={(next) => { if (!next) setRemoval(null); }}
-        title="Remover anexo"
-        description={`"${removal?.name ?? ''}" sai da mensagem para todo mundo e é apagado. O resto da mensagem continua.`}
-        confirmLabel="Remover"
+        title={translateUi('removeAttachment')}
+        description={translateUi('value1ComesOutOfTheMessageToEveryoneAndIsErased', { value1: removal?.name ?? '' })}
+        confirmLabel={translateUi('remove')}
         destructive
         onConfirm={() => {
           if (removal) void removeChatAttachment(removal.msgId, removal.id);

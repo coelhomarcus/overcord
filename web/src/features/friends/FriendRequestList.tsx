@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/shared/ui/primitives/dropdown-menu';
@@ -16,13 +17,13 @@ import { usePendingIds } from './usePendingIds';
 import { FadeIn, RevealList, RevealRow, SocialRowsSkeleton } from './listReveal';
 import { useLoadingPhase } from './useLoadingPhase';
 import { useRememberedList } from './useRememberedList';
-import { LOCALE } from '@/shared/lib/locale';
+import { currentLocale } from '@/shared/lib/locale';
 
 export type RequestDirection = 'incoming' | 'outgoing';
 
 function formatWhen(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(LOCALE, { day: '2-digit', month: 'short' });
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(currentLocale(), { day: '2-digit', month: 'short' });
 }
 
 const entryKey = (entry: SocialEntry) => entry.user.id;
@@ -34,6 +35,7 @@ export function FriendRequestList({ direction, search = '', headingId, onOpenPro
   headingId?: string;
   onOpenProfile: (userId: string) => void;
 }) {
+  const { t: translateUi } = useTranslation('friends');
   const navigate = useNavigate();
   const { revision, bump } = useFriends();
   const pending = usePendingIds();
@@ -48,7 +50,7 @@ export function FriendRequestList({ direction, search = '', headingId, onOpenPro
     const outcome = await pending.run(userId, () => action(userId));
     if (!outcome) return;
     if (!outcome.ok) {
-      setFeedback({ tone: 'error', text: 'Não foi possível concluir a ação. Tente de novo.' });
+      setFeedback({ tone: 'error', text: translateUi('unableToCompleteActionTryAgain') });
       bump(); // the row may already be settled elsewhere: re-read, the message stays
       return;
     }
@@ -60,26 +62,26 @@ export function FriendRequestList({ direction, search = '', headingId, onOpenPro
 
   let body;
   if (phase === 'skeleton') {
-    body = <SocialRowsSkeleton label="Carregando solicitações…" rows={2} kind={direction === 'incoming' ? 'incoming-request' : 'outgoing-request'} />;
+    body = <SocialRowsSkeleton label={translateUi('loadingRequests')} rows={2} kind={direction === 'incoming' ? 'incoming-request' : 'outgoing-request'} />;
   } else if (list.status === 'error') {
     body = (
       <div className="flex flex-col items-center gap-3 py-8 text-center">
-        <p className="text-body text-text-muted">Não foi possível carregar as solicitações.</p>
-        <Button type="button" variant="secondary" size="sm" onClick={list.retry}>Tentar de novo</Button>
+        <p className="text-body text-text-muted">{translateUi('couldNotLoadRequests')}</p>
+        <Button type="button" variant="secondary" size="sm" onClick={list.retry}>{translateUi('tryAgain')}</Button>
       </div>
     );
   } else if (list.items.length === 0) {
     body = (
       <FadeIn skip={list.restored}>
         {search ? <SearchEmpty query={search} compact />
-          : direction === 'incoming' ? <EmptyState size="compact" illustration="mail" title="Nenhuma solicitação recebida" description="Quando alguém te adicionar, a solicitação aparece aqui." />
+          : direction === 'incoming' ? <EmptyState size="compact" illustration="mail" title={translateUi('noRequestReceived')} description={translateUi('whenSomeoneAddsYouTheRequestAppearsHere')} />
           : (
             <EmptyState
               size="compact"
               illustration="mail"
-              title="Nenhuma solicitação enviada"
-              description="Adicione alguém pelo @nome de usuário para começar."
-              action={<Button type="button" variant="secondary" size="sm" onClick={() => navigate(friendsView('add'))}>Adicionar amigo</Button>}
+              title={translateUi('noRequestSent')}
+              description={translateUi('addSomeoneByTheUsernameToBeginWith')}
+              action={<Button type="button" variant="secondary" size="sm" onClick={() => navigate(friendsView('add'))}>{translateUi('addFriend')}</Button>}
             />
           )}
       </FadeIn>
@@ -90,10 +92,10 @@ export function FriendRequestList({ direction, search = '', headingId, onOpenPro
         {list.items.map(({ user, at }) => {
           const busy = pending.isPending(user.id);
           const actions = direction === 'incoming' ? [
-            { label: 'Aceitar', success: 'Solicitação aceita.', action: acceptFriendRequest, primary: true },
-            { label: 'Recusar', success: 'Solicitação recusada.', action: declineFriendRequest },
+            { label: translateUi('accept'), success: translateUi('requestAccepted'), action: acceptFriendRequest, primary: true },
+            { label: translateUi('refuse'), success: translateUi('requestRefused'), action: declineFriendRequest },
           ] : [
-            { label: 'Cancelar', success: 'Solicitação cancelada.', action: cancelFriendRequest },
+            { label: translateUi('cancel'), success: translateUi('requestCancelled'), action: cancelFriendRequest },
           ];
           const run = (choice: typeof actions[number]) => void act(user.id, choice.action, choice.success);
           return (

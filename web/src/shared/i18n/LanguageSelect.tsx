@@ -1,22 +1,28 @@
 import { useTranslation } from 'react-i18next';
+import { setPreference } from '@/shared/preferences/accountPreferences';
 import { cn } from '@/shared/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/primitives/select';
 import { changeLanguage, LANGUAGES, type Language } from './index';
 
-export function LanguageSelect({ className, hideLabel }: { className?: string; hideLabel?: boolean }) {
+export function LanguageSelect({ className, saveForNotifications = false }: { className?: string; saveForNotifications?: boolean }) {
   const { t, i18n } = useTranslation();
 
+  function selectLanguage(language: Language | null) {
+    if (!language) return;
+    if (saveForNotifications) setPreference('notificationLanguage', language.toLowerCase());
+    void changeLanguage(language);
+  }
+
   return (
-    <label className={cn('inline-flex flex-wrap items-center gap-2 text-label font-medium text-text-primary', className)}>
-      <span className={hideLabel ? 'sr-only' : undefined}>{t('language')}</span>
-      <select
-        value={i18n.resolvedLanguage}
-        onChange={(event) => void changeLanguage(event.target.value as Language)}
-        className="min-h-9 rounded-md border border-border-default bg-bg-control px-2 text-label text-text-primary focus-ring"
-      >
+    <Select<Language> items={LANGUAGES} value={i18n.resolvedLanguage as Language} onValueChange={selectLanguage}>
+      <SelectTrigger aria-label={t('language')} className={cn('min-w-44 max-w-full', className)}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align="start">
         {Object.entries(LANGUAGES).map(([locale, name]) => (
-          <option key={locale} value={locale} lang={locale}>{name}</option>
+          <SelectItem key={locale} value={locale} lang={locale}>{name}</SelectItem>
         ))}
-      </select>
-    </label>
+      </SelectContent>
+    </Select>
   );
 }

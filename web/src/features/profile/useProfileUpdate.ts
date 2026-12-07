@@ -1,3 +1,4 @@
+import { i18n as uiI18n } from '@/shared/i18n';
 import { useCallback, useEffect, useRef } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { DEFAULT_AVATAR_COLOR, normalizeAvatarColor } from '@/shared/Avatar';
@@ -16,7 +17,7 @@ const PROFILE_SAVE_TIMEOUT_MS = 15_000;
  * now. Distinct from a `code`d refusal (`ProfileSaveRefused` below): the
  * account might still be saved, might not; the caller can't tell which. */
 export class ProfileSaveTimeout extends Error {
-  constructor() { super('O perfil não foi confirmado a tempo. Verifique sua conexão e tente de novo.'); }
+  constructor() { super(uiI18n.t('profile:profileWasNotConfirmedInTimeCheckYourConnectionAndTry')); }
 }
 
 /** The server explicitly refused the patch (see participants.ts#handleProfile). */
@@ -27,12 +28,12 @@ export class ProfileSaveRefused extends Error {
 
 /** Fail immediately when offline so the UI can distinguish it from a server timeout. */
 export class ProfileSaveOffline extends Error {
-  constructor() { super('Sem conexão com o servidor. Tente de novo em instantes.'); }
+  constructor() { super(uiI18n.t('profile:noConnectionToTheServerTryAgainInAMoment')); }
 }
 
 /** Converts profile update failures to UI text. `fallback` lets callers provide context-specific wording. */
 export function describeProfileSaveError(err: unknown, fallback?: string): string {
-  const fallbackText = fallback ?? 'Não foi possível salvar o perfil. Tente de novo.';
+  const fallbackText = fallback ?? uiI18n.t('profile:unableToSaveProfileTryAgain');
   if (err instanceof ProfileSaveOffline || err instanceof ProfileSaveTimeout) return err.message;
   if (err instanceof ProfileSaveRefused) return err.message || fallbackText;
   // Network and server refusals (a bad crop included) already carry a

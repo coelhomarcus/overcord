@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { CheckIcon, CircleNotchIcon, DownloadSimpleIcon, KeyIcon } from '@/shared/ui/icons';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -18,11 +20,13 @@ import { Label } from '@/shared/ui/primitives/label';
 import { SETTINGS_INLINE_PANEL, SettingsNotice, SettingsRow } from '@/shared/ui/settings-layout';
 import { plural } from '@/shared/lib/plural';
 
-const AUTHENTICATOR_PASSWORD_HINT = {
-  setup: 'Confirme sua senha para configurar o app autenticador.',
-  disable: 'Confirme sua senha. Depois, digite um código do app ou um código de recuperação.',
-  recovery: 'Confirme sua senha. Depois, digite um código do app. Os códigos de recuperação atuais deixam de funcionar.',
-} as const;
+function getAuthenticatorPasswordHint(translate = uiI18n.getFixedT(null, 'settingsUi')) {
+  return {
+    setup: translate('optionConfirmYourPasswordToConfigureTheAuthenticatorApp'),
+    disable: translate('optionConfirmYourPasswordThenEnterAnAppCodeOrARecovery'),
+    recovery: translate('optionConfirmYourPasswordThenEnterAnAppCodeTheCurrentRecovery'),
+  } as const;
+}
 
 type Flow = 'setup' | 'disable' | 'recovery';
 type Phase =
@@ -40,6 +44,7 @@ type Authenticator = NonNullable<SecurityStatus['authenticator']>;
  * a code from the app; the recovery codes are shown once, then. Turning it off or replacing the recovery codes asks
  * the password and a code from the app or a recovery code. */
 export function AuthenticatorSettings({ status, onChange }: { status: Authenticator; onChange: (next: Authenticator) => void }) {
+  const { t: translateUi } = useTranslation('settingsUi');
   const [phase, setPhase] = useState<Phase>({ step: 'idle' });
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -90,7 +95,7 @@ export function AuthenticatorSettings({ status, onChange }: { status: Authentica
       }
       setPassword('');
       setCode('');
-    }, 'Não foi possível continuar.');
+    }, translateUi('couldnTGoOn'));
   }
 
   function submitEmailCode(next = code) {
@@ -99,7 +104,7 @@ export function AuthenticatorSettings({ status, onChange }: { status: Authentica
       setPhase({ step: 'scan', setup: await verifyAuthenticatorSetupEmail(next) });
       setCode('');
       setOtpStatus('idle');
-    }, 'Não foi possível continuar.');
+    }, translateUi('couldnTGoOn'));
   }
 
   function submitAppCode(next = code) {
@@ -109,7 +114,7 @@ export function AuthenticatorSettings({ status, onChange }: { status: Authentica
       onChange({ ...status, enabled: true, recoveryCodesLeft: recoveryCodes.length });
       setCode('');
       setPhase({ step: 'codes', codes: recoveryCodes });
-    }, 'Não foi possível confirmar o código do app.');
+    }, translateUi('couldNotConfirmAppCode'));
   }
 
   function submitChallenge(event: FormEvent, flow: 'disable' | 'recovery') {
@@ -127,7 +132,7 @@ export function AuthenticatorSettings({ status, onChange }: { status: Authentica
         setCode('');
         setPhase({ step: 'codes', codes: recoveryCodes });
       }
-    }, 'Não foi possível continuar.');
+    }, translateUi('couldnTGoOn'));
   }
 
   const busy = phase.step !== 'idle';
@@ -135,114 +140,114 @@ export function AuthenticatorSettings({ status, onChange }: { status: Authentica
   return (
     <div className="flex flex-col gap-4">
       <SettingsRow
-        label="App autenticador"
+        label={translateUi('authenticatorApp')}
         description={status.enabled
-          ? plural(status.recoveryCodesLeft, `Ativado. Entrar pede o código do app. Resta ${status.recoveryCodesLeft} código de recuperação.`, `Ativado. Entrar pede o código do app. Restam ${status.recoveryCodesLeft} códigos de recuperação.`)
-          : 'Desativado. Com ele ativo, entrar com a senha pede o código do app, e o e-mail deixa de servir como segundo fator.'}
+          ? plural(status.recoveryCodesLeft, translateUi('activatedLogInAsksForAppCodeLeftRecoverycodesleftRecoveryCode', { recoveryCodesLeft: status.recoveryCodesLeft }), translateUi('activatedEnterAsksForAppCodeRemainsRecoverycodesleftRecoveryCodes', { recoveryCodesLeft: status.recoveryCodesLeft }))
+          : translateUi('deactivatedWithItEnabledEnteringThePasswordAsksForTheApp')}
         disabled={!status.available && !status.enabled}
       >
         {status.enabled ? (
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="secondary" disabled={busy || pending} onClick={() => start('recovery')}>
-              Gerar novos códigos
+              {translateUi('generateNewCodes')}
             </Button>
             <Button type="button" size="sm" variant="danger-outline" disabled={busy || pending} onClick={() => start('disable')}>
-              Desativar
+              {translateUi('disable')}
             </Button>
           </div>
         ) : (
           <Button type="button" size="sm" disabled={!status.available || busy || pending} onClick={() => start('setup')}>
-            Configurar
+            {translateUi('configure')}
           </Button>
         )}
       </SettingsRow>
-      {!status.available && !status.enabled && <SettingsNotice tone="info">Este servidor não oferece app autenticador. Peça à administração para configurar TOTP_ENCRYPTION_KEY.</SettingsNotice>}
+      {!status.available && !status.enabled && <SettingsNotice tone="info">{translateUi('thisServerDoesNotOfferAuthenticatorAppAskTheAdministrationTo')}</SettingsNotice>}
       {status.enabled && status.recoveryCodesLeft <= 2 && phase.step === 'idle' && (
-        <SettingsNotice tone="warning">{plural(status.recoveryCodesLeft, `Resta só ${status.recoveryCodesLeft} código de recuperação. Gere novos antes de ficar sem nenhum.`, `Restam só ${status.recoveryCodesLeft} códigos de recuperação. Gere novos antes de ficar sem nenhum.`)}</SettingsNotice>
+        <SettingsNotice tone="warning">{plural(status.recoveryCodesLeft, translateUi('onlyRecoverycodesleftRecoveryCodeRemainsGenerateNewBeforeYouRunOut', { recoveryCodesLeft: status.recoveryCodesLeft }), translateUi('onlyRecoverycodesleftRecoveryCodesRemainGenerateNewOnesBeforeYouRun', { recoveryCodesLeft: status.recoveryCodesLeft }))}</SettingsNotice>
       )}
 
       {phase.step === 'password' && (
         <form onSubmit={(event) => submitPassword(event, phase.flow)} className={`flex flex-col gap-3 ${SETTINGS_INLINE_PANEL}`}>
-          <p className="text-label text-text-muted">{AUTHENTICATOR_PASSWORD_HINT[phase.flow]}</p>
+          <p className="text-label text-text-muted">{getAuthenticatorPasswordHint(translateUi)[phase.flow]}</p>
           <div>
-            <Label htmlFor="authenticatorPassword" className="text-label text-text-muted">Senha atual</Label>
+            <Label htmlFor="authenticatorPassword" className="text-label text-text-muted">{translateUi('currentPassword')}</Label>
             <Input id="authenticatorPassword" type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => { setPassword(e.target.value); setError(null); }} />
           </div>
           {error && <p role="alert" className="text-label text-red-text">{error}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" size="sm" disabled={pending || !password}>
               {pending && <CircleNotchIcon size={20} className="animate-spin" />}
-              <span>Continuar</span>
+              <span>{translateUi('continue')}</span>
             </Button>
-            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={reset}>Cancelar</Button>
+            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={reset}>{translateUi('cancel')}</Button>
           </div>
         </form>
       )}
 
       {phase.step === 'email' && (
         <div className={`flex flex-col gap-3 ${SETTINGS_INLINE_PANEL}`}>
-          <p className="text-label text-text-muted">{`Como a conta usa o código por e-mail, enviamos um código para ${phase.email} antes de trocar pelo app.`}</p>
+          <p className="text-label text-text-muted">{translateUi('sinceTheAccountUsesTheCodeByEMailWeSend', { email: phase.email })}</p>
           <OTPInput
-            label="Código do e-mail"
-            hint="Digite os 6 dígitos enviados para seu e-mail."
-            errorMessage={error ?? 'Confira o código e tente novamente.'}
+            label={translateUi('eMailCode')}
+            hint={translateUi('enterTheDigitsSentToYourEmail')}
+            errorMessage={error ?? translateUi('checkTheCodeAndTryAgain')}
             value={code}
             status={otpStatus}
             disabled={pending}
             autoFocus
             onChange={(value) => { setCode(value); setOtpStatus('idle'); setError(null); }}
             onComplete={submitEmailCode}
-            aria-label="Código do e-mail"
+            aria-label={translateUi('eMailCode')}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" disabled={pending || code.length !== 6} onClick={() => submitEmailCode()}>Continuar</Button>
-            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={reset}>Cancelar</Button>
+            <Button type="button" size="sm" disabled={pending || code.length !== 6} onClick={() => submitEmailCode()}>{translateUi('continue')}</Button>
+            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={reset}>{translateUi('cancel')}</Button>
           </div>
         </div>
       )}
 
       {phase.step === 'scan' && (
         <div className={`flex flex-col gap-4 ${SETTINGS_INLINE_PANEL}`}>
-          <p className="text-label text-text-muted">Leia o QR code com o app autenticador, ou digite a chave nele. Depois, digite o código que o app mostrar.</p>
+          <p className="text-label text-text-muted">{translateUi('readTheQrCodeWithTheAuthenticatorAppOrEnterThe')}</p>
           <div className="flex flex-wrap items-center gap-4">
-            <QrCode value={phase.setup.uri} label="QR code para o app autenticador" />
+            <QrCode value={phase.setup.uri} label={translateUi('qrCodeForTheAuthenticatorApp')} />
             <ManualKey secret={phase.setup.secret} />
           </div>
           <OTPInput
-            label="Código do app"
-            hint="Os 6 dígitos que o app mostra agora."
-            errorMessage={error ?? 'Confira o código e tente novamente.'}
+            label={translateUi('appCode')}
+            hint={translateUi('theDigitsThatTheAppShowsNow')}
+            errorMessage={error ?? translateUi('checkTheCodeAndTryAgain')}
             value={code}
             status={otpStatus}
             disabled={pending}
             onChange={(value) => { setCode(value); setOtpStatus('idle'); setError(null); }}
             onComplete={submitAppCode}
-            aria-label="Código do app"
+            aria-label={translateUi('appCode')}
           />
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" disabled={pending || code.length !== 6} onClick={() => submitAppCode()}>
               {pending ? <CircleNotchIcon size={20} className="animate-spin" /> : <CheckIcon size={20} weight="fill" />}
-              <span>Ativar</span>
+              <span>{translateUi('enable')}</span>
             </Button>
-            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={reset}>Cancelar</Button>
+            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={reset}>{translateUi('cancel')}</Button>
           </div>
         </div>
       )}
 
       {phase.step === 'code' && (
         <form onSubmit={(event) => submitChallenge(event, phase.flow)} className={`flex flex-col gap-3 ${SETTINGS_INLINE_PANEL}`}>
-          <p className="text-label text-text-muted">Digite o código de 6 dígitos do app autenticador ou um dos seus códigos de recuperação.</p>
+          <p className="text-label text-text-muted">{translateUi('enterTheDigitCodeOfTheAuthenticatorAppOrOneOf')}</p>
           <div>
-            <Label htmlFor="authenticatorChallenge" className="text-label text-text-muted">Código do app ou de recuperação</Label>
+            <Label htmlFor="authenticatorChallenge" className="text-label text-text-muted">{translateUi('appCodeOrRecovery')}</Label>
             <Input id="authenticatorChallenge" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} autoFocus value={code} onChange={(e) => { setCode(e.target.value); setError(null); }} />
           </div>
           {error && <p role="alert" className="text-label text-red-text">{error}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" size="sm" variant={phase.flow === 'disable' ? 'destructive' : 'default'} disabled={pending || !code.trim()}>
               {pending && <CircleNotchIcon size={20} className="animate-spin" />}
-              <span>{phase.flow === 'disable' ? 'Desativar' : 'Gerar novos códigos'}</span>
+              <span>{phase.flow === 'disable' ? translateUi('disable') : translateUi('generateNewCodes')}</span>
             </Button>
-            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={reset}>Cancelar</Button>
+            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={reset}>{translateUi('cancel')}</Button>
           </div>
         </form>
       )}
@@ -267,25 +272,27 @@ function QrCode({ value, label }: { value: string; label: string }) {
 
 /** The key for apps that cannot scan, in groups of four as apps show it. */
 function ManualKey({ secret }: { secret: string }) {
+  const { t: translateUi } = useTranslation('settingsUi');
   const { copied, copy } = useCopyToClipboard();
   return (
     <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5">
-      <span className="text-caption font-medium text-text-muted">Chave para digitar no app</span>
+      <span className="text-caption font-medium text-text-muted">{translateUi('keyToEnterIntoTheApp')}</span>
       <code className="select-text break-all font-mono text-label text-text-primary">{secret.match(/.{1,4}/g)?.join(' ')}</code>
       <Button type="button" size="sm" variant="secondary" className="self-start" onClick={() => void copy(secret)}>
         <CopyStatusIcon copied={copied} size={16} />
-        <CopyLabel copied={copied}>Copiar chave</CopyLabel>
+        <CopyLabel copied={copied}>{translateUi('copyKey')}</CopyLabel>
       </Button>
     </div>
   );
 }
 
 function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+  const { t: translateUi } = useTranslation('settingsUi');
   const { copied, copy } = useCopyToClipboard();
   const text = codes.join('\n');
 
   function download() {
-    const url = URL.createObjectURL(new Blob([`Códigos de recuperação da Overcord. Cada um funciona uma vez.\n\n${text}\n`], { type: 'text/plain' }));
+    const url = URL.createObjectURL(new Blob([translateUi('overcordRecoveryCodesEachOneWorksOnceText', { text })], { type: 'text/plain' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = 'overcord-recovery-codes.txt';
@@ -297,22 +304,22 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
     <div className={`flex flex-col gap-3 ${SETTINGS_INLINE_PANEL}`}>
       <p className="flex items-center gap-2 text-body font-semibold text-text-strong">
         <KeyIcon size={20} weight="fill" aria-hidden />
-        Códigos de recuperação
+        {translateUi('recoveryCodes')}
       </p>
-      <p className="text-label text-text-muted">Guarde estes códigos em um lugar seguro. Se perder o celular, cada um permite entrar uma vez. Eles não aparecem de novo.</p>
-      <ul aria-label="Códigos de recuperação" className="grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-md border border-border bg-surface-app p-3 font-mono text-label text-text-primary sm:grid-cols-[repeat(2,max-content)]">
+      <p className="text-label text-text-muted">{translateUi('keepTheseCodesInASafePlaceIfYouLoseYour')}</p>
+      <ul aria-label={translateUi('recoveryCodes')} className="grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-md border border-border bg-surface-app p-3 font-mono text-label text-text-primary sm:grid-cols-[repeat(2,max-content)]">
         {codes.map((code) => <li key={code} className="select-text">{code}</li>)}
       </ul>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" size="sm" variant="secondary" onClick={() => void copy(text)}>
           <CopyStatusIcon copied={copied} size={16} />
-          <CopyLabel copied={copied}>Copiar códigos</CopyLabel>
+          <CopyLabel copied={copied}>{translateUi('copyCodes')}</CopyLabel>
         </Button>
         <Button type="button" size="sm" variant="secondary" onClick={download}>
           <DownloadSimpleIcon size={16} />
-          <span>Baixar .txt</span>
+          <span>{translateUi('downloadTxt')}</span>
         </Button>
-        <Button type="button" size="sm" onClick={onDone}>Guardei os códigos</Button>
+        <Button type="button" size="sm" onClick={onDone}>{translateUi('iSavedTheCodes')}</Button>
       </div>
     </div>
   );

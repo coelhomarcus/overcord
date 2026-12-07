@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n as uiI18n } from '@/shared/i18n';
 import { Fragment, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { cn } from '@/shared/lib/utils';
@@ -16,7 +18,7 @@ function renderInline(nodes: Inline[]): ReactNode[] {
       case 'code': return <code key={index} className="rounded-sm bg-fill-code px-1 py-0.5 font-mono text-[0.875em]">{node.text}</code>;
       case 'link': return <a key={index} href={node.url} target="_blank" rel="noopener noreferrer" className="break-all text-link hover:underline">{node.url}</a>;
       case 'mention': return <Fragment key={index}>@{node.name}</Fragment>;
-      case 'roleMention': return <Fragment key={index}>@cargo-excluído</Fragment>;
+      case 'roleMention': return <Fragment key={index}>{uiI18n.t('messages:loadExcluded')}</Fragment>;
       case 'customEmoji': return <Fragment key={index}>:{node.name}:</Fragment>;
       case 'bold': return <strong key={index} className="font-semibold text-text-primary">{renderInline(node.children)}</strong>;
       case 'italic': return <em key={index}>{renderInline(node.children)}</em>;
@@ -28,13 +30,14 @@ function renderInline(nodes: Inline[]): ReactNode[] {
 
 /** ||Hidden text||: a dark block until clicked, as in the app. */
 function Spoiler({ children }: { children: ReactNode }) {
+  const { t: translateMessagesText } = useTranslation('messages');
   const [revealed, setRevealed] = useState(false);
   if (revealed) return <span className="rounded-sm bg-fill-subtle">{children}</span>;
   return (
     <span
       role="button"
       tabIndex={0}
-      aria-label="Spoiler, toque para revelar"
+      aria-label={translateMessagesText('spoilerTapToReveal')}
       onClick={(event) => { event.stopPropagation(); setRevealed(true); }}
       onKeyDown={(event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return;

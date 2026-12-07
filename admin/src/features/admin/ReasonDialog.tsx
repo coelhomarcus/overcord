@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useId, useState } from 'react';
 import { Button } from '@/shared/ui/primitives/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/primitives/dialog';
@@ -29,6 +30,7 @@ type ReasonDialogProps = {
 /** Every restrictive or destructive admin action asks for a written reason
  * (§7.5), optionally a typed confirmation, and closes once the server answers. */
 export function ReasonDialog({ open, onOpenChange, title, description, confirmLabel, destructive, confirmText, verification, onSubmit }: ReasonDialogProps) {
+  const { t: translateUi } = useTranslation('adminUi');
   const deliveryHintId = useId();
   const [reason, setReason] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -93,9 +95,9 @@ export function ReasonDialog({ open, onOpenChange, title, description, confirmLa
           <div className="flex flex-col gap-3 px-6 py-4">
             {delivery ? (
               <>
-                <p id={deliveryHintId} className="text-label text-text-secondary">{delivery.method === 'authenticator' ? 'Digite o código de 6 dígitos que o seu app autenticador mostra agora.' : `Enviamos um código para ${delivery.email}.`}</p>
+                <p id={deliveryHintId} className="text-label text-text-secondary">{delivery.method === 'authenticator' ? translateUi('enterTheDigitCodeThatYourAuthenticatorAppNowShows') : translateUi('weSentACodeToEmail', { email: delivery.email })}</p>
                 <label className="flex flex-col gap-1.5 text-label text-text-muted">
-                  Código de verificação
+                  {translateUi('verificationCode')}
                   <Input autoFocus inputMode="numeric" autoComplete="one-time-code" aria-describedby={deliveryHintId} value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} disabled={busy} className="border-border bg-fill-subtle" />
                 </label>
@@ -103,18 +105,18 @@ export function ReasonDialog({ open, onOpenChange, title, description, confirmLa
             ) : (
               <>
                 <label className="flex flex-col gap-1.5 text-label text-text-muted">
-                  Motivo (fica registrado na auditoria)
+                  {translateUi('reasonItIsRegisteredInTheAudit')}
                   <Textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={REASON_MAX} rows={3} disabled={busy} className="resize-none border-border bg-fill-subtle" />
                 </label>
                 {confirmText && (
                   <label className="flex flex-col gap-1.5 text-label text-text-muted">
-                    <span>Para confirmar, digite <span className="font-medium text-text-primary">{confirmText}</span></span>
+                    <span>{translateUi('toConfirmType')} <span className="font-medium text-text-primary">{confirmText}</span></span>
                     <Input value={confirm} onChange={(e) => setConfirm(e.target.value)} disabled={busy} className="border-border bg-fill-subtle" />
                   </label>
                 )}
                 {verification && (
                   <label className="flex flex-col gap-1.5 text-label text-text-muted">
-                    Senha atual
+                    {translateUi('currentPassword')}
                     <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} className="border-border bg-fill-subtle" />
                   </label>
                 )}
@@ -123,11 +125,11 @@ export function ReasonDialog({ open, onOpenChange, title, description, confirmLa
             {error && <p role="alert" className="text-label text-red-text">{error}</p>}
           </div>
           <DialogFooter className="border-t border-border-divider bg-surface-raised px-6 py-4">
-            <Button type="button" variant="ghost" disabled={busy} onClick={close}>Cancelar</Button>
+            <Button type="button" variant="ghost" disabled={busy} onClick={close}>{translateUi('cancel')}</Button>
             {/* an emailed code can be replaced; the app shows a new one by itself */}
-            {delivery && delivery.method !== 'authenticator' && <Button type="button" variant="secondary" disabled={busy} onClick={resetVerification}>Solicitar novo código</Button>}
+            {delivery && delivery.method !== 'authenticator' && <Button type="button" variant="secondary" disabled={busy} onClick={resetVerification}>{translateUi('requestNewCode')}</Button>}
             <Button type="submit" variant={destructive && (!verification || delivery) ? 'destructive' : 'default'} disabled={!reasonOk || !confirmOk || !credentialsOk || busy}>
-              {busy ? 'Aguarde…' : verification && !delivery ? 'Enviar código' : confirmLabel}
+              {busy ? translateUi('pleaseWait') : verification && !delivery ? translateUi('sendCode') : confirmLabel}
             </Button>
           </DialogFooter>
         </form>

@@ -1,7 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { currentLocale, useLocale } from '@/shared/lib/locale';
 
 // Built from emojibase-data by web/scripts/buildEmojiData.mjs and served by
-// us (public/emoji-data/pt/emojis.json), never by a CDN. ~60 KB gzipped,
+// us under public/emoji-data, never by a CDN. Each language is ~60 KB gzipped,
 // fetched the first time something needs it: the picker opening, or ":" plus
 // two letters in the composer.
 
@@ -42,8 +43,10 @@ export function buildEmojiData(raw: RawEntry[]): EmojiData {
   return { emojis, byShortcode, byEmoji };
 }
 
-let load: Promise<EmojiData> | null = null;
-let loaded: EmojiData | null = null;
+type DatasetLanguage = 'en' | 'pt';
+const datasetLanguage = (locale: string): DatasetLanguage => locale === 'pt-BR' ? 'pt' : 'en';
+const pending = new Map<DatasetLanguage, Promise<EmojiData>>();
+const loaded = new Map<DatasetLanguage, EmojiData>();
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -51,37 +54,35 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
-function loadEmojiData(): Promise<EmojiData> {
-  if (!load) {
-    const pending = fetch(`/emoji-data/pt/emojis.json?v=${__EMOJI_DATA_VERSION__}`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`emoji data ${res.status}`);
-        return res.json() as Promise<{ emojis: RawEntry[] }>;
-      })
-      .then(({ emojis }) => {
-        const data = buildEmojiData(emojis);
-        loaded = data;
-        for (const listener of listeners) listener();
-        return data;
-      });
-    // a failed fetch is forgotten, so the next use tries again
-    pending.catch(() => { if (load === pending) load = null; });
-    load = pending;
-  }
-  return load;
+function loadEmojiData(language: DatasetLanguage): void {
+  if (loaded.has(language) || pending.has(language)) return;
+  const request = fetch(`/emoji-data/${language}/emojis.json?v=${__EMOJI_DATA_VERSION__}`)
+    .then((res) => {
+      if (!res.ok) throw new Error(`emoji data ${res.status}`);
+      return res.json() as Promise<{ emojis: RawEntry[] }>;
+    })
+    .then(({ emojis }) => {
+      const data = buildEmojiData(emojis);
+      loaded.set(language, data);
+      for (const listener of listeners) listener();
+      return data;
+    });
+  pending.set(language, request);
+  // A failed fetch is forgotten, so the next use tries again.
+  void request.finally(() => { pending.delete(language); }).catch(() => {});
 }
 
-/** The dataset once `enabled` has asked for it; null until it arrives. */
+/** The active language's dataset, once requested and loaded. */
 export function useEmojiData(enabled = true): EmojiData | null {
+  const language = datasetLanguage(useLocale());
   useEffect(() => {
-    if (enabled && !loaded) loadEmojiData().catch(() => {});
-  }, [enabled]);
-  return useSyncExternalStore(subscribe, () => loaded);
+    if (enabled) loadEmojiData(language);
+  }, [enabled, language]);
+  return useSyncExternalStore(subscribe, () => loaded.get(language) ?? null);
 }
 
 /** For tests: start from a dataset without fetching. */
 export function primeEmojiData(data: EmojiData): void {
-  loaded = data;
-  load = Promise.resolve(data);
+  loaded.set(datasetLanguage(currentLocale()), data);
   for (const listener of listeners) listener();
 }

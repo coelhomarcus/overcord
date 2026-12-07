@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Dispatch } from 'react';
 import { ConnectionState, DisconnectReason, RoomEvent, Track } from 'livekit-client';
@@ -36,6 +37,7 @@ interface CallLifecycleDeps {
  * creates the single `Room` instance and threads it through all of them,
  * this hook included, in the same call. */
 export function useCallLifecycle(deps: CallLifecycleDeps) {
+  const { t: translateUi } = useTranslation('calls');
   const { livekitRoom, dispatch, sendWs, stopCamera, stopSharing, activateMic, setMicMuted, leaveMic, startCamera, cameraOn, sharing } = deps;
   const [callSubscriptions] = useState(() => createCallSubscriptions(livekitRoom));
   useEffect(() => callSubscriptions.listen(), [callSubscriptions]);
@@ -236,10 +238,10 @@ export function useCallLifecycle(deps: CallLifecycleDeps) {
         sendWs({ t: 'call-leave' });
         pendingCallConversationIdRef.current = null;
         setActiveCallConversationId(null);
-        dispatch({ type: 'SET_CALL_JOIN_ERROR', error: { conversationId: m.conversationId, message: 'Não foi possível conectar à chamada. Verifique sua conexão e tente de novo.' } });
+        dispatch({ type: 'SET_CALL_JOIN_ERROR', error: { conversationId: m.conversationId, message: translateUi('couldNotConnectToCallCheckYourConnectionAndTryAgain') } });
       });
     setActiveCallConversationId(m.conversationId);
-  }, [livekitRoom, callSubscriptions, activateMic, setMicMuted, startCamera, setActiveCallConversationId, sendWs, dispatch, startMic, settleMic]);
+  }, [livekitRoom, callSubscriptions, activateMic, setMicMuted, startCamera, setActiveCallConversationId, sendWs, dispatch, startMic, settleMic, translateUi]);
 
   /** If a conversation currently in a call gets deleted out from under us
    * (admin action), leave it — same as clicking "leave call" ourselves. */

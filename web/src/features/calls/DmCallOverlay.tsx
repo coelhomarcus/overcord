@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PhoneIcon, PhoneSlashIcon, PhoneXIcon, VideoCameraIcon } from '@/shared/ui/icons';
 import { Avatar } from '@/shared/Avatar';
@@ -8,6 +9,7 @@ import { cn } from '@/shared/lib/utils';
 import { useRoom } from '@/state/RoomContext';
 
 export function DmCallOverlay() {
+  const { t: translateUi } = useTranslation('calls');
   const { dmCall, acceptDmCall, declineDmCall, cancelDmCall, dismissDmCallNotice, allUsers } = useRoom('dmCall', 'acceptDmCall', 'declineDmCall', 'cancelDmCall', 'dismissDmCallNotice', 'allUsers');
   const popupRef = useRef<HTMLDivElement>(null);
   const ringPhase = dmCall?.phase === 'incoming' || dmCall?.phase === 'outgoing' ? dmCall.phase : null;
@@ -24,10 +26,10 @@ export function DmCallOverlay() {
 
   const failed = shown?.phase === 'ended';
   const peer = shown ? allUsers.get(shown.peerId) : undefined;
-  const name = peer?.displayName || 'Alguém';
+  const name = peer?.displayName || translateUi('someone');
   const status = shown?.phase === 'outgoing'
     ? 'Chamando…'
-    : shown?.video ? 'Chamada de vídeo' : 'Chamada de voz';
+    : shown?.video ? translateUi('videoCall') : translateUi('voiceCall');
 
   return (
     <Dialog
@@ -51,9 +53,9 @@ export function DmCallOverlay() {
             <span className="grid size-16 place-items-center rounded-full bg-red/15 text-red" aria-hidden>
               <PhoneXIcon size={28} weight="fill" />
             </span>
-            <DialogTitle className="mt-4 text-title">Não foi possível conectar a chamada</DialogTitle>
+            <DialogTitle className="mt-4 text-title">{translateUi('couldNotConnectTheCall')}</DialogTitle>
             <Button type="button" variant="outline" className="mt-6 w-full" onClick={dismissDmCallNotice}>
-              Fechar
+              {translateUi('close')}
             </Button>
           </>
         ) : shown && (
@@ -74,16 +76,16 @@ export function DmCallOverlay() {
             <div className="mt-8 flex justify-center gap-12">
               {shown.phase === 'incoming' && (
                 <>
-                  <CallAnswerButton label="Recusar" tone="decline" onClick={declineDmCall}>
+                  <CallAnswerButton label={translateUi('refuse')} tone="decline" onClick={declineDmCall}>
                     <PhoneSlashIcon size={24} weight="fill" />
                   </CallAnswerButton>
-                  <CallAnswerButton label="Atender" tone="accept" onClick={acceptDmCall}>
+                  <CallAnswerButton label={translateUi('answer')} tone="accept" onClick={acceptDmCall}>
                     {shown.video ? <VideoCameraIcon size={24} weight="fill" /> : <PhoneIcon size={24} weight="fill" />}
                   </CallAnswerButton>
                 </>
               )}
               {shown.phase === 'outgoing' && (
-                <CallAnswerButton label="Cancelar" tone="decline" onClick={cancelDmCall}>
+                <CallAnswerButton label={translateUi('cancel')} tone="decline" onClick={cancelDmCall}>
                   <PhoneSlashIcon size={24} weight="fill" />
                 </CallAnswerButton>
               )}

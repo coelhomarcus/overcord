@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/shared/api/transport';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { discardStagedFile, stageFileInChunks, type StagedFile } from '@/shared/lib/chunkedUpload';
@@ -78,6 +79,7 @@ export interface OutboxDeps {
  * flight per conversation, so your own messages are stored in the order you
  * wrote them — a batch still uploading holds back what was written after it. */
 export function useMessageOutbox({ sendWs, onConfirmed, stageFile = stageFileInChunks, discardStaged = discardStagedFile, compress = compressImageFile }: OutboxDeps) {
+  const { t: translateUi } = useTranslation('chat');
   // insertion order is submission order; the ref is the source of truth so
   // socket callbacks never act on a stale render's copy
   const trackingRef = useRef(new Map<string, Tracking>());
@@ -139,14 +141,14 @@ export function useMessageOutbox({ sendWs, onConfirmed, stageFile = stageFileInC
       tracked.timer = null;
       tracked.requestId = null;
       if (tracked.attempts >= MAX_AUTO_ATTEMPTS) {
-        update(entry.clientMessageId, { state: 'failed', error: 'Não foi possível confirmar o envio.' });
+        update(entry.clientMessageId, { state: 'failed', error: translateUi('unableToConfirmUpload') });
       } else {
         update(entry.clientMessageId, { state: 'unknown' });
       }
       publish();
       pumpRef.current(entry.conversationId);
     }, RESULT_TIMEOUT_MS);
-  }, [sendWs, update, publish]);
+  }, [sendWs, update, publish, translateUi]);
 
   const pump = useCallback((conversationId: string) => {
     let head: Tracking | null = null;
@@ -185,7 +187,7 @@ export function useMessageOutbox({ sendWs, onConfirmed, stageFile = stageFileInC
       remaining -= 1;
       if (remaining > 0 || !trackingRef.current.has(clientMessageId)) return;
       if (failures) {
-        update(clientMessageId, { state: 'failed', error: tooLarge && failures === 1 ? tooLarge : plural(failures, 'Um anexo não foi enviado.', `${failures} anexos não foram enviados.`) });
+        update(clientMessageId, { state: 'failed', error: tooLarge && failures === 1 ? tooLarge : plural(failures, translateUi('anAttachmentWasnTSent'), translateUi('failuresAnnexesHaveNotBeenSent', { failures })) });
       } else {
         update(clientMessageId, { state: 'sending' });
       }
@@ -221,7 +223,7 @@ export function useMessageOutbox({ sendWs, onConfirmed, stageFile = stageFileInC
       });
     }
     publish();
-  }, [compress, discardStaged, publish, stageFile, update, updateAttachment, withFileSlot]);
+  }, [compress, discardStaged, publish, stageFile, update, updateAttachment, withFileSlot, translateUi]);
 
   const enqueue = useCallback((conversationId: string, text: string, replyTo?: ChatReplyRef, files: OutboxFile[] = [], sticker?: StickerCard) => {
     const clientMessageId = crypto.randomUUID();

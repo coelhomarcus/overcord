@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { CaretDownIcon } from '@/shared/ui/icons';
 import { Button } from '@/shared/ui/primitives/button';
@@ -8,26 +10,30 @@ import { TurboIcon } from './TurboIcon';
 import { TurboOrnaments } from './TurboOrnaments';
 import { TurboSection } from './TurboSection';
 import { TURBO_DISPLAY } from './turboStyles';
-import { TURBO_UNTIL } from './turboPerks';
-import { TURBO_NAME, TURBO_REQUEST } from './turboText';
+import { formatTurboEnd } from './turboPerks';
+import { TURBO_NAME, getTurboRequest } from './turboText';
 import { useTurboSizes } from './useAttachmentLimit';
 import { useTurbo } from './useTurbo';
 
 // the page's parts, in order, as its tabs name them
-const SECTIONS = [
-  { id: 'turbo-inicio', label: 'Início' },
-  { id: 'turbo-por-que', label: 'Como obter' },
-  { id: 'turbo-melhor', label: `Melhor do ${TURBO_NAME}` },
-  { id: 'turbo-comparar', label: 'Comparar' },
-  { id: 'turbo-duvidas', label: 'Dúvidas' },
-] as const;
-type SectionId = (typeof SECTIONS)[number]['id'];
-const SECTION_IDS: readonly SectionId[] = SECTIONS.map((section) => section.id);
+function getSections(translate = uiI18n.getFixedT(null, 'turbo')) {
+  return [
+    { id: 'turbo-inicio', label: translate('optionStart') },
+    { id: 'turbo-por-que', label: translate('optionHowToObtain') },
+    { id: 'turbo-melhor', label: translate('optionBestOfValue1', { value1: TURBO_NAME }) },
+    { id: 'turbo-comparar', label: uiI18n.t('turbo:compare') },
+    { id: 'turbo-duvidas', label: translate('optionQuestions') },
+  ] as const;
+}
+type SectionId = (ReturnType<typeof getSections>)[number]['id'];
+const SECTION_IDS: readonly SectionId[] = getSections().map((section) => section.id);
 
-const FAQ = [
-  { question: 'Como consigo o Turbo?', answer: TURBO_REQUEST },
-  { question: 'O que acontece quando o Turbo acaba?', answer: 'Sua conta volta aos limites padrão. As mensagens já enviadas são preservadas.' },
-];
+function getFaq(translate = uiI18n.getFixedT(null, 'turbo')) {
+  return [
+    { question: translate('howToGetTurboQuestion'), answer: getTurboRequest(translate) },
+    { question: translate('turboExpiredQuestion'), answer: translate('optionYourAccountReturnsToTheDefaultLimitsTheMessagesAlreadySent') },
+  ];
+}
 
 const prefersReducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -66,6 +72,7 @@ function useCurrentSection(scrollRef: RefObject<HTMLElement | null>): SectionId 
 }
 
 export function TurboPage() {
+  const { t: translateUi } = useTranslation('turbo');
   const turbo = useTurbo();
   const sizes = useTurboSizes();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -88,9 +95,9 @@ export function TurboPage() {
           <TurboIcon size={26} trigger="hover" />
           <span className="sr-only">{TURBO_NAME}</span>
         </h1>
-        <nav ref={navRef} aria-label={`Seções do ${TURBO_NAME}`} className="relative flex min-w-0 flex-1 self-stretch overflow-x-auto [scrollbar-width:none]">
+        <nav ref={navRef} aria-label={translateUi('sectionsValue1', { value1: TURBO_NAME })} className="relative flex min-w-0 flex-1 self-stretch overflow-x-auto [scrollbar-width:none]">
           <ul className="flex items-stretch gap-5">
-            {SECTIONS.map(({ id, label }) => (
+            {getSections(translateUi).map(({ id, label }) => (
               <li key={id} className="flex">
                 <button
                   type="button"
@@ -114,16 +121,16 @@ export function TurboPage() {
         <section id="turbo-inicio" aria-labelledby="turbo-inicio-title" tabIndex={-1} className="turbo-hero relative isolate overflow-hidden px-4 pt-16 pb-20 text-center text-white outline-none md:pt-24 md:pb-24">
           <TurboOrnaments set="hero" />
           <h2 id="turbo-inicio-title" className={cn(TURBO_DISPLAY, 'mx-auto max-w-4xl text-[clamp(2.25rem,6.5vw,4.75rem)] leading-none drop-shadow-[0_4px_24px_rgb(0_0_0/0.25)]')}>
-            {turbo.active ? `Seu ${TURBO_NAME} está ativo` : `Mais Overcord com o ${TURBO_NAME}`}
+            {turbo.active ? translateUi('yoursValue1IsActive', { value1: TURBO_NAME }) : translateUi('moreOvercordWithTheValue1', { value1: TURBO_NAME })}
           </h2>
           <p className="mx-auto mt-6 max-w-xl text-body text-white/90 md:text-title">
             {turbo.active && turbo.until
-              ? `Até ${TURBO_UNTIL.format(turbo.until)}.`
-              : `Um perfil com a sua cara, arquivos de até ${sizes.turbo}, transmissões em HD e suas expressões em qualquer lugar.`}
+              ? translateUi('untilValue1', { value1: formatTurboEnd(turbo.until) })
+              : translateUi('aProfileWithYourFaceFilesUpToTurboHdBroadcasts', { turbo: sizes.turbo })}
           </p>
-          {!turbo.active && <p className="mt-7 font-semibold">{TURBO_REQUEST}</p>}
+          {!turbo.active && <p className="mt-7 font-semibold">{getTurboRequest(translateUi)}</p>}
           <Button type="button" variant="secondary" className="mt-4" onClick={() => jumpTo('turbo-melhor')}>
-            Ver benefícios
+            {translateUi('seeBenefits')}
           </Button>
         </section>
         <div aria-hidden className="h-16 bg-linear-to-b from-turbo-deep to-transparent" />
@@ -132,9 +139,9 @@ export function TurboPage() {
           <TurboWhy id="turbo-por-que" />
           <TurboBestOf id="turbo-melhor" sizes={sizes} />
           <TurboCompare id="turbo-comparar" sizes={sizes} />
-          <TurboSection id="turbo-duvidas" title="Dúvidas">
+          <TurboSection id="turbo-duvidas" title={translateUi('questions')}>
             <div className="mx-auto flex w-full max-w-3xl flex-col divide-y divide-border-divider rounded-2xl border border-border-default bg-bg-card">
-              {FAQ.map((item) => (
+              {getFaq(translateUi).map((item) => (
                 <details key={item.question} className="group px-5 py-4">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md text-body font-semibold text-text-strong focus-ring [&::-webkit-details-marker]:hidden">
                     {item.question}

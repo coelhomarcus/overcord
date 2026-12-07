@@ -1,22 +1,23 @@
+import { i18n as uiI18n } from '@/shared/i18n';
 import type { NotificationEntry } from '@/shared/api/api';
 import { ROUTES, friendsSection } from '@/shared/lib/routes';
-import { LOCALE } from '@/shared/lib/locale';
+import { currentLocale } from '@/shared/lib/locale';
 
 export function describeNotification(entry: NotificationEntry): string {
-  const who = entry.actor?.displayName ?? 'Alguém';
+  const who = entry.actor?.displayName ?? uiI18n.t('notifications:someone');
   switch (entry.kind) {
-    case 'friend_request': return `${who} enviou uma solicitação de amizade`;
-    case 'friend_accepted': return `${who} aceitou sua solicitação de amizade`;
+    case 'friend_request': return uiI18n.t('notifications:whoSentARequestForFriendship', { who });
+    case 'friend_accepted': return uiI18n.t('notifications:whoAcceptedHisRequestForFriendship', { who });
     case 'server_invitation': return entry.server
-      ? `${who} convidou você para o servidor ${entry.server.name}`
-      : `${who} convidou você para um servidor`;
+      ? uiI18n.t('notifications:whoInvitedYouToTheServerName', { who, name: entry.server.name })
+      : uiI18n.t('notifications:whoInvitedYouToAServer', { who });
     case 'mention': {
       const conversation = entry.mention?.conversation;
-      if (!conversation || conversation.type === 'direct') return `${who} mencionou você em uma conversa`;
+      if (!conversation || conversation.type === 'direct') return uiI18n.t('notifications:whoMentionedYouInAConversation', { who });
       const where = `#${conversation.name} · ${conversation.serverName}`;
       // a webhook has no account behind it: the channel is who mentioned you
-      if (!entry.actor) return `Você foi mencionado em ${where}`;
-      return `${who} mencionou você em ${where}`;
+      if (!entry.actor) return uiI18n.t('notifications:youWereMentionedInWhere', { where });
+      return uiI18n.t('notifications:whoMentionedYouInWhere', { who, where });
     }
   }
 }
@@ -35,11 +36,11 @@ export function formatRelativeTime(iso: string, now = Date.now()): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return '';
   const minutes = Math.floor((now - then) / 60_000);
-  if (minutes < 1) return 'agora';
-  if (minutes < 60) return `há ${minutes} min`;
+  if (minutes < 1) return uiI18n.t('notifications:now');
+  if (minutes < 60) return uiI18n.t('notifications:hourAgoMinutesMin', { minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `há ${hours} h`;
+  if (hours < 24) return uiI18n.t('notifications:thereHoursH', { hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return `há ${days} d`;
-  return new Date(then).toLocaleDateString(LOCALE, { day: '2-digit', month: 'short' });
+  if (days < 7) return uiI18n.t('notifications:thereDaysD', { days });
+  return new Date(then).toLocaleDateString(currentLocale(), { day: '2-digit', month: 'short' });
 }

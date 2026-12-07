@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ImageBrokenIcon } from '@/shared/ui/icons';
 import { useRef, useState } from 'react';
 
@@ -19,6 +20,7 @@ export function GifMessage({ url }: { url: string }) {
 }
 
 function GifMessageBody({ url }: { url: string }) {
+  const { t: translateUi } = useTranslation('gifs');
   const openMedia = useOpenMedia();
   const open = () => openMedia([gifViewerItem(url)], 0);
   const [failed, setFailed] = useState(false);
@@ -31,7 +33,7 @@ function GifMessageBody({ url }: { url: string }) {
     return (
       <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-md border border-border bg-bg-tertiary px-3 py-2 text-label text-text-muted hover:bg-bg-hover">
         <ImageBrokenIcon size={14} className="flex-none" />
-        GIF indisponível
+        {translateUi('gifUnavailable')}
       </a>
     );
   }
@@ -39,7 +41,7 @@ function GifMessageBody({ url }: { url: string }) {
     <button
       ref={boxRef}
       type="button"
-      aria-label="Abrir GIF"
+      aria-label={translateUi('openGif')}
       onClick={open}
       className="mt-0.5 block max-w-[min(100%,20rem)] cursor-zoom-in rounded-lg focus-ring"
     >

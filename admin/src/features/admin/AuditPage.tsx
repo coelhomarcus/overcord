@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CaretDownIcon, CaretRightIcon } from '@/shared/ui/icons';
 import { useCallback, useState } from 'react';
 
@@ -43,13 +44,15 @@ function entityHref(type: string, id: string, action: string): string | null {
 }
 
 function Result({ row }: { row: AuditRow }) {
+  const { t: translateUi } = useTranslation('audit');
   return row.result === 'failed'
-    ? <span className="inline-flex rounded-sm bg-red/15 px-1.5 py-0.5 text-micro font-medium text-red-text">Falhou</span>
-    : <span className="inline-flex rounded-sm bg-green/15 px-1.5 py-0.5 text-micro font-medium text-green">Concluída</span>;
+    ? <span className="inline-flex rounded-sm bg-red/15 px-1.5 py-0.5 text-micro font-medium text-red-text">{translateUi('failed')}</span>
+    : <span className="inline-flex rounded-sm bg-green/15 px-1.5 py-0.5 text-micro font-medium text-green">{translateUi('done')}</span>;
 }
 
 function Actor({ row }: { row: AuditRow }) {
-  if (!row.actorLabel && !row.actorId) return <span className="text-text-muted">sistema</span>;
+  const { t: translateAuditText } = useTranslation('audit');
+  if (!row.actorLabel && !row.actorId) return <span className="text-text-muted">{translateAuditText('system')}</span>;
   const label = row.actorLabel || row.actorId || '';
   return row.actorId
     ? <AppLink to={`/admin/users/${encodeURIComponent(row.actorId)}`} className="hover:underline">{label}</AppLink>
@@ -101,6 +104,7 @@ function WideRow({ row }: { row: AuditRow }) {
 }
 
 function CompactRow({ row }: { row: AuditRow }) {
+  const { t: translateAuditText } = useTranslation('audit');
   const [open, setOpen] = useState(false);
   const detailsId = `audit-${row.id}`;
   return (
@@ -110,8 +114,8 @@ function CompactRow({ row }: { row: AuditRow }) {
         <Result row={row} />
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption">
-        <span>por <Actor row={row} /></span>
-        <span>alvo: <Target row={row} inline /></span>
+        <span>{translateAuditText('by')} <Actor row={row} /></span>
+        <span>{translateAuditText('target')} <Target row={row} inline /></span>
       </div>
       <Toggle row={row} open={open} onToggle={() => setOpen((v) => !v)} controls={detailsId} />
       {open && <div id={detailsId} className="rounded-md bg-fill-subtle p-3"><AuditRowDetails row={row} /></div>}
@@ -122,6 +126,7 @@ function CompactRow({ row }: { row: AuditRow }) {
 /** Read-only by construction: there is no edit or delete anywhere in this
  * feature or its API. A record is shown as it was written. */
 export function AuditPage() {
+  const { t: translateUi } = useTranslation('audit');
   const { filters, update, clear, active, identity } = useAdminQuery(QUERY);
   const tableFits = useAdminTableFits(680);
   const action = filters.action;
@@ -138,38 +143,38 @@ export function AuditPage() {
   const list = useAdminList(fetchPage, identity, (row) => row.id);
 
   // a code the labels don't know (a link, an older record) is kept, not silently reset
-  const actionOptions = [{ value: '', label: 'Todas as ações' }, ...(action && !isKnownAction(action) ? [{ value: action, label: `${action} (código desconhecido)` }] : []), ...[...KNOWN_ACTIONS].sort((a, b) => actionLabel(a).localeCompare(actionLabel(b), undefined, { sensitivity: 'base' })).map((value) => ({ value, label: actionLabel(value) }))];
+  const actionOptions = [{ value: '', label: translateUi('allActions') }, ...(action && !isKnownAction(action) ? [{ value: action, label: translateUi('actionCodeUnknown', { action }) }] : []), ...[...KNOWN_ACTIONS].sort((a, b) => actionLabel(a).localeCompare(actionLabel(b), undefined, { sensitivity: 'base' })).map((value) => ({ value, label: actionLabel(value) }))];
 
   return (
     <div className="flex flex-col gap-5 @[760px]:gap-6">
-      <AdminPageTitle title="Auditoria" description="Tudo o que administradores e o próprio sistema fizeram: quem, sobre o quê, quando e por quê." />
+      <AdminPageTitle title={translateUi('auditLog')} description={translateUi('allThatAdministratorsAndTheSystemItselfHaveDoneWhoAbout')} />
       <AdminListToolbar
         filters={(
           <>
-            <AdminSelectField<string> label="Ação" value={action} onChange={(next) => update({ action: next })} options={actionOptions} />
-            <AdminSelectField<string> label="Tipo de alvo" value={filters.targetType} onChange={(next) => update({ targetType: next })}
-              options={[{ value: 'all', label: 'Todos' }, ...TARGET_TYPES.filter((targetType) => targetType !== 'all').map((targetType) => ({ value: targetType, label: reportTargetLabel(targetType) }))]} />
-            <AdminTextField label="Administrador" placeholder="Usuário ou ID" value={actor.value} onChange={actor.setValue} />
-            <AdminTextField label="ID do alvo" placeholder="ID exato" value={target.value} onChange={target.setValue} />
+            <AdminSelectField<string> label={translateUi('action')} value={action} onChange={(next) => update({ action: next })} options={actionOptions} />
+            <AdminSelectField<string> label={translateUi('targetType')} value={filters.targetType} onChange={(next) => update({ targetType: next })}
+              options={[{ value: 'all', label: translateUi('all') }, ...TARGET_TYPES.filter((targetType) => targetType !== 'all').map((targetType) => ({ value: targetType, label: reportTargetLabel(targetType) }))]} />
+            <AdminTextField label={translateUi('administrator')} placeholder={translateUi('userOrId')} value={actor.value} onChange={actor.setValue} />
+            <AdminTextField label={translateUi('targetId')} placeholder={translateUi('exactId')} value={target.value} onChange={target.setValue} />
           </>
         )}
         advanced={(
           <>
-            <AdminDateRangeField label="Período" from={from} to={to} onChange={(next) => update(next)} />
+            <AdminDateRangeField label={translateUi('period')} from={from} to={to} onChange={(next) => update(next)} />
             <p className="self-end pb-2 text-caption text-text-muted">{`Dias no fuso ${TIME_ZONE}.`}</p>
           </>
         )}
         advancedActive={from !== '' || to !== ''}
         loading={list.status === 'loading'}
-        summary={list.status === 'ready' && list.items.length > 0 ? `${list.items.length} ${plural(list.items.length, 'registro carregado', 'registros carregados')}${list.hasMore ? ' (há mais resultados)' : ''}` : undefined}
+        summary={list.status === 'ready' && list.items.length > 0 ? `${list.items.length} ${plural(list.items.length, 'registro carregado', 'registros carregados')}${list.hasMore ? translateUi('thereAreMoreResults') : ''}` : undefined}
         onClear={active ? clear : undefined}
       />
-      <ListChrome list={list} empty={{ title: 'Nenhuma ação registrada', description: 'O que os administradores fizerem fica registrado aqui.' }} onClearFilters={active ? clear : undefined} skeleton={tableFits ? <AdminTableSkeleton columns={5} /> : <AdminStackedSkeleton />}>
+      <ListChrome list={list} empty={{ title: translateUi('noActionsRecorded'), description: translateUi('whateverTheAdministratorsDoItSRegisteredHere') }} onClearFilters={active ? clear : undefined} skeleton={tableFits ? <AdminTableSkeleton columns={5} /> : <AdminStackedSkeleton />}>
         {tableFits ? (
-          <AdminTable caption="Registros de auditoria" className="min-w-[560px] table-fixed">
+          <AdminTable caption={translateUi('auditRecords')} className="min-w-[560px] table-fixed">
             <thead>
               <tr>
-                <AdminTh className="w-[22%]">Quando</AdminTh><AdminTh className="w-[18%]">Ação</AdminTh><AdminTh className="w-[21%]">Administrador</AdminTh><AdminTh className="w-[23%]">Alvo</AdminTh><AdminTh className="w-[16%]">Resultado</AdminTh>
+                <AdminTh className="w-[22%]">{translateUi('when')}</AdminTh><AdminTh className="w-[18%]">{translateUi('action')}</AdminTh><AdminTh className="w-[21%]">{translateUi('administrator')}</AdminTh><AdminTh className="w-[23%]">{translateUi('target2')}</AdminTh><AdminTh className="w-[16%]">{translateUi('result')}</AdminTh>
               </tr>
             </thead>
             <tbody>{list.items.map((row) => <WideRow key={row.id} row={row} />)}</tbody>

@@ -20,7 +20,7 @@ function parseLanguage(value: string | null): Language {
   return value && Object.hasOwn(LANGUAGES, value) ? value as Language : DEFAULT_LANGUAGE;
 }
 
-function savedLanguage(): string | null {
+export function savedLanguage(): string | null {
   try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
 }
 

@@ -11,6 +11,7 @@ export const PREFERENCE_KINDS: Readonly<Record<string, PreferenceKind>> = {
   density: 'token',
   font: 'token',
   timeFormat: 'token',
+  notificationLanguage: 'token',
   'sounds.message': 'boolean',
   'sounds.mention': 'boolean',
   'sounds.call': 'boolean',

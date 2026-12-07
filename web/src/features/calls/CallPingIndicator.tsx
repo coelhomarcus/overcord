@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import { cn } from '@/shared/lib/utils';
@@ -27,6 +28,7 @@ function SignalBars({ bars }: { bars: number }) {
 }
 
 export function CallPingIndicator() {
+  const { t: translateUi } = useTranslation('calls');
   const { reconnecting } = useRoom('reconnecting');
   const state = useRoomState('me');
   const ping = useCallPing();
@@ -48,7 +50,7 @@ export function CallPingIndicator() {
       <TooltipContent side="top" className="flex-col items-start gap-0.5">
         <span className={cn('font-semibold', TONE_TEXT[strength.tone])}>{strength.label}</span>
         <span>{pingLabel}</span>
-        <span className="text-caption font-normal text-text-muted">Tempo de ida e volta até o servidor de voz.</span>
+        <span className="text-caption font-normal text-text-muted">{translateUi('timeToGoBackAndForthToTheVoiceServer')}</span>
         {strength.note && <span className="text-caption font-normal text-text-muted">{strength.note}</span>}
       </TooltipContent>
     </Tooltip>

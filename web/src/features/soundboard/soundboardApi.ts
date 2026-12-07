@@ -1,14 +1,17 @@
+import { i18n as uiI18n } from '@/shared/i18n';
 import { apiFetch, ApiError } from '@/shared/api/api';
 import type { SocialUser } from '@/shared/api/api';
 import { describeApiError } from '@/shared/api/errorText';
 import { uploadWithProgress } from '@/shared/lib/uploadWithProgress';
 
 /** The feature's own refusals, by API code. */
-const SOUND_ERROR_TEXT: Partial<Record<string, string>> = {
-  invalid_sound: 'Não foi possível ler esse áudio.',
-  sound_too_long: 'O som pode ter no máximo 5 segundos.',
-  soundboard_full: 'O servidor já usou todos os espaços de som.',
-};
+function getSoundErrorText(translate = uiI18n.getFixedT(null, 'soundboard')): Partial<Record<string, string>> {
+  return {
+    invalid_sound: translate('optionCouldNotReadThatAudio'),
+    sound_too_long: translate('optionTheSoundCanBeUpToFiveSeconds'),
+    soundboard_full: translate('optionTheServerSAlreadyUsedAllTheSoundSpaces'),
+  };
+}
 
 // Mirrors server/src/modules/soundboard/soundboard.ts.
 export const MAX_SOUND_DURATION_MS = 5000;
@@ -82,5 +85,5 @@ export function deleteServerSound(serverId: string, soundId: string): Promise<vo
 /** The soundboard's own refusals in its words; anything
  * else goes through the shared error copy. */
 export function describeSoundboardError(error: unknown, fallback: string): string {
-  return (error instanceof ApiError && SOUND_ERROR_TEXT[error.code]) || describeApiError(error, fallback);
+  return (error instanceof ApiError && getSoundErrorText()[error.code]) || describeApiError(error, fallback);
 }

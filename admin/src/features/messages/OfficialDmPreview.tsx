@@ -1,5 +1,6 @@
+import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/shared/Avatar';
-import { LOCALE } from '@/shared/lib/locale';
+import { currentLocale } from '@/shared/lib/locale';
 import { cn } from '@/shared/lib/utils';
 import { SealCheckIcon } from '@/shared/ui/icons';
 import { MessageText } from './MessageText';
@@ -19,13 +20,14 @@ interface OfficialIdentity {
 
 /** The tag beside the official account's name. */
 export function OfficialTag({ size = 'sm' }: { size?: 'sm' | 'md' }) {
+  const { t: translateMessagesText } = useTranslation('messages');
   return (
     <span className={cn(
       'inline-flex flex-none select-none items-center gap-0.5 self-center rounded-[4px] bg-accent-primary font-semibold uppercase leading-none tracking-[0.02em] text-white',
       size === 'sm' ? 'h-[15px] pl-[3px] pr-[5px] text-micro' : 'h-[18px] pl-1 pr-1.5 text-caption',
     )}>
       <SealCheckIcon size={size === 'sm' ? 11 : 13} weight="fill" aria-hidden />
-      Oficial
+      {translateMessagesText('official')}
     </span>
   );
 }
@@ -41,7 +43,7 @@ export function OfficialMessage({ account, text, at }: { account: OfficialIdenti
         <div className="flex items-baseline gap-2">
           <span className="truncate text-body font-medium text-text-primary">{account.displayName}</span>
           <OfficialTag />
-          <span className="flex-none select-none text-caption text-text-muted">{at.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}</span>
+          <span className="flex-none select-none text-caption text-text-muted">{at.toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' })}</span>
         </div>
         <div className="text-body leading-[1.375] text-text-message">
           <MessageText text={text} />
@@ -53,6 +55,7 @@ export function OfficialMessage({ account, text, at }: { account: OfficialIdenti
 
 /** The whole DM: header, the message (or where it will go) and the note under it. */
 export function OfficialDmPreview({ account, text, at }: { account: OfficialIdentity; text: string; at: Date }) {
+  const { t: translateUi } = useTranslation('messages');
   return (
     <div className="app-preview flex min-w-0 flex-col overflow-hidden rounded-xl border border-border-default bg-surface-panel font-sans">
       <div className="flex h-12 flex-none items-center gap-2 border-b border-border-subtle px-4">
@@ -64,12 +67,12 @@ export function OfficialDmPreview({ account, text, at }: { account: OfficialIden
         {text.trim() ? (
           <div className="mt-[17px]"><OfficialMessage account={account} text={text} at={at} /></div>
         ) : (
-          <p className="px-4 text-center text-label text-text-faint">Comece a escrever para ver a mensagem aqui.</p>
+          <p className="px-4 text-center text-label text-text-faint">{translateUi('startWritingToSeeTheMessageHere')}</p>
         )}
       </div>
       <div className="mx-4 mb-4 flex items-center gap-3 rounded-lg border border-border-default bg-bg-secondary px-4 py-3">
         <SealCheckIcon size={20} weight="fill" aria-hidden className="flex-none text-accent-text" />
-        <p className="text-label text-text-muted">Esta é a conta oficial do Overcord. Ela só envia avisos e novidades, e não recebe respostas.</p>
+        <p className="text-label text-text-muted">{translateUi('thisIsOvercordSOfficialAccountAndSheJustSendsNotices')}</p>
       </div>
     </div>
   );

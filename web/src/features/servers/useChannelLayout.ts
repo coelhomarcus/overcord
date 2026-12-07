@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useRef, useState } from 'react';
 import type { DragEvent } from 'react';
 import { describeApiError } from '@/shared/api/errorText';
@@ -15,6 +16,7 @@ type DropTarget = { categoryId: string | null; channel?: ChannelSummary };
 type Hover = { zone: string; edge?: 'before' | 'after' };
 
 export function useChannelLayout(server: ServerSummary) {
+  const { t: translateUi } = useTranslation('servers');
   const touchFirst = useMediaQuery(TOUCH_FIRST_QUERY);
   const pending = useRef(false);
   const [saving, setSaving] = useState(false);
@@ -67,7 +69,7 @@ export function useChannelLayout(server: ServerSummary) {
       announce(`${channel.name} foi movido.`);
     } catch (err) {
       setOptimistic(before);
-      setError(describeApiError(err, 'Não foi possível mover o canal. Tente de novo.'));
+      setError(describeApiError(err, translateUi('couldNotMoveChannelTryAgain')));
     }
     pending.current = false;
     setSaving(false);

@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { StickerIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 
@@ -9,17 +11,20 @@ import type { StickerCard } from '@/shared/types/protocol';
 import { useKnownSticker, useMyStickers } from './myStickers';
 import { stickerImageUrl } from './stickersApi';
 
-const ORIGIN_DETAILS = {
-  here: 'Esta figurinha é deste servidor. Você pode usá-la aqui, e em qualquer lugar com o Turbo.',
-  mine: 'Esta figurinha é de um dos seus servidores. Você pode usá-la lá, e em qualquer lugar com o Turbo.',
-  elsewhere: 'Esta figurinha é de um servidor em que você não está. Só os membros dele podem usá-la.',
-  source: 'Esta figurinha é de',
-} as const;
+function getOriginDetails(translate = uiI18n.getFixedT(null, 'stickers')) {
+  return {
+    here: translate('optionYouCanUseItHereAndAnywhereWithTurbo'),
+    mine: translate('optionYouCanUseItThereAndAnywhereWithTurbo'),
+    elsewhere: translate('optionThisFigurineIsFromAServerYouReNotOnAnd'),
+    source: translate('optionThisLittlePictureIsFrom'),
+  } as const;
+}
 
 /** A sent sticker, drawn large and without a bubble, like Discord's. Clicking
  * it says what it is, and which server it is from when the viewer is a member
  * there (ExpressionDetails). `null` is a sticker deleted since. */
 export function StickerMessage({ sticker }: { sticker: StickerCard | null }) {
+  const { t: translateUi } = useTranslation('stickers');
   const [broken, setBroken] = useState(false);
   const known = useKnownSticker(sticker?.id ?? '');
 
@@ -27,7 +32,7 @@ export function StickerMessage({ sticker }: { sticker: StickerCard | null }) {
     return (
       <span className="mt-0.5 inline-flex items-center gap-2 rounded-md border border-border bg-bg-tertiary px-3 py-2 text-label text-text-muted">
         <StickerIcon size={16} className="flex-none" aria-hidden />
-        {sticker ? `Figurinha: ${sticker.name}` : 'Figurinha indisponível'}
+        {sticker ? translateUi('figName2', { name: sticker.name }) : translateUi('unavailableFigurine')}
       </span>
     );
   }
@@ -38,7 +43,7 @@ export function StickerMessage({ sticker }: { sticker: StickerCard | null }) {
     <Popover>
       <PopoverTrigger
         type="button"
-        aria-label={`Figurinha ${name}`}
+        aria-label={translateUi('figurineName', { name })}
         className="mt-0.5 block size-40 rounded-lg focus-ring"
       >
         <img
@@ -62,6 +67,7 @@ export function StickerMessage({ sticker }: { sticker: StickerCard | null }) {
 /** Mounted only while the popover is open: that is when the account's
  * sticker list has to be read, if nothing else has asked for it yet. */
 function StickerDetails({ id, name }: { id: string; name: string }) {
+  const { t: translateUi } = useTranslation('stickers');
   const mine = useMyStickers(useOptionalRoomSelector((room) => room.state.me.userId) ?? null);
   const known = useKnownSticker(id);
   const origin = useExpressionOrigin('stickers', id, known?.serverId, mine.status === 'ready');
@@ -69,8 +75,8 @@ function StickerDetails({ id, name }: { id: string; name: string }) {
     <ExpressionDetails
       picture={<img src={stickerImageUrl(id)} alt="" draggable={false} className="size-12 object-contain" />}
       name={name}
-      description={origin ? ORIGIN_DETAILS[origin.kind] : undefined}
-      sourceLabel="Esta figurinha é de"
+      description={origin ? getOriginDetails(translateUi)[origin.kind] : undefined}
+      sourceLabel={translateUi('thisLittlePictureIsFrom')}
       server={origin?.server}
     />
   );

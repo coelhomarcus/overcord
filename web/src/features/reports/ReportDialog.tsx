@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n as uiI18n } from '@/shared/i18n';
 import { FlagIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 
@@ -9,21 +11,23 @@ import { cn } from '@/shared/lib/utils';
 import { MAX_REPORT_DETAILS, REPORT_CATEGORIES } from './reportCategories';
 import type { ReportCategory, ReportTarget } from './reportCategories';
 
-const CATEGORY_LABEL = {
-  spam: 'Spam ou propaganda',
-  harassment: 'Assédio ou ameaça',
-  inappropriate: 'Conteúdo impróprio',
-  impersonation: 'Falsa identidade',
-  illegal: 'Atividade ilegal',
-  other: 'Outro motivo',
-} as const;
+function getCategoryLabel(translate = uiI18n.getFixedT(null, 'reports')) {
+  return {
+    spam: 'Spam ou propaganda',
+    harassment: translate('optionHarassmentOrThreat'),
+    inappropriate: translate('optionImproperContent'),
+    impersonation: 'Falsa identidade',
+    illegal: 'Atividade ilegal',
+    other: translate('optionAnotherReason'),
+  } as const;
+}
 
 function describeError(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.status === 429) return 'Você enviou muitas denúncias. Espere um pouco.';
-    if (err.status === 404) return 'Não foi possível encontrar o que você quer denunciar.';
+    if (err.status === 429) return uiI18n.t('reports:youVeSentALotOfReports');
+    if (err.status === 404) return uiI18n.t('reports:couldnTFindWhatYouWantedToReport');
   }
-  return 'Não foi possível enviar a denúncia. Tente de novo.';
+  return uiI18n.t('reports:couldNotSendTheComplaintTryAgain');
 }
 
 /** Files a report about an account, a server or a message. The confirmation is
@@ -34,6 +38,7 @@ export function ReportDialog({ target, open, onOpenChange }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t: translateUi } = useTranslation('reports');
   const [category, setCategory] = useState<ReportCategory | null>(null);
   const [details, setDetails] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
@@ -60,7 +65,7 @@ export function ReportDialog({ target, open, onOpenChange }: {
     }
   }
 
-  const noun = target?.type === 'user' ? 'conta' : target?.type === 'server' ? 'servidor' : 'mensagem';
+  const noun = target?.type === 'user' ? translateUi('account') : target?.type === 'server' ? translateUi('server') : translateUi('message');
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
@@ -68,21 +73,21 @@ export function ReportDialog({ target, open, onOpenChange }: {
         <DialogHeader className="border-b border-border px-5 py-4">
           <DialogTitle className="flex items-center gap-2 text-title">
             <FlagIcon size={17} />
-            {`Denunciar ${noun}`}
+            {translateUi('reportNoun', { noun })}
           </DialogTitle>
         </DialogHeader>
         {status === 'sent' ? (
           <div className="px-5 py-6 text-body text-text-secondary">
-            <p className="font-medium text-text-primary">Denúncia enviada.</p>
-            <p className="mt-1 text-label text-text-muted">Obrigado por avisar. A administração vai analisar.</p>
+            <p className="font-medium text-text-primary">{translateUi('complaintSent')}</p>
+            <p className="mt-1 text-label text-text-muted">{translateUi('thanksForTheHeadsUp')}</p>
           </div>
         ) : (
           <div className="flex flex-col gap-4 px-5 py-4">
             <p className="text-label text-text-muted">
-              {target ? <>Sobre <span className="font-medium text-text-secondary">{target.label}</span>. </> : null}
-              Sua denúncia é sigilosa: a pessoa denunciada não vê quem enviou.
+              {target ? <>{translateUi('about')} <span className="font-medium text-text-secondary">{target.label}</span>. </> : null}
+              {translateUi('yourComplaintIsConfidentialThePersonReportedDoesNotSeeWho')}
             </p>
-            <div role="radiogroup" aria-label="Motivo" className="flex flex-col gap-1">
+            <div role="radiogroup" aria-label={translateUi('reason')} className="flex flex-col gap-1">
               {REPORT_CATEGORIES.map((option) => (
                 <button
                   key={option.value}
@@ -98,7 +103,7 @@ export function ReportDialog({ target, open, onOpenChange }: {
                   <span className={cn('grid size-4 place-items-center rounded-full border', category === option.value ? 'border-primary' : 'border-border-strong')}>
                     {category === option.value && <span className="size-2 rounded-full bg-primary" />}
                   </span>
-                  {CATEGORY_LABEL[option.value]}
+                  {getCategoryLabel(translateUi)[option.value]}
                 </button>
               ))}
             </div>
@@ -107,8 +112,8 @@ export function ReportDialog({ target, open, onOpenChange }: {
               onChange={(event) => setDetails(event.target.value)}
               maxLength={MAX_REPORT_DETAILS}
               rows={3}
-              placeholder="Detalhes (opcional)"
-              aria-label="Detalhes"
+              placeholder={translateUi('detailsOptional')}
+              aria-label={translateUi('details')}
               className="resize-none border-border bg-fill-subtle"
             />
             {error && <p role="alert" className="text-label text-red-text">{error}</p>}
@@ -116,12 +121,12 @@ export function ReportDialog({ target, open, onOpenChange }: {
         )}
         <DialogFooter className="border-t border-border px-5 py-4">
           {status === 'sent' ? (
-            <Button type="button" onClick={close}>Fechar</Button>
+            <Button type="button" onClick={close}>{translateUi('close')}</Button>
           ) : (
             <>
-              <Button type="button" variant="ghost" onClick={close}>Cancelar</Button>
+              <Button type="button" variant="ghost" onClick={close}>{translateUi('cancel')}</Button>
               <Button type="button" onClick={() => void submit()} disabled={!category || status === 'sending'}>
-                {status === 'sending' ? 'Enviando…' : 'Enviar denúncia'}
+                {status === 'sending' ? translateUi('sending') : translateUi('sendComplaint')}
               </Button>
             </>
           )}

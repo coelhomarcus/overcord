@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { PencilSimpleIcon, SpeakerHighIcon, TrashIcon, UploadSimpleIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 
@@ -27,6 +28,7 @@ interface ServerSoundsPanelProps {
 /** The server's soundboard, as a page of its settings: what's there, who
  * sent it, and — for whoever sent it or manages expressions — edit and remove. */
 export function ServerSoundsPanel({ serverId, myUserId, canUpload, canManage }: ServerSoundsPanelProps) {
+  const { t: translateUi } = useTranslation('soundboard');
   const { status, sounds, maxSounds, reload } = useServerSounds(serverId);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<ServerSound | null>(null);
@@ -61,23 +63,23 @@ export function ServerSoundsPanel({ serverId, myUserId, canUpload, canManage }: 
       await deleteServerSound(serverId, target.id);
       await reload();
     } catch (err) {
-      setError(describeSoundboardError(err, 'Não foi possível remover o som.'));
+      setError(describeSoundboardError(err, translateUi('unableToRemoveSound')));
     }
   }
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 px-1">
-        <p className="text-label text-text-secondary">Sons que os membros do servidor podem tocar durante as chamadas.</p>
+        <p className="text-label text-text-secondary">{translateUi('soundsThatTheMembersOfTheServerCanPlayDuringCalls')}</p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           {canUpload ? (
             <Button type="button" onClick={openCreate} disabled={status !== 'ready' || free === 0} className="gap-2">
               <UploadSimpleIcon size={16} />
-              Enviar som
+              {translateUi('sendSound')}
             </Button>
           ) : <span />}
           {status === 'ready' && (
-            <span className="select-none text-caption font-medium text-text-muted">{plural(free, `${free} espaço livre de ${maxSounds}`, `${free} espaços livres de ${maxSounds}`, `Nenhum espaço livre de ${maxSounds}`)}</span>
+            <span className="select-none text-caption font-medium text-text-muted">{plural(free, translateUi('freeFreeSpaceMaxsounds', { free, maxSounds }), translateUi('freeFreeSpacesMaxsounds', { free, maxSounds }), translateUi('noFreeSpaceFromMaxsounds', { maxSounds }))}</span>
           )}
         </div>
       </div>
@@ -88,8 +90,8 @@ export function ServerSoundsPanel({ serverId, myUserId, canUpload, canManage }: 
         <div role="table" className="flex flex-col">
           <div role="row" className="grid select-none grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,0.8fr)_4rem] items-center gap-3 border-b border-border px-1.5 pb-2 text-caption font-medium text-text-muted">
             <span role="columnheader">Emoji</span>
-            <span role="columnheader">Nome</span>
-            <span role="columnheader">Enviado por</span>
+            <span role="columnheader">{translateUi('name')}</span>
+            <span role="columnheader">{translateUi('sentBy')}</span>
             <span role="columnheader" />
           </div>
           {sounds.map((sound) => (
@@ -98,7 +100,7 @@ export function ServerSoundsPanel({ serverId, myUserId, canUpload, canManage }: 
               <span role="cell" className="text-[24px] leading-none">{sound.emoji ? <Emoji emoji={sound.emoji} /> : <SpeakerHighIcon size={22} className="text-text-muted" />}</span>
               <span role="cell" className="flex min-w-0 items-center gap-1.5">
                 <span className="truncate text-label font-medium">{sound.name}</span>
-                <Button type="button" variant="ghost" size="icon-xs" aria-label={`Ouvir ${sound.name}`} onClick={() => preview(sound)} className="flex-none text-text-muted hover:text-text-primary">
+                <Button type="button" variant="ghost" size="icon-xs" aria-label={translateUi('listenName', { name: sound.name })} onClick={() => preview(sound)} className="flex-none text-text-muted hover:text-text-primary">
                   <SpeakerHighIcon size={15} />
                 </Button>
               </span>
@@ -109,16 +111,16 @@ export function ServerSoundsPanel({ serverId, myUserId, canUpload, canManage }: 
                     <span className="truncate text-label text-text-secondary">{sound.uploader.displayName}</span>
                   </>
                 ) : (
-                  <span className="truncate text-label text-text-muted">Conta apagada</span>
+                  <span className="truncate text-label text-text-muted">{translateUi('accountDeleted')}</span>
                 )}
               </span>
               <span role="cell" className="flex justify-end gap-0.5">
                 {canEdit(sound) && (
                   <>
-                    <Button type="button" variant="ghost" size="icon-xs" aria-label={`Editar ${sound.name}`} onClick={() => openEdit(sound)} className="text-text-muted hover:text-text-primary">
+                    <Button type="button" variant="ghost" size="icon-xs" aria-label={translateUi('editName', { name: sound.name })} onClick={() => openEdit(sound)} className="text-text-muted hover:text-text-primary">
                       <PencilSimpleIcon size={15} />
                     </Button>
-                    <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remover ${sound.name}`} onClick={() => setDeleteTarget(sound)} className="text-text-muted hover:bg-red/10 hover:text-red-text">
+                    <Button type="button" variant="ghost" size="icon-xs" aria-label={translateUi('removeName', { name: sound.name })} onClick={() => setDeleteTarget(sound)} className="text-text-muted hover:bg-red/10 hover:text-red-text">
                       <TrashIcon size={15} />
                     </Button>
                   </>
@@ -130,15 +132,15 @@ export function ServerSoundsPanel({ serverId, myUserId, canUpload, canManage }: 
       )}
 
       {status === 'ready' && sounds.length === 0 && (
-        <p className="py-10 text-center text-label text-text-muted">Nenhum som ainda. Envie o primeiro!</p>
+        <p className="py-10 text-center text-label text-text-muted">{translateUi('noSoundYet')}</p>
       )}
       {(status === 'loading' || status === 'idle') && (
-        <p className="py-6 text-center text-caption text-text-muted">Carregando sons…</p>
+        <p className="py-6 text-center text-caption text-text-muted">{translateUi('loadingSounds')}</p>
       )}
       {status === 'error' && (
         <div className="flex flex-col items-center gap-2 py-6">
-          <p className="text-caption text-text-muted">Não foi possível carregar os sons.</p>
-          <Button type="button" variant="secondary" size="sm" onClick={() => void reload()}>Tentar de novo</Button>
+          <p className="text-caption text-text-muted">{translateUi('couldNotLoadSounds')}</p>
+          <Button type="button" variant="secondary" size="sm" onClick={() => void reload()}>{translateUi('tryAgain')}</Button>
         </div>
       )}
 
@@ -152,9 +154,9 @@ export function ServerSoundsPanel({ serverId, myUserId, canUpload, canManage }: 
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(next) => { if (!next) setDeleteTarget(null); }}
-        title="Remover som"
-        description={`"${deleteTarget?.name ?? ''}" vai sair dos sons do servidor para todo mundo.`}
-        confirmLabel="Remover"
+        title={translateUi('removeSound')}
+        description={translateUi('value1WillComeOutOfTheServerSoundsForEveryone', { value1: deleteTarget?.name ?? '' })}
+        confirmLabel={translateUi('remove')}
         destructive
         onConfirm={() => void handleDelete()}
       />

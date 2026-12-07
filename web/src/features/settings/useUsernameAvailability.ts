@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useState } from 'react';
 
 import { checkUsernameAvailability } from '@/shared/api/api';
@@ -17,6 +18,7 @@ interface Answer { name: string; status: 'available' | 'taken' | 'error'; error?
  * only counts for the name it was asked about, so a slow reply never labels what is typed now. The server
  * checks again on save; `markTaken` records a save that lost the name to someone else. */
 export function useUsernameAvailability(value: string, currentUsername: string) {
+  const { t: translateUi } = useTranslation('settingsUi');
   const name = value.trim();
   const debounced = useDebouncedValue(name, USERNAME_CHECK_DEBOUNCE_MS);
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -29,10 +31,10 @@ export function useUsernameAvailability(value: string, currentUsername: string) 
       .then((result) => setAnswer({ name: debounced, status: result.available ? 'available' : 'taken' }))
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
-        setAnswer({ name: debounced, status: 'error', error: describeApiError(err, 'Não foi possível verificar agora. O nome será conferido ao salvar.') });
+        setAnswer({ name: debounced, status: 'error', error: describeApiError(err, translateUi('couldNotCheckAvailabilityWeLlCheckTheNameWhenYou')) });
       });
     return () => controller.abort();
-  }, [debounced, name, needsCheck]);
+  }, [debounced, name, needsCheck, translateUi]);
 
   const markTaken = useCallback((taken: string) => setAnswer({ name: taken, status: 'taken' }), []);
 

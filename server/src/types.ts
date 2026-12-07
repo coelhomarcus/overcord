@@ -1,4 +1,5 @@
 import type { Socket } from 'socket.io';
+import type { Locale } from './lib/localization.js';
 
 
 export type Role = 'user' | 'admin';
@@ -130,6 +131,7 @@ export interface PublicParticipant {
 export type AppSocket = Socket & {
   participantId: string | null;
   ip: string;
+  locale?: Locale;
   user: SessionUser;
 };
 

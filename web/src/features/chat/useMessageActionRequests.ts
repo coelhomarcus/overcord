@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef } from 'react';
 import type { ClientMessage, ServerMessage } from '@/shared/types/protocol';
 
@@ -13,20 +14,21 @@ class MessageActionError extends Error {}
  * chat-action-result — so the UI can keep an editor open on failure
  * instead of assuming success. */
 export function useMessageActionRequests(sendWs: (msg: ClientMessage) => boolean) {
+  const { t: translateUi } = useTranslation('chat');
   const pendingRef = useRef(new Map<string, { resolve: () => void; reject: (err: Error) => void; timer: ReturnType<typeof setTimeout> }>());
 
   const request = useCallback((msg: ActionMessage): Promise<void> => new Promise((resolve, reject) => {
     const requestId = crypto.randomUUID();
     if (!sendWs({ ...msg, requestId })) {
-      reject(new MessageActionError('Sem conexão com o servidor. Tente de novo quando reconectar.'));
+      reject(new MessageActionError(translateUi('noServerConnectionTryAgainWhenReconnecting')));
       return;
     }
     const timer = setTimeout(() => {
       pendingRef.current.delete(requestId);
-      reject(new MessageActionError('O servidor não respondeu. Tente de novo.'));
+      reject(new MessageActionError(translateUi('theServerDidnTRespond')));
     }, RESULT_TIMEOUT_MS);
     pendingRef.current.set(requestId, { resolve, reject, timer });
-  }), [sendWs]);
+  }), [sendWs, translateUi]);
 
   const onChatActionResult = useCallback((m: Extract<ServerMessage, { t: 'chat-action-result' }>) => {
     const pending = pendingRef.current.get(m.requestId);

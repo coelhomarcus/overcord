@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n as uiI18n } from '@/shared/i18n';
 import { useCallback, useEffect, useRef } from 'react';
 import type { Dispatch } from 'react';
 import { ConnectionState, LocalAudioTrack, LocalVideoTrack, Track } from 'livekit-client';
@@ -39,7 +41,7 @@ function discardCapture(capture: Capture): void {
 }
 
 function reportCaptureFailure(dispatch: Dispatch<RoomAction>, err: unknown): void {
-  dispatch({ type: 'SET_SHARE_ERROR', message: `Não foi possível capturar a tela: ${(err as Error)?.message}` });
+  dispatch({ type: 'SET_SHARE_ERROR', message: uiI18n.t('calls:unableToCaptureScreenMessage', { message: (err as Error)?.message }) });
 }
 
 /** Asks for a screen or window through the browser. Null when the person cancelled or it failed. */
@@ -95,7 +97,7 @@ async function publishCapture(room: Room, capture: Capture, captureId: string, q
     return false;
   }
 
-  dispatch({ type: 'SET_SHARE_ERROR', message: capture.droppedAudio ? 'Seu navegador não consegue separar o áudio da chamada do áudio desta tela ou janela, então ela foi compartilhada sem áudio para os outros não ouvirem a própria voz de volta. Compartilhe uma aba para incluir áudio.' : null });
+  dispatch({ type: 'SET_SHARE_ERROR', message: capture.droppedAudio ? uiI18n.t('calls:yourBrowserCannotSeparateAudioFromTheAudioCallFromThis') : null });
   dispatch({ type: 'SET_LOCAL_SHARING', sharing: true });
   return true;
 }
@@ -134,15 +136,18 @@ async function replaceCapture(room: Room, capture: Capture, captureId: string, d
     reportCaptureFailure(dispatch, err);
     return false;
   }
-  dispatch({ type: 'SET_SHARE_ERROR', message: capture.droppedAudio ? 'Seu navegador não consegue separar o áudio da chamada do áudio desta tela ou janela, então ela foi compartilhada sem áudio para os outros não ouvirem a própria voz de volta. Compartilhe uma aba para incluir áudio.' : null });
+  dispatch({ type: 'SET_SHARE_ERROR', message: capture.droppedAudio ? uiI18n.t('calls:yourBrowserCannotSeparateAudioFromTheAudioCallFromThis') : null });
   return true;
 }
 
 /** Shown when a share drops to the free plan because the account's Turbo ended. */
-export const TURBO_SHARE_ENDED = 'Seu Turbo acabou, então a transmissão continua em 1080p a 30 fps.';
+export function getTurboShareEnded(translate = uiI18n.getFixedT(null, 'calls')) {
+  return translate('optionYourTurboIsOverSoTheTransmissionIsStillAtP');
+}
 
 /** `turbo`: the account holds Turbo now, which decides the quality a capture may use. */
 export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>, turbo: boolean): ScreenShareApi {
+  const { t: translateUi } = useTranslation('calls');
   const capturing = useRef(false);
   const publishedQuality = useRef<ShareQualityId | null>(null);
   // the plan as it is now, for a capture that was picked while it changed (the picker can stay open for long)
@@ -171,7 +176,7 @@ export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>, turbo
       if (audio) await participant.unpublishTrack(audio, false);
       if (await publishCapture(room, { video: media, audio: audio?.mediaStreamTrack, droppedAudio: false }, captureId, target, dispatch)) {
         publishedQuality.current = target;
-        dispatch({ type: 'SET_SHARE_ERROR', message: TURBO_SHARE_ENDED });
+        dispatch({ type: 'SET_SHARE_ERROR', message: getTurboShareEnded() });
       } else {
         dispatch({ type: 'SET_LOCAL_SHARING', sharing: false });
       }
@@ -189,19 +194,19 @@ export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>, turbo
 
   const startSharing = useCallback(async () => {
     if (room.state !== ConnectionState.Connected) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: 'Ainda conectando ao servidor de vídeo, tente de novo em instantes.' });
+      dispatch({ type: 'SET_SHARE_ERROR', message: translateUi('stillConnectingToTheVideoServerTryAgainInAMoment') });
       return;
     }
     if (!mayPublish(room.localParticipant.permissions, Track.Source.ScreenShare)) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: 'Você não tem permissão para vídeo e tela neste canal' });
+      dispatch({ type: 'SET_SHARE_ERROR', message: translateUi('youCannotUseVideoOrShareYourScreenInThisChannel') });
       return;
     }
     if (!navigator.mediaDevices?.getDisplayMedia) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: 'Seu navegador não suporta captura de tela. Use Chrome, Edge ou Firefox no computador.' });
+      dispatch({ type: 'SET_SHARE_ERROR', message: translateUi('yourBrowserDoesNotSupportScreenshotsUseChromeEdgeOrFirefox') });
       return;
     }
     if (!window.isSecureContext) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: 'Compartilhar tela exige HTTPS (ou http://localhost para testar).' });
+      dispatch({ type: 'SET_SHARE_ERROR', message: translateUi('shareScreenRequiresHttpsOrHttpLocalhostToTest') });
       return;
     }
     if (capturing.current) return;
@@ -220,7 +225,7 @@ export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>, turbo
       capturing.current = false;
     }
     settleOnPlan();
-  }, [dispatch, room, turbo, settleOnPlan]);
+  }, [dispatch, room, turbo, settleOnPlan, translateUi]);
 
   const stopSharing = useCallback(async (): Promise<boolean> => {
     if (room.state !== ConnectionState.Connected) {
@@ -230,12 +235,12 @@ export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>, turbo
     try {
       await room.localParticipant.setScreenShareEnabled(false);
     } catch (err) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: `Não foi possível parar o compartilhamento: ${(err as Error)?.message}` });
+      dispatch({ type: 'SET_SHARE_ERROR', message: translateUi('unableToStopSharingMessage', { message: (err as Error)?.message }) });
       return false;
     }
     dispatch({ type: 'SET_LOCAL_SHARING', sharing: false });
     return true;
-  }, [dispatch, room]);
+  }, [dispatch, room, translateUi]);
 
   const changeSource = useCallback(async () => {
     if (capturing.current) return;
@@ -271,9 +276,9 @@ export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>, turbo
     try {
       await pub.mute();
     } catch (err) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: `Não foi possível pausar a prévia: ${(err as Error)?.message}` });
+      dispatch({ type: 'SET_SHARE_ERROR', message: translateUi('unableToPausePreviewMessage', { message: (err as Error)?.message }) });
     }
-  }, [room, dispatch]);
+  }, [room, dispatch, translateUi]);
 
   const resumeSharePreview = useCallback(async () => {
     const pub = room.localParticipant.getTrackPublication(Track.Source.ScreenShare);
@@ -281,9 +286,9 @@ export function useScreenShare(room: Room, dispatch: Dispatch<RoomAction>, turbo
     try {
       await pub.unmute();
     } catch (err) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: `Não foi possível retomar a prévia: ${(err as Error)?.message}` });
+      dispatch({ type: 'SET_SHARE_ERROR', message: translateUi('unableToResumePreviousMessage', { message: (err as Error)?.message }) });
     }
-  }, [room, dispatch]);
+  }, [room, dispatch, translateUi]);
 
   return { startSharing, stopSharing, changeSource, pauseSharePreview, resumeSharePreview, lowerToFreePlan };
 }

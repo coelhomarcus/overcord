@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { CaretDownIcon, CheckIcon } from '@/shared/ui/icons';
 
@@ -29,6 +30,7 @@ export function MultiSelect({ label, placeholder, options, value, onChange, onSu
   onChange: (next: string[]) => void;
   onSubmit: () => void;
 }) {
+  const { t: translateSearchText } = useTranslation('search');
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('');
   const listId = useId();
@@ -88,7 +90,7 @@ export function MultiSelect({ label, placeholder, options, value, onChange, onSu
               </button>
             );
           })}
-          {!shown.length && <p className="px-2 py-2 text-label text-text-muted">Nada encontrado</p>}
+          {!shown.length && <p className="px-2 py-2 text-label text-text-muted">{translateSearchText('noResultsFound')}</p>}
         </div>
       </PopoverContent>
     </Popover>

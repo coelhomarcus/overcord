@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { HashIcon, MagnifyingGlassIcon, SpeakerHighIcon, TrashIcon, XIcon } from '@/shared/ui/icons';
 
@@ -12,40 +14,44 @@ import { FILTER_ICONS, KIND_ICONS, matchingChannels, matchingKinds, matchingMemb
 import { clearSearchHistory, rememberSearch, useSearchHistory } from './searchHistory';
 import { useSearchMembers } from './useSearchMembers';
 import { sameScope } from './searchScope';
-import { CONTENT_KIND_LABEL } from './searchText';
+import { getContentKindLabel } from './searchText';
 
-const SECTION_LABEL = {
-  from: 'Do usuário',
-  in: 'No canal',
-  has: 'A mensagem contém',
-  mentions: 'Menciona o usuário',
-  history: 'Histórico',
-  noMatch: 'Nada encontrado',
-} as const;
+function getSectionLabel(translate = uiI18n.getFixedT(null, 'search')) {
+  return {
+    from: translate('optionUser'),
+    in: translate('optionOnTheChannel'),
+    has: translate('optionOpenMessage'),
+    mentions: translate('optionMentionsTheUser'),
+    history: translate('optionHistory'),
+    noMatch: 'Nada encontrado',
+  } as const;
+}
 
-const FILTER_TEXT = {
-  title: 'Filtros',
-  from: {
-    title: 'De um usuário específico',
-    hint: 'usuário',
-  },
-  in: {
-    title: 'Enviado em um canal específico',
-    hint: 'canal',
-  },
-  has: {
-    title: 'Inclui um tipo específico de dados',
-    hint: 'link, anexo ou arquivo',
-  },
-  mentions: {
-    title: 'Menciona um usuário específico',
-    hint: 'usuário',
-  },
-  more: {
-    title: 'Mais filtros',
-    hint: 'datas, tipo de autor e muito mais',
-  },
-} as const;
+function getFilterText(translate = uiI18n.getFixedT(null, 'search')) {
+  return {
+    title: translate('optionFilters'),
+    from: {
+      title: translate('optionFromASpecificUser'),
+      hint: translate('optionUser2'),
+    },
+    in: {
+      title: translate('optionSentOnASpecificChannel'),
+      hint: translate('optionChannel'),
+    },
+    has: {
+      title: translate('optionIncludesASpecificTypeOfData'),
+      hint: translate('optionLinkAttachmentOrFile'),
+    },
+    mentions: {
+      title: translate('optionMentionASpecificUser'),
+      hint: translate('optionUser2'),
+    },
+    more: {
+      title: translate('optionMoreFilters'),
+      hint: translate('optionDatesTypeOfAuthorAndMore'),
+    },
+  } as const;
+}
 
 const KEY_LABEL = {
   from: 'de:',
@@ -82,6 +88,7 @@ export interface SearchFieldProps {
  * a popover that offers the filters, then their values, and the recent
  * searches, and Enter to search. Shows the search the results panel is on. */
 export function SearchField({ scope, scopeName, onOpenFilters, fullWidth = false, autoFocus = false }: SearchFieldProps) {
+  const { t: translateUi } = useTranslation('search');
   const { messageSearch, runMessageSearch, closeMessageSearch, conversations } = useRoom('messageSearch', 'runMessageSearch', 'closeMessageSearch', 'conversations');
   const contextId = 'serverId' in scope ? scope.serverId : scope.conversationId;
   const shownQuery = messageSearch && sameScope(messageSearch.scope, scope) ? messageSearch.query : null;
@@ -103,7 +110,7 @@ export function SearchField({ scope, scopeName, onOpenFilters, fullWidth = false
   const members = useSearchMembers(scope, open && (pendingKey === 'from' || pendingKey === 'mentions'));
   const serverId = 'serverId' in scope ? scope.serverId : null;
   const channels = searchableChannels(conversations, serverId);
-  const kindLabel = (kind: ContentKind) => CONTENT_KIND_LABEL[kind];
+  const kindLabel = (kind: ContentKind) => getContentKindLabel(translateUi)[kind];
 
   function addChip(token: SearchToken) {
     setDraft((current) => ({ ...addToken(current, token), text: '' }));
@@ -142,12 +149,12 @@ export function SearchField({ scope, scopeName, onOpenFilters, fullWidth = false
   const query = draft.text.trim();
   let heading: string | null = null;
   if (pendingKey === 'from' || pendingKey === 'mentions') {
-    heading = SECTION_LABEL[pendingKey];
+    heading = getSectionLabel(translateUi)[pendingKey];
     for (const user of matchingMembers(members, query)) {
       options.push({ id: `user-${user.id}`, content: <MemberOption user={user} />, pick: () => addChip({ key: pendingKey, value: user.id, label: user.username }) });
     }
   } else if (pendingKey === 'in') {
-    heading = 'No canal';
+    heading = translateUi('onTheChannel');
     for (const channel of matchingChannels(channels, query)) {
       const Icon = channel.type === 'voice' ? SpeakerHighIcon : HashIcon;
       options.push({
@@ -157,7 +164,7 @@ export function SearchField({ scope, scopeName, onOpenFilters, fullWidth = false
       });
     }
   } else if (pendingKey === 'has') {
-    heading = 'A mensagem contém';
+    heading = translateUi('openMessage');
     for (const kind of matchingKinds(query, kindLabel)) {
       const Icon = KIND_ICONS[kind];
       options.push({
@@ -167,21 +174,21 @@ export function SearchField({ scope, scopeName, onOpenFilters, fullWidth = false
       });
     }
   } else {
-    heading = 'Filtros';
+    heading = translateUi('filters');
     // a DM has one conversation: nothing to choose a channel from
     const keys = (['from', 'in', 'has', 'mentions'] as TokenKey[]).filter((key) => key !== 'in' || serverId);
     for (const key of keys) {
       const Icon = FILTER_ICONS[key];
       options.push({
         id: `filter-${key}`,
-        content: <FilterOption icon={<Icon size={20} />} title={FILTER_TEXT[key].title} keyLabel={KEY_LABEL[key]} hint={FILTER_TEXT[key].hint} />,
+        content: <FilterOption icon={<Icon size={20} />} title={getFilterText(translateUi)[key].title} keyLabel={KEY_LABEL[key]} hint={getFilterText(translateUi)[key].hint} />,
         pick: () => startKey(key),
       });
     }
     const MoreIcon = FILTER_ICONS.more;
     options.push({
       id: 'filter-more',
-      content: <FilterOption icon={<MoreIcon size={20} />} title="Mais filtros" hint="datas, tipo de autor e muito mais" />,
+      content: <FilterOption icon={<MoreIcon size={20} />} title={translateUi('moreFilters')} hint={translateUi('datesTypeOfAuthorAndMore')} />,
       pick: () => { setOpen(false); onOpenFilters(draft); },
     });
   }
@@ -233,7 +240,7 @@ export function SearchField({ scope, scopeName, onOpenFilters, fullWidth = false
   }
 
   const hasContent = !isEmptyQuery(draft) || pendingKey !== null;
-  const placeholder = draft.tokens.length || pendingKey ? '' : scopeName ? `Buscar ${scopeName}` : 'Buscar';
+  const placeholder = draft.tokens.length || pendingKey ? '' : scopeName ? translateUi('searchScopename', { scopeName }) : translateUi('search');
 
   return (
     <div className={cn('relative flex-none', fullWidth ? 'w-full' : 'ml-1 w-[243px] transition-[width] duration-200 ease-out-expo focus-within:w-[320px] motion-reduce:transition-none')}>
@@ -248,8 +255,8 @@ export function SearchField({ scope, scopeName, onOpenFilters, fullWidth = false
             // the phone sheet opens to type a search: it focuses this (shared/ui/motion/sheet.tsx)
             data-autofocus={autoFocus || undefined}
             role="combobox"
-            aria-label="Buscar mensagens"
-            aria-description="Use as setas para destacar uma sugestão, Espaço para selecioná-la e Enter para buscar."
+            aria-label={translateUi('openMessage2')}
+            aria-description={translateUi('useArrowKeysToHighlightASuggestionSpaceToSelectIt')}
             aria-expanded={open}
             aria-controls={listId}
             aria-autocomplete="list"
@@ -273,7 +280,7 @@ export function SearchField({ scope, scopeName, onOpenFilters, fullWidth = false
           />
         </div>
         {hasContent || messageSearch ? (
-          <button type="button" aria-label="Limpar busca" onClick={clearAll} className="grid size-6 flex-none place-items-center rounded-md text-text-secondary transition-colors hover:text-text-primary focus-ring">
+          <button type="button" aria-label={translateUi('clearSearch')} onClick={clearAll} className="grid size-6 flex-none place-items-center rounded-md text-text-secondary transition-colors hover:text-text-primary focus-ring">
             <XIcon size={16} />
           </button>
         ) : (
@@ -288,16 +295,16 @@ export function SearchField({ scope, scopeName, onOpenFilters, fullWidth = false
             fullWidth ? 'left-0' : 'w-[min(22.5rem,calc(100vw-1.5rem))]')}
         >
           {heading && <p className="select-none px-4 pb-1 pt-1 text-label font-semibold text-text-secondary">{heading}</p>}
-          <ul id={listId} role="listbox" aria-label={heading ?? 'Buscar mensagens'} className="flex max-h-[min(26rem,60dvh)] flex-col overflow-y-auto px-2">
+          <ul id={listId} role="listbox" aria-label={heading ?? translateUi('openMessage2')} className="flex max-h-[min(26rem,60dvh)] flex-col overflow-y-auto px-2">
             {options.map((option) => (
               <OptionRow key={option.id} id={`${listId}-${option.id}`} option={option} active={option === activeOption} />
             ))}
-            {!options.length && <li className="select-none px-2 py-2 text-label text-text-muted">Nada encontrado</li>}
+            {!options.length && <li className="select-none px-2 py-2 text-label text-text-muted">{translateUi('noResultsFound')}</li>}
             {showHistory && (
               <>
                 <li role="presentation" className="-mx-2 mt-2 flex items-center justify-between border-t border-border-default px-4 pb-1 pt-3">
-                  <span className="select-none text-label font-semibold text-text-secondary">Histórico</span>
-                  <button type="button" aria-label="Limpar histórico" onClick={() => clearSearchHistory(contextId)} className="grid size-7 place-items-center rounded-md text-text-secondary transition-colors hover:text-text-primary focus-ring">
+                  <span className="select-none text-label font-semibold text-text-secondary">{translateUi('history')}</span>
+                  <button type="button" aria-label={translateUi('clearHistory')} onClick={() => clearSearchHistory(contextId)} className="grid size-7 place-items-center rounded-md text-text-secondary transition-colors hover:text-text-primary focus-ring">
                     <TrashIcon size={18} weight="fill" />
                   </button>
                 </li>
@@ -350,12 +357,13 @@ function MemberOption({ user }: { user: PublicUser }) {
 }
 
 function Chip({ token, kindLabel, onRemove }: { token: SearchToken; kindLabel: (kind: ContentKind) => string; onRemove: () => void }) {
+  const { t: translateUi } = useTranslation('search');
   const label = token.key === 'has' ? kindLabel(token.value as ContentKind) : token.label;
   return (
     <span className="inline-flex max-w-full flex-none items-center gap-1 rounded-md bg-bg-tertiary py-0.5 pl-1.5 pr-0.5 text-label text-text-primary">
       <strong className="font-semibold text-text-strong">{KEY_LABEL[token.key]}</strong>
       <span className="truncate">{label}</span>
-      <button type="button" aria-label={`Remover filtro ${label}`} onClick={onRemove} className="grid size-4 flex-none place-items-center rounded-sm text-text-muted hover:text-text-primary focus-ring">
+      <button type="button" aria-label={translateUi('removeFilterLabel', { label })} onClick={onRemove} className="grid size-4 flex-none place-items-center rounded-sm text-text-muted hover:text-text-primary focus-ring">
         <XIcon size={12} />
       </button>
     </span>

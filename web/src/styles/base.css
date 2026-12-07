@@ -287,8 +287,9 @@ html, body {
    a Tailwind utility on purpose: the unlayered `*` rules above would beat anything
    in the utilities layer, and once `scrollbar-width` is set browsers ignore the
    ::-webkit-scrollbar rules. */
-.scrollbar-none { scrollbar-width: none; }
-.scrollbar-none::-webkit-scrollbar { display: none; }
+/* Base UI selects reuse the same rules from this stylesheet under CSP. */
+.scrollbar-none, .base-ui-disable-scrollbar { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar, .base-ui-disable-scrollbar::-webkit-scrollbar { display: none; }
 
 
 @theme inline {

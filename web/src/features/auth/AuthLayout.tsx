@@ -33,7 +33,7 @@ export function AuthBackdrop({ children }: { children: ReactNode }) {
         <span className="text-heading font-extrabold tracking-tight">Overcord</span>
       </div>
       <div className="flex w-full justify-center sm:max-w-120">{children}</div>
-      <LanguageSelect className="mt-4 text-white" />
+      <LanguageSelect className="mt-4" />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ChatAttachment as ChatAttachmentData } from '@/shared/types/protocol';
@@ -47,10 +48,11 @@ function MediaImage({ attachment, className, onNaturalSize }: { attachment: Chat
  * fixed height holds it while it loads, then takes the picture's own
  * proportions once the browser reports them (no bars around an odd shape). */
 function LegacyImageButton({ attachment, onOpen, className }: { attachment: ChatAttachmentData; onOpen: () => void; className: string }) {
+  const { t: translateUi } = useTranslation('chat');
   return (
     <button
       type="button"
-      aria-label={`Abrir ${attachment.name}`}
+      aria-label={translateUi('openName', { name: attachment.name })}
       onClick={onOpen}
       {...warmHandlers(attachment)}
       className={className}
@@ -75,6 +77,7 @@ function warmHandlers(attachment: ChatAttachmentData) {
 }
 
 function MessageMediaBody({ attachments }: { attachments: ChatAttachmentData[] }) {
+  const { t: translateUi } = useTranslation('chat');
   const openMedia = useOpenMedia();
   // data-attachment-id names which one a right-click is on (GlobalContextMenu
   // offers taking it out); `contents` keeps the child's own box and widths
@@ -92,7 +95,7 @@ function MessageMediaBody({ attachments }: { attachments: ChatAttachmentData[] }
     const attachment = visual[0]!;
     const box = singleImageBox(attachment);
     pictures = tagged(attachment, box ? (
-      <button type="button" aria-label={`Abrir ${attachment.name}`} onClick={() => openAt(0)} {...warmHandlers(attachment)} style={{ width: box.width, aspectRatio: box.aspectRatio }} className={cn(cellButton, 'rounded-lg')}>
+      <button type="button" aria-label={translateUi('openName', { name: attachment.name })} onClick={() => openAt(0)} {...warmHandlers(attachment)} style={{ width: box.width, aspectRatio: box.aspectRatio }} className={cn(cellButton, 'rounded-lg')}>
         <MediaImage attachment={attachment} className="block size-full object-cover" />
       </button>
     ) : (
@@ -110,7 +113,7 @@ function MessageMediaBody({ attachments }: { attachments: ChatAttachmentData[] }
           <div key={attachment.id} data-attachment-id={attachment.id} style={{ gridArea: layout.areas[index] }} className="relative min-h-0 min-w-0">
             <button
               type="button"
-              aria-label={`Abrir ${attachment.name} (${index + 1} de ${visual.length})`}
+              aria-label={translateUi('openNameValue2OfLength', { name: attachment.name, value2: index + 1, length: visual.length })}
               onClick={() => openAt(index)}
               {...warmHandlers(attachment)}
               className={cn(cellButton, 'size-full')}

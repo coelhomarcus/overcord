@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { CameraIcon, CheckIcon, MinusIcon, XIcon } from '@/shared/ui/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
@@ -25,8 +27,7 @@ import {
 } from './serversApi';
 import { channelSettingsTabs, type ChannelSettingsTab } from './serverUtils';
 import { useSaveBar } from '@/shared/hooks/useSaveBar';
-import { PERMISSION_LABEL } from './permissionText';
-import { PERMISSION_HINT } from './permissionText';
+import { getPermissionHint, getPermissionLabel } from './permissionText';
 
 const OVERWRITE_LABEL = {
   allow: 'Permitir',
@@ -36,7 +37,9 @@ const OVERWRITE_LABEL = {
 
 type TabKey = ChannelSettingsTab;
 
-const TAB_LABEL: Record<TabKey, string> = { overview: 'Visão geral', permissions: 'Permissões', webhooks: 'Integrações', delete: 'Excluir canal' };
+function getTabLabel(translate = uiI18n.getFixedT(null, 'servers')): Record<TabKey, string> {
+  return { overview: translate('optionOverview'), permissions: translate('optionPermissions'), webhooks: translate('optionIntegrations'), delete: translate('optionDeleteChannel') };
+}
 type Tri = 'allow' | 'inherit' | 'deny';
 
 function TriState({ value, onChange, disabled }: { value: Tri; onChange: (next: Tri) => void; disabled?: boolean }) {
@@ -58,6 +61,9 @@ function TriState({ value, onChange, disabled }: { value: Tri; onChange: (next: 
 }
 
 function Permissions({ server, channel }: { server: ServerSummary; channel: ChannelSummary }) {
+  const { t: translateUi } = useTranslation('servers');
+  const permissionLabels = getPermissionLabel(translateUi);
+  const permissionHints = getPermissionHint(translateUi);
   const state = useRoomState('me');
   const roles = [...server.roles].sort((a, b) => b.position - a.position);
   // what the server lets this member put in a channel's overwrite: bits they hold there
@@ -83,15 +89,15 @@ function Permissions({ server, channel }: { server: ServerSummary; channel: Chan
 
   return (
     <>
-      <SectionTitle>Permissões</SectionTitle>
-      {channel.permissionsSynced && channel.categoryId && <p className="rounded-md bg-fill-subtle p-3 text-label text-text-secondary">Este canal segue as permissões da categoria. Mudar algo aqui deixa de segui-las.</p>}
+      <SectionTitle>{translateUi('permissions')}</SectionTitle>
+      {channel.permissionsSynced && channel.categoryId && <p className="rounded-md bg-fill-subtle p-3 text-label text-text-secondary">{translateUi('thisChannelFollowsTheCategoryPermissionsChangeSomethingHereStopsFollowing')}</p>}
       {!channel.permissionsSynced && channel.categoryId && (
         <Button type="button" variant="outline" className="self-start" onClick={() => void updateChannel(channel.id, { permissionsSynced: true }).catch((err: unknown) => setError(describeApiError(err)))}>
-          Sincronizar com a categoria
+          {translateUi('synchronizeWithCategory')}
         </Button>
       )}
       {error && <p role="alert" className="text-label text-red-text">{error}</p>}
-      {!editable && <p role="note" className="rounded-md bg-fill-subtle p-3 text-label text-text-secondary">Este cargo está no seu nível ou acima, então você não pode mudá-lo.</p>}
+      {!editable && <p role="note" className="rounded-md bg-fill-subtle p-3 text-label text-text-secondary">{translateUi('thisPositionIsOnYourLevelOrAboveSoYouCan')}</p>}
       <div className="flex gap-6 max-md:flex-col">
         <ul className="flex w-48 flex-none flex-col gap-0.5">
           {roles.map((role) => (
@@ -110,8 +116,8 @@ function Permissions({ server, channel }: { server: ServerSummary; channel: Chan
             return (
               <li key={name} className="flex items-center gap-4 py-3">
                 <span className="flex-1">
-                  <span className="block text-label font-medium">{PERMISSION_LABEL[name]}</span>
-                  <span className="block text-caption text-text-muted">{PERMISSION_HINT[name]}</span>
+                  <span className="block text-label font-medium">{permissionLabels[name]}</span>
+                  <span className="block text-caption text-text-muted">{permissionHints[name]}</span>
                 </span>
                 <TriState value={value} disabled={!editable || !hasPermission(grantable, bit)} onChange={(next) => void set(bit, next)} />
               </li>
@@ -128,6 +134,7 @@ function Permissions({ server, channel }: { server: ServerSummary; channel: Chan
 function WebhookCard({ channel, webhook, onChanged, onReveal, onError }: {
   channel: ChannelSummary; webhook: WebhookInfo; onChanged: () => Promise<unknown>; onReveal: (url: string) => void; onError: (message: string | null) => void;
 }) {
+  const { t: translateUi } = useTranslation('servers');
   const fileRef = useRef<HTMLInputElement>(null);
   const [crop, setCrop] = useState<{ file: File; src: string } | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -158,7 +165,7 @@ function WebhookCard({ channel, webhook, onChanged, onReveal, onError }: {
 
   return (
     <li className="flex items-start gap-4 rounded-lg border border-border-divider bg-bg-card p-4 max-sm:flex-col">
-      <button type="button" disabled={uploading} onClick={() => fileRef.current?.click()} aria-label={`Imagem do webhook ${webhook.name}`}
+      <button type="button" disabled={uploading} onClick={() => fileRef.current?.click()} aria-label={translateUi('screenshotOfWebhookName', { name: webhook.name })}
         className="group/avatar relative flex-none rounded-full focus-ring">
         <GroupAvatar id={channel.id} title={webhook.name} avatar={webhook.avatar} size={80} />
         <span aria-hidden className="absolute inset-0 grid place-items-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100">
@@ -168,13 +175,13 @@ function WebhookCard({ channel, webhook, onChanged, onReveal, onError }: {
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={pick} />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <label className="flex flex-col gap-2">
-          <span className="text-body font-medium text-text-primary">Nome</span>
+          <span className="text-body font-medium text-text-primary">{translateUi('name')}</span>
           {/* the name is what its messages are signed with: renamed in place, saved on leaving the field */}
           <Input
             key={webhook.name}
             defaultValue={webhook.name}
             maxLength={80}
-            aria-label={`Nome do webhook ${webhook.name}`}
+            aria-label={translateUi('nameOfWebhookName', { name: webhook.name })}
             onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
             onBlur={(e) => {
               const next = e.currentTarget.value.trim();
@@ -184,19 +191,20 @@ function WebhookCard({ channel, webhook, onChanged, onReveal, onError }: {
           />
         </label>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="secondary" disabled={uploading} onClick={() => fileRef.current?.click()}>Alterar imagem</Button>
-          {webhook.avatar && <Button type="button" variant="secondary" onClick={() => void run(() => updateWebhook(channel.id, webhook.id, { avatar: '' }))}>Remover imagem</Button>}
-          <Button type="button" variant="secondary" onClick={() => void run(async () => { const { webhook: secret } = await rotateWebhook(channel.id, webhook.id); onReveal(secret.url); })}>Gerar nova URL</Button>
-          <Button type="button" variant="danger-outline" className="ml-auto" onClick={() => void run(() => deleteWebhook(channel.id, webhook.id))}>Excluir</Button>
+          <Button type="button" variant="secondary" disabled={uploading} onClick={() => fileRef.current?.click()}>{translateUi('changeImage')}</Button>
+          {webhook.avatar && <Button type="button" variant="secondary" onClick={() => void run(() => updateWebhook(channel.id, webhook.id, { avatar: '' }))}>{translateUi('removeImage')}</Button>}
+          <Button type="button" variant="secondary" onClick={() => void run(async () => { const { webhook: secret } = await rotateWebhook(channel.id, webhook.id); onReveal(secret.url); })}>{translateUi('generateNewUrl')}</Button>
+          <Button type="button" variant="danger-outline" className="ml-auto" onClick={() => void run(() => deleteWebhook(channel.id, webhook.id))}>{translateUi('delete')}</Button>
         </div>
       </div>
-      <ImageCropDialog open={!!crop} imageSrc={crop?.src ?? null} aspect={1} cropShape="round" title="Alterar imagem"
+      <ImageCropDialog open={!!crop} imageSrc={crop?.src ?? null} aspect={1} cropShape="round" title={translateUi('changeImage')}
         onCancel={() => setCrop(null)} onConfirm={(area) => void confirmCrop(area)} />
     </li>
   );
 }
 
 function Webhooks({ channel }: { channel: ChannelSummary }) {
+  const { t: translateUi } = useTranslation('servers');
   const [items, setItems] = useState<WebhookInfo[]>([]);
   const [revealed, setRevealed] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -209,10 +217,10 @@ function Webhooks({ channel }: { channel: ChannelSummary }) {
   };
   return (
     <>
-      <SectionTitle description="Webhooks deixam sistemas externos postarem neste canal.">Integrações</SectionTitle>
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => { const { webhook } = await createWebhook(channel.id, name || 'Capitão Gancho'); setRevealed(webhook.url); setName(''); }); }}>
-        <Input value={name} maxLength={80} placeholder="Capitão Gancho" onChange={(e) => setName(e.target.value)} />
-        <Button type="submit" size="lg">Novo webhook</Button>
+      <SectionTitle description={translateUi('webhooksLetExternalSystemsPostOnThisChannel')}>{translateUi('integrations')}</SectionTitle>
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => { const { webhook } = await createWebhook(channel.id, name || translateUi('captainHook')); setRevealed(webhook.url); setName(''); }); }}>
+        <Input value={name} maxLength={80} placeholder={translateUi('captainHook')} onChange={(e) => setName(e.target.value)} />
+        <Button type="submit" size="lg">{translateUi('newWebhook')}</Button>
       </form>
       {revealed && <WebhookUrlReveal url={revealed} />}
       {error && <p role="alert" className="text-label text-red-text">{error}</p>}
@@ -226,37 +234,38 @@ function Webhooks({ channel }: { channel: ChannelSummary }) {
 }
 
 export function ChannelSettingsModal({ server, channel, onClose }: { server: ServerSummary; channel: ChannelSummary; onClose: () => void }) {
+  const { t: translateUi } = useTranslation('servers');
   const [name, setName] = useState(channel.name);
   const [topic, setTopic] = useState(channel.topic);
   const [confirmDelete, setConfirmDelete] = useState(false);
   useEffect(() => { setName(channel.name); setTopic(channel.topic); }, [channel.name, channel.topic]);
   const bar = useSaveBar({ name, topic }, name !== channel.name || topic !== channel.topic);
   const tabs: (SettingsTab & { key: TabKey })[] = channelSettingsTabs(server, channel)
-    .map((key) => ({ key, label: TAB_LABEL[key], danger: key === 'delete' || undefined }));
+    .map((key) => ({ key, label: getTabLabel(translateUi)[key], danger: key === 'delete' || undefined }));
   const [selectedTab, setTab] = useState<TabKey>(tabs[0]?.key ?? 'overview');
   const tab = tabs.some(({ key }) => key === selectedTab) ? selectedTab : tabs[0]?.key;
   if (!tab) return null;
   const heading = channel.type === 'text' ? `# ${channel.name}` : channel.name;
 
   return (
-    <SettingsShell label={`Configurações de ${channel.name}`} heading={heading} tabs={tabs} current={tab} onSelect={(key) => setTab(key as TabKey)} onClose={onClose}>
+    <SettingsShell label={translateUi('settingsName', { name: channel.name })} heading={heading} tabs={tabs} current={tab} onSelect={(key) => setTab(key as TabKey)} onClose={onClose}>
       {tab === 'overview' && (
         <form className="flex flex-col gap-4" onSubmit={(e) => {
           e.preventDefault();
           void bar.save(() => updateChannel(channel.id, { name, topic }));
         }}>
-          <SectionTitle>Visão geral</SectionTitle>
+          <SectionTitle>{translateUi('overview')}</SectionTitle>
           <label className="flex flex-col gap-1.5">
-            <span className="text-body font-medium text-text-primary">Nome do canal</span>
+            <span className="text-body font-medium text-text-primary">{translateUi('channelName')}</span>
             <Input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
           </label>
           {channel.type === 'text' && (
             <label className="flex flex-col gap-1.5">
-              <span className="text-body font-medium text-text-primary">Tópico do canal</span>
-              <Textarea value={topic} maxLength={1024} rows={3} placeholder="Diga a todos como usar este canal" onChange={(e) => setTopic(e.target.value)} />
+              <span className="text-body font-medium text-text-primary">{translateUi('channelTopic')}</span>
+              <Textarea value={topic} maxLength={1024} rows={3} placeholder={translateUi('tellEveryoneHowToUseThisChannel')} onChange={(e) => setTopic(e.target.value)} />
             </label>
           )}
-          <FloatingBar open={bar.visible} label={`Salvar alterações do canal ${channel.name}`} status={bar.status} error={bar.error} saveDisabled={!name.trim()}
+          <FloatingBar open={bar.visible} label={translateUi('saveChannelChangesName', { name: channel.name })} status={bar.status} error={bar.error} saveDisabled={!name.trim()}
             onReset={() => { setName(channel.name); setTopic(channel.topic); bar.clearError(); }} />
         </form>
       )}
@@ -264,9 +273,9 @@ export function ChannelSettingsModal({ server, channel, onClose }: { server: Ser
       {tab === 'webhooks' && <Webhooks channel={channel} />}
       {tab === 'delete' && (
         <>
-          <SectionTitle>Excluir canal</SectionTitle>
-          <p className="text-label text-text-secondary">{`Excluir ${channel.name} apaga todas as mensagens e arquivos dele.`}</p>
-          <Button type="button" variant="destructive" className="self-start" onClick={() => setConfirmDelete(true)}>Excluir canal</Button>
+          <SectionTitle>{translateUi('deleteChannel')}</SectionTitle>
+          <p className="text-label text-text-secondary">{translateUi('deleteNameDeletesAllMessagesAndFilesFromIt', { name: channel.name })}</p>
+          <Button type="button" variant="destructive" className="self-start" onClick={() => setConfirmDelete(true)}>{translateUi('deleteChannel')}</Button>
           {confirmDelete && <ChannelDeleteDialog channel={channel} onClose={() => setConfirmDelete(false)} onDeleted={onClose} />}
         </>
       )}

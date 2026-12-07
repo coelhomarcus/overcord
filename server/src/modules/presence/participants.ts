@@ -1,3 +1,4 @@
+import { localizeErrorMessage } from '../../http/errorMessages.js';
 import crypto from 'node:crypto';
 import type { ErrorCode } from '../../http/errors.js';
 import { config } from '../../config/env.js';
@@ -254,8 +255,23 @@ export function ipOf(socket: AppSocket): string {
 
 export function send(socket: AppSocket | null | undefined, obj: { t: string; [key: string]: unknown }): void {
   if (socket && socket.connected) {
-    try { socket.emit(obj.t, obj); } catch { /* socket dying */ }
+    try {
+      socket.emit(obj.t, socket.locale === 'en' ? localizedReply(obj) : obj);
+    } catch { /* socket dying */ }
   }
+}
+
+function localizedReply(obj: { t: string; [key: string]: unknown }) {
+  if ((obj.t === 'error' || obj.t === 'profile-result') && typeof obj.message === 'string') {
+    return { ...obj, message: localizeErrorMessage(obj.message, 'en') };
+  }
+  if (obj.t === 'chat-action-result' || obj.t === 'chat-send-result') {
+    const error = obj.error as { message?: unknown } | undefined;
+    if (typeof error?.message === 'string') {
+      return { ...obj, error: { ...error, message: localizeErrorMessage(error.message, 'en') } };
+    }
+  }
+  return obj;
 }
 
 /** The one way to put an `error` message on a socket, so its code is always a registered one. */

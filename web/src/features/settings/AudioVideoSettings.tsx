@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { HeadphonesIcon, MicrophoneIcon, VideoCameraIcon } from '@/shared/ui/icons';
 import { Track } from 'livekit-client';
 import type { LocalAudioTrack } from 'livekit-client';
@@ -13,7 +14,7 @@ import { CameraPreview, DeviceSelect, MicTest, SpeakerTestLink } from './DeviceP
 import { SettingsDivider, SettingsRadioGroup, SettingsRow, SettingsSection, SettingsSections, SettingsSubheading } from '@/shared/ui/settings-layout';
 import { useMediaDevices } from './useMediaDevices';
 import type { MediaDevicesStatus } from './useMediaDevices';
-import { INPUT_PROFILE_TEXT } from '@/features/calls/callText';
+import { getInputProfileText } from '@/features/calls/callText';
 
 const log = logger.child({ component: 'av-settings' });
 const INPUT_PROFILES: InputProfile[] = ['voice-isolation', 'studio'];
@@ -44,6 +45,8 @@ function VolumeField({ label, value, onChange }: { label: string; value: number;
 }
 
 export function AudioVideoSettings() {
+  const { t: translateCalls } = useTranslation('calls');
+  const { t: translateUi } = useTranslation('settingsUi');
   const {
     livekitRoom, mirrorCameraPreview, setMirrorCameraPreview,
     showTileBanners, setShowTileBanners, showStats, setShowStats, hideAudioOnlyTiles, setHideAudioOnlyTiles,
@@ -67,51 +70,51 @@ export function AudioVideoSettings() {
 
   return (
     <SettingsSections>
-      <SettingsSection id="voice" title="Voz" description="Os dispositivos, os volumes e o perfil de entrada ficam salvos só neste dispositivo.">
+      <SettingsSection id="voice" title={translateUi('voice')} description={translateUi('devicesVolumesAndInputProfileAreSavedOnlyOnThisDevice')}>
         <div className="grid grid-cols-1 gap-x-6 gap-y-6 @[560px]:grid-cols-2">
-          <DeviceSelect label="Microfone" devices={mic} icon={<MicrophoneIcon size={18} />} />
-          <DeviceSelect label="Alto-falante" devices={speaker} icon={<HeadphonesIcon size={18} />} />
-          <VolumeField label="Volume do microfone" value={inputVolume} onChange={changeInputVolume} />
-          <VolumeField label="Volume do alto-falante" value={outputVolume} onChange={(value) => setAudioPreference('outputVolume', value)} />
+          <DeviceSelect label={translateUi('microphone')} devices={mic} icon={<MicrophoneIcon size={18} />} />
+          <DeviceSelect label={translateUi('speaker')} devices={speaker} icon={<HeadphonesIcon size={18} />} />
+          <VolumeField label={translateUi('microphoneVolume')} value={inputVolume} onChange={changeInputVolume} />
+          <VolumeField label={translateUi('speakerVolume')} value={outputVolume} onChange={(value) => setAudioPreference('outputVolume', value)} />
         </div>
         <MicTest deviceId={mic.activeDeviceId} disabled={!canTest(mic.status)} onStarted={mic.status === 'permission-needed' ? () => void mic.requestPermission() : undefined} />
         <p className="text-label text-text-muted">
-          A troca vale na hora, mesmo durante uma chamada.{' '}
+          {translateUi('theChangeTakesEffectImmediatelyEvenDuringACall')}{' '}
           {speaker.status === 'ready' && <SpeakerTestLink deviceId={speaker.activeDeviceId} />}
         </p>
         <SettingsDivider />
         <div id="input-profile" tabIndex={-1} className="flex scroll-mt-10 flex-col gap-4 outline-none">
-          <SettingsSubheading>Perfil de entrada</SettingsSubheading>
+          <SettingsSubheading>{translateUi('inputProfile')}</SettingsSubheading>
           <SettingsRadioGroup
-            label="Perfil de entrada"
+            label={translateUi('inputProfile')}
             value={inputProfile}
             onChange={changeInputProfile}
             options={INPUT_PROFILES.map((profile) => ({
               value: profile,
-              label: INPUT_PROFILE_TEXT[profile].label,
-              description: INPUT_PROFILE_TEXT[profile].description,
+              label: getInputProfileText(translateCalls)[profile].label,
+              description: getInputProfileText(translateCalls)[profile].description,
             }))}
           />
         </div>
       </SettingsSection>
 
-      <SettingsSection id="video" title="Vídeo">
-        <DeviceSelect label="Câmera" devices={camera} icon={<VideoCameraIcon size={18} />} />
+      <SettingsSection id="video" title={translateUi('video')}>
+        <DeviceSelect label={translateUi('camera')} devices={camera} icon={<VideoCameraIcon size={18} />} />
         <CameraPreview deviceId={camera.activeDeviceId} mirrored={mirrorCameraPreview} disabled={!canTest(camera.status)} onStarted={camera.status === 'permission-needed' ? () => void camera.requestPermission() : undefined} />
-        <SettingsRow label="Espelhar minha câmera" description="Só a sua prévia fica espelhada; quem assiste vê a imagem normal.">
-          <Switch size="lg" checked={mirrorCameraPreview} onCheckedChange={setMirrorCameraPreview} aria-label="Espelhar minha câmera" />
+        <SettingsRow label={translateUi('mirrorMyCamera')} description={translateUi('onlyHisPreviewIsMirroredHeWhoWatchesSeesTheNormal')}>
+          <Switch size="lg" checked={mirrorCameraPreview} onCheckedChange={setMirrorCameraPreview} aria-label={translateUi('mirrorMyCamera')} />
         </SettingsRow>
       </SettingsSection>
 
-      <SettingsSection id="calls" title="Chamadas">
-        <SettingsRow label="Mostrar banners dos participantes" description="Exibe o banner do perfil como fundo dos cartões da chamada.">
-          <Switch size="lg" checked={showTileBanners} onCheckedChange={setShowTileBanners} aria-label="Mostrar banners nos tiles" />
+      <SettingsSection id="calls" title={translateUi('calls')}>
+        <SettingsRow label={translateUi('showAttendeeBanners')} description={translateUi('displaysTheProfileBannerAsCallCardBackground')}>
+          <Switch size="lg" checked={showTileBanners} onCheckedChange={setShowTileBanners} aria-label={translateUi('showBannersInTiles')} />
         </SettingsRow>
-        <SettingsRow label="Ocultar participantes sem vídeo" description="Some com os cartões de quem só está no áudio, deixando o palco só para quem está com câmera ou tela ligada.">
-          <Switch size="lg" checked={hideAudioOnlyTiles} onCheckedChange={setHideAudioOnlyTiles} aria-label="Ocultar participantes sem vídeo" />
+        <SettingsRow label={translateUi('hideParticipantsWithoutVideo')} description={translateUi('addToTheCardsOfThoseWhoAreOnlyOnAudio')}>
+          <Switch size="lg" checked={hideAudioOnlyTiles} onCheckedChange={setHideAudioOnlyTiles} aria-label={translateUi('hideParticipantsWithoutVideo')} />
         </SettingsRow>
-        <SettingsRow label="Mostrar estatísticas" description="Bitrate e tempo no ar no menu de cada transmissão.">
-          <Switch size="lg" checked={showStats} onCheckedChange={setShowStats} aria-label="Mostrar estatísticas" />
+        <SettingsRow label={translateUi('showStats')} description={translateUi('bitrateAndTimeInTheAirOnTheMenuOfEach')}>
+          <Switch size="lg" checked={showStats} onCheckedChange={setShowStats} aria-label={translateUi('showStats')} />
         </SettingsRow>
       </SettingsSection>
     </SettingsSections>

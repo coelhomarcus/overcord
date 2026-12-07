@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback } from 'react';
 import { CloseButton } from '@/shared/ui/primitives/close-button';
 import { Button } from '@/shared/ui/primitives/button';
@@ -27,23 +28,24 @@ function NotificationIcon({ entry }: { entry: NotificationEntry }) {
 const notificationKey = (entry: NotificationEntry) => entry.id;
 
 export function NotificationList({ onSelect, onDismiss, fullPage = false }: { onSelect: (entry: NotificationEntry) => void; onDismiss: (entry: NotificationEntry) => void; fullPage?: boolean }) {
+  const { t: translateUi } = useTranslation('notifications');
   const { revision } = useFriends();
   const { servers } = useRoom('servers');
   const fetchPage = useCallback((cursor: string | null) => fetchNotifications(cursor), []);
   const list = useCursorList(fetchPage, 'notifications', { revision, getKey: notificationKey });
 
-  if (list.status === 'loading') return <p className="py-6 text-center text-label text-text-muted">Carregando…</p>;
+  if (list.status === 'loading') return <p className="py-6 text-center text-label text-text-muted">{translateUi('loading')}</p>;
   if (list.status === 'error') {
     return (
       <div className="flex flex-col items-center gap-2 py-6 text-center">
-        <p className="text-label text-text-muted">Não foi possível carregar as notificações.</p>
-        <Button type="button" variant="secondary" size="sm" onClick={list.retry}>Tentar de novo</Button>
+        <p className="text-label text-text-muted">{translateUi('couldNotLoadNotifications')}</p>
+        <Button type="button" variant="secondary" size="sm" onClick={list.retry}>{translateUi('tryAgain')}</Button>
       </div>
     );
   }
   if (list.items.length === 0) {
     return (
-      <EmptyState size={fullPage ? 'default' : 'compact'} illustration="bell" title="Você está por dentro!" description="Nenhuma notificação por enquanto." />
+      <EmptyState size={fullPage ? 'default' : 'compact'} illustration="bell" title={translateUi('youReOnTheInside')} description={translateUi('noNotificationYet')} />
     );
   }
 
@@ -66,9 +68,9 @@ export function NotificationList({ onSelect, onDismiss, fullPage = false }: { on
               {entry.mention?.excerpt && <span className="mt-0.5 line-clamp-2 block text-caption text-text-secondary">{roleMentionsAsText(customEmojisAsText(entry.mention.excerpt), servers)}</span>}
               <span className="block text-caption text-text-muted">{formatRelativeTime(entry.at)}</span>
             </span>
-            {!entry.read && <span aria-label="Não lida" className="size-2 flex-none rounded-full bg-primary" />}
+            {!entry.read && <span aria-label={translateUi('unread')} className="size-2 flex-none rounded-full bg-primary" />}
           </button>
-          <CloseButton size="xs" label="Descartar notificação" onClick={() => onDismiss(entry)} className="absolute right-1.5 top-1/2 -translate-y-1/2" />
+          <CloseButton size="xs" label={translateUi('discardNotification')} onClick={() => onDismiss(entry)} className="absolute right-1.5 top-1/2 -translate-y-1/2" />
         </li>
       ))}
     </ul>

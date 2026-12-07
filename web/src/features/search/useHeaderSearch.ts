@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useRef, useState } from 'react';
 import type { ChatMessage, ClientMessage, ServerMessage } from '@/shared/types/protocol';
 import { toSearchRequest, type SearchQuery, type SearchScope, type SearchSort } from './searchQuery';
@@ -18,6 +19,7 @@ export interface MessageSearchState {
  * search at a time; an answer to a search since replaced is dropped by its
  * requestId. Null while the results panel is closed. */
 export function useHeaderSearch(sendWs: (msg: ClientMessage) => boolean) {
+  const { t: translateUi } = useTranslation('search');
   const [search, setSearchState] = useState<MessageSearchState | null>(null);
   // the latest state, for the callbacks that start a request from it
   const searchRef = useRef<MessageSearchState | null>(null);
@@ -38,9 +40,9 @@ export function useHeaderSearch(sendWs: (msg: ClientMessage) => boolean) {
     commit((current) => ({
       messages: current?.messages ?? [], total: current?.total ?? null, ...next,
       loading: sent,
-      error: sent ? null : 'Sem conexão com o servidor. Tente de novo quando reconectar.',
+      error: sent ? null : translateUi('noServerConnectionTryAgainWhenReconnecting'),
     }));
-  }, [sendWs, commit]);
+  }, [sendWs, commit, translateUi]);
 
   const runSearch = useCallback((scope: SearchScope, query: SearchQuery) => {
     commit(() => null);

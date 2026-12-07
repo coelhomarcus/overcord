@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowBendUpLeftIcon, BookmarkSimpleIcon, CopyIcon, DownloadSimpleIcon, FileXIcon, FlagIcon, LinkBreakIcon, PencilSimpleIcon, PushPinIcon, PushPinSlashIcon, TrashIcon, UsersIcon } from '@/shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -60,6 +61,7 @@ function shouldLongPress(element: Element): boolean {
 const PRESS_FEEDBACK = `${ROW_MENU}, [data-message-id], [data-voice-member]`;
 
 export function GlobalContextMenu({ children }: GlobalContextMenuProps) {
+  const { t: translateUi } = useTranslation('appUi');
   const {
     activeConversationId, messagesByConversation, reactToChatMessage, setReplyingTo, setEditingMsgId,
     conversations, servers, openReactionParticipants, removeChatAttachment, suppressChatEmbed, savedMessageIds, saveChatMessage,
@@ -280,66 +282,66 @@ export function GlobalContextMenu({ children }: GlobalContextMenuProps) {
               )}
               {can?.reply && <ContextMenuItem onClick={() => setReplyingTo(targetMessage)}>
                 <ArrowBendUpLeftIcon size={16} />
-                <span>Responder</span>
+                <span>{translateUi('reply')}</span>
               </ContextMenuItem>}
               {hasReactions && (
                 <ContextMenuItem onClick={() => openReactionParticipants({ conversationId: targetMessage.conversationId, msgId: targetMessage.msgId })}>
                   <UsersIcon size={16} />
-                  <span>Ver todas as reações</span>
+                  <span>{translateUi('viewAllReactions')}</span>
                 </ContextMenuItem>
               )}
               {can?.copy && (
                 <ContextMenuItem onClick={handleCopyMessageText}>
                   <CopyIcon size={16} />
-                  <span>Copiar texto</span>
+                  <span>{translateUi('copyText')}</span>
                 </ContextMenuItem>
               )}
               {can?.copy && (
                 <ContextMenuItem className="hidden touch-first:flex" onClick={handleSelectMessageText}>
                   <CopyIcon size={16} />
-                  <span>Selecionar trecho</span>
+                  <span>{translateUi('selectSnippet')}</span>
                 </ContextMenuItem>
               )}
               {can?.report && (
-                <ContextMenuItem onClick={() => setReportTarget({ type: 'message', id: String(targetMessage.msgId), label: `mensagem de ${targetMessage.name}` })}>
+                <ContextMenuItem onClick={() => setReportTarget({ type: 'message', id: String(targetMessage.msgId), label: translateUi('messageFromName', { name: targetMessage.name }) })}>
                   <FlagIcon size={16} />
-                  <span>Denunciar</span>
+                  <span>{translateUi('report')}</span>
                 </ContextMenuItem>
               )}
               {can?.edit && (
                 <ContextMenuItem onClick={() => setEditingMsgId(targetMessage.msgId)}>
                   <PencilSimpleIcon size={16} />
-                  <span>Editar</span>
+                  <span>{translateUi('edit')}</span>
                 </ContextMenuItem>
               )}
               {can?.pin && (
                 <ContextMenuItem onClick={(event) => requestPin(targetMessage.msgId, !targetMessage.pinned, event.shiftKey)}>
                   {targetMessage.pinned ? <PushPinSlashIcon size={16} /> : <PushPinIcon size={16} />}
-                  <span>{targetMessage.pinned ? 'Desafixar mensagem' : 'Fixar mensagem'}</span>
+                  <span>{targetMessage.pinned ? translateUi('unpinMessage') : translateUi('fixMessage')}</span>
                 </ContextMenuItem>
               )}
               {can?.save && (
                 <ContextMenuItem onClick={() => { void saveChatMessage(targetMessage.msgId, !savedMessageIds.has(targetMessage.msgId)); }}>
                   <BookmarkSimpleIcon size={16} weight={savedMessageIds.has(targetMessage.msgId) ? 'fill' : 'regular'} />
-                  <span>{savedMessageIds.has(targetMessage.msgId) ? 'Remover dos salvos' : 'Salvar mensagem'}</span>
+                  <span>{savedMessageIds.has(targetMessage.msgId) ? translateUi('removeFromSavedMessages') : translateUi('saveMessage')}</span>
                 </ContextMenuItem>
               )}
               {targetAttachment && (
                 <ContextMenuItem variant="destructive" onClick={() => setPartRemoval({ kind: 'attachment', msgId: targetMessage.msgId, id: targetAttachment.id, name: targetAttachment.name })}>
                   <FileXIcon size={16} />
-                  <span>Remover anexo</span>
+                  <span>{translateUi('removeAttachment')}</span>
                 </ContextMenuItem>
               )}
               {targetEmbedLink && (
                 <ContextMenuItem variant="destructive" onClick={() => setPartRemoval({ kind: 'embed', msgId: targetMessage.msgId, link: targetEmbedLink })}>
                   <LinkBreakIcon size={16} />
-                  <span>Remover incorporação</span>
+                  <span>{translateUi('removeIncorporation')}</span>
                 </ContextMenuItem>
               )}
               {can?.delete && (
                 <ContextMenuItem variant="destructive" onClick={(event) => requestDelete(targetMessage.msgId, event.shiftKey)}>
                   <TrashIcon size={16} />
-                  <span>Apagar</span>
+                  <span>{translateUi('delete')}</span>
                 </ContextMenuItem>
               )}
               {(showDownloadBlock || showSelectionBlock) && <ContextMenuSeparator />}
@@ -349,7 +351,7 @@ export function GlobalContextMenu({ children }: GlobalContextMenuProps) {
             <>
               <ContextMenuItem onClick={handleDownload}>
                 <DownloadSimpleIcon size={16} />
-                <span>Baixar</span>
+                <span>{translateUi('download')}</span>
               </ContextMenuItem>
               {showSelectionBlock && <ContextMenuSeparator />}
             </>
@@ -358,7 +360,7 @@ export function GlobalContextMenu({ children }: GlobalContextMenuProps) {
             <>
               <ContextMenuItem onClick={handleCopy}>
                 <CopyIcon size={16} />
-                <span>Copiar</span>
+                <span>{translateUi('copy')}</span>
               </ContextMenuItem>
             </>
           )}
@@ -371,11 +373,11 @@ export function GlobalContextMenu({ children }: GlobalContextMenuProps) {
       <ConfirmDialog
         open={!!partRemoval}
         onOpenChange={(open) => { if (!open) setPartRemoval(null); }}
-        title={partRemoval?.kind === 'embed' ? 'Remover incorporação' : 'Remover anexo'}
+        title={partRemoval?.kind === 'embed' ? translateUi('removeIncorporation') : translateUi('removeAttachment')}
         description={partRemoval?.kind === 'embed'
-          ? 'O link continua na mensagem, só a prévia dele some para todo mundo.'
-          : `"${partRemoval?.name ?? ''}" sai da mensagem para todo mundo e é apagado. O resto da mensagem continua.`}
-        confirmLabel="Remover"
+          ? translateUi('theLinkContinuesInTheMessageOnlyHisPreviewDisappearsTo')
+          : translateUi('value1ComesOutOfTheMessageToEveryoneAndIsErased', { value1: partRemoval?.name ?? '' })}
+        confirmLabel={translateUi('remove')}
         destructive
         onConfirm={() => {
           if (partRemoval?.kind === 'attachment') void removeChatAttachment(partRemoval.msgId, partRemoval.id);

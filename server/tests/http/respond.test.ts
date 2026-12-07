@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { sendJson, sendError, jsonBody } from '../../src/http/respond.js';
 import type { FastifyReply } from 'fastify';
 
-/** Minimal fake of FastifyReply — only the 3 chainable methods sendJson/
- * sendError actually call, recording everything for later inspection. */
-function fakeReply() {
+/** Records the status, headers and body sent by the response helpers. */
+function fakeReply(acceptLanguage?: string) {
   const calls: { headers: Record<string, unknown>; status?: number; body?: unknown } = { headers: {} };
   const reply = {
+    request: { headers: { 'accept-language': acceptLanguage } },
     code(status: number) { calls.status = status; return reply; },
     header(name: string, value: unknown) { calls.headers[name] = value; return reply; },
     send(body?: unknown) { calls.body = body; return reply; },
@@ -31,6 +31,15 @@ describe('sendError', () => {
     sendError(reply, 404, 'not_found', 'Route not found.');
     assert.equal(calls.status, 404);
     assert.deepEqual(calls.body, { error: { code: 'not_found', message: 'Route not found.' } });
+  });
+
+  test('localizes the message and keeps the error code and extra data', () => {
+    const { reply, calls } = fakeReply('pt-BR;q=0.5, en-US;q=0.9');
+    sendError(reply, 413, 'file_too_large', 'Esse arquivo passa do limite de 8 MB.', { maxBytes: 8_388_608 });
+    assert.equal(calls.headers['Content-Language'], 'en');
+    assert.deepEqual(calls.body, { error: {
+      code: 'file_too_large', message: 'This file exceeds the 8 MB limit.', maxBytes: 8_388_608,
+    } });
   });
 });
 

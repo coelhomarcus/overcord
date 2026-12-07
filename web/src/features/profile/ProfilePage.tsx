@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { GearIcon, UserCircleIcon } from '@/shared/ui/icons';
 import { useNavigate } from 'react-router';
 import { Avatar } from '@/shared/Avatar';
@@ -6,12 +7,13 @@ import { ROUTES } from '@/shared/lib/routes';
 import { useRoomState } from '@/state/RoomContext';
 
 export function ProfilePage({ onOpenProfile }: { onOpenProfile: (userId: string) => void }) {
+  const { t: translateUi } = useTranslation('profile');
   const state = useRoomState('me');
   const navigate = useNavigate();
   const me = state.me;
   return (
     <main className="flex h-full min-h-0 flex-col">
-      <PageHeader title="Perfil" />
+      <PageHeader title={translateUi('profile')} />
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6">
         <div className="mx-auto flex max-w-xl flex-col gap-4">
           <div className="flex items-center gap-4 rounded-xl border border-border bg-bg-secondary p-4">
@@ -21,12 +23,12 @@ export function ProfilePage({ onOpenProfile }: { onOpenProfile: (userId: string)
               <p className="truncate text-label text-text-muted">@{me.name}</p>
             </div>
           </div>
-          <nav aria-label="Opções do perfil" className="overflow-hidden rounded-xl border border-border bg-bg-secondary">
+          <nav aria-label={translateUi('profileOptions')} className="overflow-hidden rounded-xl border border-border bg-bg-secondary">
             <button type="button" onClick={() => { if (me.userId) onOpenProfile(me.userId); }} className="flex min-h-14 w-full items-center gap-3 border-b border-border px-4 text-left text-label focus-ring focus-visible:ring-inset hover:bg-fill-hover">
-              <UserCircleIcon size={22} aria-hidden /> Meu perfil
+              <UserCircleIcon size={22} aria-hidden /> {translateUi('myProfile')}
             </button>
             <button type="button" onClick={() => navigate(ROUTES.settings)} className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-label focus-ring focus-visible:ring-inset hover:bg-fill-hover">
-              <GearIcon size={22} aria-hidden /> Ajustes
+              <GearIcon size={22} aria-hidden /> {translateUi('adjustments')}
             </button>
           </nav>
         </div>

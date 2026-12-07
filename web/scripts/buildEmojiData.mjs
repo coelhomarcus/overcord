@@ -1,6 +1,6 @@
-// Builds web/public/emoji-data/pt/emojis.json from the pinned
-// emojibase-data devDependency: one compact file, in Portuguese, that the emoji
-// picker and the composer's :shortcode: suggestions both read. Served by us,
+// Builds one compact dataset per supported language in web/public/emoji-data/
+// from the pinned emojibase-data devDependency. The emoji picker and the
+// composer's :shortcode: suggestions both read it. Served by us,
 // never by a CDN. An emoji (or a skin tone of it) the pinned Twemoji has no
 // picture for is left out, so the picker never offers one drawn by the
 // system's font instead. Run it after bumping emojibase-data or
@@ -46,8 +46,8 @@ function shortcodesFor(hexcode) {
   return known.length ? known : asList(emojibase[hexcode]).slice(0, 1);
 }
 
-{
-  const data = require('emojibase-data/pt/data.json');
+for (const language of ['en', 'pt']) {
+  const data = require(`emojibase-data/${language}/data.json`);
   const emojis = data
     .filter((e) => typeof e.group === 'number' && e.group !== COMPONENT_GROUP && hasPicture(e.emoji))
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
@@ -60,8 +60,8 @@ function shortcodesFor(hexcode) {
       if (skins.length === 5 && skins.every(hasPicture)) entry.push(skins);
       return entry;
     });
-  const dir = path.join(outRoot, 'pt');
+  const dir = path.join(outRoot, language);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'emojis.json'), JSON.stringify({ version, emojis }));
-  console.log(`pt: ${emojis.length} emojis`);
+  console.log(`${language}: ${emojis.length} emojis`);
 }

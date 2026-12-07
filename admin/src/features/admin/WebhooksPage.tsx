@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ClockCounterClockwiseIcon } from '@/shared/ui/icons';
 import { useCallback } from 'react';
 import { useLocation } from 'react-router';
@@ -25,10 +26,11 @@ import { plural } from '@/shared/lib/plural';
 const QUERY: QuerySchema<'q'> = { q: { default: '' } };
 
 function RowActions({ webhook }: { webhook: AdminWebhookRow }) {
+  const { t: translateUi } = useTranslation('community');
   return (
     <div className="flex items-center justify-end gap-0.5">
-      <CopyIdButton id={webhook.id} label={`Copiar ID de ${webhook.name}`} />
-      <AppLink to={`/admin/audit?targetId=${encodeURIComponent(webhook.id)}`} aria-label={`Ver histórico de ${webhook.name}`} className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}>
+      <CopyIdButton id={webhook.id} label={translateUi('copyNameId', { name: webhook.name })} />
+      <AppLink to={`/admin/audit?targetId=${encodeURIComponent(webhook.id)}`} aria-label={translateUi('seeNameHistory', { name: webhook.name })} className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}>
         <ClockCounterClockwiseIcon size={16} aria-hidden />
       </AppLink>
     </div>
@@ -55,6 +57,7 @@ function Destination({ webhook }: { webhook: AdminWebhookRow }) {
 
 /** Every channel webhook on the instance: where it posts and how much. */
 export function WebhooksPage() {
+  const { t: translateUi } = useTranslation('community');
   const { filters, update, clear, active, identity } = useAdminQuery(QUERY);
   const { pathname, search } = useLocation();
   const tableFits = useAdminTableFits(840);
@@ -62,23 +65,23 @@ export function WebhooksPage() {
   const fetchPage = useCallback((cursor: string | null) => fetchAdminWebhooks({ q: filters.q }, cursor), [filters.q]);
   const list = useAdminList(fetchPage, identity, (w) => w.id);
   const origin = fromList(pathname, search);
-  const lastUsed = (w: AdminWebhookRow) => (w.lastUsedAt ? formatWhenShort(w.lastUsedAt) : 'nunca');
+  const lastUsed = (w: AdminWebhookRow) => (w.lastUsedAt ? formatWhenShort(w.lastUsedAt) : translateUi('never'));
 
   return (
     <div className="flex flex-col gap-5 @[760px]:gap-6">
-      <AdminPageTitle title="Webhooks" description="Os webhooks dos canais: em que servidor postam, quem os criou e se estão ativos." />
+      <AdminPageTitle title="Webhooks" description={translateUi('theWebhooksOfTheChannelsOnWhichServerTheyPostWho')} />
       <AdminListToolbar
-        search={{ value: query, onChange: setQuery, placeholder: 'Buscar por nome, servidor ou ID', label: 'Buscar webhooks' }}
+        search={{ value: query, onChange: setQuery, placeholder: translateUi('searchByNameServerOrId'), label: translateUi('searchWebhooks') }}
         loading={list.status === 'loading'}
-        summary={list.status === 'ready' && list.items.length > 0 ? `${list.items.length} ${plural(list.items.length, 'webhook carregado', 'webhooks carregados')}${list.hasMore ? ' (há mais resultados)' : ''}` : undefined}
+        summary={list.status === 'ready' && list.items.length > 0 ? `${list.items.length} ${plural(list.items.length, 'webhook carregado', 'webhooks carregados')}${list.hasMore ? translateUi('thereAreMoreResults') : ''}` : undefined}
         onClear={active ? clear : undefined}
       />
-      <ListChrome list={list} empty={{ title: 'Nenhum webhook ainda', description: 'Os webhooks criados nos canais aparecem aqui.' }} onClearFilters={active ? clear : undefined} skeleton={tableFits ? <AdminTableSkeleton columns={6} identity /> : <AdminStackedSkeleton />}>
+      <ListChrome list={list} empty={{ title: translateUi('noWebhookYet'), description: translateUi('theWebhooksCreatedOnTheChannelsAppearHere') }} onClearFilters={active ? clear : undefined} skeleton={tableFits ? <AdminTableSkeleton columns={6} identity /> : <AdminStackedSkeleton />}>
         {tableFits ? (
           <AdminTable caption="Webhooks">
             <thead>
               <tr>
-                <AdminTh className="min-w-52">Webhooks</AdminTh><AdminTh>Canal</AdminTh><AdminTh>Mensagens</AdminTh><AdminTh>Último uso</AdminTh><AdminTh>Criada em</AdminTh><AdminTh className="text-right">Ações</AdminTh>
+                <AdminTh className="min-w-52">Webhooks</AdminTh><AdminTh>{translateUi('channel')}</AdminTh><AdminTh>{translateUi('messages')}</AdminTh><AdminTh>{translateUi('lastUse')}</AdminTh><AdminTh>{translateUi('createdIn2')}</AdminTh><AdminTh className="text-right">{translateUi('actions')}</AdminTh>
               </tr>
             </thead>
             <tbody>
@@ -104,8 +107,8 @@ export function WebhooksPage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-caption text-text-muted">
                   <Destination webhook={w} />
-                  <span>{w.messageCount} {plural(w.messageCount, 'mensagem', 'mensagens')}</span>
-                  <span>criada em {formatWhen(w.createdAt)}</span>
+                  <span>{w.messageCount} {plural(w.messageCount, translateUi('message'), translateUi('messages2'))}</span>
+                  <span>{translateUi('createdIn3')} {formatWhen(w.createdAt)}</span>
                 </div>
               </li>
             ))}

@@ -1,5 +1,6 @@
+import { useTranslation } from 'react-i18next';
 import { AtIcon, CameraIcon, CircleNotchIcon, PencilSimpleIcon, TrashIcon, UploadSimpleIcon } from '@/shared/ui/icons';
-import { useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import { Avatar } from '@/shared/Avatar';
@@ -71,6 +72,7 @@ interface ProfileCardProps {
 const TOUCH_BADGE = 'flex items-center justify-center rounded-full [@media(hover:none)]:size-10 [@media(hover:none)]:bg-black/55 [@media(hover:none)]:text-white';
 
 function EditableBio({ value, onChange, disabled }: { value: string; onChange: (value: string) => void; disabled?: boolean }) {
+  const { t: translateUi } = useTranslation('profile');
   const ref = useRef<HTMLTextAreaElement | null>(null);
 
   useLayoutEffect(() => {
@@ -88,7 +90,7 @@ function EditableBio({ value, onChange, disabled }: { value: string; onChange: (
         aria-label="Bio"
         value={value}
         onChange={(e) => onChange(e.target.value.slice(0, MAX_PROFILE_BIO_LEN))}
-        placeholder="Fale um pouco sobre você..."
+        placeholder={translateUi('tellMeALittleBitAboutYourself')}
         rows={1}
         disabled={disabled}
         className="w-full resize-none overflow-hidden whitespace-pre-wrap bg-transparent text-body leading-relaxed text-text-secondary outline-none placeholder:text-text-muted/70 disabled:opacity-60"
@@ -105,7 +107,9 @@ export function ProfileCard({
   className, bare, fieldsDisabled, actions, nameAction, turboActive, footer,
   onDisplayNameChange, onBioChange, onAvatarColorChange,
 }: ProfileCardProps) {
+  const { t: translateUi } = useTranslation('profile');
   const nameStyle = drawableNameStyle(user.profileStyle?.name);
+  const displayNameId = useId();
   const theme = bare ? {} : profileThemeProps(user.profileStyle, THEME_HOLD.status);
 
   return (
@@ -118,7 +122,7 @@ export function ProfileCard({
               render={
                 <button
                   type="button"
-                  aria-label="Alterar banner"
+                  aria-label={translateUi('changeBanner')}
                   className="absolute inset-0 flex items-center justify-center bg-black/0 text-transparent transition-colors group-hover:bg-black/40 group-hover:text-white focus-visible:bg-black/40 focus-visible:text-white focus-visible:outline-none disabled:cursor-default"
                 />
               }
@@ -131,12 +135,12 @@ export function ProfileCard({
             <DropdownMenuContent align="center" className="w-max min-w-0">
               <DropdownMenuItem onClick={onBannerUpload}>
                 <UploadSimpleIcon size={14} />
-                <span>Enviar do computador</span>
+                <span>{translateUi('sendFromComputer')}</span>
               </DropdownMenuItem>
               {user.banner && onBannerRemove && (
                 <DropdownMenuItem variant="destructive" onClick={onBannerRemove}>
                   <TrashIcon size={14} />
-                  <span>Remover banner</span>
+                  <span>{translateUi('removeBanner')}</span>
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
@@ -167,7 +171,7 @@ export function ProfileCard({
                     render={
                       <button
                         type="button"
-                        aria-label="Alterar foto de perfil"
+                        aria-label={translateUi('changeProfilePhoto')}
                         className="absolute inset-0 flex items-center justify-center rounded-full bg-black/0 text-transparent transition-colors group-hover:bg-black/50 group-hover:text-white focus-visible:bg-black/50 focus-visible:text-white focus-visible:outline-none disabled:cursor-default"
                       />
                     }
@@ -179,12 +183,12 @@ export function ProfileCard({
                   <DropdownMenuContent align="start" className="w-max min-w-0">
                     <DropdownMenuItem onClick={onAvatarUpload}>
                       <UploadSimpleIcon size={14} />
-                      <span>Enviar do computador</span>
+                      <span>{translateUi('sendFromComputer')}</span>
                     </DropdownMenuItem>
                     {user.avatar && onAvatarRemove && (
                       <DropdownMenuItem variant="destructive" onClick={onAvatarRemove}>
                         <TrashIcon size={14} />
-                        <span>Remover foto</span>
+                        <span>{translateUi('removePhoto')}</span>
                       </DropdownMenuItem>
                     )}
                   </DropdownMenuContent>
@@ -193,7 +197,7 @@ export function ProfileCard({
             ) : onOpenProfile ? (
               <button
                 type="button"
-                aria-label="Abrir perfil"
+                aria-label={translateUi('openProfile')}
                 onClick={onOpenProfile}
                 className="block cursor-pointer rounded-full focus-ring"
               >
@@ -221,12 +225,13 @@ export function ProfileCard({
         <div className="mt-3 flex min-w-0 flex-col gap-1">
           {onDisplayNameChange ? (
             // the pencil and underline are the only hint that the name is a field
-            <label className="group/name flex min-w-0 items-center gap-2 border-b border-transparent focus-within:border-primary/50 hover:border-border-strong">
+            <div className="group/name flex min-w-0 items-center gap-2 border-b border-transparent focus-within:border-primary/50 hover:border-border-strong">
               {/* with a name style, the field shows the styled name over its own text until it takes focus,
                   in the same font so the two line up */}
               <span className={cn('relative grid min-w-0', turboActive ? 'max-w-full' : 'flex-1')}>
                 <input
-                  aria-label="Nome de exibição"
+                  id={displayNameId}
+                  aria-label={translateUi('displayName')}
                   maxLength={MAX_DISPLAY_NAME_LEN}
                   placeholder={user.username}
                   disabled={fieldsDisabled}
@@ -246,8 +251,10 @@ export function ProfileCard({
                 )}
               </span>
               {turboActive && <ProfileTurboIcon />}
-              <PencilSimpleIcon size={18} aria-hidden className="ml-auto flex-none text-text-muted opacity-60 transition-opacity group-hover/name:opacity-100 group-focus-within/name:opacity-100" />
-            </label>
+              <label htmlFor={displayNameId} aria-hidden className="ml-auto flex-none text-text-muted opacity-60 transition-opacity group-hover/name:opacity-100 group-focus-within/name:opacity-100">
+                <PencilSimpleIcon size={18} />
+              </label>
+            </div>
           ) : (
             <div className="flex min-w-0 items-center gap-3">
               <h2 className="min-w-0 flex-1 text-display font-bold break-words text-text-primary">

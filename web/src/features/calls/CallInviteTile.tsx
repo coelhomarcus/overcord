@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { UserPlusIcon, UsersThreeIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 
@@ -6,6 +7,7 @@ import { CallInviteDialog } from './CallInviteDialog';
 
 /** Fills the empty seat next to you while you're alone in a group's call. */
 export function CallInviteTile({ conversationId }: { conversationId: string }) {
+  const { t: translateUi } = useTranslation('calls');
   const [open, setOpen] = useState(false);
 
   return (
@@ -15,12 +17,12 @@ export function CallInviteTile({ conversationId }: { conversationId: string }) {
         <UsersThreeIcon size={32} weight="fill" />
       </div>
       <div className="relative">
-        <p className="text-body font-semibold text-text-primary">Ainda não chegou ninguém</p>
-        <p className="mt-0.5 text-caption text-text-muted max-[480px]:hidden">Chame alguém do servidor para o canal de voz.</p>
+        <p className="text-body font-semibold text-text-primary">{translateUi('noOneSHereYet')}</p>
+        <p className="mt-0.5 text-caption text-text-muted max-[480px]:hidden">{translateUi('callSomeoneFromTheServerToTheVoiceChannel')}</p>
       </div>
       <Button type="button" variant="secondary" onClick={() => setOpen(true)} className="relative">
         <UserPlusIcon size={18} weight="fill" />
-        Convidar para voz
+        {translateUi('inviteToVoice')}
       </Button>
       <CallInviteDialog open={open} onOpenChange={setOpen} conversationId={conversationId} />
     </div>

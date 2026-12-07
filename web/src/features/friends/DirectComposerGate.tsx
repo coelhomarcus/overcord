@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import { SealCheckIcon } from '@/shared/ui/icons';
 import { useRoom, useRoomState } from '@/state/RoomContext';
@@ -6,6 +7,7 @@ import { useRelationship } from './useRelationship';
 
 /** Keep history readable while explaining why sending is unavailable and how to restore access. */
 export function DirectComposerGate({ conversationId, children }: { conversationId: string; children: ReactNode }) {
+  const { t: translateUi } = useTranslation('friends');
   const { conversations, allUsers } = useRoom('conversations', 'allUsers');
   const state = useRoomState('me');
   const conversation = conversations.find((item) => item.id === conversationId);
@@ -18,7 +20,7 @@ export function DirectComposerGate({ conversationId, children }: { conversationI
     return (
       <div className="mx-3 mb-3 flex items-center gap-3 rounded-lg border border-border bg-bg-secondary px-4 py-3 md:mx-4 md:mb-4">
         <SealCheckIcon size={20} weight="fill" aria-hidden className="flex-none text-accent-text" />
-        <p className="text-label text-text-muted">Esta é a conta oficial do Overcord. Ela só envia avisos e novidades, e não recebe respostas.</p>
+        <p className="text-label text-text-muted">{translateUi('thisIsOvercordSOfficialAccountAndSheJustSendsNotices')}</p>
       </div>
     );
   }
@@ -29,8 +31,8 @@ export function DirectComposerGate({ conversationId, children }: { conversationI
     <div className="mx-3 mb-3 rounded-lg border border-border bg-bg-secondary p-3 md:mx-4 md:mb-4">
       <p className="px-4 pt-1 pb-2 text-label text-text-muted">
         {blocked
-          ? 'Você não pode enviar mensagens nem ligar enquanto essa pessoa estiver bloqueada. O histórico continua disponível.'
-          : 'Vocês precisam ser amigos para trocar mensagens e fazer chamadas aqui. O histórico continua disponível.'}
+          ? translateUi('youCannotSendMessagesOrCallWhileThisPersonIsBlocked')
+          : translateUi('youNeedToBeFriendsToExchangeMessagesAndMakeCalls')}
       </p>
       {peer && <ProfileActions userId={peer.id} username={peer.username} displayName={peer.displayName} />}
     </div>

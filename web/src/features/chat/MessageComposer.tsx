@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { ArrowBendUpLeftIcon, ArrowsInSimpleIcon, ArrowUpIcon, AtIcon, GifIcon, ImageSquareIcon, PaperclipIcon, PlusCircleIcon, ShieldIcon, SmileyIcon, StickerIcon } from '@/shared/ui/icons';
 import { forwardRef, useCallback, useEffect, useEffectEvent, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
@@ -65,7 +67,7 @@ function getMentionQuery(text: string, cursor: number): { start: number; query: 
   return { start: atIndex, query: match[1] ?? '' };
 }
 
-const tooLargeText = (file: File, maxBytes: number) => `"${file.name}" é grande demais (máximo ${formatSizeLimit(maxBytes)}).`;
+const tooLargeText = (file: File, maxBytes: number, translate = uiI18n.getFixedT(null, 'chat')) => translate('optionNameIsTooBigMaximumValue2', { name: file.name, value2: formatSizeLimit(maxBytes) });
 /** Turbo would take the file: the error offers it. */
 const fitsTurbo = (file: File, turboBytes: number | null) => turboBytes !== null && file.size <= turboBytes;
 
@@ -74,6 +76,7 @@ export interface MessageComposerHandle {
 }
 
 export const MessageComposer = forwardRef<MessageComposerHandle, { conversationId: string }>(function MessageComposer({ conversationId }, ref) {
+  const { t: translateUi } = useTranslation('chat');
   const { allUsers, conversations, servers, serverMemberRevision, sendChatMessage, sendSticker: sendStickerMessage, queueMessageWithFiles, sendTyping, replyingTo, setReplyingTo, compressImagesDefault, setCompressImagesDefault, activeCallConversationId, callElsewhere } = useRoom('allUsers', 'conversations', 'servers', 'serverMemberRevision', 'sendChatMessage', 'sendSticker', 'queueMessageWithFiles', 'sendTyping', 'replyingTo', 'setReplyingTo', 'compressImagesDefault', 'setCompressImagesDefault', 'activeCallConversationId', 'callElsewhere');
   const { maxBytes: maxAttachmentBytes, turboBytes } = useAttachmentLimit();
   const state = useRoomState('me', 'joined');
@@ -208,9 +211,9 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
   }, [needsServerMembers, serverId, serverMembersKey]);
   const directMemberIds = conversation?.memberIds;
   const peer = directUser(conversation, state.me.userId, allUsers);
-  const messagePlaceholder = conversation?.serverId ? `Conversar em #${conversation.title}`
-    : peer ? `Conversar com @${peer.displayName}` : 'Mensagem';
-  const placeholder = pendingFiles.length ? 'Adicionar legenda' : messagePlaceholder;
+  const messagePlaceholder = conversation?.serverId ? translateUi('messageChannel', { channel: conversation.title })
+    : peer ? translateUi('messagePerson', { name: peer.displayName }) : translateUi('message');
+  const placeholder = pendingFiles.length ? translateUi('addLabel') : messagePlaceholder;
   const channelServer = serverId ? servers.find((s) => s.id === serverId) : undefined;
   const canMentionEveryone = hasPermission(conversation?.permissions ?? 0, PERMISSIONS.MENTION_EVERYONE);
   const resolveRole = useCallback((roleId: string) => {
@@ -291,7 +294,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
     let offerTurbo = false;
     for (const file of files) {
       if (accepted.length >= remainingSlots) {
-        error = plural(MAX_ATTACHMENTS_PER_MESSAGE, `Máximo de ${MAX_ATTACHMENTS_PER_MESSAGE} anexo por mensagem.`, `Máximo de ${MAX_ATTACHMENTS_PER_MESSAGE} anexos por mensagem.`);
+        error = plural(MAX_ATTACHMENTS_PER_MESSAGE, translateUi('maximumOfValue1AttachedByMessage', { value1: MAX_ATTACHMENTS_PER_MESSAGE }), translateUi('maximumValue1AttachmentsPerMessage', { value1: MAX_ATTACHMENTS_PER_MESSAGE }));
         offerTurbo = false;
         break;
       }
@@ -456,7 +459,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
       <div className="relative flex flex-col rounded-lg border border-border-default bg-bg-card">
         {mentionQuery && mentionCandidates.length > 0 && (
           <div className="absolute inset-x-0 bottom-full z-20 mb-1 max-h-56 overflow-y-auto rounded-lg border border-border bg-surface-overlay py-1 shadow-popover">
-            <p className="select-none px-3 pb-1 pt-0.5 text-caption font-semibold uppercase text-text-muted">Mencionar</p>
+            <p className="select-none px-3 pb-1 pt-0.5 text-caption font-semibold uppercase text-text-muted">{translateUi('mention')}</p>
             {mentionCandidates.map((candidate, i) => (
               <button
                 key={mentionCandidateKey(candidate)}
@@ -492,11 +495,11 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
           <div className="flex items-center gap-2 border-b border-border-subtle py-1.5 pl-3 pr-1.5 text-label">
             <ArrowBendUpLeftIcon size={16} className="flex-none text-text-muted" />
             <span className="min-w-0 flex-1 truncate text-text-muted">
-              Respondendo a <span className="font-medium text-text-secondary">{replyName}</span>
+              {translateUi('replyingTo')} <span className="font-medium text-text-secondary">{replyName}</span>
               {replyingTo.text ? <span> - <EmojiText text={roleMentionsAsText(customEmojisAsText(replyingTo.text), servers)} /></span> : null}
               {replyingTo.sticker !== undefined && <span> - {stickerLabel(replyingTo.sticker?.name)}</span>}
             </span>
-            <CloseButton size="xs" label="Cancelar resposta" onClick={() => setReplyingTo(null)} />
+            <CloseButton size="xs" label={translateUi('cancelReply')} onClick={() => setReplyingTo(null)} />
           </div>
         )}
 
@@ -508,7 +511,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
             {attachErrorTurbo && turboBytes && (
               <button type="button" onClick={() => openTurboUpsell('uploads')} className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm font-medium text-turbo-text hover:underline focus-ring">
                 <TurboBadge />
-                {`Envie até ${formatSizeLimit(turboBytes)}`}
+                {translateUi('sendUntilValue1', { value1: formatSizeLimit(turboBytes) })}
               </button>
             )}
           </p>
@@ -539,26 +542,26 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
             <DropdownMenu>
               <DropdownMenuTrigger
                 // without files, what is left (GIF, emoji) only lives in this menu on a phone
-                render={<Button type="button" variant="ghost" size="icon" aria-label="Adicionar" disabled={disabled} className={cn(iconButton, !canAttach && 'md:hidden')} />}
+                render={<Button type="button" variant="ghost" size="icon" aria-label={translateUi('add')} disabled={disabled} className={cn(iconButton, !canAttach && 'md:hidden')} />}
               >
                 <PlusCircleIcon size={24} weight="fill" />
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="start" className="w-72">
-                {canAttach && <DropdownMenuItem onClick={() => fileInputRef.current?.click()}><PaperclipIcon size={16} />Anexar arquivos</DropdownMenuItem>}
-                {canAttach && <DropdownMenuItem onClick={() => imageInputRef.current?.click()}><ImageSquareIcon size={16} />Enviar imagens</DropdownMenuItem>}
+                {canAttach && <DropdownMenuItem onClick={() => fileInputRef.current?.click()}><PaperclipIcon size={16} />{translateUi('attachFiles')}</DropdownMenuItem>}
+                {canAttach && <DropdownMenuItem onClick={() => imageInputRef.current?.click()}><ImageSquareIcon size={16} />{translateUi('uploadImages')}</DropdownMenuItem>}
                 {gifConfig?.enabled && <DropdownMenuItem className="md:hidden" onClick={() => openMobileExpressions('gifs')}><GifIcon size={16} />GIF</DropdownMenuItem>}
-                <DropdownMenuItem className="md:hidden" onClick={() => openMobileExpressions('stickers')}><StickerIcon size={16} />Figurinha</DropdownMenuItem>
-                <DropdownMenuItem className="md:hidden" onClick={() => openMobileExpressions('emoji')}><SmileyIcon size={16} />Inserir emoji</DropdownMenuItem>
+                <DropdownMenuItem className="md:hidden" onClick={() => openMobileExpressions('stickers')}><StickerIcon size={16} />{translateUi('figurine')}</DropdownMenuItem>
+                <DropdownMenuItem className="md:hidden" onClick={() => openMobileExpressions('emoji')}><SmileyIcon size={16} />{translateUi('insertEmoji')}</DropdownMenuItem>
                 {canAttach && (
                   <>
                     <DropdownMenuSeparator />
                     {hasTurbo ? (
                       <DropdownMenuCheckboxItem checked={compressImages} onCheckedChange={toggleCompress}>
-                        <ArrowsInSimpleIcon size={16} />Compactar imagens (WebP)
+                        <ArrowsInSimpleIcon size={16} />{translateUi('compactImagesWebp')}
                       </DropdownMenuCheckboxItem>
                     ) : (
-                      <DropdownMenuItem aria-label="Compactar imagens (WebP): sempre ligado sem o Turbo" onClick={() => openTurboUpsell('uncompressed')}>
-                        <ArrowsInSimpleIcon size={16} /><span className="flex-1">Compactar imagens (WebP)</span><TurboBadge />
+                      <DropdownMenuItem aria-label={translateUi('compressImagesWebpAlwaysOnWithoutTurbo')} onClick={() => openTurboUpsell('uncompressed')}>
+                        <ArrowsInSimpleIcon size={16} /><span className="flex-1">{translateUi('compactImagesWebp')}</span><TurboBadge />
                       </DropdownMenuItem>
                     )}
                   </>
@@ -580,7 +583,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
               resolveCustomEmoji={resolveCustomEmoji}
               resolveRole={resolveRole}
               disabled={disabled}
-              aria-label="Mensagem"
+              aria-label={translateUi('message')}
               {...emojiSuggestions.fieldProps}
               aria-invalid={tooLong || undefined}
               aria-describedby={showCounter ? counterId : undefined}
@@ -605,7 +608,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
               <div className="flex flex-none max-md:hidden">
               <Popover open={expressions === 'gifs'} onOpenChange={(open) => openExpressions(open ? 'gifs' : null)}>
                 <PopoverTrigger
-                  render={<Button type="button" variant="ghost" size="icon" aria-label="Enviar GIF" disabled={disabled} className={`${iconButton} max-md:hidden`} />}
+                  render={<Button type="button" variant="ghost" size="icon" aria-label={translateUi('sendGif')} disabled={disabled} className={`${iconButton} max-md:hidden`} />}
                 >
                   {/* off-scale: an icon drawn in type, sized to the icons beside it */}
                   <span aria-hidden className="rounded-[4px] border-2 border-current px-[3px] py-[2px] text-[9px] font-extrabold leading-none tracking-wide">GIF</span>
@@ -621,7 +624,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
             <div className="flex flex-none max-md:hidden">
             <Popover open={expressions === 'stickers'} onOpenChange={(open) => openExpressions(open ? 'stickers' : null)}>
               <PopoverTrigger
-                render={<Button type="button" variant="ghost" size="icon" aria-label="Enviar figurinha" disabled={disabled} className={`${iconButton} max-md:hidden`} />}
+                render={<Button type="button" variant="ghost" size="icon" aria-label={translateUi('sendCard')} disabled={disabled} className={`${iconButton} max-md:hidden`} />}
               >
                 <StickerIcon size={24} weight="fill" />
               </PopoverTrigger>
@@ -635,7 +638,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
             <div className="flex flex-none max-md:hidden">
             <Popover open={expressions === 'emoji'} onOpenChange={(open) => openExpressions(open ? 'emoji' : null)}>
               <PopoverTrigger
-                render={<Button type="button" variant="ghost" size="icon" aria-label="Inserir emoji" disabled={disabled} className={`${iconButton} max-md:hidden`} />}
+                render={<Button type="button" variant="ghost" size="icon" aria-label={translateUi('insertEmoji')} disabled={disabled} className={`${iconButton} max-md:hidden`} />}
               >
                 <SmileyIcon size={24} weight="fill" />
               </PopoverTrigger>
@@ -655,7 +658,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
               size="icon"
               // neutral until there is something to send, so it doesn't look actionable
               variant={canSubmit ? 'default' : 'secondary'}
-              aria-label="Enviar mensagem"
+              aria-label={translateUi('sendMessage')}
               disabled={!canSubmit}
               onClick={() => void submit()}
               // A keyboard sends on Enter alone; phones and tablets (wide ones
@@ -667,7 +670,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
           )}
         </div>
       </div>
-      <Sheet open={mobileExpressions} onOpenChange={setMobileExpressions} side="bottom" ariaLabel={mobileTab === 'gifs' ? 'Enviar GIF' : mobileTab === 'stickers' ? 'Enviar figurinha' : 'Inserir emoji'} className="bg-bg-modal md:hidden">
+      <Sheet open={mobileExpressions} onOpenChange={setMobileExpressions} side="bottom" ariaLabel={mobileTab === 'gifs' ? translateUi('sendGif') : mobileTab === 'stickers' ? translateUi('sendCard') : 'Inserir emoji'} className="bg-bg-modal md:hidden">
         {mobileExpressionsWarmed && (
           <ExpressionPicker tab={mobileTab} onTabChange={setMobileTab} gifConfig={gifConfig} onGif={sendGif} onSticker={sendSticker} onEmoji={insertEmoji} serverId={serverId} autoFocus={false} className="[&_[data-slot=emoji-picker]]:h-[min(26rem,65dvh)] [&_[data-slot=sticker-picker]]:h-[min(26rem,65dvh)]" />
         )}
@@ -679,6 +682,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
 /** One entry of the "@" list: a member with their avatar, a role in its
  * colour, or @everyone/@here with who they reach. */
 function MentionOption({ candidate }: { candidate: MentionCandidate }) {
+  const { t: translateUi } = useTranslation('chat');
   if (candidate.kind === 'user') {
     const { user } = candidate;
     return (
@@ -698,7 +702,7 @@ function MentionOption({ candidate }: { candidate: MentionCandidate }) {
         <ShieldIcon size={24} weight="fill" className="flex-none p-0.5" style={{ color: role.color || 'var(--color-text-muted)' }} aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-label font-medium" style={role.color ? { color: role.color } : undefined}>@{role.name}</span>
-          <span className="block truncate text-caption text-text-muted">Notifica quem tem este cargo</span>
+          <span className="block truncate text-caption text-text-muted">{translateUi('notifysThoseInThisPosition')}</span>
         </span>
       </>
     );
@@ -708,7 +712,7 @@ function MentionOption({ candidate }: { candidate: MentionCandidate }) {
       <AtIcon size={24} className="flex-none p-0.5 text-text-muted" aria-hidden />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-label font-medium">@{candidate.name}</span>
-        <span className="block truncate text-caption text-text-muted">{candidate.name === 'everyone' ? 'Notifica todos que podem ver este canal' : 'Notifica quem está online e pode ver este canal'}</span>
+        <span className="block truncate text-caption text-text-muted">{candidate.name === 'everyone' ? translateUi('notifyEveryoneWhoCanSeeThisChannel') : translateUi('notifysWhoIsOnlineAndCanViewThisChannel')}</span>
       </span>
     </>
   );

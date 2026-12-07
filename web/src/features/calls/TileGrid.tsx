@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CaretDownIcon, CaretUpIcon } from '@/shared/ui/icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -33,6 +34,7 @@ const CAPACITY_SETTLE_MS = 200;
 const MAX_VISIBLE_THUMB_ROWS = 2;
 
 export function TileGrid({ descriptors, focusedId, minTileWidth = DEFAULT_MIN_TILE_WIDTH, onCapacityChange, extraTile }: TileGridProps) {
+  const { t: translateUi } = useTranslation('calls');
   const state = useRoomState('me');
   const keys = useMemo(() => descriptors.map((d) => d.key), [descriptors]);
   const focus = focusedId && keys.includes(focusedId) ? focusedId : null;
@@ -146,7 +148,7 @@ export function TileGrid({ descriptors, focusedId, minTileWidth = DEFAULT_MIN_TI
             type="button"
             onClick={() => setThumbsCollapsed((v) => !v)}
             aria-expanded={!thumbsCollapsed}
-            aria-label={thumbsCollapsed ? 'Mostrar participantes' : 'Ocultar participantes'}
+            aria-label={thumbsCollapsed ? translateUi('showAttendees') : translateUi('hideAttendees')}
             className="relative flex touch-target items-center gap-1 rounded-full px-2 py-0.5 text-caption text-text-muted transition-colors focus-ring hover:bg-fill-subtle hover:text-text-secondary"
           >
             {thumbsCollapsed ? <CaretUpIcon size={12} /> : <CaretDownIcon size={12} />}

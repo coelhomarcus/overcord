@@ -1,5 +1,7 @@
 import type { Server as HttpServer } from 'node:http';
 import { Server, type Socket } from 'socket.io';
+import { localizeErrorMessage } from '../http/errorMessages.js';
+import { preferredLocale } from '../lib/localization.js';
 import { config } from '../config/env.js';
 import {
   participants as participantsMap, join, send, sendSocketError, broadcastToKnownPeers, handleClose, ipOf,
@@ -337,6 +339,10 @@ export function routeSocketEvent(eventName: string): { handler: HandlerTable[str
 
 /** Routes one client event to its handler, applying the event's rate limit. */
 export function dispatchSocketEvent(socket: AppSocket, eventName: string, payload: unknown): void {
+  if (eventName === 'language-change') {
+    if (typeof payload === 'string') socket.locale = preferredLocale(payload);
+    return;
+  }
   if (eventName === 'join') return dispatchJoin(socket, ((payload || {}) as JoinMessage));
   if (eventName === 'ping') return safeHandle('ping', socket, payload || {}, (s) => send(s, { t: 'pong' }));
   if (eventName === 'call-join') {
@@ -376,18 +382,21 @@ export function createWsServer(httpServer: HttpServer): Server {
   // stops automatic reconnection; the client refreshes auth only for an
   // expired session and retries transient auth failures separately.
   io.use(async (socket: Socket, next) => {
+    const language = socket.handshake.auth.language;
+    const locale = typeof language === 'string' ? preferredLocale(language) : 'pt-BR';
+    (socket as AppSocket).locale = locale;
     if (!isSocketOriginAllowed(socket.handshake.headers)) {
       log.warn('socket handshake from a disallowed origin', { origin: socket.handshake.headers.origin ?? null });
-      return next(Object.assign(new Error('Origem não permitida.'), { data: { code: 'forbidden_origin' satisfies ErrorCode } }));
+      return next(Object.assign(new Error(localizeErrorMessage('Origem não permitida.', locale)), { data: { code: 'forbidden_origin' satisfies ErrorCode } }));
     }
     try {
       const cookies = parseCookies(socket.handshake.headers.cookie || '');
       const sess = await resolveSession(cookies[config.SESSION_COOKIE]);
-      if (!sess) return next(Object.assign(new Error('Sessão inválida ou expirada.'), { data: { code: 'unauthorized' satisfies ErrorCode } }));
+      if (!sess) return next(Object.assign(new Error(localizeErrorMessage('Sessão inválida ou expirada.', locale)), { data: { code: 'unauthorized' satisfies ErrorCode } }));
       (socket as AppSocket).user = sess;
       next();
     } catch {
-      next(Object.assign(new Error('Erro de autenticação.'), { data: { code: 'auth_error' satisfies ErrorCode } }));
+      next(Object.assign(new Error(localizeErrorMessage('Erro de autenticação.', locale)), { data: { code: 'auth_error' satisfies ErrorCode } }));
     }
   });
 

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowLeftIcon, VideoCameraSlashIcon } from '@/shared/ui/icons';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
@@ -24,6 +25,7 @@ const FALLBACK_RESERVED_BOTTOM = 116;
 const BAR_GRID_GAP = 12;
 
 export function Stage({ allIds, onBack }: StageProps) {
+  const { t: translateUi } = useTranslation('calls');
   const { dispatch, hideAudioOnlyTiles, setHideAudioOnlyTiles, callStageRef, activeCallConversationId, conversations } = useRoom('dispatch', 'hideAudioOnlyTiles', 'setHideAudioOnlyTiles', 'callStageRef', 'activeCallConversationId', 'conversations');
   const state = useRoomState('focusOrigin', 'focusedId', 'me');
   const allDescriptors = useCallTiles(allIds);
@@ -73,7 +75,7 @@ export function Stage({ allIds, onBack }: StageProps) {
         type="button"
         variant="ghost"
         size="icon-sm"
-        aria-label="Voltar para conversas"
+        aria-label={translateUi('backToChats')}
         onClick={onBack}
         className="absolute left-2 top-2 z-20 bg-bg-tertiary/80 text-text-secondary hover:bg-bg-hover md:hidden"
       >
@@ -83,11 +85,11 @@ export function Stage({ allIds, onBack }: StageProps) {
         <div className="flex flex-col items-center gap-3 px-6 text-center text-text-muted">
           <VideoCameraSlashIcon size={28} />
           <p className="text-body">
-            Ninguém está com a câmera ligada agora.<br />
-            A opção "Ocultar sem vídeo" está ativada.
+            {translateUi('noOneSGotTheCameraOnNow')}<br />
+            {translateUi('theHideWithoutVideoOptionIsEnabled')}
           </p>
           <Button type="button" variant="secondary" size="sm" onClick={() => setHideAudioOnlyTiles(false)}>
-            Mostrar todos
+            {translateUi('showAll')}
           </Button>
         </div>
       ) : (

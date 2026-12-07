@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef } from 'react';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -105,6 +106,7 @@ export function Sheet({ open, onOpenChange, side, ariaLabel, dismissLabel, class
   contained?: boolean;
   children: ReactNode;
 }) {
+  const { t: translateUi } = useTranslation('sharedUi');
   const reduce = useReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
   useModalFocus(open, panelRef);
@@ -121,7 +123,7 @@ export function Sheet({ open, onOpenChange, side, ariaLabel, dismissLabel, class
     <div style={style} className={inPlace ? 'pointer-events-none absolute inset-0 z-40 overflow-hidden' : 'pointer-events-none fixed left-0 top-0 z-50 size-0'}>
       <motion.button
         type="button"
-        aria-label={dismissLabel ?? 'Fechar'}
+        aria-label={dismissLabel ?? translateUi('close')}
         tabIndex={open ? 0 : -1}
         initial={false}
         animate={{ opacity: open ? 1 : 0, visibility }}

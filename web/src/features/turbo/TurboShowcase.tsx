@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import FileVideo from 'kubai-icons-react/icons/file-video';
 import Heart from 'kubai-icons-react/icons/heart';
@@ -12,7 +13,7 @@ import type { NameStyle, ProfileStyle } from '@/shared/types/protocol';
 import { cn } from '@/shared/lib/utils';
 import { CheckIcon } from '@/shared/ui/icons';
 import { TurboPanel, TurboSection } from './TurboSection';
-import { TURBO_NAME, TURBO_WHY, TURBO_WHY_TITLE, turboPerks, type TurboPerk, type TurboSizes } from './turboText';
+import { TURBO_NAME, getTurboWhy, getTurboWhyTitle, turboPerks, type TurboPerk, type TurboSizes } from './turboText';
 
 /** A feature told beside its picture: wide, alternating sides; or narrow, the picture on top. */
 function FeatureCard({ title, body, visual, layout }: { title: string; body: string; visual: ReactNode; layout: 'left' | 'right' | 'stacked' }) {
@@ -84,10 +85,11 @@ function ProfileThemeVisual() {
 }
 
 function UploadsVisual({ sizes }: { sizes: TurboSizes }) {
+  const { t: translateUi } = useTranslation('turbo');
   const files = ['gameplay-final.mp4', 'fotos-da-viagem.zip'];
   return (
     <TurboPanel>
-      <span className="turbo-fill absolute top-4 left-4 rounded-full px-3 py-1 text-label font-bold">{`Até ${sizes.turbo}`}</span>
+      <span className="turbo-fill absolute top-4 left-4 rounded-full px-3 py-1 text-label font-bold">{translateUi('untilTurbo', { turbo: sizes.turbo })}</span>
       <FileVideo size={88} color="#7AD7FF" trigger="parent" className="absolute top-3 right-4" />
       <div className="mt-10 flex w-[80%] flex-col gap-2.5">
         {files.map((name, index) => (
@@ -108,13 +110,14 @@ function UploadsVisual({ sizes }: { sizes: TurboSizes }) {
 }
 
 function StreamVisual() {
+  const { t: translateTurboText } = useTranslation('turbo');
   return (
     <TurboPanel>
       <div className="relative aspect-video w-[78%] overflow-hidden rounded-lg bg-[linear-gradient(140deg,#1d1446,#4a1f6e_55%,#b8327a)] ring-1 ring-white/20">
         <span className="absolute top-[22%] left-[18%] size-16 rounded-full bg-[#ffb86b]/70 blur-md" />
         <span className="absolute right-[12%] bottom-[18%] h-10 w-28 rounded-full bg-[#7ad7ff]/40 blur-md" />
         <span className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black/40 to-transparent" />
-        <span className="absolute top-2.5 left-2.5 rounded-sm bg-red px-1.5 py-0.5 text-micro font-bold tracking-wide text-white uppercase">Ao vivo</span>
+        <span className="absolute top-2.5 left-2.5 rounded-sm bg-red px-1.5 py-0.5 text-micro font-bold tracking-wide text-white uppercase">{translateTurboText('live')}</span>
         <span className="absolute right-2.5 bottom-2.5 rounded-md bg-black/55 px-2 py-0.5 text-caption font-semibold">1440p · 60 fps</span>
       </div>
       <MonitorSparkle size={72} color="#C9A6FF" trigger="parent" className="absolute top-2 right-3" />
@@ -123,11 +126,12 @@ function StreamVisual() {
 }
 
 function ExpressionsVisual() {
+  const { t: translateUi } = useTranslation('turbo');
   const icons: readonly [KubaiIconComponent, string][] = [[Smile, '#FFD166'], [Heart, '#FF5C8A'], [Sticker, '#7AD7FF'], [Star, '#C9A6FF']];
   return (
     <TurboPanel>
       <div className="flex w-[82%] flex-col gap-2">
-        <span className="w-fit rounded-full bg-white/12 px-2.5 py-0.5 text-caption font-medium text-white/85">Mensagem direta</span>
+        <span className="w-fit rounded-full bg-white/12 px-2.5 py-0.5 text-caption font-medium text-white/85">{translateUi('directMessage')}</span>
         <div className="flex items-end gap-2.5">
           <span className="size-9 flex-none rounded-full bg-[linear-gradient(135deg,#ff7ad9,#7a5cff)]" />
           <div className="flex flex-wrap gap-1.5 rounded-2xl rounded-bl-sm bg-white/12 p-2.5 ring-1 ring-white/10">
@@ -171,6 +175,7 @@ const visuals = (sizes: TurboSizes): Record<TurboPerk['feature'], ReactNode> => 
 
 /** What Turbo gives, one card per perk. The last two share a row on wide screens. */
 export function TurboBestOf({ id, sizes }: { id: string; sizes: TurboSizes }) {
+  const { t: translateUi } = useTranslation('turbo');
   const perks = turboPerks(sizes);
   const pictures = visuals(sizes);
   const card = (perk: TurboPerk, layout: 'left' | 'right' | 'stacked') => (
@@ -178,7 +183,7 @@ export function TurboBestOf({ id, sizes }: { id: string; sizes: TurboSizes }) {
   );
   const [nameStyle, profileTheme, uploads, stream, expressions, images] = perks;
   return (
-    <TurboSection id={id} title={`Melhor do ${TURBO_NAME}`}>
+    <TurboSection id={id} title={translateUi('bestOfValue1', { value1: TURBO_NAME })}>
       <div className="flex flex-col gap-6">
         {nameStyle && card(nameStyle, 'left')}
         {profileTheme && card(profileTheme, 'right')}
@@ -194,9 +199,10 @@ export function TurboBestOf({ id, sizes }: { id: string; sizes: TurboSizes }) {
 }
 
 export function TurboWhy({ id }: { id: string }) {
+  const { t: translateTurbo } = useTranslation('turbo');
   return (
-    <TurboSection id={id} title={TURBO_WHY_TITLE}>
-      <p className="text-body text-text-secondary">{TURBO_WHY}</p>
+    <TurboSection id={id} title={getTurboWhyTitle(translateTurbo)}>
+      <p className="text-body text-text-secondary">{getTurboWhy(translateTurbo)}</p>
     </TurboSection>
   );
 }

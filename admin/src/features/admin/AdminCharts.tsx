@@ -3,7 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useElementWidth } from '@/shared/hooks/useElementWidth';
 import { cn } from '@/shared/lib/utils';
 import { barPath, capacityLevel, countTicks, labelEvery } from './chartScale';
-import { LOCALE } from '@/shared/lib/locale';
+import { currentLocale } from '@/shared/lib/locale';
 
 export interface ChartPoint {
   key: string;
@@ -51,8 +51,8 @@ export function TimeSeriesChart({ label, points, kind, emptyText, formatValue, c
   const width = useElementWidth(boxRef) || 480;
   const gradientId = `chart${useId().replace(/[^\w-]/g, '')}`;
   const [hovered, setHovered] = useState<number | null>(null);
-  const compact = new Intl.NumberFormat(LOCALE, { notation: 'compact', maximumFractionDigits: 1 });
-  const number = new Intl.NumberFormat(LOCALE);
+  const compact = new Intl.NumberFormat(currentLocale(), { notation: 'compact', maximumFractionDigits: 1 });
+  const number = new Intl.NumberFormat(currentLocale());
   const format = formatValue ?? ((value: number) => number.format(value));
 
   const values = points.map((p) => p.value);
@@ -175,8 +175,8 @@ export function DonutChart({ label, segments, totalLabel, emptyText, size = 160,
   size?: number;
   thickness?: number;
 }) {
-  const number = new Intl.NumberFormat(LOCALE);
-  const percent = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 });
+  const number = new Intl.NumberFormat(currentLocale());
+  const percent = new Intl.NumberFormat(currentLocale(), { style: 'percent', maximumFractionDigits: 0 });
   const [active, setActive] = useState<string | null>(null);
   const patternId = `donut${useId().replace(/[^\w-]/g, '')}`;
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
@@ -273,7 +273,7 @@ export function RadialGauge({ label, value, max, valueText, caption, size = 168 
           </g>
         </svg>
         <span aria-hidden className="admin-figure absolute inset-x-0 bottom-0 text-[1.625rem] leading-none">
-          {new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 }).format(max > 0 ? value / max : 0)}
+          {new Intl.NumberFormat(currentLocale(), { style: 'percent', maximumFractionDigits: 0 }).format(max > 0 ? value / max : 0)}
         </span>
       </div>
       <div className="min-w-0">

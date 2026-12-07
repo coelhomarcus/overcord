@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowsLeftRightIcon, ChatCircleIcon, DotsThreeIcon, EyeIcon, MicrophoneSlashIcon, PhoneSlashIcon, SpeakerHighIcon, SpeakerSimpleSlashIcon, SpeakerSlashIcon, UserIcon, VideoCameraIcon, iconWeight } from '@/shared/ui/icons';
 import { useEffect, useState } from 'react';
 import type { DragEvent, MouseEvent } from 'react';
@@ -61,6 +62,7 @@ function useMyVoicePerson(): VoicePerson {
  * from the first frame, so the preview never jumps when the picture lands; an older still stays up
  * while the fresh one is on its way. */
 function StreamPreview({ participantId, name, onWatch }: { participantId: string; name: string; onWatch: () => void }) {
+  const { t: translateUi } = useTranslation('servers');
   const { sendWs } = useRoom('sendWs');
   const preview = useStreamPreview(participantId);
   const [openedAt] = useState(() => Date.now());
@@ -70,10 +72,10 @@ function StreamPreview({ participantId, name, onWatch }: { participantId: string
   return (
     <div className="relative grid aspect-video w-64 place-items-center overflow-hidden rounded-md bg-black text-caption text-white/70">
       {preview?.image
-        ? <img src={preview.image} alt={`Tela de ${name}`} className="absolute inset-0 h-full w-full object-contain" />
-        : !answered && <span role="status" aria-label="Carregando prévia" className="absolute inset-0 animate-pulse bg-white/5" />}
-      {!preview?.image && answered && <span className="absolute inset-x-2 bottom-[calc(50%+1.5rem)] text-center">Prévia indisponível</span>}
-      <WatchButton onClick={onWatch} label="Assistir" aria-label={`Assistir à transmissão de ${name}`} />
+        ? <img src={preview.image} alt={translateUi('screenName', { name })} className="absolute inset-0 h-full w-full object-contain" />
+        : !answered && <span role="status" aria-label={translateUi('loadingPreview')} className="absolute inset-0 animate-pulse bg-white/5" />}
+      {!preview?.image && answered && <span className="absolute inset-x-2 bottom-[calc(50%+1.5rem)] text-center">{translateUi('unavailablePreview')}</span>}
+      <WatchButton onClick={onWatch} label={translateUi('watch')} aria-label={translateUi('watchTheTransmissionOfName', { name })} />
     </div>
   );
 }
@@ -88,10 +90,11 @@ const BADGE_TRIGGER = 'flex rounded-sm focus-ring pointer-coarse:-m-2 pointer-co
 function LiveBadge({ person, previewable, tapOpensPreview, onWatch }: {
   person: VoicePerson; previewable: boolean; tapOpensPreview: boolean; onWatch: (() => void) | null;
 }) {
+  const { t: translateUi } = useTranslation('servers');
   const [open, setOpen] = useState(false);
-  const badge = <span className="rounded-sm bg-red px-1 text-micro font-bold uppercase leading-4 text-white">Ao vivo</span>;
-  if (!onWatch) return <span role="img" aria-label="Ao vivo" className="flex">{badge}</span>;
-  const label = person.isMe ? 'Ao vivo: ver sua transmissão em destaque' : `Ao vivo: assistir à transmissão de ${person.displayName}`;
+  const badge = <span className="rounded-sm bg-red px-1 text-micro font-bold uppercase leading-4 text-white">{translateUi('live')}</span>;
+  if (!onWatch) return <span role="img" aria-label={translateUi('live')} className="flex">{badge}</span>;
+  const label = person.isMe ? translateUi('liveSeeYourBroadcastFeatured') : translateUi('liveWatchTheTransmissionOfDisplayname', { displayName: person.displayName });
   if (!previewable) return <button type="button" aria-label={label} onClick={onWatch} className={BADGE_TRIGGER}>{badge}</button>;
 
   function watch() {
@@ -116,12 +119,13 @@ function LiveBadge({ person, previewable, tapOpensPreview, onWatch }: {
 function VoiceStatus({ person, previewable, tapOpensPreview, onWatch }: {
   person: VoicePerson; previewable: boolean; tapOpensPreview: boolean; onWatch: (() => void) | null;
 }) {
+  const { t: translateUi } = useTranslation('servers');
   const icon = 'flex-none';
   return (
     <span className="flex flex-none items-center gap-1">
-      {person.micMuted && <MicrophoneSlashIcon size={16} weight={iconWeight(true)} role="img" aria-label="Microfone desativado" className={cn(icon, 'text-red-text')} />}
-      {person.deafened && <SpeakerSlashIcon size={16} weight={iconWeight(true)} role="img" aria-label="Áudio desativado" className={cn(icon, 'text-red-text')} />}
-      {person.cameraOn && <VideoCameraIcon size={16} weight={iconWeight(true)} role="img" aria-label="Câmera ligada" className={cn(icon, 'text-text-muted')} />}
+      {person.micMuted && <MicrophoneSlashIcon size={16} weight={iconWeight(true)} role="img" aria-label={translateUi('microphoneMuted')} className={cn(icon, 'text-red-text')} />}
+      {person.deafened && <SpeakerSlashIcon size={16} weight={iconWeight(true)} role="img" aria-label={translateUi('audioDisabled')} className={cn(icon, 'text-red-text')} />}
+      {person.cameraOn && <VideoCameraIcon size={16} weight={iconWeight(true)} role="img" aria-label={translateUi('cameraOn')} className={cn(icon, 'text-text-muted')} />}
       {person.sharing && <LiveBadge person={person} previewable={previewable} tapOpensPreview={tapOpensPreview} onWatch={onWatch} />}
     </span>
   );
@@ -139,6 +143,7 @@ interface MenuTarget { person: VoicePerson; x: number; y: number; onWatch: (() =
 function VoiceMemberMenu({ target, server, channel, onClose, onOpenProfile }: {
   target: MenuTarget; server: ServerSummary; channel: ChannelSummary; onClose: () => void; onOpenProfile: (userId: string) => void;
 }) {
+  const { t: translateUi } = useTranslation('servers');
   const { activeCallConversationId, friendUserIds, openDirect, requestChatView, kickFromCall, moveToCall } = useRoom('activeCallConversationId', 'friendUserIds', 'openDirect', 'requestChatView', 'kickFromCall', 'moveToCall');
   const { person } = target;
   const sharesMyCall = !person.isMe && activeCallConversationId === channel.id;
@@ -151,15 +156,15 @@ function VoiceMemberMenu({ target, server, channel, onClose, onOpenProfile }: {
       <DropdownMenuContent anchor={rectAt(target.x, target.y)} side="bottom" align="start" sideOffset={4} className="w-60">
         {target.onWatch && !person.isMe && (
           <DropdownMenuItem onClick={target.onWatch}>
-            <EyeIcon size={16} aria-hidden /><span>Assistir à transmissão</span>
+            <EyeIcon size={16} aria-hidden /><span>{translateUi('watchStream')}</span>
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onClick={() => onOpenProfile(person.userId)}>
-          <UserIcon size={16} /><span>Ver perfil</span>
+          <UserIcon size={16} /><span>{translateUi('viewProfile')}</span>
         </DropdownMenuItem>
         {!person.isMe && friendUserIds.has(person.userId) && (
           <DropdownMenuItem onClick={() => { openDirect(person.userId); requestChatView(); }}>
-            <ChatCircleIcon size={16} /><span>Enviar mensagem</span>
+            <ChatCircleIcon size={16} /><span>{translateUi('sendMessage')}</span>
           </DropdownMenuItem>
         )}
         {sharesMyCall && hasAudio && (
@@ -167,11 +172,11 @@ function VoiceMemberMenu({ target, server, channel, onClose, onOpenProfile }: {
             <DropdownMenuSeparator />
             <DropdownMenuItem closeOnClick={false} onClick={toggleMute}>
               {muted ? <SpeakerHighIcon size={16} /> : <SpeakerSimpleSlashIcon size={16} />}
-              <span>{muted ? 'Reativar o som' : 'Silenciar para mim'}</span>
+              <span>{muted ? translateUi('reactivateSound') : 'Silenciar para mim'}</span>
             </DropdownMenuItem>
             <div className="px-2.5 py-2">
               <Slider value={[volume]} onValueChange={(value) => setVolume(Array.isArray(value) ? (value[0] ?? 0) : (value as number))} min={0} max={100}
-                aria-label={`Volume de ${person.displayName}`} />
+                aria-label={translateUi('volumeDisplayname', { displayName: person.displayName })} />
             </div>
           </>
         )}
@@ -182,7 +187,7 @@ function VoiceMemberMenu({ target, server, channel, onClose, onOpenProfile }: {
                 by keyboard in one list, for whoever cannot drag */}
             {destinations.length > 0 && (
               <DropdownMenuGroup>
-                <DropdownMenuLabel className="flex items-center gap-1.5"><ArrowsLeftRightIcon size={14} aria-hidden />Mover para</DropdownMenuLabel>
+                <DropdownMenuLabel className="flex items-center gap-1.5"><ArrowsLeftRightIcon size={14} aria-hidden />{translateUi('moveTo')}</DropdownMenuLabel>
                 {destinations.map((destination) => (
                   <DropdownMenuItem key={destination.id} onClick={() => moveToCall(person.id, destination.id)}>
                     <SpeakerHighIcon size={16} /><span className="truncate">{destination.name}</span>
@@ -191,7 +196,7 @@ function VoiceMemberMenu({ target, server, channel, onClose, onOpenProfile }: {
               </DropdownMenuGroup>
             )}
             <DropdownMenuItem variant="destructive" onClick={() => kickFromCall(person.id)}>
-              <PhoneSlashIcon size={16} /><span>Desconectar</span>
+              <PhoneSlashIcon size={16} /><span>{translateUi('disconnect')}</span>
             </DropdownMenuItem>
           </>
         )}
@@ -209,6 +214,7 @@ export function VoiceMembers({ server, channel, onOpenProfile, onNavigate, drag,
   server: ServerSummary; channel: ChannelSummary; onOpenProfile: (userId: string) => void; onNavigate?: () => void;
   drag: VoiceDrag | null; onDragChange: (drag: VoiceDrag | null) => void;
 }) {
+  const { t: translateUi } = useTranslation('servers');
   const { activeCallConversationId, openCall } = useRoom('activeCallConversationId', 'openCall');
   const state = useRoomState('participants');
   const me = useMyVoicePerson();
@@ -258,7 +264,7 @@ export function VoiceMembers({ server, channel, onOpenProfile, onNavigate, drag,
 
   return (
     <>
-      <ul aria-label={`Na chamada de ${channel.name}`} className="mb-1 ml-8 mr-2 flex flex-col">
+      <ul aria-label={translateUi('onTheCallFromName', { name: channel.name })} className="mb-1 ml-8 mr-2 flex flex-col">
         {people.map((person) => {
           const draggable = canDrag && !person.isMe;
           return (
@@ -291,7 +297,7 @@ export function VoiceMembers({ server, channel, onOpenProfile, onNavigate, drag,
               <VoiceStatus person={person} previewable={canPreview && !person.isMe} tapOpensPreview={touchFirst && !inThisCall} onWatch={watchOf(person)} />
               {/* right-click and long press open the same menu; this is the way
                   for a keyboard or a screen reader, shown only once focused */}
-              <button type="button" aria-label={`Mais ações de ${person.displayName}`} aria-haspopup="menu"
+              <button type="button" aria-label={translateUi('moreActionsFromDisplayname', { displayName: person.displayName })} aria-haspopup="menu"
                 onClick={(event) => openMenuFromButton(person, event)}
                 className="sr-only flex-none rounded-sm text-text-muted focus-ring focus-visible:not-sr-only">
                 <DotsThreeIcon size={16} weight="fill" />

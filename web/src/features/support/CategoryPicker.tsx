@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { QuestionIcon } from '@/shared/ui/icons';
 import { cn } from '@/shared/lib/utils';
 
@@ -9,9 +10,10 @@ export function CategoryPicker<T extends string>({ options, value, onChange, hin
   hint?: string;
   disabled?: boolean;
 }) {
+  const { t: translateSupportText } = useTranslation('support');
   return (
     <div className="flex flex-col gap-2">
-      <div role="radiogroup" aria-label="Tipo" className="flex flex-wrap gap-2">
+      <div role="radiogroup" aria-label={translateSupportText('type')} className="flex flex-wrap gap-2">
         {options.map((option) => {
           const Icon = option.icon;
           const checked = value === option.value;

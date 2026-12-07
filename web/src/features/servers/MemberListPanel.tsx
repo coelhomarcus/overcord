@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ChatCircleIcon, ProhibitIcon, UserIcon, UserMinusIcon } from '@/shared/ui/icons';
 import { ConfirmDialog } from '@/shared/ConfirmDialog';
 import { RowMenu, RowMenuButton } from '@/shared/RowMenu';
@@ -14,7 +15,7 @@ import { MemberQuickProfile } from './MemberQuickProfile';
 import { PERMISSIONS } from './permissionBits';
 import { outranks } from './roleHierarchy';
 import { can } from './serverUtils';
-import { MEMBER_ACTION_TEXT } from './memberActionText';
+import { getMemberActionText } from './memberActionText';
 
 interface Section { key: string; label: string; members: ServerMemberEntry[] }
 
@@ -46,6 +47,7 @@ function canModerate(server: ServerSummary, meId: string | null, member: ServerM
 function MemberRow({ onModerate, ...profile }: ComponentProps<typeof MemberQuickProfile> & {
   onModerate: (action: ModerationAction) => void;
 }) {
+  const { t: translateUi } = useTranslation('servers');
   const { me } = useRoomState('me');
   const { openDirect, requestChatView, friendUserIds } = useRoom('openDirect', 'requestChatView', 'friendUserIds');
   const menu = useRowMenu();
@@ -66,15 +68,15 @@ function MemberRow({ onModerate, ...profile }: ComponentProps<typeof MemberQuick
           rememberProfilePreview(user);
           profile.onOpenChange(false);
           profile.onOpenProfile(user.id);
-        }}><UserIcon size={16} />Ver perfil</DropdownMenuItem>
+        }}><UserIcon size={16} />{translateUi('viewProfile')}</DropdownMenuItem>
         {me.userId !== user.id && friendUserIds.has(user.id) && (
           <DropdownMenuItem onClick={() => { openDirect(user.id); requestChatView(); }}>
-            <ChatCircleIcon size={16} />Enviar mensagem
+            <ChatCircleIcon size={16} />{translateUi('sendMessage')}
           </DropdownMenuItem>
         )}
         {(mayKick || mayBan) && <DropdownMenuSeparator />}
-        {mayKick && <DropdownMenuItem variant="destructive" onClick={() => onModerate('kick')}><UserMinusIcon size={16} />Expulsar</DropdownMenuItem>}
-        {mayBan && <DropdownMenuItem variant="destructive" onClick={() => onModerate('ban')}><ProhibitIcon size={16} />Banir</DropdownMenuItem>}
+        {mayKick && <DropdownMenuItem variant="destructive" onClick={() => onModerate('kick')}><UserMinusIcon size={16} />{translateUi('kick')}</DropdownMenuItem>}
+        {mayBan && <DropdownMenuItem variant="destructive" onClick={() => onModerate('ban')}><ProhibitIcon size={16} />{translateUi('ban')}</DropdownMenuItem>}
       </RowMenu>
     </li>
   );
@@ -83,6 +85,7 @@ function MemberRow({ onModerate, ...profile }: ComponentProps<typeof MemberQuick
 /** `active` is false while a closed sheet keeps this mounted for its
  * animation: nothing is fetched until it is shown. */
 export function MemberListPanel({ server, onOpenProfile, active = true }: { server: ServerSummary; onOpenProfile: (userId: string) => void; active?: boolean }) {
+  const { t: translateUi } = useTranslation('servers');
   const { onlineUserIds, serverMemberRevision, allUsers, setServerMemberSnapshot, ownStatus } = useRoom('onlineUserIds', 'serverMemberRevision', 'allUsers', 'setServerMemberSnapshot', 'ownStatus');
   const state = useRoomState('me');
   const revision = serverMemberRevision.get(server.id) ?? 0;
@@ -108,13 +111,13 @@ export function MemberListPanel({ server, onOpenProfile, active = true }: { serv
   const meShown = !!meId && ownStatus.status !== 'invisible';
   const online = useMemo(() => (meShown ? new Set(onlineUserIds).add(meId) : onlineUserIds), [onlineUserIds, meId, meShown]);
   const sections = useMemo(
-    () => (members ? groupMembers(server, members, online, { online: 'Disponível', offline: 'Offline' }) : []),
-    [members, server, online],
+    () => (members ? groupMembers(server, members, online, { online: translateUi('available'), offline: 'Offline' }) : []),
+    [members, server, online, translateUi],
   );
 
   return (
-    <aside aria-label="Membros" className="flex h-full w-[264px] max-w-full flex-none flex-col overflow-y-auto border-l border-border-subtle bg-surface-app px-2 py-4">
-      {members === null && <MemberListSkeleton label="Carregando membros…" />}
+    <aside aria-label={translateUi('members')} className="flex h-full w-[264px] max-w-full flex-none flex-col overflow-y-auto border-l border-border-subtle bg-surface-app px-2 py-4">
+      {members === null && <MemberListSkeleton label={translateUi('loadingMembers')} />}
       {sections.map((section) => (
         <section key={section.key} className="mb-4">
           <h3 className="select-none px-2 pb-1 text-label font-medium text-text-secondary">{`${section.label} — ${section.members.length}`}</h3>
@@ -147,9 +150,9 @@ export function MemberListPanel({ server, onOpenProfile, active = true }: { serv
       ))}
       {moderation && moderationMember && canModerate(server, meId, moderationMember, moderation.action) && (
         <ConfirmDialog open onOpenChange={(open) => { if (!open) setModeration(null); }}
-          title={MEMBER_ACTION_TEXT[moderation.action].title(moderationMember.user.displayName)}
-          description={MEMBER_ACTION_TEXT[moderation.action].description} destructive
-          confirmLabel={MEMBER_ACTION_TEXT[moderation.action].label}
+          title={getMemberActionText(translateUi)[moderation.action].title(moderationMember.user.displayName)}
+          description={getMemberActionText(translateUi)[moderation.action].description} destructive
+          confirmLabel={getMemberActionText(translateUi)[moderation.action].label}
           onConfirmAsync={() => moderation.action === 'kick'
             ? kickMember(server.id, moderation.userId) : banMember(server.id, moderation.userId)}
         />

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { Avatar } from '@/shared/Avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/primitives/dialog';
@@ -12,6 +13,7 @@ import { customReactionId } from '@/features/emoji/customEmojiText';
 
 /** Open the full reaction list from the message actions menu, not the hover tooltip. */
 export function ReactionParticipantsDialog() {
+  const { t: translateUi } = useTranslation('chat');
   const { reactionParticipantsTarget: target, closeReactionParticipants, messagesByConversation, allUsers, pendingReactions } = useRoom('reactionParticipantsTarget', 'closeReactionParticipants', 'messagesByConversation', 'allUsers', 'pendingReactions');
   const state = useRoomState('me');
   const [activeEmoji, setActiveEmoji] = useState<ReactionEmoji | null>(null);
@@ -37,10 +39,10 @@ export function ReactionParticipantsDialog() {
     <Dialog open={!!target} onOpenChange={(next) => { if (!next) closeReactionParticipants(); }}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Reações</DialogTitle>
+          <DialogTitle>{translateUi('reactions')}</DialogTitle>
         </DialogHeader>
         {entries.length === 0 ? (
-          <p className="py-4 text-center text-body text-text-muted">Ainda não há reações.</p>
+          <p className="py-4 text-center text-body text-text-muted">{translateUi('thereSStillNoReaction')}</p>
         ) : (
           <>
             <div role="tablist" aria-label="Emoji" className="flex flex-wrap gap-1">

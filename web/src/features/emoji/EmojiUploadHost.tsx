@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import type { Area } from 'react-easy-crop';
 
@@ -15,6 +16,7 @@ import { invalidateServerEmojis } from './useServerEmojis';
 const ACCEPT = 'image/png,image/jpeg,image/gif,image/webp';
 
 export function EmojiUploadHost() {
+  const { t: translateUi } = useTranslation('emoji');
   const inputRef = useRef<HTMLInputElement | null>(null);
   const targetRef = useRef<{ serverId: string; taken?: Set<string> } | null>(null);
   const [crop, setCrop] = useState<{ serverId: string; taken?: Set<string>; file: File; src: string } | null>(null);
@@ -34,7 +36,7 @@ export function EmojiUploadHost() {
     const target = targetRef.current;
     if (!file || !target) return;
     // told at once, over the picture, rather than after a crop the server would refuse with a bare 413
-    setError(file.size > MAX_EMOJI_UPLOAD_BYTES ? `Arquivo muito grande (máximo ${formatMB(MAX_EMOJI_UPLOAD_BYTES)}).` : null);
+    setError(file.size > MAX_EMOJI_UPLOAD_BYTES ? translateUi('veryLargeFileMaximumValue1', { value1: formatMB(MAX_EMOJI_UPLOAD_BYTES) }) : null);
     setCrop({ ...target, file, src: URL.createObjectURL(file) });
   }
 
@@ -47,7 +49,7 @@ export function EmojiUploadHost() {
       invalidateServerEmojis(crop.serverId);
       setCrop(null);
     } catch (err) {
-      setError(describeEmojiError(err, 'Não foi possível enviar o emoji.'));
+      setError(describeEmojiError(err, translateUi('couldNotSendEmoji')));
     } finally {
       setUploading(false);
     }
@@ -61,7 +63,7 @@ export function EmojiUploadHost() {
         imageSrc={crop?.src ?? null}
         aspect={1}
         cropShape="rect"
-        title="Recortar emoji"
+        title={translateUi('cropEmoji')}
         processing={uploading}
         error={error}
         onCancel={() => setCrop(null)}

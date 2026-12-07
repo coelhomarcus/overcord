@@ -1,21 +1,22 @@
-import { LOCALE } from '@/shared/lib/locale';
+import { i18n as uiI18n } from '@/shared/i18n';
+import { currentLocale } from '@/shared/lib/locale';
 import { AUDIT_ACTION_NAMES } from './auditActionNames';
 
 export function formatUptime(seconds: number): string {
   const elapsed = Math.max(0, Math.floor(seconds));
   const units = [['day', 86_400], ['hour', 3_600], ['minute', 60], ['second', 1]] as const;
   const [unit, size] = units.find(([, size]) => elapsed >= size) ?? units[3];
-  return new Intl.NumberFormat(LOCALE, { style: 'unit', unit, unitDisplay: 'long' }).format(Math.floor(elapsed / size));
+  return new Intl.NumberFormat(currentLocale(), { style: 'unit', unit, unitDisplay: 'long' }).format(Math.floor(elapsed / size));
 }
 
 export function formatWhen(iso: string | null | undefined): string {
   if (!iso) return '-';
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString(LOCALE, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString(currentLocale(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 /** Compact date for table cells (`07/10/2026 04:34`): the long form is for detail pages. */
-export function formatWhenShort(iso: string | null | undefined, locale: string = LOCALE): string {
+export function formatWhenShort(iso: string | null | undefined, locale: string = currentLocale()): string {
   if (!iso) return '-';
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -25,18 +26,18 @@ export function formatWhenShort(iso: string | null | undefined, locale: string =
 export function formatDateShort(iso: string | null | undefined): string {
   if (!iso) return '-';
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleDateString(currentLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 /** A chart column for a calendar day (`2026-11-28`, already in the admin time zone, so read as UTC):
  * `28/11` under the column, the weekday and date in its tooltip. */
-export function chartDay(day: string, locale: string = LOCALE): { axisLabel: string; fullLabel: string } {
+export function chartDay(day: string, locale: string = currentLocale()): { axisLabel: string; fullLabel: string } {
   const date = new Date(day);
   return {
-    axisLabel: date.toLocaleDateString(locale, { timeZone: 'UTC', day: '2-digit', month: '2-digit' }),
-    fullLabel: date.toLocaleDateString(locale, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }),
-  };
-}
+      axisLabel: date.toLocaleDateString(locale, { timeZone: 'UTC', day: '2-digit', month: '2-digit' }),
+      fullLabel: date.toLocaleDateString(locale, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }),
+    };
+  }
 
 /** Every action the audit log names. A test on the server checks that each action it records is there. */
 export const KNOWN_ACTIONS: readonly string[] = Object.keys(AUDIT_ACTION_NAMES);
@@ -47,7 +48,7 @@ export function isKnownAction(action: string): boolean {
 
 /** The action's name, or its code when it has none (an action newer than this build). */
 export function actionLabel(action: string): string {
-  return isKnownAction(action) ? AUDIT_ACTION_NAMES[action]! : action;
+  return isKnownAction(action) ? uiI18n.t(`audit:${AUDIT_ACTION_NAMES[action as keyof typeof AUDIT_ACTION_NAMES]}`) : action;
 }
 
 /** A local calendar day (`yyyy-mm-dd`, as a date input gives it), or null when it is not a real date. */
@@ -73,26 +74,32 @@ export function nextDayStartIso(day: string): string | undefined {
   return parsed ? new Date(parsed.y, parsed.m - 1, parsed.d + 1).toISOString() : undefined;
 }
 
-const TARGET_LABEL: Partial<Record<string, string>> = {
-  user: 'Conta', account: 'Conta', server: 'Servidor', webhook: 'Webhook', group: 'Grupo', bot: 'Bot', message: 'Mensagem',
-  report: 'Denúncia', system: 'Sistema',
+function getTargetLabel(translate = uiI18n.getFixedT(null, 'adminUi')): Partial<Record<string, string>> {
+  return {
+  user: translate('optionAccount'), account: translate('optionAccount'), server: translate('optionServer'), webhook: 'Webhook', group: translate('optionGroup'), bot: 'Bot', message: translate('optionMessage'),
+  report: translate('optionReport'), system: 'Sistema',
 };
-
-export function reportTargetLabel(target: string): string {
-  return TARGET_LABEL[target] ?? target;
 }
 
-const REPORT_RESOLUTION_LABEL: Record<string, string> = {
-  no_action: 'Resolvida sem ação', user_suspended: 'Conta suspensa', server_suspended: 'Servidor suspenso', group_suspended: 'Grupo suspenso', message_deleted: 'Mensagem apagada',
-};
+export function reportTargetLabel(target: string): string {
+  return getTargetLabel()[target] ?? target;
+}
+
+function getReportResolutionLabel(translate = uiI18n.getFixedT(null, 'adminUi')): Record<string, string> {
+  return {
+    no_action: translate('optionResolvedWithoutAction'), user_suspended: translate('optionAccountSuspended'), server_suspended: translate('optionSuspendedServer'), group_suspended: translate('optionSuspendedGroup'), message_deleted: translate('optionMessageDeleted'),
+  };
+}
 
 export function reportResolutionLabel(value: string | null | undefined): string {
   if (!value) return 'desconhecido';
-  return REPORT_RESOLUTION_LABEL[value] ?? value;
+  return getReportResolutionLabel()[value] ?? value;
 }
 
 /** Account, report and role states as the panel names them; anything else shows as sent. */
-export const STATUS_LABEL: Partial<Record<string, string>> = {
-  active: 'Ativo', suspended: 'Suspenso', open: 'Aberta', reviewing: 'Em análise', resolved: 'Resolvida', dismissed: 'Dispensada',
-  admin: 'Admin', user: 'Usuário', failed: 'falhou',
-};
+export function getStatusLabel(translate = uiI18n.getFixedT(null, 'adminUi')): Partial<Record<string, string>> {
+  return {
+    active: translate('optionActive'), suspended: 'Suspenso', open: 'Aberta', reviewing: translate('optionUnderReview'), resolved: 'Resolvida', dismissed: 'Dispensada',
+    admin: 'Admin', user: translate('optionUser'), failed: translate('optionFailed'),
+  };
+}

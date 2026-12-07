@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ImageBrokenIcon } from '@/shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
@@ -52,6 +53,7 @@ function useProxiedImage(url: string, ref: RefObject<HTMLElement | null>, enable
 }
 
 function EmbedFailedFallback({ url, className }: { url: string; className: string }) {
+  const { t: translateUi } = useTranslation('media');
   return (
     <a
       href={url}
@@ -60,7 +62,7 @@ function EmbedFailedFallback({ url, className }: { url: string; className: strin
       className={`flex w-full max-w-sm items-center gap-2 rounded-md border border-border bg-bg-tertiary px-3 py-2.5 text-label text-text-muted transition-colors hover:bg-bg-hover focus-ring ${className}`}
     >
       <ImageBrokenIcon size={14} className="flex-none" />
-      <span className="truncate">Não foi possível carregar a prévia. Abrir link</span>
+      <span className="truncate">{translateUi('unableToLoadPreviewOpenLink')}</span>
     </a>
   );
 }
@@ -101,6 +103,7 @@ export function LinkPreview(props: LinkPreviewProps) {
 }
 
 function LinkPreviewCard({ embed, className = '', edgeToEdge, fitContainer, preview, imageUrl, menu }: LinkPreviewProps) {
+  const { t: translateUi } = useTranslation('media');
   const [failed, setFailed] = useState(false);
   const openMedia = useOpenMedia();
   const surfaceWidth = useChatSurfaceWidth(384 + 120);
@@ -146,7 +149,7 @@ function LinkPreviewCard({ embed, className = '', edgeToEdge, fitContainer, prev
       <button
         ref={boxRef}
         type="button"
-        aria-label="Abrir imagem"
+        aria-label={translateUi('openImage')}
         onClick={openImage}
         {...hoverWarmHandlers(image.src, { animated: image.animated })}
         style={fitContainer ? undefined : { width: box.width, maxWidth: '100%', height: box.height }}

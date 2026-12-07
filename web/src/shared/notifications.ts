@@ -1,3 +1,4 @@
+import { i18n as uiI18n } from '@/shared/i18n';
 
 import { LOCAL_STORAGE_KEYS, localStorageStore } from '@/shared/lib/localStorage';
 import { isDoNotDisturb } from '@/shared/doNotDisturb';
@@ -136,17 +137,17 @@ function flush(conversationId: string): void {
 
   const senderName = buf.lastSender.name;
   const title = !buf.mentioned ? buf.conversationName
-    : buf.direct ? `${senderName} mencionou você`
-      : `Você foi mencionado em ${buf.conversationName}`;
+    : buf.direct ? uiI18n.t('sharedUi:sendernameMentionedYou', { senderName })
+      : uiI18n.t('sharedUi:youWereMentionedInConversationname', { conversationName: buf.conversationName });
   let body: string;
   if (buf.count === 1) {
     const text = buf.lastText.slice(0, BODY_TEXT_LIMIT);
     // in a DM the title already names the sender, as the push words it
     body = buf.direct ? text : `${senderName}: ${text}`;
   } else if (buf.senders.size === 1) {
-    body = (buf.count === 1 ? `${senderName} enviou ${buf.count} mensagem` : `${senderName} enviou ${buf.count} mensagens`);
+    body = (buf.count === 1 ? uiI18n.t('sharedUi:sendernameSentCountMessage', { senderName, count: buf.count }) : uiI18n.t('sharedUi:sendernameSentCountMessages', { senderName, count: buf.count }));
   } else {
-    body = (buf.senders.size === 1 ? `${buf.senders.size} pessoa enviou mensagens` : `${buf.senders.size} pessoas enviaram mensagens`);
+    body = (buf.senders.size === 1 ? uiI18n.t('sharedUi:sizePersonSentMessages', { size: buf.senders.size }) : uiI18n.t('sharedUi:sizePeopleSentMessages', { size: buf.senders.size }));
   }
 
   // several people in a channel: the server alone, since no one face stands for them

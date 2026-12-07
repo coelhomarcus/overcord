@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n as uiI18n } from '@/shared/i18n';
 import { CheckCircleIcon, CircleNotchIcon, ShieldCheckIcon, WarningCircleIcon } from '@/shared/ui/icons';
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -17,17 +19,18 @@ import { SETTINGS_ACTION_BUTTON, SETTINGS_INLINE_PANEL, SettingsRow } from '@/sh
 import { useUsernameAvailability } from './useUsernameAvailability';
 
 function describeSaveError(err: unknown): string {
-  if (err instanceof ApiError && err.code === ERROR_CODES.username_taken) return 'Esse nome de usuário já está em uso.';
+  if (err instanceof ApiError && err.code === ERROR_CODES.username_taken) return uiI18n.t('settingsUi:thisUsernameIsAlreadyInUse');
   if (err instanceof ApiError && err.code === ERROR_CODES.invalid_username) {
-    return `Use de ${MIN_USERNAME_LEN} a ${MAX_USERNAME_LEN} caracteres: letras, números, . _ -`;
+    return uiI18n.t('settingsUi:useValue1ToValue2CharactersLettersNumbers', { value1: MIN_USERNAME_LEN, value2: MAX_USERNAME_LEN });
   }
-  return describeApiError(err, 'Não foi possível alterar o nome de usuário. Tente de novo.');
+  return describeApiError(err, uiI18n.t('settingsUi:couldNotChangeUsernameTryAgain'));
 }
 
 /** The login name, changed in place: what is typed is checked for availability as it is typed, and the change
  * is saved through the floating bar with the current password. Sessions stay signed in; the new name is what
  * signs in from then on. */
 export function UsernameSettings() {
+  const { t: translateUi } = useTranslation('settingsUi');
   const { dispatch } = useRoom('dispatch');
   const state = useRoomState('me');
   const { refresh } = useAuth();
@@ -76,7 +79,7 @@ export function UsernameSettings() {
 
   return (
     <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
-      <SettingsRow label="Nome de usuário" description="Usado para entrar na conta e para te mencionarem com @.">
+      <SettingsRow label={translateUi('username')} description={translateUi('usedToEnterTheAccountAndToMentionYouWith')}>
         {state.me.role === 'admin' && (
           <span className="flex w-fit items-center gap-1 rounded-sm bg-primary/15 px-1.5 py-0.5 text-caption font-medium text-accent-text">
             <ShieldCheckIcon size={16} aria-hidden /> Admin
@@ -84,15 +87,15 @@ export function UsernameSettings() {
         )}
         <span className="select-text break-all text-body font-medium text-text-primary">{current}</span>
         {!open && (
-          <Button type="button" variant="secondary" size="lg" className={SETTINGS_ACTION_BUTTON} aria-label="Editar nome de usuário" onClick={startEdit}>
-            Editar
+          <Button type="button" variant="secondary" size="lg" className={SETTINGS_ACTION_BUTTON} aria-label={translateUi('editUsername')} onClick={startEdit}>
+            {translateUi('edit')}
           </Button>
         )}
       </SettingsRow>
       {open && (
         <div className={`flex flex-col gap-3 ${SETTINGS_INLINE_PANEL}`}>
           <div>
-            <Label htmlFor="accountUsername" className="text-label text-text-muted">Novo nome de usuário</Label>
+            <Label htmlFor="accountUsername" className="text-label text-text-muted">{translateUi('newUsername')}</Label>
             <Input
               id="accountUsername"
               autoComplete="username"
@@ -111,7 +114,7 @@ export function UsernameSettings() {
             </p>
           </div>
           <div>
-            <Label htmlFor="accountUsernamePassword" className="text-label text-text-muted">Senha atual</Label>
+            <Label htmlFor="accountUsernamePassword" className="text-label text-text-muted">{translateUi('currentPassword')}</Label>
             <Input
               id="accountUsernamePassword"
               type="password"
@@ -120,15 +123,15 @@ export function UsernameSettings() {
               onChange={(event) => { setPassword(event.target.value); bar.clearError(); }}
             />
           </div>
-          <p className="text-label text-text-muted">Você continua conectado em todos os dispositivos. No próximo login, entre com o novo nome.</p>
+          <p className="text-label text-text-muted">{translateUi('youRemainConnectedOnAllDevicesInTheNextLoginEnter')}</p>
           <Button type="button" variant="ghost" size="sm" className="w-fit" disabled={bar.status === 'saving'} onClick={close}>
-            <span>Cancelar</span>
+            <span>{translateUi('cancel')}</span>
           </Button>
         </div>
       )}
       <FloatingBar
         open={bar.visible}
-        label="Nome de usuário"
+        label={translateUi('username')}
         status={bar.status}
         error={bar.error}
         saveDisabled={!canSave}
@@ -139,23 +142,24 @@ export function UsernameSettings() {
 }
 
 function AvailabilityMessage({ status, error, name }: { status: ReturnType<typeof useUsernameAvailability>['status']; error: string | null; name: string }) {
+  const { t: translateUi } = useTranslation('settingsUi');
   switch (status) {
     case 'checking':
       return (
         <span className="flex items-center gap-1.5 text-text-muted">
-          <CircleNotchIcon size={16} className="animate-spin" aria-hidden /> Verificando disponibilidade…
+          <CircleNotchIcon size={16} className="animate-spin" aria-hidden /> {translateUi('checkingAvailability')}
         </span>
       );
     case 'available':
       return (
         <span className="flex items-center gap-1.5 text-green">
-          <CheckCircleIcon size={16} aria-hidden /> {`${name} está disponível.`}
+          <CheckCircleIcon size={16} aria-hidden /> {translateUi('nameIsAvailable', { name })}
         </span>
       );
     case 'taken':
       return (
         <span className="flex items-center gap-1.5 text-red-text">
-          <WarningCircleIcon size={16} className="text-red" aria-hidden /> Esse nome de usuário já está em uso.
+          <WarningCircleIcon size={16} className="text-red" aria-hidden /> {translateUi('thisUsernameIsAlreadyInUse')}
         </span>
       );
     case 'invalid':
@@ -163,12 +167,12 @@ function AvailabilityMessage({ status, error, name }: { status: ReturnType<typeo
       return (
         <span className="flex items-center gap-1.5 text-red-text">
           <WarningCircleIcon size={16} className="text-red" aria-hidden />
-          {usernameProblem(name, true) ?? `Use de ${MIN_USERNAME_LEN} a ${MAX_USERNAME_LEN} caracteres: letras, números, . _ -`}
+          {usernameProblem(name, true) ?? translateUi('useValue1ToValue2CharactersLettersNumbers', { value1: MIN_USERNAME_LEN, value2: MAX_USERNAME_LEN })}
         </span>
       );
     case 'error':
       return <span className="text-red-text">{error}</span>;
     default:
-      return <span className="text-text-muted">{`De ${MIN_USERNAME_LEN} a ${MAX_USERNAME_LEN} caracteres: letras, números, . _ -`}</span>;
+      return <span className="text-text-muted">{translateUi('fromValue1ToValue2CharactersLettersNumbers', { value1: MIN_USERNAME_LEN, value2: MAX_USERNAME_LEN })}</span>;
   }
 }

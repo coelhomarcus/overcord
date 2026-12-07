@@ -1,4 +1,5 @@
-import { LOCALE } from '@/shared/lib/locale';
+import { i18n as uiI18n } from '@/shared/i18n';
+import { currentLocale } from '@/shared/lib/locale';
 
 
 // Caps at naming 3 people (matches the avatar stack in TypingIndicator.tsx,
@@ -11,9 +12,9 @@ const MAX_NAMED = 3;
  * typing...", or, beyond 3 people, "Several people are typing...". */
 export function formatTypingLabel(names: string[]): string | null {
   if (names.length === 0) return null;
-  if (names.length === 1) return `${names[0]} está digitando...`;
+  if (names.length === 1) return uiI18n.t('sharedUi:value1IsTyping', { value1: names[0] });
   if (names.length <= MAX_NAMED) {
-    return `${new Intl.ListFormat(LOCALE, { style: 'long', type: 'conjunction' }).format(names)} estão digitando...`;
+    return uiI18n.t('sharedUi:value1AreTyping', { value1: new Intl.ListFormat(currentLocale(), { style: 'long', type: 'conjunction' }).format(names) });
   }
-  return 'Várias pessoas estão digitando...';
+  return uiI18n.t('sharedUi:aLotOfPeopleAreTyping');
 }

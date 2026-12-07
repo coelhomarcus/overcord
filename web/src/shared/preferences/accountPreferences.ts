@@ -1,3 +1,4 @@
+import { savedLanguage } from '@/shared/i18n';
 import { useSyncExternalStore } from 'react';
 import { ApiError, apiFetch } from '@/shared/api/api';
 import { LOCAL_STORAGE_KEYS, localStorageStore, type LocalStorageKey } from '@/shared/lib/localStorage';
@@ -311,6 +312,10 @@ export function syncAccountPreferences(account: string, server: Record<string, u
     }
     confirmed = values;
     showConfirmed();
+    const language = savedLanguage();
+    if (values.notificationLanguage === undefined && !pending.has('notificationLanguage') && language) {
+      setPreference('notificationLanguage', language.toLowerCase());
+    }
     sendPending();
   });
   return syncing;

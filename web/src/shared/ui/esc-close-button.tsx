@@ -1,15 +1,17 @@
+import { useTranslation } from 'react-i18next';
 import { XIcon } from '@/shared/ui/icons';
 import { cn } from '@/shared/lib/utils';
 
 /** Discord's round close button of a full-screen settings page, with "ESC"
  * under it; it stays in view while the page scrolls beside it. */
 export function EscCloseButton({ onClose, className }: { onClose: () => void; className?: string }) {
+  const { t: translateUi } = useTranslation('sharedUi');
   return (
     <div className={cn('sticky top-0 flex w-[72px] flex-none flex-col items-center pt-[60px]', className)}>
       <button
         type="button"
         onClick={onClose}
-        aria-label="Fechar"
+        aria-label={translateUi('close')}
         className="grid size-9 place-items-center rounded-full border-2 border-text-secondary text-text-secondary transition-colors hover:bg-fill-hover hover:text-text-primary focus-ring"
       >
         <XIcon size={18} weight="fill" />

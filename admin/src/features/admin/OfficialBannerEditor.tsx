@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { Button } from '@/shared/ui/primitives/button';
@@ -20,6 +21,7 @@ export function OfficialBannerEditor({ id, banner, avatarColor, busy, onUpload, 
   onUpload: (file: File, crop: CropRect) => Promise<boolean>;
   onRemove: () => void;
 }) {
+  const { t: translateUi } = useTranslation('official');
   const fileRef = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [position, setPosition] = useState(0.5);
@@ -44,29 +46,29 @@ export function OfficialBannerEditor({ id, banner, avatarColor, busy, onUpload, 
     <div className="flex flex-col gap-2.5">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-label text-text-muted">Banner</span>
-        <span className="text-caption text-text-faint">16:9, como em todo perfil</span>
+        <span className="text-caption text-text-faint">{translateUi('asInEveryProfile')}</span>
       </div>
       {picked ? (
         <Framer picked={picked} position={position} onPosition={setPosition} />
       ) : (
         <div className="overflow-hidden rounded-lg border border-border-default" style={{ aspectRatio: BANNER_ASPECT }}>
           {banner
-            ? <img src={banner} alt="Banner atual" className="size-full object-cover" />
-            : <div className="grid size-full place-items-center text-caption text-white/80" style={{ background: colorFor(id, avatarColor) }}>Sem banner: o perfil mostra a cor da conta</div>}
+            ? <img src={banner} alt={translateUi('currentBanner')} className="size-full object-cover" />
+            : <div className="grid size-full place-items-center text-caption text-white/80" style={{ background: colorFor(id, avatarColor) }}>{translateUi('noBannerProfileShowsAccountColor')}</div>}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
         {picked ? (
           <>
-            <span className="mr-auto text-caption text-text-muted">{bannerAxis(picked.width, picked.height) ? 'Arraste a imagem para escolher o recorte.' : 'A imagem já está em 16:9.'}</span>
-            <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setPicked(null)}>Cancelar</Button>
-            <Button type="button" size="sm" disabled={busy} onClick={() => void save()}>{busy ? 'Enviando…' : 'Salvar banner'}</Button>
+            <span className="mr-auto text-caption text-text-muted">{bannerAxis(picked.width, picked.height) ? translateUi('dragTheImageToChooseTheClipping') : translateUi('theImageIsAlreadyAt')}</span>
+            <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setPicked(null)}>{translateUi('cancel')}</Button>
+            <Button type="button" size="sm" disabled={busy} onClick={() => void save()}>{busy ? translateUi('sending') : translateUi('saveBanner')}</Button>
           </>
         ) : (
           <>
-            <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>{banner ? 'Trocar banner' : 'Enviar banner'}</Button>
-            {banner && <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onRemove}>Remover banner</Button>}
-            <span className="text-caption text-text-muted">PNG, JPEG, GIF ou WebP, até 12 MB.</span>
+            <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>{banner ? translateUi('switchBanner') : translateUi('sendBanner')}</Button>
+            {banner && <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onRemove}>{translateUi('removeBanner')}</Button>}
+            <span className="text-caption text-text-muted">{translateUi('pngJpegGifOrWebpUpToMb')}</span>
           </>
         )}
       </div>
@@ -81,6 +83,7 @@ export function OfficialBannerEditor({ id, banner, avatarColor, busy, onUpload, 
 
 /** The picked picture filling the 16:9 frame; dragging it (or the arrow keys) moves the part that shows. */
 function Framer({ picked, position, onPosition }: { picked: Picked; position: number; onPosition: (next: number) => void }) {
+  const { t: translateUi } = useTranslation('official');
   const frameRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ pointer: number; start: number; from: number } | null>(null);
   const axis = bannerAxis(picked.width, picked.height);
@@ -122,7 +125,7 @@ function Framer({ picked, position, onPosition }: { picked: Picked; position: nu
       ref={frameRef}
       role={axis ? 'slider' : undefined}
       tabIndex={axis ? 0 : undefined}
-      aria-label={axis ? 'Posição do recorte do banner' : undefined}
+      aria-label={axis ? translateUi('bannerClippingPosition') : undefined}
       aria-orientation={axis === 'x' ? 'horizontal' : axis === 'y' ? 'vertical' : undefined}
       aria-valuemin={axis ? 0 : undefined}
       aria-valuemax={axis ? 100 : undefined}

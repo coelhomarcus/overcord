@@ -1,22 +1,23 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/primitives/select';
 import { changeLanguage, LANGUAGES, type Language } from './index';
 
-export function LanguageSelect({ className }: { className?: string }) {
+export function LanguageSelect({ className, size = 'default' }: { className?: string; size?: 'sm' | 'default' }) {
   const { t, i18n } = useTranslation();
 
   return (
-    <label className={cn('inline-flex flex-wrap items-center gap-2 text-label font-medium text-text-primary', className)}>
-      <span>{t('language')}</span>
-      <select
-        value={i18n.resolvedLanguage}
-        onChange={(event) => void changeLanguage(event.target.value as Language)}
-        className="min-h-9 rounded-md border border-border-default bg-bg-control px-2 text-label text-text-primary focus-ring"
-      >
+    <Select<Language> items={LANGUAGES} value={i18n.resolvedLanguage as Language} onValueChange={(language) => {
+      if (language) void changeLanguage(language);
+    }}>
+      <SelectTrigger size={size} aria-label={t('language')} className={cn('min-w-36 max-w-full', className)}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
         {Object.entries(LANGUAGES).map(([locale, name]) => (
-          <option key={locale} value={locale} lang={locale}>{name}</option>
+          <SelectItem key={locale} value={locale} lang={locale}>{name}</SelectItem>
         ))}
-      </select>
-    </label>
+      </SelectContent>
+    </Select>
   );
 }

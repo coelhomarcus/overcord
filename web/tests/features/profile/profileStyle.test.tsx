@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { i18n } from '@/shared/i18n';
 import { hexToOklch } from '@/shared/lib/colorMath';
 import {
   NAME_EFFECTS, NAME_FONTS, drawableNameStyle, drawableTheme, gummyLetterColors, profileThemeProps, profileThemeVars, sameStyle, withEffect,
@@ -10,7 +11,8 @@ import { StyledName } from '@/features/profile/StyledName';
 describe('profileStyle', () => {
   it('offers twelve fonts and the seven effects, each with presets of the right size', () => {
     expect(NAME_FONTS).toHaveLength(12);
-    expect(NAME_EFFECTS.map((effect) => effect.label)).toEqual(['Sólido', 'Gradiente', 'Neon', 'Desenho', 'Pop', 'Gummy', 'Prism']);
+    const translate = i18n.getFixedT('pt-BR', 'profile');
+    expect(NAME_EFFECTS.map((effect) => translate(effect.label))).toEqual(['Sólido', 'Gradiente', 'Neon', 'Desenho', 'Pop', 'Gummy', 'Prism']);
     for (const effect of NAME_EFFECTS) {
       for (const preset of effect.presets) expect(preset.colors).toHaveLength(effect.colors);
     }

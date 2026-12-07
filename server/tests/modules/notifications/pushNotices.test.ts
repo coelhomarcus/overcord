@@ -5,59 +5,70 @@ import {
   serverIconPath, serverInvitationNoticeText, type ChatNoticeInput,
 } from '../../../src/modules/notifications/pushNotices.js';
 
+const chatNoticeTextPt = (input: ChatNoticeInput) => chatNoticeText(input, 'pt-BR');
+const mentionNoticeTextPt = (input: Parameters<typeof mentionNoticeText>[0]) => mentionNoticeText(input, 'pt-BR');
+const friendRequestNoticeTextPt = (input: Parameters<typeof friendRequestNoticeText>[0]) => friendRequestNoticeText(input, 'pt-BR');
+const friendAcceptedNoticeTextPt = (input: Parameters<typeof friendAcceptedNoticeText>[0]) => friendAcceptedNoticeText(input, 'pt-BR');
+const serverInvitationNoticeTextPt = (input: Parameters<typeof serverInvitationNoticeText>[0]) => serverInvitationNoticeText(input, 'pt-BR');
+
 const chat: ChatNoticeInput = {
   direct: false, name: 'Ana', text: 'oi', channelTitle: 'geral', serverName: 'Equipe', kind: 'text', callDurationSeconds: null, invitedChannel: null,
 };
 
 describe('chat push text', () => {
   it('names the sender once in a DM, in the title', () => {
-    assert.deepEqual(chatNoticeText({ ...chat, direct: true, text: 'oi, tudo bem?' }), { title: 'Ana', body: 'oi, tudo bem?' });
-    assert.deepEqual(chatNoticeText({ ...chat, direct: true, text: '' }), { title: 'Ana', body: 'Enviou uma mensagem' });
+    assert.deepEqual(chatNoticeTextPt({ ...chat, direct: true, text: 'oi, tudo bem?' }), { title: 'Ana', body: 'oi, tudo bem?' });
+    assert.deepEqual(chatNoticeTextPt({ ...chat, direct: true, text: '' }), { title: 'Ana', body: 'Enviou uma mensagem' });
   });
 
   it('keeps the author in the body of a channel message, where several people write', () => {
-    assert.deepEqual(chatNoticeText(chat), { title: '#geral · Equipe', body: 'Ana: oi' });
-    assert.equal(chatNoticeText({ ...chat, text: '' }).body, 'Ana enviou uma mensagem');
+    assert.deepEqual(chatNoticeTextPt(chat), { title: '#geral · Equipe', body: 'Ana: oi' });
+    assert.equal(chatNoticeTextPt({ ...chat, text: '' }).body, 'Ana enviou uma mensagem');
   });
 
   it('says a sticker was sent instead of an empty message', () => {
-    assert.equal(chatNoticeText({ ...chat, text: '', sticker: true }).body, 'Ana enviou uma figurinha');
-    assert.deepEqual(chatNoticeText({ ...chat, direct: true, text: '', sticker: true }), { title: 'Ana', body: 'Enviou uma figurinha' });
+    assert.equal(chatNoticeTextPt({ ...chat, text: '', sticker: true }).body, 'Ana enviou uma figurinha');
+    assert.deepEqual(chatNoticeTextPt({ ...chat, direct: true, text: '', sticker: true }), { title: 'Ana', body: 'Enviou uma figurinha' });
+  });
+
+  it('defaults to English for the call and its duration', () => {
+    const call = { ...chat, direct: true, kind: 'dm_call', callDurationSeconds: 720 };
+    assert.deepEqual(chatNoticeText(call), { title: 'Ana', body: 'Started a call · 12 minutes' });
   });
 
   it('describes DM calls without repeating the name', () => {
     const call = { ...chat, direct: true, kind: 'dm_call' };
-    assert.deepEqual(chatNoticeText(call), { title: 'Ana', body: 'Iniciou uma chamada' });
-    assert.equal(chatNoticeText({ ...call, callDurationSeconds: 720 }).body, 'Iniciou uma chamada · 12 minutos');
-    assert.equal(chatNoticeText({ ...call, callDurationSeconds: 90 }).body, 'Iniciou uma chamada · 1 minuto');
+    assert.deepEqual(chatNoticeTextPt(call), { title: 'Ana', body: 'Iniciou uma chamada' });
+    assert.equal(chatNoticeTextPt({ ...call, callDurationSeconds: 720 }).body, 'Iniciou uma chamada · 12 minutos');
+    assert.equal(chatNoticeTextPt({ ...call, callDurationSeconds: 90 }).body, 'Iniciou uma chamada · 1 minuto');
   });
 
   it('describes a voice channel invitation', () => {
     const invite = { ...chat, kind: 'call_invite', invitedChannel: { name: 'Sala', serverName: 'Equipe' } };
-    assert.equal(chatNoticeText({ ...invite, direct: true }).body, 'Chamou você para o canal de voz Sala em Equipe');
-    assert.equal(chatNoticeText(invite).body, 'Ana chamou você para o canal de voz Sala em Equipe');
+    assert.equal(chatNoticeTextPt({ ...invite, direct: true }).body, 'Chamou você para o canal de voz Sala em Equipe');
+    assert.equal(chatNoticeTextPt(invite).body, 'Ana chamou você para o canal de voz Sala em Equipe');
   });
 });
 
 describe('mention push text', () => {
   it('says who, where and what', () => {
-    assert.deepEqual(mentionNoticeText({ direct: false, name: 'Ana', text: 'oi @você', channelTitle: 'geral', serverName: 'Equipe' }),
+    assert.deepEqual(mentionNoticeTextPt({ direct: false, name: 'Ana', text: 'oi @você', channelTitle: 'geral', serverName: 'Equipe' }),
       { title: 'Ana em #geral · Equipe', body: 'oi @você' });
-    assert.deepEqual(mentionNoticeText({ direct: true, name: 'Ana', text: 'oi @você', channelTitle: '', serverName: '' }),
+    assert.deepEqual(mentionNoticeTextPt({ direct: true, name: 'Ana', text: 'oi @você', channelTitle: '', serverName: '' }),
       { title: 'Ana mencionou você', body: 'oi @você' });
   });
 });
 
 describe('social push text', () => {
   it('names the person on friend requests and acceptances', () => {
-    assert.deepEqual(friendRequestNoticeText({ username: 'ana', displayName: 'Ana Maria' }),
+    assert.deepEqual(friendRequestNoticeTextPt({ username: 'ana', displayName: 'Ana Maria' }),
       { title: 'Ana Maria enviou um pedido de amizade', body: '@ana' });
-    assert.deepEqual(friendAcceptedNoticeText({ username: 'ana', displayName: '' }),
+    assert.deepEqual(friendAcceptedNoticeTextPt({ username: 'ana', displayName: '' }),
       { title: 'ana aceitou seu pedido de amizade', body: '' });
   });
 
   it('names the server and the inviter on a server invitation', () => {
-    assert.deepEqual(serverInvitationNoticeText({ inviterName: 'Ana', serverName: 'Equipe do projeto' }),
+    assert.deepEqual(serverInvitationNoticeTextPt({ inviterName: 'Ana', serverName: 'Equipe do projeto' }),
       { title: 'Convite para Equipe do projeto', body: 'Ana convidou você' });
   });
 
@@ -77,7 +88,7 @@ describe('push helpers', () => {
     const role = '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b';
     const gone = '00000000-0000-4000-8000-000000000000';
     const names = (id: string) => (id === role ? 'Moderação' : undefined);
-    assert.equal(previewText(`<@&${role}> e <@&${gone}>`, names), '@Moderação e @cargo-excluído');
+    assert.equal(previewText(`<@&${role}> e <@&${gone}>`, names, 'pt-BR'), '@Moderação e @cargo-excluído');
   });
 
   it('uses only our own uploaded avatars, preferring the still frame', () => {

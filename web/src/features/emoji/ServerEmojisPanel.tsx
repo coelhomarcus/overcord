@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { TrashIcon, UploadSimpleIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 
@@ -20,11 +22,12 @@ interface ServerEmojisPanelProps {
   canManage: boolean;
 }
 
-const slotsText = (free: number, max: number) => plural(free, `${free} espaço livre de ${max}`, `${free} espaços livres de ${max}`);
+const slotsText = (free: number, max: number, translate = uiI18n.getFixedT(null, 'emoji')) => plural(free, translate('optionFreeFreeSpaceMax', { free, max }), translate('optionFreeFreeSpacesMax', { free, max }));
 
 /** The server's emojis, as a page of its settings, Discord-style: upload
  * (crop first), the name edited in place, remove. */
 export function ServerEmojisPanel({ serverId, myUserId, canUpload, canManage }: ServerEmojisPanelProps) {
+  const { t: translateUi } = useTranslation('emoji');
   const { status, emojis, limits, reload } = useServerEmojis(serverId);
   const [error, setError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ServerEmoji | null>(null);
@@ -43,7 +46,7 @@ export function ServerEmojisPanel({ serverId, myUserId, canUpload, canManage }: 
       await deleteServerEmoji(serverId, target.id);
       await reload();
     } catch (err) {
-      setError(describeEmojiError(err, 'Não foi possível remover o emoji.'));
+      setError(describeEmojiError(err, translateUi('couldNotRemoveEmoji')));
     }
   }
 
@@ -54,7 +57,7 @@ export function ServerEmojisPanel({ serverId, myUserId, canUpload, canManage }: 
       await reload();
       return true;
     } catch (err) {
-      setError(describeEmojiError(err, 'Não foi possível renomear o emoji.'));
+      setError(describeEmojiError(err, translateUi('couldNotRenameEmoji')));
       return false;
     }
   }
@@ -68,9 +71,9 @@ export function ServerEmojisPanel({ serverId, myUserId, canUpload, canManage }: 
       {list.length > 0 ? (
         <div role="table" aria-label={title} className="flex flex-col">
           <div role="row" className="grid select-none grid-cols-[3rem_minmax(0,1fr)_minmax(0,0.8fr)_2.5rem] items-center gap-3 border-b border-border px-1.5 pb-2 text-caption font-medium text-text-muted">
-            <span role="columnheader">Imagem</span>
-            <span role="columnheader">Nome</span>
-            <span role="columnheader">Enviado por</span>
+            <span role="columnheader">{translateUi('image')}</span>
+            <span role="columnheader">{translateUi('name')}</span>
+            <span role="columnheader">{translateUi('sentBy')}</span>
             <span role="columnheader" />
           </div>
           {list.map((emoji) => (
@@ -87,11 +90,11 @@ export function ServerEmojisPanel({ serverId, myUserId, canUpload, canManage }: 
                     <Avatar id={emoji.uploader.id} name={emoji.uploader.displayName} avatar={emoji.uploader.avatar} avatarColor={emoji.uploader.avatarColor} size={24} />
                     <span className="truncate text-label text-text-secondary">{emoji.uploader.displayName}</span>
                   </>
-                ) : <span className="truncate text-label text-text-muted">Conta excluída</span>}
+                ) : <span className="truncate text-label text-text-muted">{translateUi('accountExcluded')}</span>}
               </span>
               <span role="cell" className="flex justify-end">
                 {canEdit(emoji) && (
-                  <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remover ${emoji.name}`} onClick={() => setDeleteTarget(emoji)} className="text-text-muted hover:bg-red/10 hover:text-red-text">
+                  <Button type="button" variant="ghost" size="icon-xs" aria-label={translateUi('removeName', { name: emoji.name })} onClick={() => setDeleteTarget(emoji)} className="text-text-muted hover:bg-red/10 hover:text-red-text">
                     <TrashIcon size={15} />
                   </Button>
                 )}
@@ -99,19 +102,19 @@ export function ServerEmojisPanel({ serverId, myUserId, canUpload, canManage }: 
             </div>
           ))}
         </div>
-      ) : <p className="px-1 py-3 text-label text-text-muted">Nenhum emoji ainda.</p>}
+      ) : <p className="px-1 py-3 text-label text-text-muted">{translateUi('noEmojiYet')}</p>}
     </section>
   );
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 px-1">
-        <p className="text-label text-text-secondary">Emojis que qualquer membro do servidor pode usar em mensagens e reações, aqui e em qualquer outro lugar do Overcord. A imagem é recortada num quadrado e guardada em 128 px; GIFs continuam animados.</p>
-        <p className="text-caption text-text-muted">Nomes: de 2 a 32 letras minúsculas, números ou _.</p>
+        <p className="text-label text-text-secondary">{translateUi('emojisThatAnyServerMemberCanUseInMessagesAndReactions')}</p>
+        <p className="text-caption text-text-muted">{translateUi('namesFromToLowercaseLettersNumbersOr')}</p>
         {canUpload && (
           <Button type="button" onClick={() => { setError(null); requestEmojiUpload(serverId, new Set(emojis.map((e) => e.name))); }} disabled={status !== 'ready' || full} className="gap-2 self-start">
             <UploadSimpleIcon size={16} />
-            Enviar emoji
+            {translateUi('sendEmoji')}
           </Button>
         )}
       </div>
@@ -124,20 +127,20 @@ export function ServerEmojisPanel({ serverId, myUserId, canUpload, canManage }: 
           {section('Emojis animados', animated, limits.animated)}
         </>
       )}
-      {(status === 'loading' || status === 'idle') && <p className="py-6 text-center text-caption text-text-muted">Carregando emojis…</p>}
+      {(status === 'loading' || status === 'idle') && <p className="py-6 text-center text-caption text-text-muted">{translateUi('loadingEmojis')}</p>}
       {status === 'error' && (
         <div className="flex flex-col items-center gap-2 py-6">
-          <p className="text-caption text-text-muted">Não foi possível carregar os emojis.</p>
-          <Button type="button" variant="secondary" size="sm" onClick={() => void reload()}>Tentar de novo</Button>
+          <p className="text-caption text-text-muted">{translateUi('couldNotLoadEmojis')}</p>
+          <Button type="button" variant="secondary" size="sm" onClick={() => void reload()}>{translateUi('tryAgain')}</Button>
         </div>
       )}
 
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(next) => { if (!next) setDeleteTarget(null); }}
-        title="Remover emoji?"
-        description={`O :${deleteTarget?.name ?? ''}: sai do servidor. Nas mensagens antigas, ele passa a aparecer como texto.`}
-        confirmLabel="Remover"
+        title={translateUi('removeEmoji')}
+        description={translateUi('theValue1ExitsTheServerInTheOldMessagesItAppears', { value1: deleteTarget?.name ?? '' })}
+        confirmLabel={translateUi('remove')}
         destructive
         onConfirm={() => void handleDelete()}
       />
@@ -148,6 +151,7 @@ export function ServerEmojisPanel({ serverId, myUserId, canUpload, canManage }: 
 /** The name, edited in place: saved on Enter or when the field loses focus,
  * put back on Escape or when the server refuses it. */
 function EmojiNameField({ emoji, onRename }: { emoji: ServerEmoji; onRename: (emoji: ServerEmoji, name: string) => Promise<boolean> }) {
+  const { t: translateUi } = useTranslation('emoji');
   const [value, setValue] = useState(emoji.name);
   const [saving, setSaving] = useState(false);
   const valid = EMOJI_NAME_RE.test(value);
@@ -165,7 +169,7 @@ function EmojiNameField({ emoji, onRename }: { emoji: ServerEmoji; onRename: (em
     <input
       value={value}
       title={value}
-      aria-label={`Nome do emoji ${emoji.name}`}
+      aria-label={translateUi('nameOfEmojiName', { name: emoji.name })}
       aria-invalid={!valid || undefined}
       maxLength={32}
       disabled={saving}

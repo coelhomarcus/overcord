@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { useState, type ReactNode } from 'react';
 import { HashIcon, PlusIcon, SpeakerHighIcon, XIcon } from '@/shared/ui/icons';
 
@@ -15,14 +17,16 @@ import {
 import { KIND_ICONS, searchableChannels } from './searchOptions';
 import { MultiSelect, type MultiSelectOption } from './MultiSelect';
 import { useSearchMembers } from './useSearchMembers';
-import { CONTENT_KIND_LABEL } from './searchText';
+import { getContentKindLabel } from './searchText';
 
-const DIALOG_AUTHOR_TYPE = {
-  label: 'Tipo de autor',
-  hint: 'Quem enviou a mensagem',
-  user: 'Pessoa',
-  bot: 'Bot',
-} as const;
+function getDialogAuthorType(translate = uiI18n.getFixedT(null, 'search')) {
+  return {
+    label: uiI18n.t('search:authorType'),
+    hint: translate('optionWhoSentTheMessage'),
+    user: translate('optionPerson'),
+    bot: 'Bot',
+  } as const;
+}
 
 /** Discord's "Filtros": every filter at once, as pickers. Nothing changes
  * until "Aplicar filtros", which runs the search with them. */
@@ -33,11 +37,12 @@ export function SearchFiltersDialog({ open, onOpenChange, scope, initial, onAppl
   initial: SearchQuery;
   onApply: (query: SearchQuery) => void;
 }) {
+  const { t: translateUi } = useTranslation('search');
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-[calc(100%-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden bg-bg-modal p-0 sm:max-w-[33rem]">
         <DialogHeader className="border-b border-border-default px-6 py-5 pr-12">
-          <DialogTitle className="text-title font-semibold text-text-strong">Filtros</DialogTitle>
+          <DialogTitle className="text-title font-semibold text-text-strong">{translateUi('filters')}</DialogTitle>
         </DialogHeader>
         {/* remounted per opening: what was left unapplied last time is gone */}
         {open && <FiltersForm scope={scope} initial={initial} onApply={(query) => { onApply(query); onOpenChange(false); }} onCancel={() => onOpenChange(false)} />}
@@ -47,6 +52,7 @@ export function SearchFiltersDialog({ open, onOpenChange, scope, initial, onAppl
 }
 
 function FiltersForm({ scope, initial, onApply, onCancel }: { scope: SearchScope; initial: SearchQuery; onApply: (query: SearchQuery) => void; onCancel: () => void }) {
+  const { t: translateUi } = useTranslation('search');
   const { conversations } = useRoom('conversations');
   const { me } = useRoomState('me');
   const [draft, setDraft] = useState(initial);
@@ -75,7 +81,7 @@ function FiltersForm({ scope, initial, onApply, onCancel }: { scope: SearchScope
   });
   const kindOptions: MultiSelectOption[] = CONTENT_KINDS.map((kind) => {
     const Icon = KIND_ICONS[kind];
-    return { value: kind, label: CONTENT_KIND_LABEL[kind], row: <span className="flex items-center gap-2"><Icon size={18} className="flex-none text-text-muted" />{CONTENT_KIND_LABEL[kind]}</span> };
+    return { value: kind, label: getContentKindLabel(translateUi)[kind], row: <span className="flex items-center gap-2"><Icon size={18} className="flex-none text-text-muted" />{getContentKindLabel(translateUi)[kind]}</span> };
   });
 
   const values = (key: TokenKey) => tokensOf(draft, key).map((token) => token.value);
@@ -95,41 +101,41 @@ function FiltersForm({ scope, initial, onApply, onCancel }: { scope: SearchScope
   return (
     <>
       <div className="flex min-h-0 flex-col gap-6 overflow-y-auto px-6 py-5">
-        <Field label="De" hint="Enviado por um dos usuários selecionados">
-          <MultiSelect label="De" placeholder={`ex. ${example}`} options={memberOptions} value={values('from')} onChange={pick('from', memberOptions, usernameOf)} onSubmit={apply} />
+        <Field label={translateUi('from')} hint={translateUi('sentByOneOfTheSelectedUsers')}>
+          <MultiSelect label={translateUi('from')} placeholder={translateUi('eGExample', { example })} options={memberOptions} value={values('from')} onChange={pick('from', memberOptions, usernameOf)} onSubmit={apply} />
         </Field>
         {serverId && (
-          <Field label="Em" hint="Enviado em um dos canais selecionados">
-            <MultiSelect label="Em" placeholder={`ex. ${channels[0]?.title ?? 'geral'}`} options={channelOptions} value={values('in')} onChange={pick('in', channelOptions, channelNameOf)} onSubmit={apply} />
+          <Field label={translateUi('in')} hint={translateUi('sentOnOneOfTheSelectedChannels')}>
+            <MultiSelect label={translateUi('in')} placeholder={translateUi('eGValue1', { value1: channels[0]?.title ?? 'geral' })} options={channelOptions} value={values('in')} onChange={pick('in', channelOptions, channelNameOf)} onSubmit={apply} />
           </Field>
         )}
-        <Field label="Contém" hint="Inclui um dos tipos de dados selecionados">
-          <MultiSelect label="Contém" placeholder="Qualquer conteúdo" options={kindOptions} value={values('has')} onChange={pick('has', kindOptions, (kind) => kind as ContentKind)} onSubmit={apply} />
+        <Field label={translateUi('contains')} hint={translateUi('includesOneOfTheSelectedDataTypes')}>
+          <MultiSelect label={translateUi('contains')} placeholder={translateUi('anyContent')} options={kindOptions} value={values('has')} onChange={pick('has', kindOptions, (kind) => kind as ContentKind)} onSubmit={apply} />
         </Field>
-        <Field label="Menções" hint="Menciona um dos usuários selecionados">
-          <MultiSelect label="Menções" placeholder={`ex. ${example}`} options={memberOptions} value={values('mentions')} onChange={pick('mentions', memberOptions, usernameOf)} onSubmit={apply} />
+        <Field label={translateUi('entries')} hint={translateUi('mentionOneOfTheSelectedUsers')}>
+          <MultiSelect label={translateUi('entries')} placeholder={translateUi('eGExample', { example })} options={memberOptions} value={values('mentions')} onChange={pick('mentions', memberOptions, usernameOf)} onSubmit={apply} />
         </Field>
-        <Field label="Data" hint="Quando a mensagem foi enviada">
+        <Field label={translateUi('date')} hint={translateUi('whenTheMessageWasSent')}>
           {dateShown ? (
             <div className="flex items-center gap-2">
               <DateRangePicker
-                label="Período"
+                label={translateUi('period')}
                 value={{ from: draft.dateFrom, to: draft.dateTo }}
                 max={todayKey()}
                 className="min-w-0 flex-1"
                 onChange={({ from, to }) => setDraft((current) => ({ ...current, dateFrom: from, dateTo: to }))}
               />
-              <Button type="button" variant="ghost" size="icon" aria-label="Remover data" onClick={() => { setDateShown(false); setDraft((current) => ({ ...current, dateFrom: '', dateTo: '' })); }}>
+              <Button type="button" variant="ghost" size="icon" aria-label={translateUi('removeDate')} onClick={() => { setDateShown(false); setDraft((current) => ({ ...current, dateFrom: '', dateTo: '' })); }}>
                 <XIcon size={18} />
               </Button>
             </div>
           ) : (
             <Button type="button" variant="secondary" className="w-full" onClick={() => setDateShown(true)}>
-              <PlusIcon size={18} />Adicionar data
+              <PlusIcon size={18} />{translateUi('addDate')}
             </Button>
           )}
         </Field>
-        <Field label="Tipo de autor" hint="Quem enviou a mensagem">
+        <Field label={translateUi('authorType')} hint={translateUi('whoSentTheMessage')}>
           <div className="flex gap-2">
             {(['user', 'bot'] as AuthorType[]).map((type) => (
               <button
@@ -140,25 +146,25 @@ function FiltersForm({ scope, initial, onApply, onCancel }: { scope: SearchScope
                 className={cn('h-9 flex-1 rounded-lg border px-3 text-body transition-colors focus-ring',
                   draft.authorTypes.includes(type) ? 'border-border-accent bg-accent-primary/15 text-text-strong' : 'border-border-field text-text-secondary hover:border-border-strong')}
               >
-                {DIALOG_AUTHOR_TYPE[type]}
+                {getDialogAuthorType(translateUi)[type]}
               </button>
             ))}
           </div>
         </Field>
         <div className="flex items-center justify-between gap-4">
           <div className="flex flex-col">
-            <span className="text-body font-semibold text-text-strong">Fixadas</span>
-            <span className="text-label text-text-muted">Só mensagens fixadas</span>
+            <span className="text-body font-semibold text-text-strong">{translateUi('pinned')}</span>
+            <span className="text-label text-text-muted">{translateUi('openMessage3')}</span>
           </div>
-          <Switch checked={draft.pinned} onCheckedChange={(pinned) => setDraft((current) => ({ ...current, pinned }))} aria-label="Fixadas" />
+          <Switch checked={draft.pinned} onCheckedChange={(pinned) => setDraft((current) => ({ ...current, pinned }))} aria-label={translateUi('pinned')} />
         </div>
       </div>
       <DialogFooter className="flex-row items-center border-t border-border-default px-6 py-4 sm:justify-between">
         <Button type="button" variant="link" className="mr-auto px-0" disabled={!count} onClick={() => { setDraft({ ...EMPTY_QUERY, text: draft.text }); setDateShown(false); }}>
-          {count ? `Limpar filtros (${count})` : 'Limpar filtros'}
+          {count ? translateUi('clearFiltersCount', { count }) : translateUi('clearFilters')}
         </Button>
-        <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>
-        <Button type="button" onClick={apply}>Aplicar filtros</Button>
+        <Button type="button" variant="secondary" onClick={onCancel}>{translateUi('cancel')}</Button>
+        <Button type="button" onClick={apply}>{translateUi('applyFilters')}</Button>
       </DialogFooter>
     </>
   );

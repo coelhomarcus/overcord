@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef } from 'react';
 import type { Dispatch } from 'react';
 import { ConnectionState, RoomEvent, Track } from 'livekit-client';
@@ -36,6 +37,7 @@ function waitForConnection(room: Room): Promise<void> {
 }
 
 export function useMicrophone(room: Room, dispatch: Dispatch<RoomAction>): MicrophoneApi {
+  const { t: translateUi } = useTranslation('calls');
   const activatingRef = useRef(false);
   const micProblemRef = useRef<MicProblem>(null);
   const setMicProblem = useCallback((problem: MicProblem) => {
@@ -47,7 +49,7 @@ export function useMicrophone(room: Room, dispatch: Dispatch<RoomAction>): Micro
     if (activatingRef.current) return;
     if (room.localParticipant.getTrackPublication(Track.Source.Microphone)) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: 'Seu navegador não suporta acesso ao microfone.' });
+      dispatch({ type: 'SET_SHARE_ERROR', message: translateUi('yourBrowserDoesNotSupportAccessToTheMicrophone') });
       return;
     }
 
@@ -75,7 +77,7 @@ export function useMicrophone(room: Room, dispatch: Dispatch<RoomAction>): Micro
       }
     } catch (err) {
       if (err instanceof Error && err.message === 'timeout') {
-        dispatch({ type: 'SET_SHARE_ERROR', message: 'Não foi possível conectar ao servidor de vídeo. Verifique sua conexão e tente de novo.' });
+        dispatch({ type: 'SET_SHARE_ERROR', message: translateUi('unableToConnectToVideoServerCheckYourConnectionAndTry') });
         return;
       }
       const name = (err as DOMException)?.name;
@@ -87,11 +89,11 @@ export function useMicrophone(room: Room, dispatch: Dispatch<RoomAction>): Micro
       if (name === 'NotFoundError') { setMicProblem('not-found'); return; }
       if (name === 'NotAllowedError') { setMicProblem('denied'); return; }
       if (name === 'NotReadableError' || name === 'AbortError') { setMicProblem('unavailable'); return; }
-      dispatch({ type: 'SET_SHARE_ERROR', message: `Não foi possível acessar o microfone: ${(err as Error)?.message}` });
+      dispatch({ type: 'SET_SHARE_ERROR', message: translateUi('unableToAccessMicrophoneMessage', { message: (err as Error)?.message }) });
     } finally {
       activatingRef.current = false;
     }
-  }, [dispatch, room, setMicProblem]);
+  }, [dispatch, room, setMicProblem, translateUi]);
 
   // Plugging a mic in (or another one appearing) mid-call publishes it
   // without the user having to find the retry button. A denied permission is

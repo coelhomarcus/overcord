@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { BellIcon, BellSlashIcon } from '@/shared/ui/icons';
 import {
   DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger,
@@ -9,31 +11,39 @@ import { mutedUntilText } from './mutedUntilText';
 import { MUTE_DURATIONS_MINUTES, NOTIFICATION_LEVELS, type MuteDuration, type NotificationLevel, type NotificationSettingChange } from './notificationSettings';
 import { useTimeFormat } from '@/shared/lib/timeFormat';
 
-const UNMUTE_LABEL = {
-  server: 'Reativar servidor',
-  channel: 'Reativar canal',
-  direct: 'Reativar conversa',
-} as const;
+function getUnmuteLabel(translate = uiI18n.getFixedT(null, 'notifications')) {
+  return {
+    server: translate('optionReactivateServer'),
+    channel: translate('optionReactivateChannel'),
+    direct: translate('optionReactivateConversation'),
+  } as const;
+}
 
-const MUTE_LABEL = {
-  server: 'Silenciar servidor',
-  channel: 'Silenciar canal',
-  direct: 'Silenciar conversa',
-} as const;
+function getMuteLabel(translate = uiI18n.getFixedT(null, 'notifications')) {
+  return {
+    server: translate('optionSilenceServer'),
+    channel: translate('optionOpenMessage'),
+    direct: translate('optionSilenceConversation'),
+  } as const;
+}
 
-const MUTE_DURATION_LABEL: Record<MuteDuration, string> = {
-  15: 'Por 15 minutos',
-  60: 'Por 1 hora',
-  480: 'Por 8 horas',
-  1440: 'Por 24 horas',
-  forever: 'Até eu reativar',
-};
+function getMuteDurationLabel(translate = uiI18n.getFixedT(null, 'notifications')): Record<MuteDuration, string> {
+  return {
+    15: translate('optionForMinutes'),
+    60: translate('optionForHour'),
+    480: translate('optionForHours'),
+    1440: translate('optionForHours2'),
+    forever: translate('optionUntilIUnmuteIt'),
+  };
+}
 
-const LEVEL_LABEL = {
-  all: 'Todas as mensagens',
-  mentions: 'Somente @menções',
-  nothing: 'Nada',
-} as const;
+function getLevelLabel(translate = uiI18n.getFixedT(null, 'notifications')) {
+  return {
+    all: translate('optionOpenMessage2'),
+    mentions: translate('optionOnlyMentions'),
+    nothing: 'Nada',
+  } as const;
+}
 
 const log = logger.child({ component: 'notification-settings' });
 
@@ -47,6 +57,7 @@ const INHERIT = 'inherit';
 /** "Mute …" (a submenu of durations) or "Unmute …", then the level, for any menu built on Base UI's Menu:
  * the global context menu (a row or a server icon) and the dropdowns (server header, channel header). */
 export function NotificationMenuItems({ target }: { target: NotificationTarget }) {
+  const { t: translateUi } = useTranslation('notifications');
   const timeFormat = useTimeFormat();
   const { notificationSettings, updateNotificationSetting, isNotificationMuted } = useRoom('notificationSettings', 'updateNotificationSetting', 'isNotificationMuted');
   const kind = target.scope === 'server' ? 'server' : target.serverId ? 'channel' : 'direct';
@@ -61,7 +72,7 @@ export function NotificationMenuItems({ target }: { target: NotificationTarget }
     updateNotificationSetting(target.scope, target.id, next).catch((err: unknown) => {
       // the menu has closed and the choice stays as it was, which is what the next open shows
       log.warn('notification setting change failed', { err: err instanceof Error ? err.message : String(err) });
-      announce('Não foi possível alterar as notificações. Tente de novo.');
+      announce(translateUi('couldNotChangeNotificationSettingsTryAgain'));
     });
   }
 
@@ -78,7 +89,7 @@ export function NotificationMenuItems({ target }: { target: NotificationTarget }
         <DropdownMenuItem onClick={() => change({ mute: false })}>
           <BellIcon size={16} />
           <span className="flex min-w-0 flex-col">
-            <span>{UNMUTE_LABEL[kind]}</span>
+            <span>{getUnmuteLabel(translateUi)[kind]}</span>
             <span className="text-caption text-text-muted">{mutedUntilText(own?.mutedUntil ?? null, timeFormat)}</span>
           </span>
         </DropdownMenuItem>
@@ -86,12 +97,12 @@ export function NotificationMenuItems({ target }: { target: NotificationTarget }
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <BellSlashIcon size={16} />
-            <span>{MUTE_LABEL[kind]}</span>
+            <span>{getMuteLabel(translateUi)[kind]}</span>
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             {MUTE_CHOICES.map((duration) => (
               <DropdownMenuItem key={duration} onClick={() => change({ mute: duration })}>
-                {MUTE_DURATION_LABEL[duration]}
+                {getMuteDurationLabel(translateUi)[duration]}
               </DropdownMenuItem>
             ))}
           </DropdownMenuSubContent>
@@ -100,21 +111,21 @@ export function NotificationMenuItems({ target }: { target: NotificationTarget }
       {serverMuted && (
         <DropdownMenuItem disabled>
           <BellSlashIcon size={16} />
-          <span>O servidor está silenciado</span>
+          <span>{translateUi('serverIsSilenced')}</span>
         </DropdownMenuItem>
       )}
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <BellIcon size={16} />
-          <span>Notificações</span>
+          <span>{translateUi('notifications')}</span>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
           <DropdownMenuRadioGroup value={levelValue} onValueChange={pickLevel}>
             {kind === 'channel' && (
-              <DropdownMenuRadioItem value={INHERIT}>{`Padrão do servidor (${LEVEL_LABEL[serverLevel]})`}</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value={INHERIT}>{translateUi('serverPatternValue1', { value1: getLevelLabel(translateUi)[serverLevel] })}</DropdownMenuRadioItem>
             )}
             {NOTIFICATION_LEVELS.map((level) => (
-              <DropdownMenuRadioItem key={level} value={level}>{LEVEL_LABEL[level]}</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem key={level} value={level}>{getLevelLabel(translateUi)[level]}</DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuSubContent>

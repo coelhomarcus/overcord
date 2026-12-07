@@ -151,7 +151,7 @@ Every script runs from the repository root.
 | `bun run backup:rehearse` | Backup, restore and a boot on throwaway local databases ([below](#backup-scripts-locally)). |
 | `bun run admin:grant -- <username>` / `admin:revoke` | Gives or takes administrator access. |
 | `bun run auth:remove-authenticator -- <username>` | Removes an account's authenticator app and recovery codes, for someone who lost both. Ends its panel sessions and leaves a `cli` audit entry. |
-| `bun run emoji:data` | Rebuilds `web/public/emoji-data/pt/emojis.json` from the pinned `emojibase-data`, leaving out what the pinned `@discordapp/twemoji` cannot draw. Run it after bumping either. |
+| `bun run emoji:data` | Rebuilds the English and Brazilian Portuguese datasets in `web/public/emoji-data/` from the pinned `emojibase-data`, leaving out what the pinned `@discordapp/twemoji` cannot draw. Run it after bumping either. |
 | `bun run icons` | Rebuilds the web app's Fluent icons from `@fluentui/svg-icons`. Add new icons to `FLUENT_ICONS` in `web/scripts/buildIcons.ts`. Icons Overcord draws itself, on the same 20 px grid, go in `web/src/shared/ui/icons/custom/customIcons.tsx` through `createCustomIcon`; the script leaves them out. |
 | `bun run --cwd admin icons` | Rebuilds the administration site's Fluent icons. Add new icons to `FLUENT_ICONS` in `admin/scripts/buildIcons.ts`. Each frontend tests that its generated file is current. |
 
@@ -167,7 +167,7 @@ Use `useTranslation('namespace')` in React and keep complete messages in the nam
 
 To add a language, copy the English catalog in each build, register it alongside the other resources and add the language and its native name to the picker map. Cover its plural forms and verify the new locale with a browser scenario. The browser fixtures select Brazilian Portuguese for existing scenarios and offer a fresh English context for testing the default.
 
-The initial migration covers authentication, the main navigation, the Friends overview, settings search, appearance controls and the admin overview. Migrate the remaining screens by feature. Transactional emails and push notifications still use their existing server copy.
+The web and admin send the selected language in `Accept-Language`. The API uses the header for translated error messages and transactional emails. The web client also sends its language to the realtime connection for socket errors. Requests without the header keep the existing Portuguese API copy for compatibility. Browser push and scheduled account emails use the latest language selected in the signed-in web app, with English as the fallback. The offline page reads the web app’s browser preference.
 
 ## End-to-end tests
 

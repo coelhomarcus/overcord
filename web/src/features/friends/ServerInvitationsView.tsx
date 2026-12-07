@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n as uiI18n } from '@/shared/i18n';
 import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/shared/ui/primitives/button';
@@ -22,6 +24,7 @@ const HEADING_ID = 'invitations-title';
 const invitationKey = (entry: ReceivedInvitationEntry) => entry.id;
 
 export function ServerInvitationsView({ search, onOpenProfile }: { search: string; onOpenProfile: (userId: string) => void }) {
+  const { t: translateUi } = useTranslation('friends');
   const { revision, bump } = useFriends();
   const pending = usePendingIds();
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -49,19 +52,19 @@ export function ServerInvitationsView({ search, onOpenProfile }: { search: strin
 
   let body: ReactNode;
   if (phase === 'skeleton') {
-    body = <SocialRowsSkeleton label="Carregando convites…" rows={2} kind="invitation" />;
+    body = <SocialRowsSkeleton label={translateUi('loadingInvitations')} rows={2} kind="invitation" />;
   } else if (list.status === 'error') {
     body = (
       <div className="flex flex-col items-center gap-3 py-8 text-center">
-        <p className="text-body text-text-muted">Não foi possível carregar os convites.</p>
-        <Button type="button" variant="secondary" size="sm" onClick={list.retry}>Tentar de novo</Button>
+        <p className="text-body text-text-muted">{translateUi('couldNotLoadInvitations')}</p>
+        <Button type="button" variant="secondary" size="sm" onClick={list.retry}>{translateUi('tryAgain')}</Button>
       </div>
     );
   } else if (list.items.length === 0) {
     body = (
       <FadeIn skip={list.restored}>
         {search ? <SearchEmpty query={search} compact />
-          : <EmptyState size="compact" illustration="servers" title="Nenhum convite de servidor" description="Quando alguém te convidar para um servidor, o convite aparece aqui." />}
+          : <EmptyState size="compact" illustration="servers" title={translateUi('noServerInvitation')} description={translateUi('whenSomeoneInvitesYouToAServerTheInvitationShowsUp')} />}
       </FadeIn>
     );
   } else {
@@ -76,14 +79,14 @@ export function ServerInvitationsView({ search, onOpenProfile }: { search: strin
                 <div className="min-w-0 flex-1 basis-48">
                   <p className="truncate text-body font-medium text-text-primary">{entry.server.name}</p>
                   <p className="truncate text-caption text-text-muted">
-                    de{' '}
+                    {translateUi('from')}{' '}
                     <button type="button" onClick={() => onOpenProfile(entry.inviter.id)} className="rounded-sm focus-ring hover:underline">{entry.inviter.displayName}</button>
-                    {` · ${plural(entry.server.memberCount, `${entry.server.memberCount} membro`, `${entry.server.memberCount} membros`, `${entry.server.memberCount} membros`)}`}
+                    {` · ${plural(entry.server.memberCount, translateUi('membercountMember', { memberCount: entry.server.memberCount }), translateUi('membercountMembers', { memberCount: entry.server.memberCount }), translateUi('membercountMembers', { memberCount: entry.server.memberCount }))}`}
                   </p>
                 </div>
                 <div className="flex flex-none items-center gap-1.5">
-                  <Button type="button" size="sm" disabled={busy} onClick={() => void act(entry.id, acceptInvitation, 'Você entrou no servidor.')}>Entrar</Button>
-                  <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void act(entry.id, declineInvitation, 'Convite recusado.')}>Recusar</Button>
+                  <Button type="button" size="sm" disabled={busy} onClick={() => void act(entry.id, acceptInvitation, translateUi('youVeEnteredTheServer'))}>{translateUi('join')}</Button>
+                  <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void act(entry.id, declineInvitation, translateUi('invitationRefused'))}>{translateUi('refuse')}</Button>
                 </div>
               </div>
             </RevealRow>
@@ -95,7 +98,7 @@ export function ServerInvitationsView({ search, onOpenProfile }: { search: strin
 
   return (
     <section id="invitations" aria-labelledby={HEADING_ID} className="flex scroll-mt-4 flex-col gap-2">
-        <ListSectionHeader id={HEADING_ID} title="Convites de servidor" />
+        <ListSectionHeader id={HEADING_ID} title={translateUi('serverInvitations')} />
         <ActionFeedback feedback={feedback} onClear={clearFeedback} />
         {body}
         {phase === 'content' && list.status === 'ready' && <LoadMoreFooter list={list} className="pt-2" />}
@@ -105,8 +108,8 @@ export function ServerInvitationsView({ search, onOpenProfile }: { search: strin
 
 function describeInvitationError(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.code === ERROR_CODES.server_full) return 'O servidor está cheio.';
-    if (err.code === ERROR_CODES.quota_exceeded) return 'Você já participa do máximo de servidores permitido.';
+    if (err.code === ERROR_CODES.server_full) return uiI18n.t('friends:theServerSFull');
+    if (err.code === ERROR_CODES.quota_exceeded) return uiI18n.t('friends:youAlreadyParticipateInTheMaximumNumberOfServersAllowed');
   }
-  return 'Não foi possível concluir a ação. Tente de novo.';
+  return uiI18n.t('friends:unableToCompleteActionTryAgain');
 }

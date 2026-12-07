@@ -1,26 +1,31 @@
+import { useTranslation } from 'react-i18next';
+import { i18n as uiI18n } from '@/shared/i18n';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/shared/ConfirmDialog';
 import { useRoom } from '@/state/RoomContext';
 
-const CONFIRM_TEXT = {
-  pin: {
-    title: 'Fixar mensagem',
-    description: 'Fixar esta mensagem na conversa para todos verem?',
-    descriptionShift: 'Fixar esta mensagem na conversa para todos verem? Segure Shift ao escolher Fixar mensagem para pular esta confirmação.',
-    confirm: 'Fixar',
-  },
-  unpin: {
-    title: 'Desafixar mensagem',
-    description: 'Tem certeza de que quer desafixar esta mensagem?',
-    descriptionShift: 'Tem certeza de que quer desafixar esta mensagem? Segure Shift ao clicar em desafixar para pular esta confirmação.',
-    confirm: 'Desafixar',
-  },
-} as const;
+function getConfirmText(translate = uiI18n.getFixedT(null, 'pins')) {
+  return {
+    pin: {
+      title: translate('optionFixMessage'),
+      description: translate('optionFixThisMessageInTheConversationForEveryoneToSee'),
+      descriptionShift: translate('optionFixThisMessageInTheConversationForEveryoneToSeeHold'),
+      confirm: translate('optionFix'),
+    },
+    unpin: {
+      title: translate('optionUnpinMessage'),
+      description: translate('optionAreYouSureYouWantToUnstitchThisMessage'),
+      descriptionShift: translate('optionAreYouSureYouWantToUnfixThisMessageHoldShift'),
+      confirm: 'Desafixar',
+    },
+  } as const;
+}
 
 /** A pin is seen by everyone in the conversation, and an unpin takes it from
  * everyone, so both ask first. Shift held while clicking skips the question,
  * as it does for deleting. */
 export function useMessagePinConfirm({ onDone }: { onDone?: (ok: boolean) => void } = {}) {
+  const { t: translatePins } = useTranslation('pins');
   const { pinChatMessage } = useRoom('pinChatMessage');
   // kept after closing so the text doesn't change while the dialog fades out
   const [target, setTarget] = useState<{ msgId: number; pinned: boolean; shiftHint: boolean } | null>(null);
@@ -39,9 +44,9 @@ export function useMessagePinConfirm({ onDone }: { onDone?: (ok: boolean) => voi
     <ConfirmDialog
       open={open}
       onOpenChange={setOpen}
-      title={CONFIRM_TEXT[kind].title}
-      description={target?.shiftHint ? CONFIRM_TEXT[kind].descriptionShift : CONFIRM_TEXT[kind].description}
-      confirmLabel={CONFIRM_TEXT[kind].confirm}
+      title={getConfirmText(translatePins)[kind].title}
+      description={target?.shiftHint ? getConfirmText(translatePins)[kind].descriptionShift : getConfirmText(translatePins)[kind].description}
+      confirmLabel={getConfirmText(translatePins)[kind].confirm}
       destructive={kind === 'unpin'}
       onConfirm={() => { if (target) void pinChatMessage(target.msgId, target.pinned).then(onDone); }}
     />

@@ -231,7 +231,7 @@ describe('the deletion sweep', () => {
       .where(and(eq(adminAuditLogs.targetId, shared.serverId), eq(adminAuditLogs.action, 'server.owner_succession')));
     assert.equal(succession.length, 1);
 
-    assert.ok(mailbox.some((m) => m.to[0] === owner.email && /foi excluída/.test(m.subject)), 'the person is told it is done');
+    assert.ok(mailbox.some((m) => m.to[0] === owner.email && m.subject === 'Your Overcord account was deleted'), 'the person is told it is done in the default language');
   });
 
   it('leaves accounts still in their grace period, and those that cancelled', async () => {

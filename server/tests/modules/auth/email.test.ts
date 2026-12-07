@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
+import { withRequestLocale } from '../../../src/lib/localization.js';
 import { config } from '../../../src/config/env.js';
 import { sendAuthCodeEmail, sendPasswordChangedEmail, sendRegistrationConfirmationEmail } from '../../../src/modules/auth/email.js';
 
@@ -28,6 +29,7 @@ describe('auth emails', () => {
   it('escapes what it puts into the HTML', async () => {
     await sendAuthCodeEmail({ to: 'a<b>@example.test', code: '123456', purpose: 'password_reset', username: 'x"&<i>' });
     assert.ok(sent);
+    assert.equal(sent.subject, 'Code to recover your Overcord account');
     assert.ok(!sent.html.includes('<i>'), 'the username must not become markup');
     assert.ok(sent.html.includes('x&#34;&#38;&#60;i&#62;'));
     assert.ok(sent.text.includes('x"&<i>'), 'the plain text part stays as written');
@@ -35,7 +37,7 @@ describe('auth emails', () => {
 
   it('sends a sign-up both the code and the link, and says nothing exists without it', async () => {
     const link = 'https://chat.example.test/register/confirm#abc';
-    await sendRegistrationConfirmationEmail({ to: 'ana@example.test', username: 'ana<b>', code: '654321', link });
+    await withRequestLocale('pt-BR', () => sendRegistrationConfirmationEmail({ to: 'ana@example.test', username: 'ana<b>', code: '654321', link }));
     assert.ok(sent);
     assert.equal(sent.subject, 'Confirme seu e-mail para criar sua conta no Overcord');
     assert.ok(sent.text.includes('654321') && sent.text.includes(link));
@@ -45,7 +47,7 @@ describe('auth emails', () => {
   });
 
   it('writes the app link line', async () => {
-    await sendAuthCodeEmail({ to: 'ana@example.test', code: '123456', purpose: 'login', username: 'ana' });
+    await withRequestLocale('pt-BR', () => sendAuthCodeEmail({ to: 'ana@example.test', code: '123456', purpose: 'login', username: 'ana' }));
     assert.ok(sent!.text.includes('Você também pode acessar https://chat.example.test.'));
   });
 
@@ -59,7 +61,7 @@ describe('auth emails', () => {
   const AT = new Date('2026-11-27T14:05:00Z');
 
   it('tells a password change apart from a reset, with the browser, address and time', async () => {
-    await sendPasswordChangedEmail({ to: 'ana@example.test', username: 'ana', how: 'change', ip: '203.0.113.7', userAgent: CHROME_WINDOWS, at: AT });
+    await withRequestLocale('pt-BR', () => sendPasswordChangedEmail({ to: 'ana@example.test', username: 'ana', how: 'change', ip: '203.0.113.7', userAgent: CHROME_WINDOWS, at: AT }));
     assert.equal(sent!.subject, 'A senha da sua conta Overcord foi trocada');
     assert.ok(sent!.text.includes('foi trocada em Configurações → Segurança'));
     assert.ok(sent!.text.includes('Navegador: Chrome em Windows'));
@@ -69,7 +71,7 @@ describe('auth emails', () => {
     assert.ok(sent!.text.includes('"Esqueceu sua senha?"'));
     assert.ok(sent!.text.includes('https://chat.example.test'));
 
-    await sendPasswordChangedEmail({ to: 'ana@example.test', username: 'ana', how: 'reset', ip: '', userAgent: '', at: AT });
+    await withRequestLocale('pt-BR', () => sendPasswordChangedEmail({ to: 'ana@example.test', username: 'ana', how: 'reset', ip: '', userAgent: '', at: AT }));
     assert.ok(sent!.text.includes('foi redefinida com um código enviado para este e-mail'));
     assert.ok(sent!.text.includes('Endereço IP: ?'), 'a missing address reads as unknown');
     assert.ok(sent!.text.includes('"Esqueceu sua senha?"'));

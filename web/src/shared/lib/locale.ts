@@ -1,2 +1,11 @@
-/** The interface is in Brazilian Portuguese: dates, times and numbers are formatted for it. */
-export const LOCALE = 'pt-BR';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/shared/i18n';
+
+export function currentLocale(): string {
+  return i18n.resolvedLanguage ?? 'en';
+}
+
+export function useLocale(): string {
+  const { i18n: translator } = useTranslation();
+  return translator.resolvedLanguage ?? 'en';
+}

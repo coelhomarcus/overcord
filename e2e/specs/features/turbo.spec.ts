@@ -120,5 +120,16 @@ test.describe('turbo', () => {
     const fullName = profile.getByRole('heading', { name: new RegExp(`^${member.username}`), level: 2 });
     await expect(fullName.getByRole('img', { name: 'Turbo', exact: true })).toBeVisible();
     await expect(profile.getByRole('list', { name: 'Insígnias', exact: true })).toHaveCount(0);
+
+    const own = (await member.app()).page;
+    await own.goto('/profile');
+    await own.getByRole('button', { name: 'Meu perfil' }).filter({ hasText: 'Meu perfil' }).click();
+    const editor = own.getByRole('dialog', { name: `Perfil de ${member.username}` });
+    const diamond = editor.getByRole('img', { name: 'Turbo', exact: true });
+    await expect(diamond).toHaveCSS('pointer-events', 'none');
+    await expect(diamond).toHaveCSS('user-select', 'none');
+    const box = (await diamond.boundingBox())!;
+    await own.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(editor.getByRole('textbox', { name: 'Nome de exibição', exact: true })).not.toBeFocused();
   });
 });

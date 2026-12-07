@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { logger } from '@/shared/lib/logger';
 import { SPEAKER_TEST_SOUND_URL } from '@/shared/sounds';
@@ -16,6 +17,7 @@ interface SpeakerTestApi {
  * specific device, regardless of the notification volume/output). Same
  * setSinkId technique and support guard as ParticipantAudioLayer.tsx. */
 export function useSpeakerTest(): SpeakerTestApi {
+  const { t: translateUi } = useTranslation('settingsUi');
   const [testing, setTesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -42,7 +44,7 @@ export function useSpeakerTest(): SpeakerTestApi {
     audio.onended = () => { setTesting(false); if (audioRef.current === audio) audioRef.current = null; };
     audio.onerror = () => {
       setTesting(false);
-      setError('Não foi possível tocar o som de teste.');
+      setError(translateUi('unableToPlayTestSound'));
       if (audioRef.current === audio) audioRef.current = null;
     };
     try {
@@ -51,9 +53,9 @@ export function useSpeakerTest(): SpeakerTestApi {
     } catch (err) {
       log.warn('Failed to play the test sound', { err: String(err) });
       setTesting(false);
-      setError('Não foi possível tocar o som de teste.');
+      setError(translateUi('unableToPlayTestSound'));
     }
-  }, [stop]);
+  }, [stop, translateUi]);
 
   return { testing, error, test };
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useRef } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { cn } from '@/shared/lib/utils';
@@ -27,6 +28,7 @@ type DragKind = 'start' | 'end' | 'region';
 /** Bars of the clip's peaks; with `trim`, two handles pick the part to keep
  * (never longer than `maxTrim`) and dragging between them slides the window. */
 export function Waveform({ peaks, duration, trim, onTrimChange, maxTrim = Infinity, playhead }: WaveformProps) {
+  const { t: translateUi } = useTranslation('soundboard');
   const trackRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ kind: DragKind; grabOffset: number } | null>(null);
 
@@ -117,7 +119,7 @@ export function Waveform({ peaks, duration, trim, onTrimChange, maxTrim = Infini
               key={kind}
               role="slider"
               tabIndex={0}
-              aria-label={kind === 'start' ? 'Início do trecho' : 'Fim do trecho'}
+              aria-label={kind === 'start' ? translateUi('startOfTheSnippet') : 'Fim do trecho'}
               aria-valuemin={0}
               aria-valuemax={Math.round(duration * 100) / 100}
               aria-valuenow={Math.round(trim[kind] * 100) / 100}

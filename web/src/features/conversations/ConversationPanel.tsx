@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowLeftIcon, BellIcon, BellSlashIcon, DotsThreeIcon, HashIcon, MagnifyingGlassIcon, PhoneIcon, UserCircleIcon, UsersThreeIcon, VideoCameraIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -50,14 +51,15 @@ function HeaderIcon({ label, pressed, onClick, className, children }: { label: s
 /** The channel or DM's notification menu. The bell crosses out while the conversation is muted, on its own
  * or through its server; the tooltip then says until when. */
 function NotificationHeaderButton({ target }: { target: Extract<NotificationTarget, { scope: 'conversation' }> }) {
+  const { t: translateUi } = useTranslation('conversations');
   const timeFormat = useTimeFormat();
   const { notificationSettings, notificationPolicyFor, isNotificationMuted } = useRoom('notificationSettings', 'notificationPolicyFor', 'isNotificationMuted');
   const [open, setOpen] = useState(false);
   const muted = notificationPolicyFor(target).muted;
   const own = notificationSettings.conversations[target.id];
-  const label = 'Configurações de notificação';
+  const label = translateUi('notificationSettings');
   const hint = !muted ? label
-    : isNotificationMuted('conversation', target.id) ? mutedUntilText(own?.mutedUntil ?? null, timeFormat) : 'O servidor está silenciado';
+    : isNotificationMuted('conversation', target.id) ? mutedUntilText(own?.mutedUntil ?? null, timeFormat) : translateUi('serverIsSilenced');
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <Tooltip disabled={open}>
@@ -90,6 +92,7 @@ interface ConversationPanelProps {
 }
 
 export function ConversationPanel({ onOpenProfile, onOpenCall, onOpenSearch, onOpenSearchFilters, detailsOpen, onToggleDetails, aside }: ConversationPanelProps) {
+  const { t: translateUi } = useTranslation('conversations');
   const { dispatch, conversations, servers, activeConversationId, allUsers, activeCallConversationId, startDmCall } = useRoom('dispatch', 'conversations', 'servers', 'activeConversationId', 'allUsers', 'activeCallConversationId', 'startDmCall');
   const state = useRoomState('me', 'callJoinError');
   const roster = useCallRoster();
@@ -123,9 +126,9 @@ export function ConversationPanel({ onOpenProfile, onOpenCall, onOpenSearch, onO
   // Same stance as DirectComposerGate: only a confirmed answer disables the
   // button — while loading (or on a failed read) the server's own check decides.
   const callBlockedReason = relationship.status === 'ready' && relationship.value.relation === 'blocked'
-      ? 'Você não pode ligar enquanto essa pessoa estiver bloqueada.'
+      ? translateUi('youCanTCallWhileThatPersonSBlocked')
       : relationship.status === 'ready' && relationship.value.relation !== 'friends'
-        ? 'Vocês precisam ser amigos para fazer chamadas.'
+        ? translateUi('youNeedToBeFriendsToMakeCalls')
         : null;
   const callJoinError = state.callJoinError && state.callJoinError.conversationId === conversation?.id ? state.callJoinError.message : null;
   const inThisCall = !!conversation && activeCallConversationId === conversation.id;
@@ -141,7 +144,7 @@ export function ConversationPanel({ onOpenProfile, onOpenCall, onOpenSearch, onO
     if (!conversation || inThisCall) return;
     startDmCall(conversation.id, video);
   }
-  const detailsLabel = 'Mostrar lista de membros';
+  const detailsLabel = translateUi('showMemberList');
   const serverName = isChannel ? servers.find((server) => server.id === conversation?.serverId)?.name : undefined;
   const searchScope = searchScopeOf(conversation);
 
@@ -155,7 +158,7 @@ export function ConversationPanel({ onOpenProfile, onOpenCall, onOpenSearch, onO
       {conversation ? (
         <>
           <header data-avatar-hover className="flex h-header flex-none items-center gap-2 bg-surface-panel px-2 md:border-b md:border-border-subtle md:px-4 lg:pr-2">
-            <Button type="button" variant="ghost" size="icon" aria-label="Voltar para conversas" onClick={goBackToList} className="md:hidden">
+            <Button type="button" variant="ghost" size="icon" aria-label={translateUi('backToChats')} onClick={goBackToList} className="md:hidden">
               <ArrowLeftIcon size={20} />
             </Button>
             {conversation.type === 'direct' && other ? (
@@ -163,7 +166,7 @@ export function ConversationPanel({ onOpenProfile, onOpenCall, onOpenSearch, onO
                 type="button"
                 onClick={() => onOpenProfile(other.id)}
                 className="relative flex-none touch-target rounded-full transition-opacity focus-ring hover:opacity-80"
-                aria-label="Ver perfil"
+                aria-label={translateUi('viewProfile')}
               >
                 <Avatar id={other.id} name={other.displayName} avatar={other.avatar} poster={other.avatarPoster} animateOnHover avatarColor={other.avatarColor} size={24} />
                 <StatusDot status={status} className="absolute -bottom-0.5 -right-0.5 size-2.5 border-2 text-surface-panel" />
@@ -197,7 +200,7 @@ export function ConversationPanel({ onOpenProfile, onOpenCall, onOpenSearch, onO
                 <Tooltip>
                   {/* a disabled button gets no pointer events, so the tooltip hangs off a wrapper */}
                   <TooltipTrigger render={<span tabIndex={0} className="inline-flex rounded-lg focus-ring max-md:hidden" />}>
-                    <button type="button" disabled aria-label="Ligar" className={cn(HEADER_ICON, 'opacity-40')}>
+                    <button type="button" disabled aria-label={translateUi('call')} className={cn(HEADER_ICON, 'opacity-40')}>
                       <PhoneIcon size={24} weight="fill" />
                     </button>
                   </TooltipTrigger>
@@ -208,10 +211,10 @@ export function ConversationPanel({ onOpenProfile, onOpenCall, onOpenSearch, onO
                   {/* the call pane is already shown above the chat, so there is nothing to return to */}
                   {!inThisCall && (
                     <>
-                      <HeaderIcon label="Ligar" onClick={() => startThisCall(false)} className="max-md:hidden">
+                      <HeaderIcon label={translateUi('call')} onClick={() => startThisCall(false)} className="max-md:hidden">
                         <PhoneIcon size={24} weight="fill" />
                       </HeaderIcon>
-                      <HeaderIcon label="Ligar com vídeo" onClick={() => startThisCall(true)} className="max-md:hidden">
+                      <HeaderIcon label={translateUi('connectWithVideo')} onClick={() => startThisCall(true)} className="max-md:hidden">
                         <VideoCameraIcon size={24} weight="fill" />
                       </HeaderIcon>
                     </>
@@ -226,11 +229,11 @@ export function ConversationPanel({ onOpenProfile, onOpenCall, onOpenSearch, onO
                 </HeaderIcon>
               ) : other && (
                 // the DM profile panel only fits beside the chat on wide screens
-                <HeaderIcon label="Mostrar perfil do usuário" pressed={detailsOpen} onClick={onToggleDetails} className="max-xl:hidden">
+                <HeaderIcon label={translateUi('showUserProfile')} pressed={detailsOpen} onClick={onToggleDetails} className="max-xl:hidden">
                   <UserCircleIcon size={24} weight="fill" />
                 </HeaderIcon>
               )}
-              <HeaderIcon label="Buscar mensagens" onClick={onOpenSearch} className="max-md:hidden lg:hidden">
+              <HeaderIcon label={translateUi('openMessage')} onClick={onOpenSearch} className="max-md:hidden lg:hidden">
                 <MagnifyingGlassIcon size={24} />
               </HeaderIcon>
               {searchScope && (
@@ -239,13 +242,13 @@ export function ConversationPanel({ onOpenProfile, onOpenCall, onOpenSearch, onO
                 </div>
               )}
             </div>
-            {(activeCallConversationId || !isChannel) && !inThisDmCall && <Button type="button" variant="ghost" size="icon" aria-label={activeCallConversationId && activeCallConversationId !== conversation.id ? 'Voltar à chamada ativa' : callBlockedReason ?? callActionLabel} disabled={!activeCallConversationId && !!callBlockedReason} onClick={() => { if (activeCallConversationId && activeCallConversationId !== conversation.id) onOpenCall(activeCallConversationId); else startThisCall(false); }} className="flex-none text-green md:hidden"><PhoneIcon size={22} weight="fill" /></Button>}
-            {!isChannel && !inThisCall && !callBlockedReason && !activeCallConversationId && <Button type="button" variant="ghost" size="icon" aria-label="Ligar com vídeo" onClick={() => startThisCall(true)} className="flex-none md:hidden"><VideoCameraIcon size={22} weight="fill" /></Button>}
+            {(activeCallConversationId || !isChannel) && !inThisDmCall && <Button type="button" variant="ghost" size="icon" aria-label={activeCallConversationId && activeCallConversationId !== conversation.id ? translateUi('returnToActiveCall') : callBlockedReason ?? callActionLabel} disabled={!activeCallConversationId && !!callBlockedReason} onClick={() => { if (activeCallConversationId && activeCallConversationId !== conversation.id) onOpenCall(activeCallConversationId); else startThisCall(false); }} className="flex-none text-green md:hidden"><PhoneIcon size={22} weight="fill" /></Button>}
+            {!isChannel && !inThisCall && !callBlockedReason && !activeCallConversationId && <Button type="button" variant="ghost" size="icon" aria-label={translateUi('connectWithVideo')} onClick={() => startThisCall(true)} className="flex-none md:hidden"><VideoCameraIcon size={22} weight="fill" /></Button>}
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" aria-label="Mais opções da conversa" className="flex-none md:hidden" />}><DotsThreeIcon size={22} /></DropdownMenuTrigger>
+              <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" aria-label={translateUi('moreChatOptions')} className="flex-none md:hidden" />}><DotsThreeIcon size={22} /></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={onOpenSearch}><MagnifyingGlassIcon size={18} />Buscar mensagens</DropdownMenuItem>
-                {activeCallConversationId && activeCallConversationId !== conversation.id && !isChannel && <DropdownMenuItem disabled={!!callBlockedReason} onClick={() => startThisCall(false)}><PhoneIcon size={18} />Ligar</DropdownMenuItem>}
+                <DropdownMenuItem onClick={onOpenSearch}><MagnifyingGlassIcon size={18} />{translateUi('openMessage')}</DropdownMenuItem>
+                {activeCallConversationId && activeCallConversationId !== conversation.id && !isChannel && <DropdownMenuItem disabled={!!callBlockedReason} onClick={() => startThisCall(false)}><PhoneIcon size={18} />{translateUi('call')}</DropdownMenuItem>}
                 {conversation.type !== 'voice' && (
                   <>
                     <DropdownMenuSeparator />
@@ -261,7 +264,7 @@ export function ConversationPanel({ onOpenProfile, onOpenCall, onOpenSearch, onO
             <div role="alert" className="mx-3 mt-3 flex items-start gap-2 rounded-md border border-red/40 bg-bg-floating px-3 py-2 text-label text-text-secondary shadow-popover md:mx-4">
               <PhoneIcon size={20} className="mt-0.5 flex-none text-red" />
               <span className="min-w-0 flex-1">{callJoinError}</span>
-              <CloseButton size="xs" label="Dispensar aviso" onClick={() => dispatch({ type: 'SET_CALL_JOIN_ERROR', error: null })} />
+              <CloseButton size="xs" label={translateUi('dismissWarning')} onClick={() => dispatch({ type: 'SET_CALL_JOIN_ERROR', error: null })} />
             </div>
           )}
           {inThisDmCall && (
@@ -276,11 +279,11 @@ export function ConversationPanel({ onOpenProfile, onOpenCall, onOpenSearch, onO
         </>
       ) : (
         <>
-          <PageHeader title="Mensagens diretas" />
+          <PageHeader title={translateUi('directMessages')} />
           <div className="grid flex-1 select-none place-items-center px-6 text-center">
             <div>
-              <p className="text-title font-semibold text-text-primary">Abra uma conversa</p>
-              <p className="mt-1 text-label text-text-muted">Escolha uma conversa na barra lateral.</p>
+              <p className="text-title font-semibold text-text-primary">{translateUi('openAConversation')}</p>
+              <p className="mt-1 text-label text-text-muted">{translateUi('chooseAConversationInTheSidebar')}</p>
             </div>
           </div>
         </>

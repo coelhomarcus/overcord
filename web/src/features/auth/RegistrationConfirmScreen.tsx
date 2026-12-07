@@ -24,6 +24,7 @@ type State =
  * signed up goes straight into the new account; another one is told to sign in (it is remembered, so no extra
  * code is asked). An expired link sends a new email from here. */
 export function RegistrationConfirmScreen({ hash }: { hash: string }) {
+  const { t: translateUi } = useTranslation('authUi');
   const { t } = useTranslation('auth');
   const token = linkTokenOf(hash);
   const [state, setState] = useState<State>(token ? { kind: 'confirming' } : {
@@ -50,7 +51,7 @@ export function RegistrationConfirmScreen({ hash }: { hash: string }) {
       else if (code === ERROR_CODES.username_taken || code === ERROR_CODES.email_taken) setState({ kind: 'failed', title: t('confirmSignupFailed'), message: (err as ApiError).message });
       else setState({ kind: 'failed', title: t('confirmFailed'), message: describeApiError(err, t('retryConfirmationLink')) });
     });
-  }, [token]);
+  }, [token, t]);
 
   async function resend() {
     if (!token) return;
@@ -98,7 +99,7 @@ export function RegistrationConfirmScreen({ hash }: { hash: string }) {
         )}
         {state.kind === 'resent' && (
           <>
-            <AuthHeading title={t('resendEmailDone')} subtitle={`Abra o link mais recente enviado para ${state.email} para concluir o cadastro.`} />
+            <AuthHeading title={t('resendEmailDone')} subtitle={translateUi('openTheMostRecentLinkSentToEmailToCompleteThe', { email: state.email })} />
             <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" onClick={goToApp}>{t('goToSignIn')}</Button>
           </>
         )}

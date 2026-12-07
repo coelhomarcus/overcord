@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { logger } from '@/shared/lib/logger';
 
@@ -19,6 +20,7 @@ interface MicLevelMeterApi {
  * before every new start() — always releases the mic and closes the
  * AudioContext, so nothing keeps the mic indicator lit after leaving. */
 export function useMicLevelMeter(): MicLevelMeterApi {
+  const { t: translateUi } = useTranslation('settingsUi');
   const [level, setLevel] = useState(0);
   const [active, setActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +47,7 @@ export function useMicLevelMeter(): MicLevelMeterApi {
     stop();
     setError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setError('Seu navegador não suporta testar o microfone.');
+      setError(translateUi('yourBrowserDoesNotSupportTestingTheMicrophone'));
       return;
     }
     try {
@@ -59,7 +61,7 @@ export function useMicLevelMeter(): MicLevelMeterApi {
       if (!AudioContextCtor) {
         for (const track of stream.getTracks()) track.stop();
         streamRef.current = null;
-        setError('Seu navegador não suporta testar o microfone.');
+        setError(translateUi('yourBrowserDoesNotSupportTestingTheMicrophone'));
         return;
       }
       const ctx = new AudioContextCtor();
@@ -86,9 +88,9 @@ export function useMicLevelMeter(): MicLevelMeterApi {
       log.warn('Failed to start mic level meter', { err: String(err) });
       const name = (err as DOMException)?.name;
       const denied = name === 'NotAllowedError' || name === 'NotFoundError';
-      setError(denied ? 'Não foi possível acessar o microfone.' : 'Não foi possível testar o microfone agora.');
+      setError(denied ? translateUi('unableToAccessMicrophone') : translateUi('couldNotTestTheMicrophoneNow'));
     }
-  }, [stop]);
+  }, [stop, translateUi]);
 
   useEffect(() => () => stop(), [stop]);
 
