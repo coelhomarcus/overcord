@@ -1,4 +1,6 @@
-"use client";
+'use client';
+
+import { useTranslation } from 'react-i18next';
 
 import {
   AnimatePresence,
@@ -47,7 +49,8 @@ export function OTPInput({
   "aria-label": ariaLabel,
   className,
 }: OTPInputProps) {
-  const resolvedAriaLabel = ariaLabel ?? 'Código de uso único';
+  const { t: translateUi } = useTranslation('sharedUi');
+  const resolvedAriaLabel = ariaLabel ?? translateUi('singleUseCode');
   const uid = useId();
   const reduce = useReducedMotion();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -247,7 +250,7 @@ export function OTPInput({
               aria-hidden
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
-                <title>Verificado</title>
+                <title>{translateUi('verified')}</title>
                 <motion.path d="M5 13l4 4L19 7" initial={reduce ? { pathLength: 1 } : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={reduce ? { duration: 0 } : { duration: 0.35, ease: EASE_OUT, delay: 0.1 }} />
               </svg>
             </motion.span>

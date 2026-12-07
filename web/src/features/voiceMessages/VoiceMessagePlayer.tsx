@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { PauseIcon, PlayIcon, WarningCircleIcon } from '@/shared/ui/icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
@@ -24,6 +25,7 @@ interface VoiceMessagePlayerProps {
 }
 
 export function VoiceMessagePlayer({ src, durationMs, waveform, name, className }: VoiceMessagePlayerProps) {
+  const { t: translateUi } = useTranslation('voicemessages');
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentS, setCurrentS] = useState(0);
@@ -88,7 +90,7 @@ export function VoiceMessagePlayer({ src, durationMs, waveform, name, className 
   return (
     <div
       role="group"
-      aria-label={`Mensagem de voz, ${formatVoiceDuration(durationMs)}`}
+      aria-label={translateUi('voiceMessageValue1', { value1: formatVoiceDuration(durationMs) })}
       className={cn('flex w-80 min-w-0 max-w-full items-center gap-2.5 rounded-lg border border-border-default bg-bg-tertiary px-2.5 py-2', className)}
       data-download-url={src ?? undefined}
       data-download-name={src ? name : undefined}
@@ -107,7 +109,7 @@ export function VoiceMessagePlayer({ src, durationMs, waveform, name, className 
       )}
       <button
         type="button"
-        aria-label={playing ? 'Pausar mensagem de voz' : 'Reproduzir mensagem de voz'}
+        aria-label={playing ? translateUi('pauseVoiceMessage') : translateUi('playVoiceMessage')}
         disabled={!src}
         onClick={() => void togglePlay()}
         className="flex size-9 flex-none items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-ring disabled:opacity-50"
@@ -118,7 +120,7 @@ export function VoiceMessagePlayer({ src, durationMs, waveform, name, className 
       <div
         role="slider"
         tabIndex={src ? 0 : -1}
-        aria-label="Posição da mensagem de voz"
+        aria-label={translateUi('positionOfVoiceMessage')}
         aria-valuemin={0}
         aria-valuemax={Math.round(durationS)}
         aria-valuenow={Math.round(currentS)}
@@ -145,13 +147,13 @@ export function VoiceMessagePlayer({ src, durationMs, waveform, name, className 
 
       <span className="w-9 flex-none select-none text-right text-caption tabular-nums text-text-muted">{timeLabel}</span>
       {failed ? (
-        <WarningCircleIcon size={18} className="flex-none text-red" aria-label="Não foi possível reproduzir este áudio" role="img" />
+        <WarningCircleIcon size={18} className="flex-none text-red" aria-label={translateUi('unableToPlayThisAudio')} role="img" />
       ) : (
         <button
           type="button"
           onClick={cycleSpeed}
           disabled={!src}
-          aria-label={`Velocidade ${SPEEDS[speedIndex]}×`}
+          aria-label={translateUi('playbackSpeedValue1', { value1: SPEEDS[speedIndex] })}
           className="relative w-9 flex-none touch-target rounded-md px-1 py-0.5 text-caption font-semibold tabular-nums text-text-secondary focus-ring hover:bg-fill-hover disabled:opacity-50"
         >
           {SPEEDS[speedIndex]}×

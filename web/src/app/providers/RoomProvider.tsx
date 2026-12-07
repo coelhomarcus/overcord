@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n as uiI18n } from '@/shared/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState, useReducer } from 'react';
 import type { ReactNode } from 'react';
 import { Room } from 'livekit-client';
@@ -59,12 +61,13 @@ const log = logger.child({ component: 'room' });
 
 /** Why a server left the rail, for the notice the account sees. */
 function serverGoneNotice(reason: 'removed' | 'banned' | 'deleted', name: string): string {
-  if (reason === 'removed') return `Você foi removido do servidor "${name}".`;
-  if (reason === 'banned') return `Você foi banido do servidor "${name}".`;
-  return `O servidor "${name}" foi excluído.`;
+  if (reason === 'removed') return uiI18n.t('appUi:youHaveBeenRemovedFromServerName', { name });
+  if (reason === 'banned') return uiI18n.t('appUi:youVeBeenBannedFromServerName', { name });
+  return uiI18n.t('appUi:serverNameHasBeenDeleted', { name });
 }
 
 export function RoomProvider({ children }: { children: ReactNode }) {
+  const { t: translateUi } = useTranslation('appUi');
   const [state, dispatch] = useReducer(roomReducer, initialRoomState);
   const { refresh: refreshAuth } = useAuth();
 
@@ -553,7 +556,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       case 'error':
         if (m.code === ERROR_CODES.full) {
           disconnectIntentionally();
-          dispatch({ type: 'SET_ROOM_ERROR', message: m.message || 'Sala cheia, tente mais tarde.' });
+          dispatch({ type: 'SET_ROOM_ERROR', message: m.message || translateUi('roomFullTryItLater') });
         } else if (m.code === ERROR_CODES.client_outdated) {
           log.warn('server refused this build (client_outdated)');
           // stop retrying: every reconnect would get the same answer
@@ -561,7 +564,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
           dispatch({ type: 'SET_CLIENT_OUTDATED' });
         } else if (m.code === ERROR_CODES.too_many_connections) {
           disconnectIntentionally();
-          dispatch({ type: 'SET_ROOM_ERROR', message: m.message || 'Você já tem conexões demais abertas. Feche alguma aba.' });
+          dispatch({ type: 'SET_ROOM_ERROR', message: m.message || translateUi('youVeGotEnoughOpenConnections') });
         } else if (m.code === ERROR_CODES['call-elsewhere']) {
           // another tab or device entered a call before this request arrived: ask to move it here
           dmCall.consumeStartAttempt();
@@ -590,7 +593,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     dispatch, conversationsList, serversList, presence, openConversation, sendWs, callLifecycle, dmCall,
     chatMessages, typingIndicator, pins, saved, headerSearch, disconnectIntentionally, profileUpdate, soundboardEvents, livekitRoom,
     onStatusSnapshot, onMyStatus, onPresenceResult, onIdleWelcome, refreshAuth, onNotificationSettingsWelcome, onNotificationSettingsChanged, onCallElsewhereRefused,
-  ]);
+   translateUi]);
 
   const { retryConnection } = useSocketConnection({ socketRef, intentionalCloseRef, sendWs, dispatch, refreshAuth, onMessage: handleServerMessage });
 

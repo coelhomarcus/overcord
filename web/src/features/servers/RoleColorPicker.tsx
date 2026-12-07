@@ -1,24 +1,28 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { ProhibitIcon } from '@/shared/ui/icons';
 import { parseHex } from '@/shared/lib/colorMath';
 import { ColorPicker } from '@/shared/ui/ColorPicker';
 
-const ROLES_COLORS = {
-  teal: 'Turquesa',
-  green: 'Verde',
-  blue: 'Azul',
-  purple: 'Roxo',
-  pink: 'Rosa',
-  yellow: 'Amarelo',
-  orange: 'Laranja',
-  red: 'Vermelho',
-  grey: 'Cinza',
-  slate: 'Ardósia',
-  mint: 'Menta',
-  sky: 'Céu',
-  lavender: 'Lavanda',
-  rose: 'Rosé',
-  gold: 'Dourado',
-} as const;
+function getRolesColors(translate = uiI18n.getFixedT(null, 'servers')) {
+  return {
+    teal: 'Turquesa',
+    green: 'Verde',
+    blue: 'Azul',
+    purple: 'Roxo',
+    pink: 'Rosa',
+    yellow: 'Amarelo',
+    orange: 'Laranja',
+    red: 'Vermelho',
+    grey: 'Cinza',
+    slate: translate('optionSlate'),
+    mint: 'Menta',
+    sky: translate('optionHeaven'),
+    lavender: 'Lavanda',
+    rose: translate('optionRose'),
+    gold: 'Dourado',
+  } as const;
+}
 
 // Role colours paint member names on dark surfaces, so the presets are all light enough to read there.
 const ROLE_COLOR_PRESETS = [
@@ -29,17 +33,18 @@ const ROLE_COLOR_PRESETS = [
 
 /** A role's colour: `#rrggbb`, or `''` for none (names keep the default colour). */
 export function RoleColorPicker({ value, disabled, onChange }: { value: string; disabled?: boolean; onChange: (value: string) => void }) {
-  const presets = ROLE_COLOR_PRESETS.map(([key, hex]) => ({ value: hex, label: ROLES_COLORS[key], hex }));
+  const { t: translateUi } = useTranslation('servers');
+  const presets = ROLE_COLOR_PRESETS.map(([key, hex]) => ({ value: hex, label: getRolesColors(translateUi)[key], hex }));
   const color = parseHex(value);
-  const name = !color ? 'Sem cor' : presets.find((preset) => preset.value === color)?.label ?? color.toUpperCase();
+  const name = !color ? translateUi('colourless') : presets.find((preset) => preset.value === color)?.label ?? color.toUpperCase();
   return (
     <ColorPicker
       value={color ?? ''}
       presets={presets}
-      noneLabel="Sem cor"
+      noneLabel={translateUi('colourless')}
       disabled={disabled}
       onChange={onChange}
-      triggerLabel={`Cor do cargo: ${name}`}
+      triggerLabel={translateUi('colourOfPostName', { name })}
       triggerClassName="flex h-10 w-14 items-center justify-center rounded-lg border border-border-field bg-bg-textarea transition-colors hover:border-border-strong focus-ring disabled:opacity-60 data-popup-open:border-border-accent"
     >
       {color

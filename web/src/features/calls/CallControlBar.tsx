@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowsInIcon, ArrowsOutIcon, MicrophoneIcon, MicrophoneSlashIcon, MonitorIcon, PhoneSlashIcon, SpeakerHighIcon, SpeakerSlashIcon, VideoCameraIcon, VideoCameraSlashIcon, iconWeight } from '@/shared/ui/icons';
 import { forwardRef } from 'react';
 
@@ -21,6 +22,7 @@ const BAR_ICON = 'size-[22px] max-[480px]:size-5 max-[360px]:size-[19px]';
 
 // Stage measures the rendered height to reserve space for the bar and any banners.
 export const CallControlBar = forwardRef<HTMLDivElement>(function CallControlBar(_props, ref) {
+  const { t: translateUi } = useTranslation('calls');
   const { mic, deafen, camera, share, fullscreen, soundboard, leave, leaveLabel, reconnecting, shareError, dismissShareError, micNotice, dismissMicNotice } = useCallControls();
 
   return (
@@ -31,20 +33,20 @@ export const CallControlBar = forwardRef<HTMLDivElement>(function CallControlBar
     >
       {reconnecting && (
         <div className="rounded-md border border-border-strong bg-bg-floating px-3 py-2 text-label text-text-secondary shadow-popover">
-          Reconectando à chamada…
+          {translateUi('reconnectingToCall')}
         </div>
       )}
       {shareError && (
         <div className="flex max-w-[calc(100vw-2rem)] items-start gap-2 rounded-md border border-border-strong bg-bg-floating px-3 py-2 text-label text-text-secondary shadow-popover md:max-w-100">
           <span className="min-w-0 flex-1">{shareError}</span>
-          <CloseButton size="xs" label="Dispensar aviso" onClick={dismissShareError} />
+          <CloseButton size="xs" label={translateUi('dismissWarning')} onClick={dismissShareError} />
         </div>
       )}
       {micNotice && (
         <div role="status" className="flex max-w-[calc(100vw-2rem)] items-start gap-2 rounded-md border border-red/40 bg-bg-floating px-3 py-2 text-label text-text-secondary shadow-popover md:max-w-100">
           <MicrophoneSlashIcon size={16} className="mt-0.5 flex-none text-red" />
           <span className="min-w-0 flex-1">{micNotice}</span>
-          <CloseButton size="xs" label="Dispensar aviso" onClick={dismissMicNotice} />
+          <CloseButton size="xs" label={translateUi('dismissWarning')} onClick={dismissMicNotice} />
         </div>
       )}
       <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-black p-1.5 shadow-popover max-[480px]:gap-0.75 max-[480px]:p-1.25 max-[360px]:gap-0.5 max-[360px]:p-1">

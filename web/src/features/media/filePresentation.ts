@@ -1,20 +1,23 @@
+import { i18n as uiI18n } from '@/shared/i18n';
 import { FileArchiveIcon, FileAudioIcon, FileCodeIcon, FileIcon, FileImageIcon, FilePdfIcon, FilePptIcon, FileTextIcon, FileVideoIcon, FileXlsIcon, type IconComponent } from '@/shared/ui/icons';
 
 type FileFamily = 'pdf' | 'document' | 'spreadsheet' | 'presentation' | 'archive' | 'text-code' | 'image' | 'audio' | 'video' | 'unknown';
 
 /** The word shown next to the size, never the raw MIME. */
-const FAMILY_LABEL: Record<FileFamily, string> = {
-  pdf: 'Documento PDF',
-  document: 'Documento',
-  spreadsheet: 'Planilha',
-  presentation: 'Apresentação',
-  archive: 'Arquivo compactado',
-  'text-code': 'Texto/código',
-  image: 'Imagem',
-  audio: 'Áudio',
-  video: 'Vídeo',
-  unknown: 'Arquivo',
-};
+function getFamilyLabel(translate = uiI18n.getFixedT(null, 'media')): Record<FileFamily, string> {
+  return {
+    pdf: 'Documento PDF',
+    document: 'Documento',
+    spreadsheet: 'Planilha',
+    presentation: translate('optionPresentation'),
+    archive: translate('optionCompressedFile'),
+    'text-code': translate('optionTextCode'),
+    image: translate('optionImage'),
+    audio: translate('optionAudio'),
+    video: translate('optionVideo'),
+    unknown: translate('optionFile'),
+  };
+}
 
 export interface FilePresentation {
   family: FileFamily;
@@ -151,7 +154,7 @@ export function presentFile(name: string, mime: string): FilePresentation {
   const color = FAMILY_COLOR[family];
   return {
     family,
-    typeLabel: FAMILY_LABEL[family],
+    typeLabel: getFamilyLabel()[family],
     icon: FAMILY_ICON[family],
     badge: family === 'pdf' ? 'PDF' : undefined,
     iconBgClassName: color.bg,

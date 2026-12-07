@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { Button } from '@/shared/ui/primitives/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/primitives/dialog';
@@ -19,6 +20,7 @@ const EMPTY_SELECTION = new Map<string, SocialUser>();
 export function ServerInviteDialog({ server, channelId, open, onOpenChange }: {
   server: ServerSummary; channelId?: string; open: boolean; onOpenChange: (open: boolean) => void;
 }) {
+  const { t: translateUi } = useTranslation('servers');
   const [sending, setSending] = useState<Set<string>>(new Set());
   const [sent, setSent] = useState<Set<string>>(new Set());
   const [link, setLink] = useState<string | null>(null);
@@ -33,9 +35,9 @@ export function ServerInviteDialog({ server, channelId, open, onOpenChange }: {
     setLink(null); resetCopied(); setNotes([]); setError(null); setSent(new Set());
     createInviteLink(server.id, channelId ? { channelId } : {})
       .then(({ invite }) => { if (!cancelled) setLink(inviteUrl(invite.code)); })
-      .catch((err: unknown) => { if (!cancelled) setError(describeApiError(err, 'Não foi possível gerar o link de convite.')); });
+      .catch((err: unknown) => { if (!cancelled) setError(describeApiError(err, translateUi('unableToGenerateInvitationLink'))); });
     return () => { cancelled = true; };
-  }, [open, server.id, channelId, resetCopied]);
+  }, [open, server.id, channelId, resetCopied, translateUi]);
 
   // Discord invites one friend per click: the row's button sends at once and
   // then reads Enviado
@@ -49,7 +51,7 @@ export function ServerInviteDialog({ server, channelId, open, onOpenChange }: {
       if (outcome === 'sent' || outcome === 'already_pending') setSent((prev) => new Set(prev).add(user.id));
       else if (outcome) setNotes((prev) => [...prev, `${user.displayName}: ${describeInviteOutcome(outcome)}`]);
     } catch (err) {
-      setError(describeApiError(err, 'Não foi possível enviar os convites.'));
+      setError(describeApiError(err, translateUi('couldNotSendInvitations')));
     } finally {
       setSending((prev) => { const next = new Set(prev); next.delete(user.id); return next; });
     }
@@ -59,8 +61,8 @@ export function ServerInviteDialog({ server, channelId, open, onOpenChange }: {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 text-text-primary sm:max-w-[440px]">
         <DialogHeader className="gap-1 px-6 pt-6 pr-14">
-          <DialogTitle>{`Convidar amigos para ${server.name}`}</DialogTitle>
-          {channel && <DialogDescription>{`Os destinatários chegarão em #${channel.name}`}</DialogDescription>}
+          <DialogTitle>{translateUi('inviteFriendsToName', { name: server.name })}</DialogTitle>
+          {channel && <DialogDescription>{translateUi('theAddresseesWillArriveAtName', { name: channel.name })}</DialogDescription>}
         </DialogHeader>
         <div className="flex min-h-0 flex-col gap-2 px-6 pb-4 pt-4">
           <FriendPicker
@@ -71,7 +73,7 @@ export function ServerInviteDialog({ server, channelId, open, onOpenChange }: {
               const done = sent.has(user.id);
               return (
                 <Button type="button" variant={done ? 'ghost' : 'secondary'} disabled={done || sending.has(user.id)} onClick={() => void inviteOne(user)} className="w-24 flex-none">
-                  {done ? 'Enviado' : 'Convidar'}
+                  {done ? translateUi('sent') : translateUi('invite')}
                 </Button>
               );
             }}
@@ -80,15 +82,15 @@ export function ServerInviteDialog({ server, channelId, open, onOpenChange }: {
           {error && <p role="alert" className="text-label text-red-text">{error}</p>}
         </div>
         <div className="flex flex-col gap-2 border-t border-border-divider px-6 pb-6 pt-4">
-          <span className="text-body font-semibold text-text-primary">Ou, envie um convite do servidor a um amigo</span>
+          <span className="text-body font-semibold text-text-primary">{translateUi('orSendAServerInvitationToAFriend')}</span>
           <div className="flex h-11 items-center gap-2 rounded-lg border border-border-field bg-bg-textarea py-1 pl-3 pr-1">
             <code className="min-w-0 flex-1 select-text truncate font-sans text-body text-text-primary">{link ?? 'Gerando…'}</code>
             <Button type="button" disabled={!link} onClick={() => { if (link) void copy(link); }} className={cn('min-w-28', copied && 'bg-green-solid hover:bg-green-hover')}>
               <CopyStatusIcon copied={copied} size={16} checkClassName="" />
-              <CopyLabel copied={copied}>Copiar</CopyLabel>
+              <CopyLabel copied={copied}>{translateUi('copy')}</CopyLabel>
             </Button>
           </div>
-          <span className="text-caption text-text-secondary">Seu link de convite expira em 7 dias.</span>
+          <span className="text-caption text-text-secondary">{translateUi('yourInvitationLinkExpiresInDays')}</span>
         </div>
       </DialogContent>
     </Dialog>

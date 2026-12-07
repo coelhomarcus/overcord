@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { currentLocale } from '@/shared/lib/locale';
 import { logger } from '@/shared/lib/logger';
 
 const log = logger.child({ component: 'api' });
@@ -16,6 +18,9 @@ export class ApiError extends Error {
 }
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (!headers.has('Accept-Language')) headers.set('Accept-Language', currentLocale());
+  if (init?.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   const res = await fetch(path, {
     ...init,
     credentials: 'same-origin',
@@ -24,7 +29,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     // empty body (e.g. POST /api/auth/logout), which used to fail silently
     // (swallowed by AuthContext's logout() try/catch) and leave the real
     // session cookie alive on the server after a client-side "logout".
-    headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...(init?.headers || {}) },
+    headers,
   });
 
   if (res.status === 204) return undefined as T;
@@ -37,7 +42,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     // expected 4xx answers (validation, cooldowns, denials) are normal control flow;
     // a server failure is worth a record, and a report
     if (res.status >= 500) log.error('API request failed', undefined, { path: path.split('?')[0], method: init?.method ?? 'GET', status: res.status, code: err.code });
-    throw new ApiError(res.status, err.code || 'unknown_error', err.message || 'Erro inesperado.', err.retryAfter);
+    throw new ApiError(res.status, err.code || 'unknown_error', err.message || uiI18n.t('sharedUi:unexpectedError'), err.retryAfter);
   }
   return body as T;
 }

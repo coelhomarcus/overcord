@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { ArrowBendUpLeftIcon, BookmarkSimpleIcon, CopyIcon, DotsThreeIcon, FlagIcon, PencilSimpleIcon, PhoneIcon, PushPinIcon, PushPinSlashIcon, SmileyIcon, TrashIcon, UsersIcon } from '@/shared/ui/icons';
 import { GroupAvatar } from '@/features/conversations/GroupAvatar';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -38,7 +40,6 @@ import { withPendingReactions } from './reactionState';
 import { CloseButton } from '@/shared/ui/primitives/close-button';
 import { useMessageDeleteConfirm } from './useMessageDeleteConfirm';
 import { memberColor } from '@/features/servers/serverUtils';
-import { DELETED_USER_NAME } from '@/shared/deletedUser';
 import { dmCallLine } from './dmCallLine';
 import { Emoji, EmojiText } from '@/features/emoji/Emoji';
 import { useSwipeToReply } from './useSwipeToReply';
@@ -53,6 +54,7 @@ import { useMessagePinConfirm } from '@/features/pins/useMessagePinConfirm';
 const BOT_QUICK_REACTIONS = ['✅', '❌'] as const;
 
 function BotQuickReactions({ reacted, onPick }: { reacted: (emoji: string) => boolean; onPick: (emoji: string) => void }) {
+  const { t: translateChatText } = useTranslation('chat');
   return (
     <>
       {BOT_QUICK_REACTIONS.map((emoji) => (
@@ -61,7 +63,7 @@ function BotQuickReactions({ reacted, onPick }: { reacted: (emoji: string) => bo
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label={`Reagir com ${emoji}`}
+          aria-label={translateChatText('reactWithEmoji', { emoji })}
           aria-pressed={reacted(emoji)}
           onClick={() => onPick(emoji)}
           // off-scale: an emoji glyph, sized to its box, not type
@@ -76,6 +78,7 @@ function BotQuickReactions({ reacted, onPick }: { reacted: (emoji: string) => bo
 }
 
 function ReactionButton({ onPick, serverId }: { onPick: (emoji: string) => void; serverId: string | null }) {
+  const { t: translateChatText } = useTranslation('chat');
   const [open, setOpen] = useState(false);
   const [fullPickerOpen, setFullPickerOpen] = useState(false);
   const warmed = useKeepPopoverWarm(fullPickerOpen);
@@ -97,7 +100,7 @@ function ReactionButton({ onPick, serverId }: { onPick: (emoji: string) => void;
         if (!next) setFullPickerOpen(false);
       }}
     >
-      <PopoverTrigger render={<Button type="button" variant="ghost" size="icon-sm" aria-label="Reagir" />}>
+      <PopoverTrigger render={<Button type="button" variant="ghost" size="icon-sm" aria-label={translateChatText('react')} />}>
         <SmileyIcon size={18} />
       </PopoverTrigger>
       <PopoverContent
@@ -129,23 +132,25 @@ interface MessageRowProps {
 }
 
 function PendingStatus({ entry, offline, onRetry, onDiscard }: { entry: OutboxEntry; offline: boolean; onRetry: (id: string) => void; onDiscard: (id: string) => void }) {
+  const { t: translateUi } = useTranslation('chat');
   // queued sends go out on their own after reconnecting; say why they wait
-  if (entry.state === 'uploading') return <span className="sr-only">Enviando anexos</span>;
-  if (entry.state === 'sending' && offline) return <p className="mt-0.5 text-caption text-text-muted">Aguardando conexão…</p>;
-  if (entry.state === 'sending') return <span className="sr-only">Enviando</span>;
-  if (entry.state === 'unknown') return <p className="mt-0.5 text-caption text-text-muted">Confirmando envio…</p>;
+  if (entry.state === 'uploading') return <span className="sr-only">{translateUi('sendingAttachments')}</span>;
+  if (entry.state === 'sending' && offline) return <p className="mt-0.5 text-caption text-text-muted">{translateUi('waitingForConnection')}</p>;
+  if (entry.state === 'sending') return <span className="sr-only">{translateUi('sending')}</span>;
+  if (entry.state === 'unknown') return <p className="mt-0.5 text-caption text-text-muted">{translateUi('confirmingDelivery')}</p>;
   return (
     <p role="alert" className="mt-0.5 flex flex-wrap items-center gap-x-2 text-caption text-red-text">
-      <span>{entry.error ? `Não enviada: ${entry.error}` : 'Não enviada.'}</span>
-      <button type="button" onClick={() => onRetry(entry.clientMessageId)} className="rounded-sm font-medium underline focus-ring hover:text-text-primary">Tentar novamente</button>
-      <button type="button" onClick={() => onDiscard(entry.clientMessageId)} className="rounded-sm text-text-muted underline focus-ring hover:text-text-secondary">Descartar</button>
+      <span>{entry.error ? translateUi('notSentError', { error: entry.error }) : translateUi('notSent')}</span>
+      <button type="button" onClick={() => onRetry(entry.clientMessageId)} className="rounded-sm font-medium underline focus-ring hover:text-text-primary">{translateUi('tryAgain')}</button>
+      <button type="button" onClick={() => onDiscard(entry.clientMessageId)} className="rounded-sm text-text-muted underline focus-ring hover:text-text-secondary">{translateUi('discard')}</button>
     </p>
   );
 }
 
 // memo: a new message, or a change to another row, re-renders the timeline but not every row in it
 export const MessageRow = memo(function MessageRow({ message, showHeader, afterDivider = false, highlighted, allUsers, mentionLookup, onOpenProfile, onReply: replyTo, onJumpTo, pending }: MessageRowProps) {
-  // the timestamp follows the LOCALE and the time format chosen in settings
+  const { t: translateUi } = useTranslation('chat');
+  // the timestamp follows the language and the time format chosen in settings
   const timeFormat = useTimeFormat();
   const onReply = useCallback(() => replyTo(message), [replyTo, message]);
   const {
@@ -220,7 +225,7 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
       setEditingMsgId(null);
     } catch (err) {
       // the editor stays open with the text as typed, so nothing is lost
-      setEditError(err instanceof Error ? err.message : 'Não foi possível salvar.');
+      setEditError(err instanceof Error ? err.message : translateUi('couldnTSave'));
     }
     setEditSaving(false);
   }
@@ -254,7 +259,7 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
         {actionError && (
           <p role="alert" className="ml-[4.25rem] flex items-center gap-2 px-4 text-caption text-red-text">
             <span>{actionError}</span>
-            <CloseButton size="xs" label="Dispensar aviso" onClick={() => dismissMessageActionError(message.msgId)} />
+            <CloseButton size="xs" label={translateUi('dismissWarning')} onClick={() => dismissMessageActionError(message.msgId)} />
           </p>
         )}
       </div>
@@ -352,7 +357,7 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
                 {message.replyTo.authorId && (
                   <Avatar
                     id={message.replyTo.authorId}
-                    name={replyAuthor?.displayName ?? DELETED_USER_NAME}
+                    name={replyAuthor?.displayName ?? uiI18n.t('sharedUi:deletedUser')}
                     avatar={replyAuthor?.avatar ?? ''}
                     poster={replyAuthor?.avatarPoster}
                     animateOnHover
@@ -362,7 +367,7 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
                   />
                 )}
                 <span className="flex-none font-medium text-text-secondary">
-                  {replyAuthor ? `@${replyAuthor.displayName}` : DELETED_USER_NAME}
+                  {replyAuthor ? `@${replyAuthor.displayName}` : uiI18n.t('sharedUi:deletedUser')}
                 </span>
                 {message.replyTo.text && <span className="truncate"><EmojiText text={roleMentionsAsText(customEmojisAsText(message.replyTo.text), servers)} /></span>}
                 {message.replyTo.sticker !== undefined && <span className="truncate">{stickerLabel(message.replyTo.sticker)}</span>}
@@ -377,14 +382,14 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
                   onKeyDown={handleEditKeyDown}
                   resolveCustomEmoji={resolveEditEmoji}
                   resolveRole={resolveEditRole}
-                  aria-label="Editar mensagem"
+                  aria-label={translateUi('editMessage')}
                   autoFocus
                   className="max-h-60 min-h-9 overflow-y-auto rounded-lg border border-border-strong bg-fill-inset px-3 py-1.5 text-body focus:border-border-accent"
                 />
                 {editError && <p role="alert" className="text-caption text-red-text">{editError}</p>}
                 <p className="text-caption text-text-muted">
-                  {editSaving ? 'Salvando…' : (
-                    <>escape para <button type="button" onClick={() => setEditingMsgId(null)} className="rounded-sm underline focus-ring hover:text-text-secondary">cancelar</button> · enter para <button type="button" onClick={() => void saveEdit()} className="rounded-sm underline focus-ring hover:text-text-secondary">salvar</button></>
+                  {editSaving ? translateUi('saving') : (
+                    <>{translateUi('escapeTo')} <button type="button" onClick={() => setEditingMsgId(null)} className="rounded-sm underline focus-ring hover:text-text-secondary">{translateUi('cancel')}</button> {translateUi('enterTo')} <button type="button" onClick={() => void saveEdit()} className="rounded-sm underline focus-ring hover:text-text-secondary">{translateUi('save')}</button></>
                   )}
                 </p>
               </div>
@@ -411,7 +416,7 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
                     roles={messageServer?.roles}
                     mentionEveryone={!!message.mentionEveryone}
                   />
-                  {message.editedAt && <span className="ml-1 select-none text-caption text-text-muted">(editado)</span>}
+                  {message.editedAt && <span className="ml-1 select-none text-caption text-text-muted">{translateUi('edited')}</span>}
                 </div>
                 {!pending && inviteCodes.map((code) => <InviteLinkCard key={code} code={code} own={isMine} />)}
                 {message.richEmbeds?.map((embed, index) => <RichEmbedCard key={index} embed={embed} />)}
@@ -425,11 +430,11 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
           </div>
         </MessageMediaScope>
 
-        {deleting && <p className="mt-0.5 text-caption text-text-muted">Apagando…</p>}
+        {deleting && <p className="mt-0.5 text-caption text-text-muted">{translateUi('deleting')}</p>}
         {actionError && (
           <p role="alert" className="mt-0.5 flex items-center gap-2 text-caption text-red-text">
             <span>{actionError}</span>
-            <CloseButton size="xs" label="Dispensar aviso" onClick={() => dismissMessageActionError(message.msgId)} />
+            <CloseButton size="xs" label={translateUi('dismissWarning')} onClick={() => dismissMessageActionError(message.msgId)} />
           </p>
         )}
         {pending?.attachments && <PendingAttachments attachments={pending.attachments} />}
@@ -462,27 +467,27 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
         )}
         {can.react && <ReactionButton onPick={(emoji) => reactToChatMessage(message.msgId, emoji)} serverId={conversation?.serverId ?? null} />}
         {can.reply && (
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Responder" onClick={onReply}>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={translateUi('reply')} onClick={onReply}>
             <ArrowBendUpLeftIcon size={18} />
           </Button>
         )}
         {can.edit && (
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Editar" onClick={startEdit}>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={translateUi('edit')} onClick={startEdit}>
             <PencilSimpleIcon size={18} />
           </Button>
         )}
         {can.save && (
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={isSaved ? 'Remover dos salvos' : 'Salvar mensagem'} aria-pressed={isSaved} onClick={toggleSaved}>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={isSaved ? translateUi('removeFromSavedMessages') : translateUi('saveMessage')} aria-pressed={isSaved} onClick={toggleSaved}>
             <BookmarkSimpleIcon size={18} weight={isSaved ? 'fill' : 'regular'} />
           </Button>
         )}
         {canReport && (
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Denunciar" onClick={() => setReportOpen(true)}>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={translateUi('report')} onClick={() => setReportOpen(true)}>
             <FlagIcon size={18} />
           </Button>
         )}
         {canDelete && (
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Apagar" disabled={deleting} onClick={(event) => requestDelete(message.msgId, event.shiftKey)} className="hover:bg-red/10 hover:text-red">
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={translateUi('delete')} disabled={deleting} onClick={(event) => requestDelete(message.msgId, event.shiftKey)} className="hover:bg-red/10 hover:text-red">
             <TrashIcon size={18} />
           </Button>
         )}
@@ -492,33 +497,33 @@ export const MessageRow = memo(function MessageRow({ message, showHeader, afterD
       {!pending && <div className={cn('absolute right-3 top-1 flex items-center md:hidden', !mobileSelected && 'pointer-events-none opacity-0 group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100')}>
         {can.react && <ReactionButton onPick={(emoji) => reactToChatMessage(message.msgId, emoji)} serverId={conversation?.serverId ?? null} />}
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" aria-label="Ações da mensagem" />}>
+          <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" aria-label={translateUi('messageActions')} />}>
             <DotsThreeIcon size={18} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {can.reply && <DropdownMenuItem onClick={onReply}><ArrowBendUpLeftIcon size={16} />Responder</DropdownMenuItem>}
+            {can.reply && <DropdownMenuItem onClick={onReply}><ArrowBendUpLeftIcon size={16} />{translateUi('reply')}</DropdownMenuItem>}
             {hasReactions && (
               <DropdownMenuItem onClick={() => openReactionParticipants({ conversationId: message.conversationId, msgId: message.msgId })}>
-                <UsersIcon size={16} />Ver todas as reações
+                <UsersIcon size={16} />{translateUi('viewAllReactions')}
               </DropdownMenuItem>
             )}
-            {can.copy && <DropdownMenuItem onClick={copyText}><CopyIcon size={16} />Copiar texto</DropdownMenuItem>}
-            {can.edit && <DropdownMenuItem onClick={startEdit}><PencilSimpleIcon size={16} />Editar</DropdownMenuItem>}
+            {can.copy && <DropdownMenuItem onClick={copyText}><CopyIcon size={16} />{translateUi('copyText')}</DropdownMenuItem>}
+            {can.edit && <DropdownMenuItem onClick={startEdit}><PencilSimpleIcon size={16} />{translateUi('edit')}</DropdownMenuItem>}
             {can.pin && (
               <DropdownMenuItem onClick={() => requestPin(message.msgId, !message.pinned)}>
-                {message.pinned ? <PushPinSlashIcon size={16} /> : <PushPinIcon size={16} />}{message.pinned ? 'Desafixar mensagem' : 'Fixar mensagem'}
+                {message.pinned ? <PushPinSlashIcon size={16} /> : <PushPinIcon size={16} />}{message.pinned ? translateUi('unpinMessage') : translateUi('fixMessage')}
               </DropdownMenuItem>
             )}
-            {can.save && <DropdownMenuItem onClick={toggleSaved}><BookmarkSimpleIcon size={16} weight={isSaved ? 'fill' : 'regular'} />{isSaved ? 'Remover dos salvos' : 'Salvar mensagem'}</DropdownMenuItem>}
-            {canReport && <DropdownMenuItem onClick={() => setReportOpen(true)}><FlagIcon size={16} />Denunciar</DropdownMenuItem>}
-            {canDelete && <DropdownMenuItem variant="destructive" disabled={deleting} onClick={(event) => requestDelete(message.msgId, event.shiftKey)}><TrashIcon size={16} />Apagar</DropdownMenuItem>}
+            {can.save && <DropdownMenuItem onClick={toggleSaved}><BookmarkSimpleIcon size={16} weight={isSaved ? 'fill' : 'regular'} />{isSaved ? translateUi('removeFromSavedMessages') : translateUi('saveMessage')}</DropdownMenuItem>}
+            {canReport && <DropdownMenuItem onClick={() => setReportOpen(true)}><FlagIcon size={16} />{translateUi('report')}</DropdownMenuItem>}
+            {canDelete && <DropdownMenuItem variant="destructive" disabled={deleting} onClick={(event) => requestDelete(message.msgId, event.shiftKey)}><TrashIcon size={16} />{translateUi('delete')}</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>}
       {confirmDialog}
       {pinConfirmDialog}
       {reportOpen && (
-        <ReportDialog target={{ type: 'message', id: String(message.msgId), label: `mensagem de ${displayedName}` }} open onOpenChange={setReportOpen} />
+        <ReportDialog target={{ type: 'message', id: String(message.msgId), label: translateUi('messageFromDisplayedname', { displayedName }) }} open onOpenChange={setReportOpen} />
       )}
     </div>
     </div>

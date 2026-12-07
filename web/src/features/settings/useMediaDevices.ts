@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Room } from 'livekit-client';
 import type { Room as LKRoom } from 'livekit-client';
@@ -35,6 +36,7 @@ export interface MediaDevicesApi {
 }
 
 export function useMediaDevices(room: LKRoom, kind: MediaDeviceKind): MediaDevicesApi {
+  const { t: translateUi } = useTranslation('settingsUi');
   const [devices, setDevices] = useState<DeviceOption[]>([]);
   const [activeDeviceId, setActiveDeviceId] = useState<string | undefined>(undefined);
   const [status, setStatus] = useState<MediaDevicesStatus>('checking');
@@ -102,11 +104,11 @@ export function useMediaDevices(room: LKRoom, kind: MediaDeviceKind): MediaDevic
       saveDevicePreference(kind, deviceId);
     } catch (err) {
       log.warn('Failed to switch active device', { kind, err: String(err) });
-      setError('Não foi possível trocar o dispositivo. Tente de novo.');
+      setError(translateUi('couldNotChangeDeviceTryAgain'));
     } finally {
       setSwitching(false);
     }
-  }, [room, kind]);
+  }, [room, kind, translateUi]);
 
   const requestPermission = useCallback(() => refresh(true), [refresh]);
 

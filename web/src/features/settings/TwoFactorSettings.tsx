@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { CheckIcon, CircleNotchIcon, EnvelopeIcon } from '@/shared/ui/icons';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -12,10 +14,12 @@ import { Label } from '@/shared/ui/primitives/label';
 import { Switch } from '@/shared/ui/primitives/switch';
 import { SETTINGS_INLINE_PANEL, SettingsNotice, SettingsRow } from '@/shared/ui/settings-layout';
 
-const TWO_FACTOR_UNAVAILABLE = {
-  noDelivery: 'O envio de e-mails não está configurado neste servidor, então a verificação em duas etapas não pode ser ativada.',
-  noEmail: 'Adicione um e-mail em Minha conta para poder ativar a verificação em duas etapas.',
-} as const;
+function getTwoFactorUnavailable(translate = uiI18n.getFixedT(null, 'settingsUi')) {
+  return {
+    noDelivery: translate('optionSendingEmailsIsNotConfiguredOnThisServerSoTwoStep'),
+    noEmail: translate('optionAddAnEmailToMyAccountSoYouCanEnableTwo'),
+  } as const;
+}
 
 type Phase = 'idle' | 'enable-password' | 'enable-code' | 'disable-password' | 'disable-code';
 
@@ -23,6 +27,7 @@ type Phase = 'idle' | 'enable-password' | 'enable-code' | 'disable-password' | '
  * the account email (which proves the address works before logins depend on it); turning it off asks
  * for the password and then a code sent to that same email, so the password alone cannot remove it. */
 export function TwoFactorSettings({ status, onChange }: { status: SecurityStatus; onChange: (enabled: boolean) => void }) {
+  const { t: translateUi } = useTranslation('settingsUi');
   const [phase, setPhase] = useState<Phase>('idle');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -68,7 +73,7 @@ export function TwoFactorSettings({ status, onChange }: { status: SecurityStatus
         setPhase('enable-code');
       }
     } catch (err) {
-      setError(describeApiError(err, phase === 'disable-password' ? 'Não foi possível desativar.' : 'Não foi possível enviar o código.'));
+      setError(describeApiError(err, phase === 'disable-password' ? translateUi('unableToDisable') : translateUi('couldNotSendCode')));
     } finally {
       setPending(false);
     }
@@ -87,7 +92,7 @@ export function TwoFactorSettings({ status, onChange }: { status: SecurityStatus
       onChange(!disabling);
     } catch (err) {
       setOtpStatus('error');
-      setError(describeApiError(err, disabling ? 'Não foi possível desativar.' : 'Não foi possível ativar.'));
+      setError(describeApiError(err, disabling ? translateUi('unableToDisable') : translateUi('couldNotActivate')));
     } finally {
       setPending(false);
       confirmingRef.current = false;
@@ -97,41 +102,41 @@ export function TwoFactorSettings({ status, onChange }: { status: SecurityStatus
   return (
     <div className="flex flex-col gap-4">
       <SettingsRow
-        label="Código por e-mail ao entrar"
-        description={status.twoFactorEnabled ? 'Ativada. Entrar com a senha também pede um código enviado ao e-mail da conta.' : 'Desativada. Com ela ativa, entrar com a senha também pede um código enviado ao e-mail da conta.'}
+        label={translateUi('eMailCodeOnEntry')}
+        description={status.twoFactorEnabled ? translateUi('activatedEnteringThePasswordAlsoAsksForACodeSentTo') : translateUi('deactivatedWithItEnabledEnteringThePasswordAlsoAsksForA')}
         htmlFor="twoFactorSwitch"
         disabled={replaced || (unavailable !== null && !status.twoFactorEnabled)}
       >
         <Switch
           id="twoFactorSwitch"
-          aria-label="Código por e-mail ao entrar"
+          aria-label={translateUi('eMailCodeOnEntry')}
           size="lg"
           checked={status.twoFactorEnabled}
           disabled={switchDisabled}
           onCheckedChange={(checked) => { setError(null); setPhase(checked ? 'enable-password' : 'disable-password'); }}
         />
       </SettingsRow>
-      {replaced && <SettingsNotice tone="info">Com o app autenticador ativo, o login não usa mais o código por e-mail.</SettingsNotice>}
+      {replaced && <SettingsNotice tone="info">{translateUi('withTheAuthenticatorAppEnabledLoginNoLongerUsesTheCode')}</SettingsNotice>}
       {!replaced && unavailable && !status.twoFactorEnabled && (
-        <SettingsNotice tone="info">{TWO_FACTOR_UNAVAILABLE[unavailable]}</SettingsNotice>
+        <SettingsNotice tone="info">{getTwoFactorUnavailable(translateUi)[unavailable]}</SettingsNotice>
       )}
       {(phase === 'enable-password' || phase === 'disable-password') && (
         <form onSubmit={submitPassword} className={`flex flex-col gap-3 ${SETTINGS_INLINE_PANEL}`}>
           <p className="text-label text-text-muted">
-            {phase === 'enable-password' ? 'Confirme sua senha. Depois enviaremos um código ao e-mail da conta.' : 'Confirme sua senha. Depois enviaremos um código ao e-mail da conta para desativar a verificação em duas etapas.'}
+            {phase === 'enable-password' ? translateUi('confirmYourPasswordThenWeWillSendACodeToThe') : translateUi('confirmYourPasswordThenWeWillSendACodeToThe2')}
           </p>
           <div>
-            <Label htmlFor="twoFactorPassword" className="text-label text-text-muted">Senha atual</Label>
+            <Label htmlFor="twoFactorPassword" className="text-label text-text-muted">{translateUi('currentPassword')}</Label>
             <Input id="twoFactorPassword" type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => { setPassword(e.target.value); setError(null); }} />
           </div>
           {error && <p role="alert" className="text-label text-red-text">{error}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" size="sm" disabled={pending || !password}>
               {pending ? <CircleNotchIcon size={20} className="animate-spin" /> : <EnvelopeIcon size={20} weight="fill" />}
-              <span>Enviar código</span>
+              <span>{translateUi('sendCode')}</span>
             </Button>
             <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={reset}>
-              <span>Cancelar</span>
+              <span>{translateUi('cancel')}</span>
             </Button>
           </div>
         </form>
@@ -139,34 +144,34 @@ export function TwoFactorSettings({ status, onChange }: { status: SecurityStatus
       {(phase === 'enable-code' || phase === 'disable-code') && (
         <div className={`flex flex-col gap-3 ${SETTINGS_INLINE_PANEL}`}>
           <p className="text-label text-text-muted">
-            {phase === 'enable-code' ? 'Enviamos um código para o e-mail da conta. Ele expira em 30 minutos.' : maskedEmail === null ? 'Digite o código de 6 dígitos que o seu app autenticador mostra agora.' : `Digite o código enviado para ${maskedEmail}. Ele expira em 30 minutos.`}
+            {phase === 'enable-code' ? translateUi('weSentACodeToTheAccountEMailItExpires') : maskedEmail === null ? translateUi('enterTheDigitCodeThatYourAuthenticatorAppNowShows') : translateUi('enterTheCodeSentToMaskedemailItExpiresInMinutes', { maskedEmail })}
           </p>
           <OTPInput
-            label={phase === 'enable-code' ? 'Código de ativação' : 'Código de desativação'}
-            hint={phase === 'disable-code' && maskedEmail === null ? 'Os 6 dígitos que o app mostra agora.' : 'Digite os 6 dígitos enviados para seu e-mail.'}
-            errorMessage={error ?? 'Confira o código e tente novamente.'}
+            label={phase === 'enable-code' ? translateUi('activationCode') : translateUi('deactivationCode')}
+            hint={phase === 'disable-code' && maskedEmail === null ? translateUi('theDigitsThatTheAppShowsNow') : translateUi('enterTheDigitsSentToYourEmail')}
+            errorMessage={error ?? translateUi('checkTheCodeAndTryAgain')}
             value={code}
             status={otpStatus}
             disabled={pending}
             autoFocus
             onChange={(value) => { setCode(value); setOtpStatus('idle'); setError(null); }}
             onComplete={(value) => { void confirm(value); }}
-            aria-label={phase === 'enable-code' ? 'Código de ativação' : 'Código de desativação'}
+            aria-label={phase === 'enable-code' ? translateUi('activationCode') : translateUi('deactivationCode')}
           />
           <div className="flex flex-wrap items-center gap-2">
             {phase === 'enable-code' ? (
               <Button type="button" size="sm" disabled={pending || code.length !== 6} onClick={() => void confirm()}>
                 {pending ? <CircleNotchIcon size={20} className="animate-spin" /> : <CheckIcon size={20} weight="fill" />}
-                <span>Ativar</span>
+                <span>{translateUi('enable')}</span>
               </Button>
             ) : (
               <Button type="button" size="sm" variant="destructive" disabled={pending || code.length !== 6} onClick={() => void confirm()}>
                 {pending && <CircleNotchIcon size={20} className="animate-spin" />}
-                <span>Desativar</span>
+                <span>{translateUi('disable')}</span>
               </Button>
             )}
             <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={reset}>
-              <span>Cancelar</span>
+              <span>{translateUi('cancel')}</span>
             </Button>
           </div>
         </div>

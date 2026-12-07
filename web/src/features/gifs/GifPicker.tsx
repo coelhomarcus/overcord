@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { MagnifyingGlassIcon } from '@/shared/ui/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -77,6 +78,7 @@ function GifTile({ gif, onPick }: { gif: Gif; onPick: (gif: Gif) => void }) {
 }
 
 export function GifPicker({ config, onPick }: { config: EnabledConfig; onPick: (gif: Gif, query: string) => void }) {
+  const { t: translateUi } = useTranslation('gifs');
   const [input, setInput] = useState('');
   const [tab, setTab] = useState<Tab>('trending');
   const query = useDebouncedValue(input.trim(), SEARCH_DEBOUNCE_MS);
@@ -94,11 +96,11 @@ export function GifPicker({ config, onPick }: { config: EnabledConfig; onPick: (
             value={input}
             onChange={(event) => setInput(event.target.value)}
             // KLIPY's attribution rules require this exact placeholder
-            placeholder="Search KLIPY"
-            aria-label="Buscar GIFs"
+            placeholder={translateUi('searchKlipy')}
+            aria-label={translateUi('searchGifs')}
             className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-text-faint"
           />
-          {input && <CloseButton size="xs" label="Limpar busca" onClick={() => setInput('')} />}
+          {input && <CloseButton size="xs" label={translateUi('clearSearch')} onClick={() => setInput('')} />}
         </div>
       </div>
 
@@ -133,11 +135,11 @@ export function GifPicker({ config, onPick }: { config: EnabledConfig; onPick: (
         hasMore={feed.hasNext}
         onLoadMore={loadMore}
         loading={feed.status === 'loading' || feed.loadingMore}
-        error={feed.status === 'error' ? 'Não foi possível carregar os GIFs.' : null}
+        error={feed.status === 'error' ? translateUi('couldNotLoadGifs') : null}
         onRetry={retry}
         emptyState={
           <p className="py-10 text-center text-label text-text-muted">
-            {searching ? 'Nenhum GIF encontrado.' : tab === 'recent' ? 'Os GIFs que você enviar aparecem aqui.' : 'Nenhum GIF por enquanto.'}
+            {searching ? translateUi('noGifFound') : tab === 'recent' ? translateUi('theGifsYouSendAppearHere') : translateUi('noGifsYet')}
           </p>
         }
         minColumnWidth={140}

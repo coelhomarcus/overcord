@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { SpeakerHighIcon } from '@/shared/ui/icons';
 
 import { Avatar } from '@/shared/Avatar';
@@ -15,13 +16,14 @@ const SHOWN_PARTICIPANTS = 5;
  * read live from presence, so an old card says the call ended instead of
  * inviting into an empty room. */
 export function CallInviteCard({ callInvite }: { callInvite: CallInvite | null | undefined }) {
+  const { t: translateUi } = useTranslation('chat');
   const { conversations, activeCallConversationId, openCall } = useRoom('conversations', 'activeCallConversationId', 'openCall');
   const state = useRoomState('me');
   const roster = useCallRoster();
   if (!callInvite) {
     return (
       <div className="mt-1 max-w-[380px] rounded-lg border border-border bg-fill-subtle px-4 py-3 text-label text-text-muted">
-        Convite para chamada indisponível
+        {translateUi('invitationToCallUnavailable')}
       </div>
     );
   }
@@ -45,14 +47,14 @@ export function CallInviteCard({ callInvite }: { callInvite: CallInvite | null |
         <ServerIcon id={callInvite.serverId} name={callInvite.serverName} icon={callInvite.serverIcon} size={24} active />
         <div className="min-w-0">
           <p className="truncate text-body font-semibold text-text-primary">{title}</p>
-          <p className="truncate text-caption text-text-muted">{callInvite.serverName} · Convite para chamada de voz</p>
+          <p className="truncate text-caption text-text-muted">{callInvite.serverName} {translateUi('invitationToVoiceCall')}</p>
         </div>
       </div>
       <div className="flex flex-col gap-3 bg-fill-inset px-4 py-3">
         {!group ? (
-          <p className="text-label text-text-muted">Você não faz mais parte desse canal.</p>
+          <p className="text-label text-text-muted">{translateUi('youReNotPartOfThisChannelAnymore')}</p>
         ) : !live ? (
-          <p className="text-label text-text-muted">A chamada terminou</p>
+          <p className="text-label text-text-muted">{translateUi('theCallIsOver')}</p>
         ) : (
           <>
             {people.length === 1 ? (
@@ -67,12 +69,12 @@ export function CallInviteCard({ callInvite }: { callInvite: CallInvite | null |
                     <Avatar key={p.id} id={p.id} name={p.displayName} avatar={p.avatar} poster={p.avatarPoster} avatarColor={p.avatarColor} size={24} className="ring-2 ring-bg-secondary" />
                   ))}
                 </span>
-                <span className="truncate text-label text-text-secondary">{plural(people.length, `${people.length} pessoa na chamada`, `${people.length} pessoas na chamada`)}</span>
+                <span className="truncate text-label text-text-secondary">{plural(people.length, translateUi('lengthPersonOnCall', { length: people.length }), translateUi('lengthPersonsOnCall', { length: people.length }))}</span>
               </div>
             )}
             <Button type="button" onClick={() => openCall(groupId)} className="w-full bg-green-solid text-white hover:bg-green-hover">
               <SpeakerHighIcon size={20} weight="fill" />
-              {inThisCall ? 'Voltar para a chamada' : 'Entrar na chamada de voz'}
+              {inThisCall ? translateUi('backToCall') : translateUi('enterTheVoiceCall')}
             </Button>
           </>
         )}

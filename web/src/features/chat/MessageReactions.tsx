@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
 import { cn } from '@/shared/lib/utils';
@@ -106,6 +107,7 @@ interface ReactionChipProps extends Omit<MessageReactionsProps, 'reactions'> {
 }
 
 function ReactionChip({ emoji, userIds, entering, leaving, onGone, myUserId, allUsers, onToggle }: ReactionChipProps) {
+  const { t: translateUi } = useTranslation('chat');
   const label = useReactionLabel(emoji);
   const ref = useRef<HTMLSpanElement>(null);
   const count = userIds.length;
@@ -149,7 +151,7 @@ function ReactionChip({ emoji, userIds, entering, leaving, onGone, myUserId, all
             <button
               type="button"
               aria-pressed={mine}
-              aria-label={mine ? `Remover reação ${label} (${count}): ${summarizeReactionParticipants(names)}` : `Adicionar reação ${label} (${count}): ${summarizeReactionParticipants(names)}`}
+              aria-label={mine ? translateUi('removeReactionLabelCountValue3', { label, count, value3: summarizeReactionParticipants(names) }) : translateUi('addReactionLabelCountValue3', { label, count, value3: summarizeReactionParticipants(names) })}
               onClick={() => onToggle(emoji)}
               className={cn(
                 'flex h-6 items-center gap-1 rounded-full border px-1.5 text-label pointer-coarse:h-8 pointer-coarse:px-2 transition-colors focus-ring',

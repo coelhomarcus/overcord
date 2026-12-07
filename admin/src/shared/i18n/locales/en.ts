@@ -1,4 +1,6 @@
+import { englishUi } from './ui.en';
 export const en = {
+  ...englishUi,
   common: {
     language: "Language",
     close: "Close",

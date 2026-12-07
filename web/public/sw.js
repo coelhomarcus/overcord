@@ -133,13 +133,16 @@ self.addEventListener('push', (event) => {
   let notice;
   try { notice = event.data?.json()?.notification; } catch { /* still show a visible fallback */ }
   const title = typeof notice?.title === 'string' && notice.title ? notice.title : 'Overcord';
-  const body = typeof notice?.body === 'string' ? notice.body : 'Você tem uma nova notificação.';
+  const lang = notice?.lang === 'pt-BR' ? 'pt-BR' : 'en';
+  const body = typeof notice?.body === 'string' ? notice.body
+    : lang === 'pt-BR' ? 'Você tem uma nova notificação.' : 'You have a new notification.';
   const path = (typeof notice?.navigate === 'string' && appPath(notice.navigate)) || HOME_PATH;
   const tag = typeof notice?.tag === 'string' ? notice.tag : 'overcord';
   const notification = (async () => {
     const avatar = typeof notice?.avatar === 'string' ? await avatarIcon(notice.avatar) : null;
     await self.registration.showNotification(title, {
       body,
+      lang,
       icon: avatar || '/icons/icon-192.png',
       badge: '/icons/notification-badge-96.png',
       tag,

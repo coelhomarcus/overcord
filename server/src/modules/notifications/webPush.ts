@@ -1,9 +1,10 @@
+import { preferredLocale, type Locale } from '../../lib/localization.js';
 import crypto from 'node:crypto';
 import { and, eq, isNull } from 'drizzle-orm';
 import webPush from 'web-push';
 import { config } from '../../config/env.js';
 import { db } from '../../db/client.js';
-import { channelReadStates, conversationMembers, conversations, friendships, messages, notifications, pushDeliveryReceipts, pushSubscriptions, serverInvitations, servers, users, webhooks, type Conversation, type OutboxEvent } from '../../db/schema.js';
+import { channelReadStates, conversationMembers, conversations, friendships, messages, notifications, pushDeliveryReceipts, pushSubscriptions, serverInvitations, servers, userPreferences, users, webhooks, type Conversation, type OutboxEvent } from '../../db/schema.js';
 import { getConversationForUser } from '../conversations/conversationsRepository.js';
 import { loadServerSnapshot } from '../servers/serverAccess.js';
 import { logger } from '../../lib/logger.js';
@@ -88,7 +89,7 @@ async function lastReadMessageId(conversation: Conversation, userId: string): Pr
 }
 
 /** The message, its author and the channel it is in, only if the reader can still see it. */
-async function visibleMessage(messageId: number, userId: string, showContent: boolean) {
+async function visibleMessage(messageId: number, userId: string, showContent: boolean, locale: Locale) {
   const [row] = await db.select({ message: messages, author: users, webhookName: webhooks.name, serverName: servers.name })
     .from(messages)
     .innerJoin(conversations, eq(conversations.id, messages.conversationId))
@@ -100,13 +101,13 @@ async function visibleMessage(messageId: number, userId: string, showContent: bo
   const conversation = row ? await getConversationForUser(row.message.conversationId, userId) : null;
   if (!row || !conversation) return null;
   if (conversation.type === 'direct' && row.message.authorId && !(await canSendDirectMessage(row.message.authorId, userId))) return null;
-  const name = row.author ? row.author.displayName || row.author.username : row.message.webhookId ? row.webhookName || 'Bot' : 'Alguém';
+  const name = row.author ? row.author.displayName || row.author.username : row.message.webhookId ? row.webhookName || 'Bot' : locale === 'pt-BR' ? 'Alguém' : 'Someone';
   const roles = showContent && conversation.serverId && row.message.text.includes('<@&')
     ? (await loadServerSnapshot(conversation.serverId))?.roles ?? [] : [];
   const roleName = (roleId: string) => roles.find((role) => role.id === roleId)?.name;
   return {
     message: row.message, conversation, name, avatar: pushAvatarPath(row.author),
-    direct: conversation.type === 'direct', serverName: row.serverName ?? '', text: showContent ? previewText(row.message.text, roleName) : '',
+    direct: conversation.type === 'direct', serverName: row.serverName ?? '', text: showContent ? previewText(row.message.text, roleName, locale) : '',
   };
 }
 
@@ -118,11 +119,11 @@ async function userCard(userId: string) {
   return user ?? null;
 }
 
-async function noticeFor(event: OutboxEvent, showContent: boolean): Promise<PushNotice | null> {
+async function noticeFor(event: OutboxEvent, showContent: boolean, locale: Locale): Promise<PushNotice | null> {
   const payload = event.payload as Record<string, unknown>;
   if (event.type === 'chat_message_push') {
     if (!Number.isSafeInteger(payload.messageId)) return null;
-    const found = await visibleMessage(payload.messageId as number, event.audienceUserId, showContent);
+    const found = await visibleMessage(payload.messageId as number, event.audienceUserId, showContent, locale);
     if (!found || (await lastReadMessageId(found.conversation, event.audienceUserId)) >= found.message.id) return null;
     const [mention] = await db.select({ id: notifications.id }).from(notifications).where(and(
       eq(notifications.recipientId, event.audienceUserId), eq(notifications.kind, 'mention'),
@@ -140,7 +141,7 @@ async function noticeFor(event: OutboxEvent, showContent: boolean): Promise<Push
     const text = chatNoticeText({
       direct: found.direct, name: found.name, text: found.text, channelTitle: found.conversation.title, serverName: found.serverName,
       kind: found.message.kind, sticker: !!found.message.stickerId, callDurationSeconds: found.message.callDurationSeconds, invitedChannel,
-    });
+    }, locale);
     // each message in a burst replaces the previous one (same tag) but still alerts
     return { ...text, path: conversationPath(found.conversation), tag: `chat-${found.conversation.id}`, avatar: found.avatar, renotify: true };
   }
@@ -160,12 +161,12 @@ async function noticeFor(event: OutboxEvent, showContent: boolean): Promise<Push
   )).limit(1);
   if (!row) return null;
   if (kind === 'mention') {
-    const found = await visibleMessage(Number(reference), event.audienceUserId, showContent);
+    const found = await visibleMessage(Number(reference), event.audienceUserId, showContent, locale);
     // the mention stays in the list either way; only the push follows the setting
     if (!found || !policyAlerts(await notificationPolicyFor(event.audienceUserId, found.conversation), true)) return null;
     const text = mentionNoticeText({
       direct: found.direct, name: found.name, text: found.text, channelTitle: found.conversation.title, serverName: found.serverName,
-    });
+    }, locale);
     return { ...text, path: conversationPath(found.conversation), tag: `mention-${row.id}`, avatar: found.avatar };
   }
   if (kind === 'server_invitation') {
@@ -177,7 +178,7 @@ async function noticeFor(event: OutboxEvent, showContent: boolean): Promise<Push
     if (!invitation || invitation.status !== 'pending') return null;
     const inviter = await userCard(invitation.inviterId);
     if (!inviter) return null;
-    const text = serverInvitationNoticeText({ inviterName: inviter.displayName || inviter.username, serverName: invitation.serverName });
+    const text = serverInvitationNoticeText({ inviterName: inviter.displayName || inviter.username, serverName: invitation.serverName }, locale);
     const icon = serverIconPath(invitation.serverIcon);
     return {
       ...text, path: '/friends?tab=pending#invitations', tag: `social-${row.id}`, avatar: pushAvatarPath(inviter),
@@ -190,7 +191,7 @@ async function noticeFor(event: OutboxEvent, showContent: boolean): Promise<Push
   // whoever the reader is not: the sender of a request, or the person who accepted theirs
   const person = await userCard(friendship.low === event.audienceUserId ? friendship.high : friendship.low);
   if (!person) return null;
-  const text = kind === 'friend_request' ? friendRequestNoticeText(person) : friendAcceptedNoticeText(person);
+  const text = kind === 'friend_request' ? friendRequestNoticeText(person, locale) : friendAcceptedNoticeText(person, locale);
   return {
     ...text, path: kind === 'friend_request' ? '/friends?tab=pending#received' : '/friends', tag: `social-${row.id}`,
     avatar: pushAvatarPath(person), person: noticePerson(person),
@@ -204,11 +205,12 @@ export interface PreparedNotice { notice: PushNotice }
  * lost the channel...). Both the push and the open tabs' notice (liveNotices.ts) show this. */
 export async function prepareNotice(event: OutboxEvent): Promise<PreparedNotice | null> {
   const [recipient] = await db.select({
-    status: users.status, showContent: users.pushShowContent, presenceStatus: users.presenceStatus,
-  }).from(users).where(eq(users.id, event.audienceUserId)).limit(1);
+    status: users.status, showContent: users.pushShowContent, presenceStatus: users.presenceStatus, preferences: userPreferences.data,
+  }).from(users).leftJoin(userPreferences, eq(userPreferences.userId, users.id)).where(eq(users.id, event.audienceUserId)).limit(1);
   if (!recipient || !recipientAcceptsPush(recipient)) return null;
-  const notice = await noticeFor(event, recipient.showContent);
-  return notice ? { notice } : null;
+  const locale = preferredLocale(recipient.preferences?.notificationLanguage);
+  const notice = await noticeFor(event, recipient.showContent, locale);
+  return notice ? { notice: { ...notice, locale } } : null;
 }
 
 // Push services and anyone watching the network see the encrypted payload's size, which would otherwise follow
@@ -224,7 +226,7 @@ export function pushPayload(notice: PushNotice): string {
     title: notice.title, body: notice.body,
     icon: new URL('/icons/icon-192.png', config.APP_URL).href,
     badge: new URL('/icons/notification-badge-96.png', config.APP_URL).href,
-    navigate: new URL(notice.path, config.APP_URL).href, tag: notice.tag, lang: 'pt-BR',
+    navigate: new URL(notice.path, config.APP_URL).href, tag: notice.tag, lang: notice.locale ?? 'en',
     // extras the declarative (Safari) format ignores; the worker uses them on the other browsers
     ...(notice.avatar ? { avatar: notice.avatar } : {}), ...(notice.renotify ? { renotify: true } : {}),
   } });

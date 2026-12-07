@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { logger } from '@/shared/lib/logger';
 
@@ -13,6 +14,7 @@ interface CameraPreviewApi {
 
 /** Use a temporary camera stream separate from the track published in a call. */
 export function useCameraPreview(): CameraPreviewApi {
+  const { t: translateUi } = useTranslation('settingsUi');
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [error, setError] = useState<string | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -27,7 +29,7 @@ export function useCameraPreview(): CameraPreviewApi {
     stop();
     setError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setError('Seu navegador não suporta pré-visualizar a câmera.');
+      setError(translateUi('yourBrowserDoesNotSupportPreviewingTheCamera'));
       return;
     }
     try {
@@ -42,9 +44,9 @@ export function useCameraPreview(): CameraPreviewApi {
       log.warn('Failed to start camera preview', { err: String(err) });
       const name = (err as DOMException)?.name;
       const denied = name === 'NotAllowedError' || name === 'NotFoundError';
-      setError(denied ? 'Não foi possível acessar a câmera.' : 'Não foi possível pré-visualizar a câmera agora.');
+      setError(denied ? translateUi('theCameraCouldNotBeAccessed') : translateUi('couldNotPreviewTheCameraNow'));
     }
-  }, [stop]);
+  }, [stop, translateUi]);
 
   useEffect(() => () => stop(), [stop]);
 

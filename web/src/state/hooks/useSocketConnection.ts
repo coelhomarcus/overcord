@@ -6,6 +6,8 @@ import { loadIdentity } from '@/shared/lib/identitySession';
 import { PROTOCOL_VERSION } from '@/shared/types/protocol';
 import type { ClientMessage, ServerMessage } from '@/shared/types/protocol';
 import type { RoomAction } from '@/state/roomReducer';
+import { i18n } from '@/shared/i18n';
+import { currentLocale } from '@/shared/lib/locale';
 import { logger } from '@/shared/lib/logger';
 
 const log = logger.child({ component: 'socket' });
@@ -38,7 +40,16 @@ export function useSocketConnection(deps: SocketConnectionDeps) {
 
   useEffect(() => {
     intentionalCloseRef.current = false;
-    const socket = io(location.origin, { path: '/ws', transports: ['polling', 'websocket'], withCredentials: true });
+    const socket = io(location.origin, {
+      path: '/ws',
+      transports: ['polling', 'websocket'],
+      withCredentials: true,
+      auth: (reply) => reply({ language: currentLocale() }),
+    });
+    const syncLanguage = (language: string) => {
+      if (socket.connected) socket.emit('language-change', language);
+    };
+    i18n.on('languageChanged', syncLanguage);
     socketRef.current = socket;
     let probeTimer: ReturnType<typeof setTimeout> | undefined;
     let authRetryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -119,6 +130,7 @@ export function useSocketConnection(deps: SocketConnectionDeps) {
       window.removeEventListener('pageshow', onPageShow);
       window.removeEventListener('online', resume);
       window.removeEventListener('focus', resume);
+      i18n.off('languageChanged', syncLanguage);
       socket.disconnect();
       if (socketRef.current === socket) socketRef.current = null;
     };

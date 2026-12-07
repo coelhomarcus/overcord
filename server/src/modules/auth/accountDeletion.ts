@@ -1,7 +1,8 @@
+import { preferredLocale } from '../../lib/localization.js';
 import { and, asc, eq, gt, isNotNull, lte, sql } from 'drizzle-orm';
 import { config } from '../../config/env.js';
 import { db } from '../../db/client.js';
-import { users } from '../../db/schema.js';
+import { userPreferences, users } from '../../db/schema.js';
 import { logger } from '../../lib/logger.js';
 import { recordAudit, type AuditActor } from '../admin/auditLog.js';
 import { dropUserConnections } from '../admin/accountEnforcement.js';
@@ -87,10 +88,11 @@ export async function sweepDueAccountDeletions(now = new Date()): Promise<{ dele
   let deleted = 0;
   let failed = 0;
   try {
-    const due = await db.select({ id: users.id }).from(users)
+    const due = await db.select({ id: users.id, preferences: userPreferences.data })
+      .from(users).leftJoin(userPreferences, eq(userPreferences.userId, users.id))
       .where(and(isNotNull(users.deletionDueAt), lte(users.deletionDueAt, now)))
       .orderBy(asc(users.deletionDueAt)).limit(SWEEP_BATCH);
-    for (const { id } of due) {
+    for (const { id, preferences } of due) {
       try {
         const result = await purgeUserAccount(
           { actor: null, reason: 'exclusão pedida pelo titular', requestId: '' },
@@ -101,7 +103,7 @@ export async function sweepDueAccountDeletions(now = new Date()): Promise<{ dele
         deleted++;
         const { account } = result;
         if (account.email && isEmailDeliveryConfigured()) {
-          await sendAccountDeletedEmail({ to: account.email, username: account.username })
+          await sendAccountDeletedEmail({ to: account.email, username: account.username, locale: preferredLocale(preferences?.notificationLanguage) })
             .catch((err) => log.warn('could not email the finished deletion', { userId: id, err }));
         }
       } catch (err) {

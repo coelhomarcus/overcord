@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useState } from 'react';
 
 import { fetchSecurityStatus, fetchSessions } from '@/shared/api/api';
@@ -17,6 +18,7 @@ type Load<T> = { status: 'loading' } | { status: 'error' } | { status: 'ready'; 
 /** The account's own security: its password, two-step login (an authenticator app or the email) and the browsers
  * signed in to it. */
 export function SecuritySettings() {
+  const { t: translateUi } = useTranslation('settingsUi');
   const [security, setSecurity] = useState<Load<SecurityStatus>>({ status: 'loading' });
   const [sessions, setSessions] = useState<Load<AccountSession[]>>({ status: 'loading' });
 
@@ -37,14 +39,14 @@ export function SecuritySettings() {
 
   return (
     <SettingsSections>
-      <SettingsSection id="password" title="Senha">
+      <SettingsSection id="password" title={translateUi('password')}>
         <PasswordSettings onChanged={loadSessions} />
       </SettingsSection>
 
       {(security.status !== 'ready' || security.value.authenticator) && (
-        <SettingsSection id="authenticator" title="App autenticador" description="Use um app como Microsoft Authenticator ou Google Authenticator para gerar o código pedido ao entrar. É mais seguro que o código por e-mail.">
-          {security.status === 'loading' && <RowsSkeleton count={1} label="Carregando…" />}
-          {security.status === 'error' && <LoadError message="Não foi possível carregar." onRetry={() => { setSecurity({ status: 'loading' }); loadSecurity(); }} />}
+        <SettingsSection id="authenticator" title={translateUi('authenticatorApp')} description={translateUi('useAnAppLikeMicrosoftAuthenticatorOrGoogleAuthenticatorToGenerate')}>
+          {security.status === 'loading' && <RowsSkeleton count={1} label={translateUi('loading')} />}
+          {security.status === 'error' && <LoadError message={translateUi('couldNotLoad')} onRetry={() => { setSecurity({ status: 'loading' }); loadSecurity(); }} />}
           {security.status === 'ready' && security.value.authenticator && (
             <AuthenticatorSettings
               status={security.value.authenticator}
@@ -54,9 +56,9 @@ export function SecuritySettings() {
         </SettingsSection>
       )}
 
-      <SettingsSection id="two-factor" title="Verificação em duas etapas">
-        {security.status === 'loading' && <RowsSkeleton count={1} label="Carregando…" />}
-        {security.status === 'error' && <LoadError message="Não foi possível carregar." onRetry={() => { setSecurity({ status: 'loading' }); loadSecurity(); }} />}
+      <SettingsSection id="two-factor" title={translateUi('twoStepVerification')}>
+        {security.status === 'loading' && <RowsSkeleton count={1} label={translateUi('loading')} />}
+        {security.status === 'error' && <LoadError message={translateUi('couldNotLoad')} onRetry={() => { setSecurity({ status: 'loading' }); loadSecurity(); }} />}
         {security.status === 'ready' && (
           <TwoFactorSettings
             status={security.value}
@@ -65,9 +67,9 @@ export function SecuritySettings() {
         )}
       </SettingsSection>
 
-      <SettingsSection id="login-alerts" title="Avisos de login">
-        {security.status === 'loading' && <RowsSkeleton count={1} label="Carregando…" />}
-        {security.status === 'error' && <LoadError message="Não foi possível carregar." onRetry={() => { setSecurity({ status: 'loading' }); loadSecurity(); }} />}
+      <SettingsSection id="login-alerts" title={translateUi('loginAlerts')}>
+        {security.status === 'loading' && <RowsSkeleton count={1} label={translateUi('loading')} />}
+        {security.status === 'error' && <LoadError message={translateUi('couldNotLoad')} onRetry={() => { setSecurity({ status: 'loading' }); loadSecurity(); }} />}
         {security.status === 'ready' && (
           <LoginAlertSettings
             status={security.value}
@@ -78,11 +80,11 @@ export function SecuritySettings() {
 
       <SettingsSection
         id="sessions"
-        title="Sessões ativas"
-        description={idleDays > 0 ? plural(idleDays, `Os navegadores conectados à sua conta. Uma sessão sem uso por ${idleDays} dia é encerrada sozinha.`, `Os navegadores conectados à sua conta. Uma sessão sem uso por ${idleDays} dias é encerrada sozinha.`) : 'Os navegadores conectados à sua conta.'}
+        title={translateUi('activeSessions')}
+        description={idleDays > 0 ? plural(idleDays, translateUi('browsersConnectedToYourAccountASessionWithoutUseForIdledays', { idleDays }), translateUi('browsersConnectedToYourAccountASessionWithoutUseForIdledays2', { idleDays })) : translateUi('theBrowsersConnectedToYourAccount')}
       >
-        {sessions.status === 'loading' && <RowsSkeleton count={2} label="Carregando…" />}
-        {sessions.status === 'error' && <LoadError message="Não foi possível carregar." onRetry={() => { setSessions({ status: 'loading' }); loadSessions(); }} />}
+        {sessions.status === 'loading' && <RowsSkeleton count={2} label={translateUi('loading')} />}
+        {sessions.status === 'error' && <LoadError message={translateUi('couldNotLoad')} onRetry={() => { setSessions({ status: 'loading' }); loadSessions(); }} />}
         {sessions.status === 'ready' && (
           <SessionsSettings
             sessions={sessions.value}

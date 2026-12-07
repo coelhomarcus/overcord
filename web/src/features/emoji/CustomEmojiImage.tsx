@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/primitives/popover';
@@ -9,12 +11,14 @@ import { EXPRESSION_POPOVER_CLASS, useExpressionOrigin } from './expressionOrigi
 import { useKnownCustomEmoji, useMyEmojis } from './myEmojis';
 import { emojiImageUrl } from './serverEmojisApi';
 
-const ORIGIN_DETAILS = {
-  here: 'Este emoji é deste servidor. Você pode usá-lo aqui, e em qualquer lugar com o Turbo.',
-  mine: 'Este emoji é de um dos seus servidores. Você pode usá-lo lá, e em qualquer lugar com o Turbo.',
-  elsewhere: 'Este emoji é de um servidor em que você não está. Só os membros dele podem usá-lo.',
-  source: 'Este emoji é de',
-} as const;
+function getOriginDetails(translate = uiI18n.getFixedT(null, 'emoji')) {
+  return {
+    here: translate('optionThisEmojiIsFromThisServerYouCanUseItHere'),
+    mine: translate('optionThisEmojiIsFromOneOfYourServersYouCanUse'),
+    elsewhere: translate('optionThisEmojiIsFromAServerYouReNotOn'),
+    source: translate('optionThisEmojiIsFrom'),
+  } as const;
+}
 
 const SIZES = {
   // the line's own height, sitting on the text like a glyph
@@ -82,6 +86,7 @@ export function CustomEmojiImage({ id, name, size = 'inline', tooltip = true, de
 /** Mounted only while the popover is open: that is when the account's
  * emoji list has to be read, if nothing else has asked for it yet. */
 function CustomEmojiDetails({ id, label }: { id: string; label: string }) {
+  const { t: translateUi } = useTranslation('emoji');
   const mine = useMyEmojis(useOptionalRoomSelector((room) => room.state.me.userId) ?? null);
   const known = useKnownCustomEmoji(id);
   const origin = useExpressionOrigin('emojis', id, known?.serverId, mine.status === 'ready');
@@ -89,8 +94,8 @@ function CustomEmojiDetails({ id, label }: { id: string; label: string }) {
     <ExpressionDetails
       picture={<img src={emojiImageUrl(id)} alt="" draggable={false} className="size-12 object-contain" />}
       name={label}
-      description={origin ? ORIGIN_DETAILS[origin.kind] : undefined}
-      sourceLabel="Este emoji é de"
+      description={origin ? getOriginDetails(translateUi)[origin.kind] : undefined}
+      sourceLabel={translateUi('thisEmojiIsFrom')}
       server={origin?.server}
     />
   );

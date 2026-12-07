@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useState } from 'react';
 import { useParams } from 'react-router';
 import { Avatar } from '@/shared/Avatar';
@@ -38,16 +39,18 @@ export function UserDetailPage({ viewerId }: { viewerId: string }) {
 /** The whole history of the account, by cursor — not just the few rows the
  * detail payload carries. `revision` re-reads it after something changed. */
 function UserHistory({ id, revision }: { id: string; revision: string }) {
+  const { t: translateUi } = useTranslation('accounts');
   const fetchPage = useCallback((cursor: string | null) => fetchAudit({ targetType: 'user', targetId: id }, cursor), [id]);
   const list = useCursorList(fetchPage, id, { getKey: (row) => row.id, revision });
   return (
-    <AdminSection title="Histórico completo" description="Tudo o que a administração registrou sobre esta conta, da ação mais recente à mais antiga.">
-      <ListChrome list={list} empty={{ title: 'Nenhuma ação registrada sobre esta conta', compact: true }} skeleton={<AuditListSkeleton />}><AuditList items={list.items} /></ListChrome>
+    <AdminSection title={translateUi('fullHistory')} description={translateUi('everythingTheAdministrationHasRecordedOnThisAccountFromTheMost')}>
+      <ListChrome list={list} empty={{ title: translateUi('noRegisteredActionOnThisAccount'), compact: true }} skeleton={<AuditListSkeleton />}><AuditList items={list.items} /></ListChrome>
     </AdminSection>
   );
 }
 
 function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
+  const { t: translateUi } = useTranslation('accounts');
   const back = useAdminBack('/admin/users');
   const { filters } = useAdminQuery(QUERY);
   const tab = filters.tab as Tab;
@@ -55,8 +58,8 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [deleted, setDeleted] = useState(false);
 
-  if (deleted) return <p className="py-8 text-center text-label text-text-muted">Conta excluída. <AdminTextLink to={back}>Voltar à lista</AdminTextLink></p>;
-  if (!detail) return <DetailStatusView status={status} missing="Conta não encontrada." failed="Não foi possível carregar a conta." backTo={back} backLabel="Voltar" onRetry={reload} />;
+  if (deleted) return <p className="py-8 text-center text-label text-text-muted">{translateUi('excludedAccount')} <AdminTextLink to={back}>{translateUi('backToList')}</AdminTextLink></p>;
+  if (!detail) return <DetailStatusView status={status} missing={translateUi('accountNotFound')} failed={translateUi('couldNotLoadAccount')} backTo={back} backLabel={translateUi('back')} onRetry={reload} />;
 
   const { user, servers, storage, turbo } = detail;
   const isSelf = user.id === viewerId;
@@ -64,7 +67,7 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
   const isAdmin = user.role === 'admin';
   // another administrator: suspending or deleting them asks for the password and an emailed code
   const adminTarget = isAdmin && !isSelf;
-  const adminTargetNote = adminTarget ? ` Como esta conta é de outro administrador, confirme com sua senha e um código enviado ao seu e-mail.` : '';
+  const adminTargetNote = adminTarget ? translateUi('asThisAccountBelongsToAnotherAdministratorConfirmWithYourPassword') : '';
   // revoking your own sessions ends this very session: the re-read would fail, and that is the expected outcome
   const revokeSessions = async (reason: string) => {
     if (!isSelf) return mutate(() => revokeUserSessions(user.id, reason));
@@ -74,7 +77,7 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <AdminBackLink to={back} state={RESTORE_LIST}>Usuários</AdminBackLink>
+      <AdminBackLink to={back} state={RESTORE_LIST}>{translateUi('users')}</AdminBackLink>
       {refreshFailed && <RefreshFailedNotice refreshing={refreshing} onRetry={() => void refresh()} />}
 
       <AdminEntityHeader
@@ -88,43 +91,43 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
       />
 
       <AdminDetailTabs<Tab>
-        label="Seções da conta"
+        label={translateUi('accountSections')}
         active={tab}
         defaultTab="overview"
         tabs={[
-          { id: 'overview', label: 'Resumo' },
-          { id: 'preview', label: 'Prévia do perfil' },
-          { id: 'servers', label: `Servidores (${servers.length})` },
+          { id: 'overview', label: translateUi('summary') },
+          { id: 'preview', label: translateUi('profilePreview') },
+          { id: 'servers', label: translateUi('serversLength', { length: servers.length }) },
           ...(turbo ? [{ id: 'turbo' as const, label: 'Turbo' }] : []),
-          { id: 'moderation', label: 'Moderação' },
-          { id: 'history', label: 'Histórico' },
+          { id: 'moderation', label: translateUi('moderation') },
+          { id: 'history', label: translateUi('history') },
         ]}
       />
 
       {tab === 'overview' && (
-        <AdminSection title="Conta">
+        <AdminSection title={translateUi('account')}>
           <AdminFields>
-            <AdminFieldRow label="E-mail">{user.email ?? '-'}</AdminFieldRow>
-            <AdminFieldRow label="Criada em">{formatWhen(user.createdAt)}</AdminFieldRow>
-            <AdminFieldRow label="Última vez online">{user.online ? 'Online agora' : formatWhen(user.lastSeenAt)}</AdminFieldRow>
-            <AdminFieldRow label="Situação">
-              {suspended ? `Suspensa em ${formatWhen(user.statusChangedAt)}: “${user.statusReason}”` : 'Ativa'}
+            <AdminFieldRow label={translateUi('email')}>{user.email ?? '-'}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('createdIn')}>{formatWhen(user.createdAt)}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('lastTimeOnline')}>{user.online ? translateUi('onlineNow') : formatWhen(user.lastSeenAt)}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('status')}>
+              {suspended ? translateUi('suspendedValue1Statusreason', { value1: formatWhen(user.statusChangedAt), statusReason: user.statusReason }) : 'Ativa'}
             </AdminFieldRow>
-            <AdminFieldRow label="Papel">{isAdmin ? 'Administradora' : 'Conta comum'}</AdminFieldRow>
-            <AdminFieldRow label="Armazenamento atribuível">{`${formatFileSize(storage.bytes)} em ${storage.files} arquivo(s)`}</AdminFieldRow>
-            <AdminFieldRow label="Servidores">
-              {servers.length === 0 ? 'Não participa de nenhum servidor.' : <AdminTextLink to={{ search: '?tab=servers' }}>{`Ver os ${servers.length} servidor(es)`}</AdminTextLink>}
+            <AdminFieldRow label={translateUi('role')}>{isAdmin ? 'Administradora' : translateUi('commonAccount')}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('attributableStorage')}>{translateUi('value1OnFilesFileS', { value1: formatFileSize(storage.bytes), files: storage.files })}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('servers')}>
+              {servers.length === 0 ? translateUi('thisAccountHasNotJoinedAnyServers') : <AdminTextLink to={{ search: '?tab=servers' }}>{translateUi('seeLengthServerS', { length: servers.length })}</AdminTextLink>}
             </AdminFieldRow>
             {turbo && (
               <AdminFieldRow label="Turbo">
                 <span className="inline-flex flex-wrap items-center gap-2">
-                  {turbo.until ? `Ativo até ${formatWhen(turbo.until)}` : 'Sem Turbo'}
-                  <AdminTextLink to={{ search: '?tab=turbo' }}>Gerenciar Turbo</AdminTextLink>
+                  {turbo.until ? translateUi('activeUntilValue1', { value1: formatWhen(turbo.until) }) : 'Sem Turbo'}
+                  <AdminTextLink to={{ search: '?tab=turbo' }}>{translateUi('manageTurbo')}</AdminTextLink>
                 </span>
               </AdminFieldRow>
             )}
-            <AdminFieldRow label="Perfil"><AdminTextLink to={{ search: '?tab=preview' }}>Ver prévia do perfil</AdminTextLink></AdminFieldRow>
-            <AdminFieldRow label="Histórico"><AdminTextLink to={{ search: '?tab=history' }}>Ver ações registradas sobre esta conta</AdminTextLink></AdminFieldRow>
+            <AdminFieldRow label={translateUi('profile')}><AdminTextLink to={{ search: '?tab=preview' }}>{translateUi('viewProfilePreview')}</AdminTextLink></AdminFieldRow>
+            <AdminFieldRow label={translateUi('history')}><AdminTextLink to={{ search: '?tab=history' }}>{translateUi('viewRegisteredActionsOnThisAccount')}</AdminTextLink></AdminFieldRow>
           </AdminFields>
         </AdminSection>
       )}
@@ -132,13 +135,13 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
       {tab === 'preview' && <UserProfileSections userId={user.id} />}
 
       {tab === 'servers' && (
-        <AdminSection title="Servidores" description="Os servidores de que a conta participa e se ela é dona de cada um.">
-          {servers.length === 0 ? <EmptyState size="compact" title="Não participa de nenhum servidor" /> : (
+        <AdminSection title={translateUi('servers')} description={translateUi('theServersTheAccountParticipatesInAndIfItOwnsEach')}>
+          {servers.length === 0 ? <EmptyState size="compact" title={translateUi('noServersJoined')} /> : (
             <ul className="flex flex-col divide-y divide-border-divider">
               {servers.map((g) => (
                 <li key={g.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-                  <AppLink to={`/admin/servers/${g.id}`} className="min-w-0 flex-1 basis-48 truncate text-body text-text-primary hover:underline">{g.name || 'Servidor sem nome'}</AppLink>
-                  <span className="text-caption text-text-muted">{g.isOwner ? 'Dona do servidor' : 'Membro'}</span>
+                  <AppLink to={`/admin/servers/${g.id}`} className="min-w-0 flex-1 basis-48 truncate text-body text-text-primary hover:underline">{g.name || translateUi('unnamedServer')}</AppLink>
+                  <span className="text-caption text-text-muted">{g.isOwner ? translateUi('serverOwner') : translateUi('member')}</span>
                   <Badge value={g.status} />
                 </li>
               ))}
@@ -151,58 +154,58 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
 
       {tab === 'moderation' && (
         <>
-          <AdminSection title="Acesso" description="O que a conta consegue fazer na instância. Toda ação pede um motivo e fica registrada.">
+          <AdminSection title={translateUi('access')} description={translateUi('whatTheAccountCanDoInTheInstanceEveryActionAsks')}>
             <div className="flex flex-col divide-y divide-border-divider">
               {suspended ? (
-                <AdminActionRow title="Conta suspensa" description={`Suspensa em ${formatWhen(user.statusChangedAt)}: “${user.statusReason}”. Não consegue entrar.`}>
-                  <Button type="button" size="sm" onClick={() => setDialog('reactivate')}>Reativar conta</Button>
+                <AdminActionRow title={translateUi('accountSuspended')} description={translateUi('suspendedOnValue1StatusreasonCanTGetIn', { value1: formatWhen(user.statusChangedAt), statusReason: user.statusReason })}>
+                  <Button type="button" size="sm" onClick={() => setDialog('reactivate')}>{translateUi('reactivateAccount')}</Button>
                 </AdminActionRow>
               ) : (
                 <AdminActionRow
-                  title="Suspender a conta"
-                  description="A conta perde a sessão agora e não consegue entrar até ser reativada."
-                  note={isSelf ? 'Você não pode suspender a própria conta.' : undefined}
+                  title={translateUi('suspendAccount')}
+                  description={translateUi('theAccountLosesTheSessionNowAndCanTGetIn')}
+                  note={isSelf ? translateUi('youCanTSuspendYourOwnAccount') : undefined}
                 >
-                  <Button type="button" size="sm" variant="secondary" disabled={isSelf} onClick={() => setDialog('suspend')}>Suspender</Button>
+                  <Button type="button" size="sm" variant="secondary" disabled={isSelf} onClick={() => setDialog('suspend')}>{translateUi('suspend')}</Button>
                 </AdminActionRow>
               )}
               <AdminActionRow
-                title="Encerrar sessões"
-                description="Desconecta a conta de todos os dispositivos. Ela continua ativa e pode entrar de novo."
-                note={isSelf ? 'Isso encerra a sua própria sessão: você precisará entrar de novo.' : undefined}
+                title={translateUi('closeSessions')}
+                description={translateUi('disconnectsTheAccountOfAllDevicesItRemainsActiveAndCan')}
+                note={isSelf ? translateUi('thisClosesYourOwnSessionYouWillNeedToEnterAgain') : undefined}
               >
-                <Button type="button" size="sm" variant="secondary" onClick={() => setDialog('revoke')}>Revogar sessões</Button>
+                <Button type="button" size="sm" variant="secondary" onClick={() => setDialog('revoke')}>{translateUi('repealSessions')}</Button>
               </AdminActionRow>
             </div>
           </AdminSection>
 
-          <AdminSection title="Administração" description="Quem pode ver e operar toda a instância: usuários, servidores, denúncias e auditoria.">
+          <AdminSection title={translateUi('administration')} description={translateUi('whoCanSeeAndOperateTheWholeInstanceUsersServersComplaints')}>
             {isAdmin ? (
               <AdminActionRow
-                title="Esta conta é administradora"
-                description="Remover o papel a torna uma conta comum. O último administrador ativo não pode ser removido."
-                note={isSelf ? 'Você não pode remover a própria administração.' : undefined}
+                title={translateUi('thisAccountIsAdministrator')}
+                description={translateUi('removingThePaperMakesItACommonAccountTheLastActive')}
+                note={isSelf ? translateUi('youCanTRemoveYourOwnAdministration') : undefined}
               >
-                <Button type="button" size="sm" variant="secondary" disabled={isSelf} onClick={() => setDialog('revoke-admin')}>Remover admin</Button>
+                <Button type="button" size="sm" variant="secondary" disabled={isSelf} onClick={() => setDialog('revoke-admin')}>{translateUi('removeAdmin')}</Button>
               </AdminActionRow>
             ) : (
               <AdminActionRow
-                title="Conceder administração"
-                description="Faça isso só para quem você confia: a conta passa a operar toda a instância."
-                note={suspended ? 'Só uma conta ativa pode virar administradora.' : undefined}
+                title={translateUi('grantingAdministration')}
+                description={translateUi('doThisOnlyForThoseYouTrustTheAccountStartsTo')}
+                note={suspended ? translateUi('onlyAnActiveAccountCanBecomeAnAdministrator') : undefined}
               >
-                <Button type="button" size="sm" variant="secondary" disabled={suspended} onClick={() => setDialog('grant-admin')}>Conceder admin</Button>
+                <Button type="button" size="sm" variant="secondary" disabled={suspended} onClick={() => setDialog('grant-admin')}>{translateUi('grantAdmin')}</Button>
               </AdminActionRow>
             )}
           </AdminSection>
 
-          <AdminSection danger title="Zona de perigo" description="Ações que não têm volta.">
+          <AdminSection danger title={translateUi('dangerZone')} description={translateUi('actionsThatHaveNoTurningBack')}>
             <AdminActionRow
-              title="Excluir a conta"
-              description="Definitivo. Servidores que ela possui passam ao membro mais antigo; servidores sem outros membros são apagados. As mensagens já enviadas continuam no histórico."
-              note={isSelf ? 'Você não pode excluir a própria conta.' : undefined}
+              title={translateUi('deleteAccount')}
+              description={translateUi('definitiveServersItHasPassToTheOldestMemberServersWithout')}
+              note={isSelf ? translateUi('youCanTDeleteYourOwnAccount') : undefined}
             >
-              <Button type="button" size="sm" variant="destructive" disabled={isSelf} onClick={() => setDialog('delete')}>Excluir conta</Button>
+              <Button type="button" size="sm" variant="destructive" disabled={isSelf} onClick={() => setDialog('delete')}>{translateUi('deleteAccount2')}</Button>
             </AdminActionRow>
           </AdminSection>
         </>
@@ -210,31 +213,31 @@ function UserDetail({ id, viewerId }: { id: string; viewerId: string }) {
 
       {tab === 'history' && <UserHistory id={user.id} revision={detail.history[0]?.id ?? ''} />}
 
-      <ReasonDialog open={dialog === 'suspend'} onOpenChange={(o) => !o && setDialog(null)} title="Suspender conta"
-        description={`@${user.username} perde a sessão agora e não consegue entrar até ser reativada.` + adminTargetNote} confirmLabel="Suspender" destructive
+      <ReasonDialog open={dialog === 'suspend'} onOpenChange={(o) => !o && setDialog(null)} title={translateUi('suspendAccount2')}
+        description={translateUi('usernameLosesTheSessionNowAndCannotEnterUntilReactivated', { username: user.username }) + adminTargetNote} confirmLabel={translateUi('suspend')} destructive
         {...(adminTarget ? {
           verification: {
             requestCode: (reason: string, password: string) => requestAdminAccountCode(user.id, 'suspend', reason, password),
             onConfirm: (reason: string, code: string) => mutate(() => suspendUser(user.id, reason, code)),
           },
         } : { onSubmit: (reason: string) => mutate(() => suspendUser(user.id, reason)) })} />
-      <ReasonDialog open={dialog === 'reactivate'} onOpenChange={(o) => !o && setDialog(null)} title="Reativar conta"
-        description={`@${user.username} volta a poder entrar.`} confirmLabel="Reativar conta"
+      <ReasonDialog open={dialog === 'reactivate'} onOpenChange={(o) => !o && setDialog(null)} title={translateUi('reactivateAccount')}
+        description={translateUi('usernameCanGetBackIn', { username: user.username })} confirmLabel={translateUi('reactivateAccount')}
         onSubmit={(reason) => mutate(() => reactivateUser(user.id, reason))} />
-      <ReasonDialog open={dialog === 'revoke'} onOpenChange={(o) => !o && setDialog(null)} title="Revogar sessões"
-        description={`Encerra todas as sessões e conexões de @${user.username}. A conta continua ativa.`} confirmLabel="Revogar"
+      <ReasonDialog open={dialog === 'revoke'} onOpenChange={(o) => !o && setDialog(null)} title={translateUi('repealSessions')}
+        description={translateUi('closesAllSessionsAndConnectionsFromUsernameTheAccountRemainsActive', { username: user.username })} confirmLabel={translateUi('repeal')}
         onSubmit={revokeSessions} />
       {(['grant', 'revoke'] as const).map((roleAction) => <ReasonDialog key={roleAction} open={dialog === `${roleAction}-admin`} onOpenChange={(o) => !o && setDialog(null)}
-        title={roleAction === 'grant' ? 'Conceder administração' : 'Remover administração'}
-        description={roleAction === 'grant' ? `@${user.username} passa a ver e operar toda a instância: usuários, servidores, denúncias e auditoria. Faça isso só para quem você confia.` : `@${user.username} volta a ser uma conta comum. Não é possível remover o último administrador ativo.`}
-        confirmLabel={roleAction === 'grant' ? 'Conceder admin' : 'Remover admin'} destructive={roleAction === 'revoke'} confirmText={user.username}
+        title={roleAction === 'grant' ? translateUi('grantingAdministration') : translateUi('removeAdministration')}
+        description={roleAction === 'grant' ? translateUi('usernameComesToViewAndOperateTheEntireInstanceUsersServers', { username: user.username }) : translateUi('usernameIsBackToBeingACommonAccountCannotRemoveThe', { username: user.username })}
+        confirmLabel={roleAction === 'grant' ? translateUi('grantAdmin') : translateUi('removeAdmin')} destructive={roleAction === 'revoke'} confirmText={user.username}
         verification={{
           requestCode: (reason, password) => requestAdminRoleCode(user.id, roleAction, reason, password),
           onConfirm: (reason, code) => mutate(() => changeAdminRole(user.id, roleAction, reason, code)),
         }} />)}
-      <ReasonDialog open={dialog === 'delete'} onOpenChange={(o) => !o && setDialog(null)} title="Excluir conta"
-        description={'Definitivo. Servidores que ela possui passam ao membro mais antigo; servidores sem outros membros são apagados. As mensagens já enviadas continuam no histórico.' + adminTargetNote}
-        confirmLabel="Excluir para sempre" destructive confirmText={user.username}
+      <ReasonDialog open={dialog === 'delete'} onOpenChange={(o) => !o && setDialog(null)} title={translateUi('deleteAccount2')}
+        description={translateUi('definitiveServersItHasPassToTheOldestMemberServersWithout') + adminTargetNote}
+        confirmLabel={translateUi('deleteForever')} destructive confirmText={user.username}
         {...(adminTarget ? {
           verification: {
             requestCode: (reason: string, password: string) => requestAdminAccountCode(user.id, 'delete', reason, password),

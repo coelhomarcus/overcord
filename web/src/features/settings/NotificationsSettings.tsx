@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { fetchPushShowContent, updatePushShowContent } from '@/features/notifications/pushPreferences';
 import { useRoom } from '@/state/RoomContext';
@@ -14,28 +16,32 @@ import { Slider } from '@/shared/ui/primitives/slider';
 import { Switch } from '@/shared/ui/primitives/switch';
 import { SettingsLinkRow, SettingsNotice, SettingsRow, SettingsRowList, SettingsSection, SettingsSections, SettingsSubheading } from '@/shared/ui/settings-layout';
 
-const NOTIFICATIONS_STATUS = {
-  default: 'Permissão necessária. O navegador vai perguntar quando você ativar.',
-  denied: 'Bloqueadas no navegador. Permita o acesso nas configurações do navegador pra este site.',
-  unsupported: 'Não disponíveis neste navegador.',
-} as const;
+function getNotificationsStatus(translate = uiI18n.getFixedT(null, 'settingsUi')) {
+  return {
+    default: translate('optionPermissionRequiredTheBrowserWillAskWhenYouActivate'),
+    denied: translate('optionBlockedInTheBrowserAllowAccessInTheBrowserSettingsFor'),
+    unsupported: translate('optionNotAvailableInThisBrowser'),
+  } as const;
+}
 
-const NOTIFICATIONS_SOUNDS = {
-  message: {
-    label: 'Nova mensagem',
-  },
-  mention: {
-    label: 'Menção a você',
-  },
-  call: {
-    label: 'Sons da chamada',
-    description: 'Mutar e desmutar, ensurdecer, alguém entrando ou saindo, câmera e tela.',
-  },
-  muteAll: {
-    label: 'Desativar todos os sons de notificação',
-    description: 'Silencia todos os sons acima. As suas escolhas ficam salvas e voltam quando você desativar isso.',
-  },
-} as const;
+function getNotificationsSounds(translate = uiI18n.getFixedT(null, 'settingsUi')) {
+  return {
+    message: {
+      label: translate('optionNewMessage'),
+    },
+    mention: {
+      label: translate('optionMentionToYou'),
+    },
+    call: {
+      label: translate('optionCallSounds'),
+      description: translate('optionMutatingAndMutingDeafeningSomeoneComingInOrGoingOutCamera'),
+    },
+    muteAll: {
+      label: translate('optionDisableAllNotificationSounds'),
+      description: translate('optionItSilencesAllTheSoundsAboveYourChoicesAreSavedAnd'),
+    },
+  } as const;
+}
 
 /** Each switchable group of sounds, and the one its preview plays. */
 const SOUND_ROWS: { key: Exclude<keyof SoundPreferences, 'muteAll'>; preview: SoundName; described?: boolean }[] = [
@@ -45,6 +51,7 @@ const SOUND_ROWS: { key: Exclude<keyof SoundPreferences, 'muteAll'>; preview: So
 ];
 
 export function NotificationsSettings() {
+  const { t: translateUi } = useTranslation('settingsUi');
   const { notifyVolume, setNotifyVolume, notificationsEnabled, setNotificationsEnabled } = useRoom('notifyVolume', 'setNotifyVolume', 'notificationsEnabled', 'setNotificationsEnabled');
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
   const [permission, setPermission] = useState<NotificationPermissionState>(() => notificationPermissionState());
@@ -78,7 +85,7 @@ export function NotificationsSettings() {
       await updatePushShowContent(next);
     } catch {
       setShowContent(previous);
-      setNotificationsError('Não foi possível salvar essa opção. Tente novamente.');
+      setNotificationsError(translateUi('couldNotSaveThisOptionTryAgain'));
     }
   }
 
@@ -121,11 +128,11 @@ export function NotificationsSettings() {
       return;
     }
     if (permission === 'denied') {
-      setNotificationsError('Notificações bloqueadas. Permita o acesso nas configurações do navegador para habilitar.');
+      setNotificationsError(translateUi('blockedNotificationsAllowAccessInBrowserSettingsToEnable'));
       return;
     }
     if (!setup) {
-      setNotificationsError('Notificações push indisponíveis neste dispositivo.');
+      setNotificationsError(translateUi('pushNotificationsUnavailableOnThisDevice'));
       return;
     }
     setBusy(true);
@@ -137,7 +144,7 @@ export function NotificationsSettings() {
       setActive(true);
     } catch {
       setPermission(notificationPermissionState());
-      setNotificationsError('Não foi possível ativar as notificações. Confira a permissão do app e tente novamente.');
+      setNotificationsError(translateUi('couldNotActivateNotificationsCheckThePermissionOfTheAppAnd'));
     } finally {
       setBusy(false);
     }
@@ -155,41 +162,41 @@ export function NotificationsSettings() {
   // "push unavailable" only once the check is done, and nothing is shown while
   // it runs (the switch is just disabled), so the page never grows and shrinks.
   const notice = permission === 'denied' || permission === 'unsupported'
-    ? NOTIFICATIONS_STATUS[permission]
+    ? getNotificationsStatus(translateUi)[permission]
     : isIOS && !pushSupported()
-      ? 'No iPhone, adicione o Overcord à Tela de Início, abra pelo ícone e volte aqui para ativar as notificações.'
+      ? translateUi('onYourIphoneAddOvercordToTheHomeScreenOpenIt')
       : !preparing && !setup && pushSupported()
-        ? 'Push indisponível: confira a configuração do servidor.'
+        ? translateUi('unavailablePushCheckTheServerConfiguration')
         : null;
-  const hint = permission === 'default' ? 'Permissão necessária. O navegador vai perguntar quando você ativar.' : null;
+  const hint = permission === 'default' ? translateUi('permissionRequiredTheBrowserWillAskWhenYouActivate') : null;
 
   return (
     <SettingsSections>
-      <SettingsSection id="overview" title="Visão geral">
+      <SettingsSection id="overview" title={translateUi('overview')}>
         {notice && <SettingsNotice>{notice}</SettingsNotice>}
         <SettingsRow
-          label="Ativar notificações na área de trabalho"
-          description={<>Mensagens, menções, solicitações de amizade e convites, mesmo com o app fechado. {hint}</>}
+          label={translateUi('enableNotificationsOnDesktop')}
+          description={<>{translateUi('messagesMentionsFriendRequestsAndInvitationsEvenWithTheAppClosed')} {hint}</>}
         >
-          <Switch size="lg" checked={effectivelyOn} disabled={preparing || busy} onCheckedChange={(v) => void handleToggleNotifications(v)} aria-label="Ativar notificações na área de trabalho" />
+          <Switch size="lg" checked={effectivelyOn} disabled={preparing || busy} onCheckedChange={(v) => void handleToggleNotifications(v)} aria-label={translateUi('enableNotificationsOnDesktop')} />
         </SettingsRow>
-        <SettingsRow label="Mostrar o texto das mensagens" description="Desative para as notificações mostrarem só quem escreveu e onde, sem o conteúdo da mensagem.">
-          <Switch size="lg" checked={showContent ?? true} disabled={showContent === null} onCheckedChange={(v) => void handleToggleShowContent(v)} aria-label="Mostrar o texto das mensagens" />
+        <SettingsRow label={translateUi('showMessageText')} description={translateUi('disableForNotificationsToShowOnlyWhoWroteAndWhereWithout')}>
+          <Switch size="lg" checked={showContent ?? true} disabled={showContent === null} onCheckedChange={(v) => void handleToggleShowContent(v)} aria-label={translateUi('showMessageText')} />
         </SettingsRow>
         {notificationsError && <p role="alert" className="text-label text-red-text">{notificationsError}</p>}
       </SettingsSection>
 
-      <SettingsSection id="sounds" title="Sons">
+      <SettingsSection id="sounds" title={translateUi('sounds')}>
         <div className="flex flex-col gap-4">
-          <SettingsRow label="Volume das notificações" description="Fica salvo só neste dispositivo.">
+          <SettingsRow label={translateUi('volumeOfNotifications')} description={translateUi('youReSafeOnlyOnThisDevice')}>
             <span className="text-label tabular-nums text-text-muted">{percent === 0 ? 'Mudo' : `${percent}%`}</span>
           </SettingsRow>
-          <Slider aria-label="Volume das notificações" value={[percent]} onValueChange={handleVolumeChange} min={0} max={100} />
+          <Slider aria-label={translateUi('volumeOfNotifications')} value={[percent]} onValueChange={handleVolumeChange} min={0} max={100} />
         </div>
 
         <SettingsRowList>
           {SOUND_ROWS.map(({ key, preview, described }) => {
-            const label = NOTIFICATIONS_SOUNDS[key].label;
+            const label = getNotificationsSounds(translateUi)[key].label;
             return (
               <SettingsRow
                 key={key}
@@ -197,9 +204,9 @@ export function NotificationsSettings() {
                 disabled={sounds.muteAll}
                 description={(
                   <>
-                    {described && <span className="block">Mutar e desmutar, ensurdecer, alguém entrando ou saindo, câmera e tela.</span>}
+                    {described && <span className="block">{translateUi('mutatingAndMutingDeafeningSomeoneComingInOrGoingOutCamera')}</span>}
                     <button type="button" onClick={() => playSound(preview, { force: true })} className="relative touch-target rounded-sm font-medium text-accent-text focus-ring hover:underline">
-                      Prévia do som
+                      {translateUi('previaOfSound')}
                     </button>
                   </>
                 )}
@@ -208,18 +215,18 @@ export function NotificationsSettings() {
               </SettingsRow>
             );
           })}
-          <SettingsRow label="Desativar todos os sons de notificação" description="Silencia todos os sons acima. As suas escolhas ficam salvas e voltam quando você desativar isso.">
-            <Switch size="lg" checked={sounds.muteAll} onCheckedChange={(value) => setSoundPreference('muteAll', value)} aria-label="Desativar todos os sons de notificação" />
+          <SettingsRow label={translateUi('disableAllNotificationSounds')} description={translateUi('itSilencesAllTheSoundsAboveYourChoicesAreSavedAnd')}>
+            <Switch size="lg" checked={sounds.muteAll} onCheckedChange={(value) => setSoundPreference('muteAll', value)} aria-label={translateUi('disableAllNotificationSounds')} />
           </SettingsRow>
         </SettingsRowList>
 
         <div className="flex flex-col gap-4">
-          <SettingsSubheading muted>Configurações relacionadas</SettingsSubheading>
+          <SettingsSubheading muted>{translateUi('relatedSettings')}</SettingsSubheading>
           <SettingsLinkRow
             to={ROUTES.settingsTab('av')}
             icon={<MicrophoneIcon size={24} weight="fill" />}
-            label="Voz e vídeo"
-            description="Microfone, alto-falante, câmera e o processamento da sua voz."
+            label={translateUi('voiceAndVideo')}
+            description={translateUi('microphoneSpeakerCameraAndVoiceProcessing')}
           />
         </div>
       </SettingsSection>

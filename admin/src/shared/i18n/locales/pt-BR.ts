@@ -1,6 +1,8 @@
+import { portugueseUi } from './ui.pt-BR';
 import type { en } from './en';
 
 export const ptBR = {
+  ...portugueseUi,
   common: {
     language: "Idioma",
     close: "Fechar",

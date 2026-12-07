@@ -1,4 +1,4 @@
-import { DELETED_USER_NAME } from '@/shared/deletedUser';
+import { i18n as uiI18n } from '@/shared/i18n';
 import type { Conversation, Participant, PublicUser } from '@/shared/types/protocol';
 
 /** A DM whose other account was deleted. Its membership row went with the
@@ -10,11 +10,11 @@ export function isDirectPeerDeleted(conversation: Conversation | null | undefine
 }
 
 export function conversationTitle(conversation: Conversation | null | undefined, meUserId: string | null, users: Map<string, PublicUser>): string {
-  if (!conversation) return 'Conversa';
+  if (!conversation) return uiI18n.t('conversations:chat');
   if (conversation.type !== 'direct') return conversation.title;
-  if (isDirectPeerDeleted(conversation, meUserId)) return DELETED_USER_NAME;
+  if (isDirectPeerDeleted(conversation, meUserId)) return uiI18n.t('sharedUi:deletedUser');
   const other = directUser(conversation, meUserId, users);
-  return other?.displayName || other?.username || 'Conversa direta';
+  return other?.displayName || other?.username || uiI18n.t('conversations:directTalk');
 }
 
 export const APP_TITLE = 'Overcord';
@@ -24,7 +24,7 @@ export const APP_TITLE = 'Overcord';
 export function conversationDocumentTitle(conversation: Conversation | null | undefined, meUserId: string | null, users: Map<string, PublicUser>, serverName?: string): string {
   if (!conversation) return APP_TITLE;
   if (conversation.type === 'direct') {
-    if (isDirectPeerDeleted(conversation, meUserId)) return `${APP_TITLE} | ${DELETED_USER_NAME}`;
+    if (isDirectPeerDeleted(conversation, meUserId)) return `${APP_TITLE} | ${uiI18n.t('sharedUi:deletedUser')}`;
     const other = directUser(conversation, meUserId, users);
     const label = other?.username ? `@${other.username}` : other?.displayName;
     return label ? `${APP_TITLE} | ${label}` : APP_TITLE;

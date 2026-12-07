@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useState } from 'react';
 import { useParams } from 'react-router';
 import { Avatar } from '@/shared/Avatar';
@@ -39,11 +40,12 @@ export function ServerDetailPage() {
 
 /** The whole audit trail of the server, by cursor. `revision` re-reads it after something changed. */
 function ServerHistory({ id, revision }: { id: string; revision: string }) {
+  const { t: translateUi } = useTranslation('community');
   const fetchPage = useCallback((cursor: string | null) => fetchAudit({ targetType: 'server', targetId: id }, cursor), [id]);
   const list = useCursorList(fetchPage, id, { getKey: (row) => row.id, revision });
   return (
-    <AdminSection title="Histórico completo" description="Tudo o que a administração registrou sobre este servidor, da ação mais recente à mais antiga.">
-      <ListChrome list={list} empty={{ title: 'Nenhuma ação registrada sobre este servidor', compact: true }} skeleton={<AuditListSkeleton />}><AuditList items={list.items} /></ListChrome>
+    <AdminSection title={translateUi('fullHistory')} description={translateUi('everythingTheAdministrationHasRecordedOnThisServerFromTheMost')}>
+      <ListChrome list={list} empty={{ title: translateUi('noRegisteredActionOnThisServer'), compact: true }} skeleton={<AuditListSkeleton />}><AuditList items={list.items} /></ListChrome>
     </AdminSection>
   );
 }
@@ -51,6 +53,7 @@ function ServerHistory({ id, revision }: { id: string; revision: string }) {
 /** Administrative detail of a server. Deliberately offers no way to open its
  * channels: an admin sees who is in it and acts on it, without joining. */
 function ServerDetail({ id }: { id: string }) {
+  const { t: translateUi } = useTranslation('community');
   const back = useAdminBack('/admin/servers');
   const { filters } = useAdminQuery(QUERY);
   const tab = filters.tab as Tab;
@@ -78,20 +81,20 @@ function ServerDetail({ id }: { id: string }) {
     }
   }
 
-  if (deleted) return <p className="py-8 text-center text-label text-text-muted">Servidor excluído. <AdminTextLink to={back}>Voltar à lista</AdminTextLink></p>;
-  if (!detail) return <DetailStatusView status={status} missing="Servidor não encontrado." failed="Não foi possível carregar o servidor." backTo={back} backLabel="Voltar" onRetry={reload} />;
+  if (deleted) return <p className="py-8 text-center text-label text-text-muted">{translateUi('serverDeleted')} <AdminTextLink to={back}>{translateUi('backToList')}</AdminTextLink></p>;
+  if (!detail) return <DetailStatusView status={status} missing={translateUi('serverNotFound')} failed={translateUi('couldNotLoadServer')} backTo={back} backLabel={translateUi('back')} onRetry={reload} />;
 
   const { server } = detail;
   const extra = more?.base === detail ? more : null;
   const members = [...detail.members.items, ...(extra?.items ?? [])];
   const nextCursor = extra ? extra.cursor : detail.members.nextCursor;
   const suspended = server.status === 'suspended';
-  const name = server.name || 'Servidor sem nome';
+  const name = server.name || translateUi('unnamedServer');
   const ownerDialog = typeof dialog === 'object' && dialog !== null ? dialog.owner : null;
 
   return (
     <div className="flex flex-col gap-6">
-      <AdminBackLink to={back} state={RESTORE_LIST}>Servidores</AdminBackLink>
+      <AdminBackLink to={back} state={RESTORE_LIST}>{translateUi('servers')}</AdminBackLink>
       {refreshFailed && <RefreshFailedNotice refreshing={refreshing} onRetry={() => void refresh()} />}
 
       <AdminEntityHeader
@@ -99,39 +102,39 @@ function ServerDetail({ id }: { id: string }) {
         avatar={<ServerIcon id={server.id} name={server.name} icon={server.icon} size={72} active />}
         title={name}
         id={server.id}
-        badges={<>{!server.ownerId && <span className="inline-flex rounded-sm bg-yellow/15 px-1.5 py-0.5 text-micro font-medium text-yellow">Sem dono</span>}<Badge value={server.status} /></>}
+        badges={<>{!server.ownerId && <span className="inline-flex rounded-sm bg-yellow/15 px-1.5 py-0.5 text-micro font-medium text-yellow">{translateUi('noOwner')}</span>}<Badge value={server.status} /></>}
       />
 
       <AdminDetailTabs<Tab>
-        label="Seções do servidor"
+        label={translateUi('serverSections')}
         active={tab}
         defaultTab="overview"
         tabs={[
-          { id: 'overview', label: 'Resumo' },
-          { id: 'members', label: `Membros (${server.memberCount})` },
-          { id: 'channels', label: `Canais (${server.channelCount})` },
-          { id: 'moderation', label: 'Moderação' },
-          { id: 'history', label: 'Histórico' },
+          { id: 'overview', label: translateUi('summary') },
+          { id: 'members', label: translateUi('membersMembercount', { memberCount: server.memberCount }) },
+          { id: 'channels', label: translateUi('channelsChannelcount', { channelCount: server.channelCount }) },
+          { id: 'moderation', label: translateUi('moderation') },
+          { id: 'history', label: translateUi('history') },
         ]}
       />
 
       {tab === 'overview' && (
-        <AdminSection title="Servidor">
+        <AdminSection title={translateUi('server')}>
           <AdminFields>
-            <AdminFieldRow label="Dono atual">
-              {server.ownerId ? <AppLink to={`/admin/users/${server.ownerId}`} className="hover:underline">@{server.ownerUsername}</AppLink> : 'nenhum (servidor sem dono)'}
+            <AdminFieldRow label={translateUi('currentOwner')}>
+              {server.ownerId ? <AppLink to={`/admin/users/${server.ownerId}`} className="hover:underline">@{server.ownerUsername}</AppLink> : translateUi('noneUnownedServer')}
             </AdminFieldRow>
-            <AdminFieldRow label="Situação">{suspended ? `Suspenso: “${server.statusReason}”` : 'Ativa'}</AdminFieldRow>
-            <AdminFieldRow label="Criado em">{formatWhen(server.createdAt)}</AdminFieldRow>
-            <AdminFieldRow label="Membros">{server.memberCount}</AdminFieldRow>
-            <AdminFieldRow label="Canais">{server.channelCount}</AdminFieldRow>
-            <AdminFieldRow label="Última mensagem">{server.lastMessageAt ? formatWhen(new Date(server.lastMessageAt).toISOString()) : '-'}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('status')}>{suspended ? `Suspenso: “${server.statusReason}”` : 'Ativa'}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('createdIn')}>{formatWhen(server.createdAt)}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('members')}>{server.memberCount}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('channels')}>{server.channelCount}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('lastMessage')}>{server.lastMessageAt ? formatWhen(new Date(server.lastMessageAt).toISOString()) : '-'}</AdminFieldRow>
           </AdminFields>
         </AdminSection>
       )}
 
       {tab === 'members' && (
-        <AdminSection title="Membros" description="Quem participa do servidor. Você consulta e administra sem entrar nele.">
+        <AdminSection title={translateUi('members')} description={translateUi('whoParticipatesInTheServerYouConsultAndManageWithoutEntering')}>
           <ul className="flex flex-col divide-y divide-border-divider">
             {members.map((m) => (
               <li key={m.user.id} className="flex items-center gap-3 py-2.5">
@@ -140,28 +143,28 @@ function ServerDetail({ id }: { id: string }) {
                   {m.user.displayName} <span className="text-text-muted">@{m.user.username}</span>
                 </AppLink>
                 {m.isOwner
-                  ? <span className="text-caption text-accent-text">dono</span>
-                  : <Button type="button" variant="ghost" size="xs" onClick={() => setDialog({ owner: m })}>Atribuir dono</Button>}
+                  ? <span className="text-caption text-accent-text">{translateUi('owner')}</span>
+                  : <Button type="button" variant="ghost" size="xs" onClick={() => setDialog({ owner: m })}>{translateUi('assignOwner')}</Button>}
               </li>
             ))}
           </ul>
-          {loadMoreError && <p role="alert" className="text-center text-caption text-red-text">Não foi possível carregar mais membros.</p>}
+          {loadMoreError && <p role="alert" className="text-center text-caption text-red-text">{translateUi('couldNotLoadMoreMembers')}</p>}
           {nextCursor && (
             <Button type="button" variant="ghost" size="sm" className="self-center" disabled={loadingMore} onClick={() => void loadMoreMembers()}>
-              {loadingMore ? 'Carregando…' : loadMoreError ? 'Tentar de novo' : 'Carregar mais'}
+              {loadingMore ? translateUi('loading') : loadMoreError ? translateUi('tryAgain') : translateUi('loadMore')}
             </Button>
           )}
         </AdminSection>
       )}
 
       {tab === 'channels' && (
-        <AdminSection title="Canais" description="Os canais do servidor, na ordem em que aparecem.">
+        <AdminSection title={translateUi('channels')} description={translateUi('theServerChannelsInTheOrderTheyAppear')}>
           <ul className="flex flex-col divide-y divide-border-divider">
             {detail.channels.map((channel) => (
               <li key={channel.id} className="flex items-center gap-2 py-2 text-label text-text-primary">
                 {channel.type === 'voice' ? <SpeakerHighIcon size={18} className="flex-none text-text-muted" aria-hidden /> : <HashIcon size={18} className="flex-none text-text-muted" aria-hidden />}
                 <span className="min-w-0 flex-1 truncate">{channel.name}</span>
-                <span className="text-caption text-text-muted">{channel.type === 'voice' ? 'Voz' : 'Texto'}</span>
+                <span className="text-caption text-text-muted">{channel.type === 'voice' ? translateUi('voice') : translateUi('text')}</span>
               </li>
             ))}
           </ul>
@@ -170,23 +173,23 @@ function ServerDetail({ id }: { id: string }) {
 
       {tab === 'moderation' && (
         <>
-          <AdminSection title="Acesso ao servidor" description="O que a conta consegue fazer na instância. Toda ação pede um motivo e fica registrada.">
+          <AdminSection title={translateUi('serverAccess')} description={translateUi('whatTheAccountCanDoInTheInstanceEveryActionAsks')}>
             {suspended ? (
-              <AdminActionRow title="Servidor suspenso" description={`Motivo: “${server.statusReason}”. Ninguém lê, escreve, baixa mídia ou entra em chamada.`}>
-                <Button type="button" size="sm" onClick={() => setDialog('reactivate')}>Reativar servidor</Button>
+              <AdminActionRow title={translateUi('suspendedServer')} description={translateUi('reasonStatusreasonNoOneReadsWritesLowMediaOrCalls', { statusReason: server.statusReason })}>
+                <Button type="button" size="sm" onClick={() => setDialog('reactivate')}>{translateUi('reactivateServer')}</Button>
               </AdminActionRow>
             ) : (
               <AdminActionRow
-                title="Suspender o servidor"
-                description="Os membros continuam vendo o servidor na lista, mas ninguém lê, escreve, baixa mídia ou entra em chamada. Chamadas em andamento são encerradas."
+                title={translateUi('suspendServer')}
+                description={translateUi('membersContinueToViewTheServerOnTheListButNo')}
               >
-                <Button type="button" size="sm" variant="secondary" onClick={() => setDialog('suspend')}>Suspender servidor</Button>
+                <Button type="button" size="sm" variant="secondary" onClick={() => setDialog('suspend')}>{translateUi('suspendServer2')}</Button>
               </AdminActionRow>
             )}
           </AdminSection>
-          <AdminSection danger title="Zona de perigo" description="Ações que não têm volta.">
-            <AdminActionRow title="Excluir o servidor" description="Definitivo: apaga o servidor, os canais, as mensagens e os arquivos. Não há como desfazer.">
-              <Button type="button" size="sm" variant="destructive" onClick={() => setDialog('delete')}>Excluir servidor</Button>
+          <AdminSection danger title={translateUi('dangerZone')} description={translateUi('actionsThatHaveNoTurningBack')}>
+            <AdminActionRow title={translateUi('deleteServer')} description={translateUi('definitiveDeletesTheServerChannelsMessagesAndFilesThereIsNo')}>
+              <Button type="button" size="sm" variant="destructive" onClick={() => setDialog('delete')}>{translateUi('deleteServer2')}</Button>
             </AdminActionRow>
           </AdminSection>
         </>
@@ -194,19 +197,19 @@ function ServerDetail({ id }: { id: string }) {
 
       {tab === 'history' && <ServerHistory id={server.id} revision={detail.history[0]?.id ?? ''} />}
 
-      <ReasonDialog open={dialog === 'suspend'} onOpenChange={(o) => !o && setDialog(null)} title="Suspender servidor"
-        description="Os membros continuam vendo o servidor na lista, mas ninguém lê, escreve, baixa mídia ou entra em chamada. Chamadas em andamento são encerradas."
-        confirmLabel="Suspender" destructive onSubmit={(reason) => mutate(() => suspendServer(server.id, reason))} />
-      <ReasonDialog open={dialog === 'reactivate'} onOpenChange={(o) => !o && setDialog(null)} title="Reativar servidor"
-        description="O acesso dos membros é restaurado." confirmLabel="Reativar servidor" onSubmit={(reason) => mutate(() => reactivateServer(server.id, reason))} />
-      <ReasonDialog open={dialog === 'delete'} onOpenChange={(o) => !o && setDialog(null)} title="Excluir servidor"
-        description="Definitivo: apaga o servidor, os canais, as mensagens e os arquivos. Não há como desfazer." confirmLabel="Excluir para sempre" destructive
+      <ReasonDialog open={dialog === 'suspend'} onOpenChange={(o) => !o && setDialog(null)} title={translateUi('suspendServer2')}
+        description={translateUi('membersContinueToViewTheServerOnTheListButNo')}
+        confirmLabel={translateUi('suspend')} destructive onSubmit={(reason) => mutate(() => suspendServer(server.id, reason))} />
+      <ReasonDialog open={dialog === 'reactivate'} onOpenChange={(o) => !o && setDialog(null)} title={translateUi('reactivateServer')}
+        description={translateUi('membersAccessIsRestored')} confirmLabel={translateUi('reactivateServer')} onSubmit={(reason) => mutate(() => reactivateServer(server.id, reason))} />
+      <ReasonDialog open={dialog === 'delete'} onOpenChange={(o) => !o && setDialog(null)} title={translateUi('deleteServer2')}
+        description={translateUi('definitiveDeletesTheServerChannelsMessagesAndFilesThereIsNo')} confirmLabel={translateUi('deleteForever')} destructive
         confirmText={server.name.trim() || server.id} onSubmit={async (reason, confirm) => { await deleteServer(server.id, reason, confirm); setDeleted(true); }} />
-      <ReasonDialog open={ownerDialog !== null} onOpenChange={(o) => !o && setDialog(null)} title="Atribuir dono"
+      <ReasonDialog open={ownerDialog !== null} onOpenChange={(o) => !o && setDialog(null)} title={translateUi('assignOwner')}
         description={ownerDialog
-          ? `${server.ownerUsername ? `Dono atual: @${server.ownerUsername}.` : 'O servidor está sem dono.'} Novo dono: @${ownerDialog.user.username}. Quem era dono passa a membro. Você não entra no servidor.`
+          ? `${server.ownerUsername ? `Dono atual: @${server.ownerUsername}.` : translateUi('theServerSOutOfControl')} Novo dono: @${ownerDialog.user.username}. Quem era dono passa a membro. Você não entra no servidor.`
           : ''}
-        confirmLabel="Atribuir" onSubmit={(reason) => (ownerDialog ? mutate(() => assignServerOwner(server.id, ownerDialog.user.id, reason)) : Promise.resolve())} />
+        confirmLabel={translateUi('assign')} onSubmit={(reason) => (ownerDialog ? mutate(() => assignServerOwner(server.id, ownerDialog.user.id, reason)) : Promise.resolve())} />
     </div>
   );
 }

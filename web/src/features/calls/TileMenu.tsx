@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowsClockwiseIcon, ArrowsInIcon, ArrowsOutIcon, CrosshairIcon, EyeIcon, EyeSlashIcon, FlipHorizontalIcon, GaugeIcon, PauseIcon, PictureInPictureIcon, PlayIcon, ScreencastIcon, SpeakerHighIcon, SpeakerSlashIcon, UserIcon, UserMinusIcon, VideoCameraSlashIcon } from '@/shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 
@@ -19,7 +20,7 @@ import { TurboMenuGroup, TurboMenuItem } from '@/features/turbo/TurboMenuGroup';
 import { useHasTurbo } from '@/features/turbo/useTurbo';
 import type { ShareQualityId } from './shareQualityPresets';
 import { ShareQualityIcon } from './ShareQualityIcon';
-import { SHARE_QUALITY_LABEL } from './callText';
+import { getShareQualityLabel } from './callText';
 
 type StatsCapableTrack = { getRTCStatsReport?: () => Promise<RTCStatsReport | undefined> };
 
@@ -74,6 +75,7 @@ interface TileMenuProps {
 }
 
 export function TileMenu({ onOpenProfile }: TileMenuProps) {
+  const { t: translateUi } = useTranslation('calls');
   const {
     dispatch, menuTarget, closeTileMenu, tileDomRegistry, showStats, kickFromCall,
     activeCallConversationId, conversations, mirrorCameraPreview, setMirrorCameraPreview, stopCamera,
@@ -218,24 +220,24 @@ export function TileMenu({ onOpenProfile }: TileMenuProps) {
       >
         <DropdownMenuItem onClick={toggleFocus}>
           <CrosshairIcon size={16} />
-              <span>{isFocused ? 'Sair do foco' : 'Focar'}</span>
+              <span>{isFocused ? translateUi('exitFocusView') : 'Focar'}</span>
         </DropdownMenuItem>
         {targetUserId && (
           <DropdownMenuItem onClick={handleOpenProfile}>
             <UserIcon size={16} />
-            <span>Ver perfil</span>
+            <span>{translateUi('viewProfile')}</span>
           </DropdownMenuItem>
         )}
         {(kind !== 'screen' || isMe || watching || isTileFullscreen) && (
           <DropdownMenuItem onClick={toggleTileFullscreen}>
             {isTileFullscreen ? <ArrowsInIcon size={16} /> : <ArrowsOutIcon size={16} />}
-            <span>{isTileFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}</span>
+            <span>{isTileFullscreen ? translateUi('exitFullScreen') : translateUi('fullScreen')}</span>
           </DropdownMenuItem>
         )}
         {pipSupported && (
           <DropdownMenuItem onClick={togglePip}>
             <PictureInPictureIcon size={16} />
-              <span>{inPip ? 'Sair do picture-in-picture' : 'Picture-in-picture'}</span>
+              <span>{inPip ? translateUi('quitPictureInPicture') : 'Picture-in-picture'}</span>
           </DropdownMenuItem>
         )}
 
@@ -244,11 +246,11 @@ export function TileMenu({ onOpenProfile }: TileMenuProps) {
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => setMirrorCameraPreview(!mirrorCameraPreview)}>
               <FlipHorizontalIcon size={16} />
-              <span>{mirrorCameraPreview ? 'Parar de espelhar minha prévia' : 'Espelhar minha prévia'}</span>
+              <span>{mirrorCameraPreview ? translateUi('stopMirroringMyPreview') : translateUi('mirrorMyPreview')}</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={stopCamera}>
               <VideoCameraSlashIcon size={16} />
-              <span>Desligar câmera</span>
+              <span>{translateUi('turnOffCamera')}</span>
             </DropdownMenuItem>
           </>
         )}
@@ -257,7 +259,7 @@ export function TileMenu({ onOpenProfile }: TileMenuProps) {
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleToggleHiddenForMe}>
               <EyeSlashIcon size={16} />
-              <span>{isHiddenForMe ? 'Restaurar vídeo' : 'Ocultar vídeo para mim'}</span>
+              <span>{isHiddenForMe ? translateUi('restoreVideo') : translateUi('hideVideoForMe')}</span>
             </DropdownMenuItem>
           </>
         )}
@@ -266,23 +268,23 @@ export function TileMenu({ onOpenProfile }: TileMenuProps) {
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => void changeSource()}>
               <ArrowsClockwiseIcon size={16} />
-              <span>Trocar fonte</span>
+              <span>{translateUi('swapFont')}</span>
             </DropdownMenuItem>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
                 <GaugeIcon size={16} />
-                <span>Qualidade</span>
+                <span>{translateUi('quality')}</span>
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent container={fullscreenElement ?? undefined}>
                 <DropdownMenuRadioGroup value={effectiveShareQuality(shareQuality, turbo)} onValueChange={(v) => setShareQuality(v as ShareQualityId)}>
                   {(turbo ? [...FREE_SHARE_QUALITIES, ...TURBO_SHARE_QUALITIES] : FREE_SHARE_QUALITIES).map((id) => (
-                    <DropdownMenuRadioItem key={id} value={id}><ShareQualityIcon id={id} /><span>{SHARE_QUALITY_LABEL[id]}</span></DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem key={id} value={id}><ShareQualityIcon id={id} /><span>{getShareQualityLabel(translateUi)[id]}</span></DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
                 {!turbo && (
                   <TurboMenuGroup>
                     {TURBO_SHARE_QUALITIES.map((id) => (
-                      <TurboMenuItem key={id} feature="streamQuality" label={SHARE_QUALITY_LABEL[id]} icon={<ShareQualityIcon id={id} />} />
+                      <TurboMenuItem key={id} feature="streamQuality" label={getShareQualityLabel(translateUi)[id]} icon={<ShareQualityIcon id={id} />} />
                     ))}
                   </TurboMenuGroup>
                 )}
@@ -290,11 +292,11 @@ export function TileMenu({ onOpenProfile }: TileMenuProps) {
             </DropdownMenuSub>
             <DropdownMenuItem onClick={() => void (isSharePaused ? resumeSharePreview() : pauseSharePreview())}>
               {isSharePaused ? <PlayIcon size={16} /> : <PauseIcon size={16} />}
-              <span>{isSharePaused ? 'Retomar prévia' : 'Pausar prévia'}</span>
+              <span>{isSharePaused ? translateUi('resumePreview') : translateUi('pausePreview')}</span>
             </DropdownMenuItem>
             <DropdownMenuItem variant="destructive" onClick={handleStopSharing}>
               <ScreencastIcon size={16} />
-              <span>Encerrar compartilhamento</span>
+              <span>{translateUi('stopSharing2')}</span>
             </DropdownMenuItem>
           </>
         )}
@@ -303,7 +305,7 @@ export function TileMenu({ onOpenProfile }: TileMenuProps) {
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleToggleWatch} disabled={!media.screenShareId}>
               {watching ? <EyeSlashIcon size={16} /> : <EyeIcon size={16} />}
-              <span>{watching ? 'Parar de assistir' : 'Assistir'}</span>
+              <span>{watching ? translateUi('stopWatching') : 'Assistir'}</span>
             </DropdownMenuItem>
           </>
         )}
@@ -315,12 +317,12 @@ export function TileMenu({ onOpenProfile }: TileMenuProps) {
               <button
                 type="button"
                 onClick={toggleMute}
-                aria-label={muted ? 'Reativar áudio' : 'Silenciar áudio'}
+                aria-label={muted ? translateUi('reactivateAudio') : translateUi('silenceAudio')}
                 className="relative flex-none touch-target rounded-sm text-text-secondary transition-colors focus-ring hover:text-text-primary"
               >
                 {muted ? <SpeakerSlashIcon size={16} /> : <SpeakerHighIcon size={16} />}
               </button>
-              <Slider aria-label="Volume" value={[volume]} onValueChange={handleVolumeChange} min={0} max={100} />
+              <Slider aria-label={translateUi('volume')} value={[volume]} onValueChange={handleVolumeChange} min={0} max={100} />
             </div>
           </>
         )}
@@ -329,7 +331,7 @@ export function TileMenu({ onOpenProfile }: TileMenuProps) {
             <DropdownMenuSeparator />
             <div className="select-none space-y-0.5 px-2.5 py-2 text-caption text-text-muted">
               <div>{`Bitrate: ${bitrateKbps} kbps`}</div>
-              {resolution && <div>{`Resolução: ${resolution}`}</div>}
+              {resolution && <div>{translateUi('resolutionResolution', { resolution })}</div>}
               {isMe && <div>{`No ar: ${formatElapsed(elapsedSec)}`}</div>}
             </div>
           </>
@@ -339,7 +341,7 @@ export function TileMenu({ onOpenProfile }: TileMenuProps) {
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={handleKick}>
               <UserMinusIcon size={16} />
-              <span>Remover da chamada</span>
+              <span>{translateUi('removeFromCall')}</span>
             </DropdownMenuItem>
           </>
         )}

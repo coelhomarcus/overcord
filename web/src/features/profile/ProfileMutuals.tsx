@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 
 import { Avatar } from '@/shared/Avatar';
 import type { ProfileDetails } from '@/shared/api/api';
@@ -20,6 +21,7 @@ export function ProfileMutuals({ details, onOpen, ringClassName, className }: {
   ringClassName: string;
   className?: string;
 }) {
+  const { t: translateUi } = useTranslation('profile');
   const friends = details?.mutualFriends;
   const servers = details?.mutualServers;
   const hasFriends = !!friends && friends.total > 0;
@@ -37,13 +39,13 @@ export function ProfileMutuals({ details, onOpen, ringClassName, className }: {
               ))}
             </span>
           )}
-          <span className="truncate">{plural(friends.total, `${friends.total} amigo mútuo`, `${friends.total} amigos mútuos`)}</span>
+          <span className="truncate">{plural(friends.total, translateUi('totalMutualFriend', { total: friends.total }), translateUi('totalMutualFriends', { total: friends.total }))}</span>
         </button>
       )}
       {hasFriends && hasServers && <span aria-hidden>•</span>}
       {hasServers && (
         <button type="button" onClick={onOpen} className={LINK}>
-          <span className="truncate">{plural(servers.total, `${servers.total} servidor mútuo`, `${servers.total} servidores mútuos`)}</span>
+          <span className="truncate">{plural(servers.total, translateUi('totalMutualServer', { total: servers.total }), translateUi('totalMutualServers', { total: servers.total }))}</span>
         </button>
       )}
     </p>

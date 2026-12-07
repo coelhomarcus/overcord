@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, Route, Routes, RouterProvider, useLocation, useNavigate, useParams } from 'react-router';
 import type { CSSProperties } from 'react';
@@ -114,6 +115,7 @@ function currentPath(): string {
 }
 
 function Shell() {
+  const { t: translateUi } = useTranslation('appUi');
   const {
     dispatch, livekitRoom, callSubscriptions, closeTileMenu, sendWs, retryConnection, notifyActiveView, registerRequestChatView, registerOpenCall,
     activeCallConversationId, activeConversationId, joinCall, leaveCall, toggleMicMuted, conversations, allUsers, servers,
@@ -273,12 +275,12 @@ function Shell() {
     if (!stageConversationId || showStage || pendingStageRef.current !== stageConversationId || joinFailedId === stageConversationId) return;
     const timeout = window.setTimeout(() => {
       pendingStageRef.current = null;
-      dispatch({ type: 'SET_CALL_JOIN_ERROR', error: { conversationId: stageConversationId, message: 'A chamada demorou para conectar. Tente novamente.' } });
+      dispatch({ type: 'SET_CALL_JOIN_ERROR', error: { conversationId: stageConversationId, message: translateUi('theCallTookALongTimeToConnect') } });
       void leaveCall();
       if (dmStageId) navigate(ROUTES.direct(dmStageId), { replace: true });
     }, 20_000);
     return () => window.clearTimeout(timeout);
-  }, [stageConversationId, dmStageId, showStage, joinFailedId, dispatch, leaveCall, navigate]);
+  }, [stageConversationId, dmStageId, showStage, joinFailedId, dispatch, leaveCall, navigate, translateUi]);
   function cancelPendingCall() {
     const joiningThisCall = !!stageConversationId && pendingStageRef.current === stageConversationId;
     pendingStageRef.current = null;

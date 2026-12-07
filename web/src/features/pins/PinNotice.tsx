@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { PushPinIcon } from '@/shared/ui/icons';
 
 import { formatTime } from '@/shared/lib/formatChatTime';
@@ -11,6 +12,7 @@ const LINK = 'rounded-sm font-medium text-text-primary focus-ring hover:underlin
 /** "Marcus fixou uma mensagem neste canal.": the line a pin leaves in the
  * timeline, with a way to the message and one to every pin. */
 export function PinNotice({ message, onJumpTo }: { message: ChatMessage; onJumpTo: (msgId: number) => void }) {
+  const { t: translateUi } = useTranslation('pins');
   const timeFormat = useTimeFormat();
   const { allUsers, conversations } = useRoom('allUsers', 'conversations');
   const name = (message.id ? allUsers.get(message.id)?.displayName : undefined) ?? message.name;
@@ -24,10 +26,10 @@ export function PinNotice({ message, onJumpTo }: { message: ChatMessage; onJumpT
       <p className="min-w-0 flex-1">
         <strong className="font-medium text-text-primary">{name}</strong>
         {pinnedId === null
-          ? ' fixou uma mensagem que foi apagada.'
-          : <> fixou <button type="button" onClick={() => onJumpTo(pinnedId)} className={LINK}>uma mensagem</button> {direct ? 'nesta conversa.' : 'neste canal.'}</>}
+          ? translateUi('fixedAMessageThatWasDeleted')
+          : <> {translateUi('pinned')} <button type="button" onClick={() => onJumpTo(pinnedId)} className={LINK}>{translateUi('aMessage')}</button> {direct ? translateUi('inThisConversation') : translateUi('onThisChannel')}</>}
         {' '}
-        <button type="button" onClick={() => openPinsPanel(message.conversationId)} className={LINK}>Ver todas as mensagens fixadas.</button>
+        <button type="button" onClick={() => openPinsPanel(message.conversationId)} className={LINK}>{translateUi('seeAllFixedMessages')}</button>
         {' '}
         <time className="select-none text-caption text-text-muted" dateTime={new Date(message.ts).toISOString()}>{formatTime(message.ts, timeFormat)}</time>
       </p>

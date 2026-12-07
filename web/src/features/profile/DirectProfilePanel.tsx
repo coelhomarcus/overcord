@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { AtIcon } from '@/shared/ui/icons';
 
 import { Avatar } from '@/shared/Avatar';
@@ -53,16 +54,17 @@ function DirectProfileSkeleton({ label }: { label: string }) {
  * when, and what you have in common in one line, with the full profile one
  * click away. */
 export function DirectProfilePanel({ user, onOpenProfile }: { user: PublicUser; onOpenProfile: (userId: string) => void }) {
+  const { t: translateUi } = useTranslation('profile');
   const { status, details } = useProfileDetails(user.id);
   const theme = profileThemeProps(user.profileStyle, THEME_HOLD.panel);
 
   return (
     // Discord's profile beside a DM: a card of its own, inset from the edges,
     // rather than a column ruled off from the chat
-    <aside aria-label="Perfil do usuário" className="flex h-full w-[340px] flex-none flex-col p-2 pl-0">
+    <aside aria-label={translateUi('userProfile')} className="flex h-full w-[340px] flex-none flex-col p-2 pl-0">
       <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-border-subtle bg-bg-card', theme.className)} style={theme.style}>
       {/* a failed read shows the panel without what it could not read, rather than a skeleton forever */}
-      {status === 'loading' ? <DirectProfileSkeleton label="Carregando perfil…" /> : (<>
+      {status === 'loading' ? <DirectProfileSkeleton label={translateUi('loadingProfile')} /> : (<>
       <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="w-full flex-none" style={{ ...bannerStyle(user), aspectRatio: BANNER_ASPECT_RATIO }} />
       <div className="relative px-4 pb-4">
@@ -98,7 +100,7 @@ export function DirectProfilePanel({ user, onOpenProfile }: { user: PublicUser; 
           )}
           {details && (
             <div className={SECTION}>
-              <h3 className="text-caption font-semibold text-text-primary">Membro desde</h3>
+              <h3 className="text-caption font-semibold text-text-primary">{translateUi('memberSince')}</h3>
               <p className="text-label text-text-secondary">{formatProfileDate(details.memberSince)}</p>
             </div>
           )}
@@ -106,7 +108,7 @@ export function DirectProfilePanel({ user, onOpenProfile }: { user: PublicUser; 
       </div>
       </div>
       <div className="flex-none p-4 pt-2">
-        <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => onOpenProfile(user.id)}>Ver perfil completo</Button>
+        <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => onOpenProfile(user.id)}>{translateUi('seeFullProfile')}</Button>
       </div>
       </>)}
       </div>

@@ -43,7 +43,7 @@ export function AppearanceSettings() {
   return (
     <SettingsSections>
       <SettingsSection id="language" title={t('common:language')} description={t('languageHelp')}>
-        <LanguageSelect hideLabel />
+        <LanguageSelect hideLabel saveForNotifications />
       </SettingsSection>
 
       <SettingsSection id="theme" title={t('theme')} description={t('themeDescription')}>

@@ -27,8 +27,8 @@ async function handleStatus(request: FastifyRequest, reply: FastifyReply): Promi
 
 function rateLimited(reply: FastifyReply, retryAt: Date): void {
   reply.header('Retry-After', String(Math.max(1, Math.ceil((retryAt.getTime() - Date.now()) / 1000))));
-  sendJson(reply, 429, {
-    error: { code: 'rate_limited', message: 'Você já pediu uma cópia dos seus dados hoje. Tente novamente mais tarde.', retryAt: retryAt.toISOString() },
+  sendError(reply, 429, 'rate_limited', 'Você já pediu uma cópia dos seus dados hoje. Tente novamente mais tarde.', {
+    retryAt: retryAt.toISOString(),
   });
 }
 

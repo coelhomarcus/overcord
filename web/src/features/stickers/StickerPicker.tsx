@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CircleNotchIcon, ClockIcon, LockSimpleIcon, MagnifyingGlassIcon, PlusIcon, StickerIcon } from '@/shared/ui/icons';
 import { useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
@@ -17,7 +18,7 @@ import { Emoji } from '@/features/emoji/Emoji';
 import { TurboBadge } from '@/features/turbo/TurboBadge';
 import { openTurboUpsell } from '@/features/turbo/turboUpsell';
 import { useExpressionLock } from '@/features/turbo/useExpressionLock';
-import { TURBO_LOCKED_LABEL } from '@/features/turbo/turboText';
+import { getTurboLockedLabel } from '@/features/turbo/turboText';
 
 const COLUMNS = 4;
 
@@ -38,6 +39,8 @@ type Cell = { section: number; index: number };
  * what is under the pointer or the keyboard. The search field keeps focus:
  * arrows move through the stickers, Enter sends. */
 export function StickerPicker({ onPick, className, autoFocus = true, serverId }: StickerPickerProps) {
+  const { t: translateTurbo } = useTranslation('turbo');
+  const { t: translateUi } = useTranslation('stickers');
   const pickerId = useId();
   const accountId = useOptionalRoomSelector((room) => room.state.me.userId) ?? null;
   const roomServers = useOptionalRoomSelector((room) => room.servers);
@@ -63,7 +66,7 @@ export function StickerPicker({ onPick, className, autoFocus = true, serverId }:
   const searching = query.trim().length > 0;
 
   const sectionLabel = (section: StickerSection): string => {
-    if (section.kind === 'frequent') return 'Utilizadas com frequência';
+    if (section.kind === 'frequent') return translateUi('frequentlyUsed');
     if (section.kind === 'results') return 'Resultados';
     return serverById.get(section.serverId)?.name ?? '';
   };
@@ -179,8 +182,8 @@ export function StickerPicker({ onPick, className, autoFocus = true, serverId }:
             value={query}
             onChange={(event) => { setQuery(event.target.value); setActive(event.target.value.trim() ? { section: 0, index: 0 } : null); }}
             onKeyDown={handleKeyDown}
-            placeholder="Encontre a figurinha perfeita"
-            aria-label="Buscar figurinha"
+            placeholder={translateUi('findThePerfectFigurine')}
+            aria-label={translateUi('searchForAFigurine')}
             aria-controls={`${pickerId}-grid`}
             aria-activedescendant={active && sections[active.section] && active.index < cellCount(sections[active.section]!) ? cellId(active) : undefined}
             className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-text-faint [&::-webkit-search-cancel-button]:hidden"
@@ -190,7 +193,7 @@ export function StickerPicker({ onPick, className, autoFocus = true, serverId }:
 
       <div className="flex min-h-0 flex-1 border-t border-border-divider">
         {navSections.length > 0 && (
-          <nav aria-label="Seções de figurinhas" className="flex w-12 flex-none flex-col items-center gap-1 overflow-y-auto overscroll-contain border-r border-border-divider bg-bg-secondary/40 py-2 [scrollbar-width:none]">
+          <nav aria-label={translateUi('sectionsOfCards')} className="flex w-12 flex-none flex-col items-center gap-1 overflow-y-auto overscroll-contain border-r border-border-divider bg-bg-secondary/40 py-2 [scrollbar-width:none]">
             {navSections.map((section, index) => {
               const key = stickerSectionKey(section);
               const isActive = key === highlighted;
@@ -222,15 +225,15 @@ export function StickerPicker({ onPick, className, autoFocus = true, serverId }:
           onPointerLeave={() => setHovered(null)}
           className="relative min-w-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2"
         >
-          {loading && <div className="absolute inset-0 grid place-items-center text-text-muted"><CircleNotchIcon size={18} className="animate-spin" aria-label="Carregando figurinhas…" /></div>}
-          {!loading && myStickers.status === 'error' && <p className="p-6 text-center text-label text-text-muted">Não foi possível carregar as figurinhas.</p>}
+          {loading && <div className="absolute inset-0 grid place-items-center text-text-muted"><CircleNotchIcon size={18} className="animate-spin" aria-label={translateUi('loadingFigurines')} /></div>}
+          {!loading && myStickers.status === 'error' && <p className="p-6 text-center text-label text-text-muted">{translateUi('couldNotLoadFigurines')}</p>}
           {!loading && myStickers.status === 'ready' && sections.length === 0 && (
             <div className="flex flex-col items-center gap-2 p-6 text-center">
               <StickerIcon size={32} className="text-text-faint" aria-hidden />
-              <p className="text-label text-text-muted">{searching ? 'Nenhuma figurinha encontrada.' : 'Nenhuma figurinha ainda. Elas são adicionadas nas configurações de um servidor.'}</p>
+              <p className="text-label text-text-muted">{searching ? translateUi('noFigurinesFound') : translateUi('noFiguresYetTheyAreAddedInAServerSettings')}</p>
             </div>
           )}
-          <div id={`${pickerId}-grid`} role="grid" aria-label="Figurinhas">
+          <div id={`${pickerId}-grid`} role="grid" aria-label={translateUi('figurines')}>
             {sections.map((section, sectionIndex) => {
               const key = stickerSectionKey(section);
               const label = sectionLabel(section);
@@ -255,7 +258,7 @@ export function StickerPicker({ onPick, className, autoFocus = true, serverId }:
                           type="button"
                           role="gridcell"
                           tabIndex={-1}
-                          aria-label={locked ? `${sticker.name}, ${TURBO_LOCKED_LABEL.toLowerCase()}` : sticker.name}
+                          aria-label={locked ? `${sticker.name}, ${getTurboLockedLabel(translateTurbo).toLowerCase()}` : sticker.name}
                           aria-selected={isActive}
                           onClick={() => pick(sticker)}
                           onPointerEnter={() => setHovered(sticker)}
@@ -276,7 +279,7 @@ export function StickerPicker({ onPick, className, autoFocus = true, serverId }:
                         role="gridcell"
                         tabIndex={-1}
                         aria-selected={active?.section === sectionIndex && active.index === section.stickers.length}
-                        aria-label={`Adicionar figurinha em ${label}`}
+                        aria-label={translateUi('addFigurineOnLabel', { label })}
                         onClick={() => addTo(section.serverId)}
                         className={cn(
                           'm-1.5 grid aspect-square place-items-center rounded-lg border border-dashed border-border-strong text-text-muted transition-colors duration-100 hover:border-text-secondary hover:text-text-primary',
@@ -301,14 +304,14 @@ export function StickerPicker({ onPick, className, autoFocus = true, serverId }:
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-label font-semibold text-text-primary">{preview.name}</span>
               <span className="truncate text-caption text-text-muted">
-                {lockedServer(preview.serverId) ? `${TURBO_LOCKED_LABEL} · De ${serverById.get(preview.serverId)?.name ?? ''}` : `De ${serverById.get(preview.serverId)?.name ?? ''}`}
+                {lockedServer(preview.serverId) ? `${getTurboLockedLabel(translateTurbo)} · De ${serverById.get(preview.serverId)?.name ?? ''}` : `De ${serverById.get(preview.serverId)?.name ?? ''}`}
               </span>
             </div>
             {/* off-scale: an emoji glyph, sized to its box, not type */}
             <span aria-hidden className="flex-none text-[22px] leading-none"><Emoji emoji={preview.emoji} /></span>
           </>
         ) : (
-          <span className="truncate text-caption text-text-muted">Passe o cursor sobre uma figurinha para ver o nome</span>
+          <span className="truncate text-caption text-text-muted">{translateUi('passTheCursorOverAFigurineToSeeTheName')}</span>
         )}
       </div>
     </div>

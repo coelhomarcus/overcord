@@ -1,3 +1,4 @@
+import { createServer } from '../../fixtures/api';
 import { enableAuthenticator, signInAdminThroughApi } from '../../fixtures/admin';
 import { expect, test } from '../../fixtures/test';
 import { ADMIN_URL, grantAdmin } from '../../stack/stack';
@@ -40,4 +41,22 @@ test('the admin uses its own language preference for sign-in and navigation', as
 
   const app = await admin.app();
   await expect(app.page.getByRole('heading', { name: 'Friends', exact: true })).toBeVisible();
+});
+
+test('the chat composer follows the chosen language', async ({ users }) => {
+  const member = await users.create('member', { language: 'en' });
+  const server = await createServer(member.api, 'E2E translated chat');
+  const app = await member.app();
+  const page = app.page;
+  const channel = `/channels/${server.id}/${server.text.id}`;
+
+  await page.goto(channel);
+  await expect(page.getByPlaceholder(`Message #${server.text.name}`)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Insert emoji', exact: true })).toBeAttached();
+
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('link', { name: 'Appearance', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('pt-BR');
+  await page.goto(channel);
+  await expect(page.getByPlaceholder(`Conversar em #${server.text.name}`)).toBeVisible();
 });

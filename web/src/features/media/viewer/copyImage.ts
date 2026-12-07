@@ -1,3 +1,4 @@
+import { i18n as uiI18n } from '@/shared/i18n';
 import { announce } from '@/shared/lib/announce';
 
 /** Whether this browser can put a picture on the clipboard at all. */
@@ -30,6 +31,6 @@ export async function copyImageToClipboard(src: string): Promise<boolean> {
   } catch {
     return false;
   }
-  announce('Copiado');
+  announce(uiI18n.t('media:copied'));
   return true;
 }

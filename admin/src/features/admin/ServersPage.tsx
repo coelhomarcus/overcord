@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ClockCounterClockwiseIcon } from '@/shared/ui/icons';
 import { useCallback } from 'react';
 import { useLocation } from 'react-router';
@@ -30,11 +31,12 @@ const QUERY: QuerySchema<'q' | 'filter'> = {
 };
 
 function RowActions({ server }: { server: AdminServerRow }) {
-  const name = server.name || `${'Servidor'.toLowerCase()} sem nome`;
+  const { t: translateUi } = useTranslation('community');
+  const name = server.name || translateUi('value1Unnamed', { value1: translateUi('server').toLowerCase() });
   return (
     <div className="flex items-center justify-end gap-0.5">
-      <CopyIdButton id={server.id} label={`Copiar ID de ${name}`} />
-      <AppLink to={`/admin/audit?targetId=${encodeURIComponent(server.id)}`} aria-label={`Ver histórico de ${name}`} className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}>
+      <CopyIdButton id={server.id} label={translateUi('copyNameId', { name })} />
+      <AppLink to={`/admin/audit?targetId=${encodeURIComponent(server.id)}`} aria-label={translateUi('seeNameHistory', { name })} className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}>
         <ClockCounterClockwiseIcon size={16} aria-hidden />
       </AppLink>
     </div>
@@ -42,21 +44,24 @@ function RowActions({ server }: { server: AdminServerRow }) {
 }
 
 function ServerIdentity({ server, from }: { server: AdminServerRow; from: { from: string } }) {
+  const { t: translateUi } = useTranslation('community');
   return (
     <AppLink to={`/admin/servers/${server.id}`} state={from} className="flex min-w-0 items-center gap-3 rounded-md focus-ring">
       <ServerIcon id={server.id} name={server.name} icon={server.icon} size={36} active />
-      <span className="block min-w-0 truncate text-body font-medium text-text-primary">{server.name || `${'Servidor'.toLowerCase()} sem nome`}</span>
+      <span className="block min-w-0 truncate text-body font-medium text-text-primary">{server.name || translateUi('value1Unnamed', { value1: translateUi('server').toLowerCase() })}</span>
     </AppLink>
   );
 }
 
 /** A server with no owner is a condition, not a status: it gets its own mark so it can't be mistaken for a suspension. */
 function Owner({ server }: { server: AdminServerRow }) {
-  if (!server.ownerId) return <span className="inline-flex rounded-sm bg-yellow/15 px-1.5 py-0.5 text-micro font-medium text-yellow">Sem dono</span>;
+  const { t: translateCommunityText } = useTranslation('community');
+  if (!server.ownerId) return <span className="inline-flex rounded-sm bg-yellow/15 px-1.5 py-0.5 text-micro font-medium text-yellow">{translateCommunityText('noOwner')}</span>;
   return <AppLink to={`/admin/users/${server.ownerId}`} className="block max-w-full truncate text-text-secondary hover:underline">@{server.ownerUsername}</AppLink>;
 }
 
 export function ServersPage() {
+  const { t: translateUi } = useTranslation('community');
   const { filters, update, clear, active, identity } = useAdminQuery(QUERY);
   const { pathname, search } = useLocation();
   const tableFits = useAdminTableFits(840);
@@ -70,23 +75,23 @@ export function ServersPage() {
 
   return (
     <div className="flex flex-col gap-5 @[760px]:gap-6">
-      <AdminPageTitle title="Servidores" description="Todos os servidores da instância, com dono, membros e situação." />
+      <AdminPageTitle title={translateUi('servers')} description={translateUi('allServersOfTheInstanceWithOwnerMembersAndSituation')} />
       <AdminListToolbar
-        search={{ value: query, onChange: setQuery, placeholder: 'Buscar por nome ou ID', label: 'Buscar servidores' }}
+        search={{ value: query, onChange: setQuery, placeholder: translateUi('searchByNameOrId'), label: translateUi('searchServers') }}
         filters={(
-          <AdminSelectField<StatusFilter> label="Estado" value={filter} onChange={(next) => update({ filter: next })}
-            options={[{ value: 'all', label: 'Todos' }, { value: 'active', label: 'Ativas' }, { value: 'suspended', label: 'Suspensas' }, { value: 'orphan', label: 'Sem dono' }]} />
+          <AdminSelectField<StatusFilter> label={translateUi('status2')} value={filter} onChange={(next) => update({ filter: next })}
+            options={[{ value: 'all', label: translateUi('all') }, { value: 'active', label: translateUi('active') }, { value: 'suspended', label: translateUi('suspended') }, { value: 'orphan', label: translateUi('noOwner') }]} />
         )}
         loading={list.status === 'loading'}
-        summary={list.status === 'ready' && list.items.length > 0 ? `${list.items.length} ${plural(list.items.length, 'servidor carregado', 'servidores carregados')}${list.hasMore ? ' (há mais resultados)' : ''}` : undefined}
+        summary={list.status === 'ready' && list.items.length > 0 ? `${list.items.length} ${plural(list.items.length, translateUi('serverLoaded'), translateUi('serversLoaded'))}${list.hasMore ? translateUi('thereAreMoreResults') : ''}` : undefined}
         onClear={active ? clear : undefined}
       />
-      <ListChrome list={list} empty={{ title: 'Nenhum servidor ainda', description: 'Os servidores criados no Overcord aparecem aqui.' }} onClearFilters={active ? clear : undefined} skeleton={tableFits ? <AdminTableSkeleton columns={7} identity /> : <AdminStackedSkeleton />}>
+      <ListChrome list={list} empty={{ title: translateUi('noServerYet'), description: translateUi('theServersCreatedInOvercordAppearHere') }} onClearFilters={active ? clear : undefined} skeleton={tableFits ? <AdminTableSkeleton columns={7} identity /> : <AdminStackedSkeleton />}>
         {tableFits ? (
-          <AdminTable caption="Servidores">
+          <AdminTable caption={translateUi('servers')}>
             <thead>
               <tr>
-                <AdminTh className="min-w-52">Servidores</AdminTh><AdminTh>Situação</AdminTh><AdminTh>Dono</AdminTh><AdminTh>Membros</AdminTh><AdminTh>Canais</AdminTh><AdminTh>Criada em</AdminTh><AdminTh className="text-right">Ações</AdminTh>
+                <AdminTh className="min-w-52">{translateUi('servers')}</AdminTh><AdminTh>{translateUi('status')}</AdminTh><AdminTh>{translateUi('owner2')}</AdminTh><AdminTh>{translateUi('members')}</AdminTh><AdminTh>{translateUi('channels')}</AdminTh><AdminTh>{translateUi('createdIn2')}</AdminTh><AdminTh className="text-right">{translateUi('actions')}</AdminTh>
               </tr>
             </thead>
             <tbody>
@@ -114,8 +119,8 @@ export function ServersPage() {
                 <div className="flex flex-wrap items-center gap-2 text-caption text-text-muted">
                   <Badge value={g.status} />
                   <Owner server={g} />
-                  <span>{g.memberCount} {plural(g.memberCount, 'membro', 'membros')}</span>
-                  <span>criada em {formatWhen(g.createdAt)}</span>
+                  <span>{g.memberCount} {plural(g.memberCount, translateUi('member'), translateUi('members2'))}</span>
+                  <span>{translateUi('createdIn3')} {formatWhen(g.createdAt)}</span>
                 </div>
               </li>
             ))}

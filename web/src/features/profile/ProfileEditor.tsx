@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import type { Area } from 'react-easy-crop';
@@ -26,30 +28,36 @@ import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { BrushIcon } from '@/shared/ui/icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
 import { useTurbo } from '@/features/turbo/useTurbo';
-import { TURBO_NAME, TURBO_REQUEST } from '@/features/turbo/turboText';
+import { TURBO_NAME, getTurboRequest } from '@/features/turbo/turboText';
 import { ProfileCustomizePanel } from './ProfileCustomizePanel';
 import { THEME_HOLD, profileThemeProps, sameStyle } from './profileStyle';
 
-const EDITOR_UPLOAD_FAILED = {
-  avatar: 'Falha ao enviar a foto.',
-  banner: 'Falha ao enviar o banner.',
-} as const;
+function getEditorUploadFailed(translate = uiI18n.getFixedT(null, 'profile')) {
+  return {
+    avatar: translate('optionCouldNotUploadThePhoto'),
+    banner: translate('optionFailedToSendBanner'),
+  } as const;
+}
 
-const EDITOR_REMOVE_FAILED = {
-  avatar: 'Não foi possível remover a foto.',
-  banner: 'Não foi possível remover o banner.',
-} as const;
+function getEditorRemoveFailed(translate = uiI18n.getFixedT(null, 'profile')) {
+  return {
+    avatar: translate('optionUnableToRemovePhoto'),
+    banner: translate('optionUnableToRemoveBanner'),
+  } as const;
+}
 
 type ProfileCropTarget = { field: 'avatar' | 'banner'; file: File; src: string };
 
 /** Says the profile shows a Turbo preview, with the way out and the way in. */
 function TurboPreviewBar({ onExit }: { onExit: () => void }) {
+  const { t: translateTurbo } = useTranslation('turbo');
+  const { t: translateUi } = useTranslation('profile');
   return (
-    <div role="region" aria-label={`Prévia do ${TURBO_NAME}`} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-border-strong bg-bg-floating/95 px-4 py-3 shadow-popover backdrop-blur-xl">
-      <p className="min-w-0 flex-1 text-label text-text-secondary">Você está vendo uma prévia de como seu perfil poderia ficar com o {TURBO_NAME}.</p>
+    <div role="region" aria-label={translateUi('priorToValue1', { value1: TURBO_NAME })} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-border-strong bg-bg-floating/95 px-4 py-3 shadow-popover backdrop-blur-xl">
+      <p className="min-w-0 flex-1 text-label text-text-secondary">{translateUi('youReLookingAtAPreviewOfHowYourProfileCould')} {TURBO_NAME}.</p>
       <div className="ml-auto flex gap-2">
-        <Button type="button" variant="secondary" size="sm" className="touch-target relative" onClick={onExit}>Sair da prévia</Button>
-        <span className="self-center text-label font-semibold">{TURBO_REQUEST}</span>
+        <Button type="button" variant="secondary" size="sm" className="touch-target relative" onClick={onExit}>{translateUi('exitPreview')}</Button>
+        <span className="self-center text-label font-semibold">{getTurboRequest(translateTurbo)}</span>
       </div>
     </div>
   );
@@ -69,6 +77,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
   /** hands the modal the check it runs before closing, and `null` on unmount */
   registerLeaveGuard: (guard: LeaveGuard | null) => void;
 }) {
+  const { t: translateUi } = useTranslation('profile');
   const { updateProfile, uploadProfileImage, removeProfileImage } = useRoom('updateProfile', 'uploadProfileImage', 'removeProfileImage');
   const state = useRoomState('me');
   const [avatar, setAvatar] = useState(state.me.avatar);
@@ -203,7 +212,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
     if (!file) return;
     const setError = field === 'avatar' ? setAvatarError : setBannerError;
     if (file.size > MAX_AVATAR_BYTES) {
-      setError(`Arquivo muito grande (máximo ${formatMB(MAX_AVATAR_BYTES)}).`);
+      setError(translateUi('veryLargeFileMaximumValue1', { value1: formatMB(MAX_AVATAR_BYTES) }));
       return;
     }
     setError(null);
@@ -234,7 +243,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
       // above), not from this call.
       await uploadProfileImage(field, target.file, crop, setProgress);
     } catch (err) {
-      setError(describeProfileSaveError(err, EDITOR_UPLOAD_FAILED[field]));
+      setError(describeProfileSaveError(err, getEditorUploadFailed(translateUi)[field]));
     } finally {
       setUploading(false);
       setActiveUpload(null);
@@ -247,7 +256,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
     try {
       await removeProfileImage(field);
     } catch (err) {
-      setError(describeProfileSaveError(err, EDITOR_REMOVE_FAILED[field]));
+      setError(describeProfileSaveError(err, getEditorRemoveFailed(translateUi)[field]));
     }
   }
 
@@ -313,7 +322,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
                 <button
                   ref={expandButtonRef}
                   type="button"
-                  aria-label="Personalizar perfil"
+                  aria-label={translateUi('customizeProfile')}
                   onClick={() => setPanelCollapsed(false)}
                   className="absolute top-4 right-full z-10 inline-flex size-9 items-center justify-center rounded-l-[10px] border border-r-0 border-border-default bg-bg-modal text-text-secondary transition-colors hover:text-text-primary focus-ring"
                 />
@@ -321,7 +330,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
             >
               <BrushIcon size={18} aria-hidden />
             </TooltipTrigger>
-            <TooltipContent side="bottom">Personalizar perfil</TooltipContent>
+            <TooltipContent side="bottom">{translateUi('customizeProfile')}</TooltipContent>
           </Tooltip>
         ) : (
           <ProfileCustomizePanel
@@ -363,9 +372,9 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
               <div className="mt-5 flex flex-col gap-5">
                 {conflict && dirty && (
                   <div className="flex flex-col items-start gap-2 rounded-lg border border-border-strong bg-bg-tertiary px-3 py-2.5 text-label text-text-secondary">
-                    <span>Este perfil foi atualizado em outro lugar enquanto você editava.</span>
+                    <span>{translateUi('thisProfileWasUpdatedElsewhereWhileYouWereEditing')}</span>
                     <Button type="button" variant="ghost" size="sm" onClick={applyIncoming}>
-                      <span>Usar valores salvos</span>
+                      <span>{translateUi('useSavedValues')}</span>
                     </Button>
                   </div>
                 )}
@@ -375,7 +384,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
                 <dl className="grid grid-cols-2 gap-3 empty:hidden">
                   {details.details && (
                     <div>
-                      <dt className="text-caption font-medium text-text-muted">Membro desde</dt>
+                      <dt className="text-caption font-medium text-text-muted">{translateUi('memberSince')}</dt>
                       <dd className="mt-0.5 text-label text-text-secondary">{formatProfileDate(details.details.memberSince)}</dd>
                     </div>
                   )}
@@ -387,7 +396,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
         </div>
         <input
           ref={avatarFileInputRef}
-          aria-label="Selecionar foto de perfil"
+          aria-label={translateUi('selectProfilePhoto')}
           type="file"
           accept={AVATAR_MIME_TYPES.join(',')}
           hidden
@@ -395,7 +404,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
         />
         <input
           ref={bannerFileInputRef}
-          aria-label="Selecionar banner"
+          aria-label={translateUi('selectBanner')}
           type="file"
           accept={AVATAR_MIME_TYPES.join(',')}
           hidden
@@ -404,7 +413,7 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
 
         <FloatingBar
           open={showBar}
-          label="Salvar alterações do perfil"
+          label={translateUi('saveProfileChanges')}
           status={saving ? 'saving' : saveState === 'error' ? 'error' : justSaved ? 'saved' : 'pending'}
           error={saveError}
           onReset={dirty ? discard : undefined}
@@ -432,14 +441,14 @@ export function ProfileEditor({ status, customStatus, details, onClose, register
         error={cropTarget?.field === 'banner' ? bannerError : avatarError}
         aspect={cropTarget?.field === 'banner' ? BANNER_ASPECT_RATIO : 1}
         cropShape={cropTarget?.field === 'banner' ? 'rect' : 'round'}
-        title={cropTarget?.field === 'banner' ? 'Recortar banner' : 'Recortar foto de perfil'}
+        title={cropTarget?.field === 'banner' ? 'Recortar banner' : translateUi('cropProfilePhoto')}
         onCancel={closeCropDialog}
         onConfirm={handleCropConfirm}
       />
 
       <UploadProgressModal
         open={!!activeUpload}
-        title={activeUpload === 'banner' ? 'Enviando o banner…' : 'Enviando a foto de perfil…'}
+        title={activeUpload === 'banner' ? translateUi('sendingTheBanner') : translateUi('uploadingProfilePhoto')}
         progress={activeUpload === 'banner' ? bannerUploadProgress : avatarUploadProgress}
       />
     </FloatingBarSlotProvider>

@@ -1,7 +1,7 @@
 import { useResource } from '@/shared/lib/resourceCache';
 import { useOptionalRoomSelector } from '@/state/RoomContext';
 import { profileDetails } from './profileCache';
-import { LOCALE } from '@/shared/lib/locale';
+import { currentLocale } from '@/shared/lib/locale';
 
 /** The member-since date, friends-since date, Turbo expiry and what the caller has in common
  * with `userId`. A copy read before renders at once and is read again on every
@@ -14,5 +14,5 @@ export function useProfileDetails(userId: string | null, open = true) {
 
 /** "4 de mai. de 2023" */
 export function formatProfileDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 }

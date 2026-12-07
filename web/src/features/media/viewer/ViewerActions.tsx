@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowSquareOutIcon, DotsThreeIcon, DownloadSimpleIcon, ImageSquareIcon, LinkIcon, type IconComponent } from '@/shared/ui/icons';
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { useState } from 'react';
@@ -27,6 +28,7 @@ export interface ViewerAction {
 
 /** The top bar's actions on a pointer device: the item's own as buttons, the message's in a menu. */
 export function ViewerActionBar({ item, extraActions }: { item: ViewerItem; extraActions: ViewerAction[] }) {
+  const { t: translateUi } = useTranslation('media');
   const { copied, copy, reset } = useCopyToClipboard();
   const [lastKey, setLastKey] = useState(item.key);
   if (lastKey !== item.key) { setLastKey(item.key); reset(); }
@@ -34,19 +36,19 @@ export function ViewerActionBar({ item, extraActions }: { item: ViewerItem; extr
 
   return (
     <>
-      <button type="button" aria-label="Baixar" title="Baixar" onClick={() => downloadFile(item.originalSrc, item.name)} className={viewerIconButton}>
+      <button type="button" aria-label={translateUi('download')} title={translateUi('download')} onClick={() => downloadFile(item.originalSrc, item.name)} className={viewerIconButton}>
         <DownloadSimpleIcon size={18} aria-hidden />
       </button>
-      <a href={item.originalSrc} target="_blank" rel="noopener noreferrer" aria-label="Abrir original" title="Abrir original" className={viewerIconButton}>
+      <a href={item.originalSrc} target="_blank" rel="noopener noreferrer" aria-label={translateUi('openOriginal')} title={translateUi('openOriginal')} className={viewerIconButton}>
         <ArrowSquareOutIcon size={18} aria-hidden />
       </a>
-      <button type="button" aria-label="Copiar link" title="Copiar link" onClick={() => void copy(absoluteUrl(item.originalSrc))} className={viewerIconButton}>
+      <button type="button" aria-label={translateUi('copyLink')} title={translateUi('copyLink')} onClick={() => void copy(absoluteUrl(item.originalSrc))} className={viewerIconButton}>
         <CopyStatusIcon copied={copied} size={18} icon={LinkIcon} />
       </button>
       {copyImage && <CopyImageButton src={item.src} itemKey={item.key} />}
       {extraActions.length > 0 && (
         <DropdownMenu>
-          <DropdownMenuTrigger render={<button type="button" aria-label="Mais ações" title="Mais ações" className={viewerIconButton} />}>
+          <DropdownMenuTrigger render={<button type="button" aria-label={translateUi('moreActions')} title={translateUi('moreActions')} className={viewerIconButton} />}>
             <DotsThreeIcon size={20} weight="fill" aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -74,14 +76,15 @@ function ActionMenuItem({ action, separated }: { action: ViewerAction; separated
 }
 
 function CopyImageButton({ src, itemKey }: { src: string; itemKey: string }) {
+  const { t: translateUi } = useTranslation('media');
   const [copied, raise, reset] = useTransientFlag(COPIED_FOR_MS);
   const [lastKey, setLastKey] = useState(itemKey);
   if (lastKey !== itemKey) { setLastKey(itemKey); reset(); }
   return (
     <button
       type="button"
-      aria-label="Copiar imagem"
-      title="Copiar imagem"
+      aria-label={translateUi('copyImage')}
+      title={translateUi('copyImage')}
       onClick={() => { void copyImageToClipboard(src).then((ok) => { if (ok) raise(); }); }}
       className={viewerIconButton}
     >
@@ -93,13 +96,14 @@ function CopyImageButton({ src, itemKey }: { src: string; itemKey: string }) {
 /** On a phone, every action in one sheet from the bottom, opened by the "more actions" button (a
  * dialog nested in the viewer's own, so it stays reachable while the viewer holds the focus). */
 export function ViewerActionSheet({ item, extraActions }: { item: ViewerItem; extraActions: ViewerAction[] }) {
+  const { t: translateUi } = useTranslation('media');
   const [open, setOpen] = useState(false);
   const run = (action: () => void) => () => { setOpen(false); action(); };
   const copyImage = isStill(item) && canCopyImages();
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
-      <DialogPrimitive.Trigger render={<button type="button" aria-label="Mais ações" className={viewerIconButton} />}>
+      <DialogPrimitive.Trigger render={<button type="button" aria-label={translateUi('moreActions')} className={viewerIconButton} />}>
         <DotsThreeIcon size={22} weight="fill" aria-hidden />
       </DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
@@ -109,10 +113,10 @@ export function ViewerActionSheet({ item, extraActions }: { item: ViewerItem; ex
           onClick={(event) => event.stopPropagation()}
         >
           <DialogPrimitive.Title className="truncate px-5 pb-2 pt-1 text-caption text-text-muted">{item.name}</DialogPrimitive.Title>
-          <SheetRow icon={DownloadSimpleIcon} onClick={run(() => downloadFile(item.originalSrc, item.name))}>Baixar</SheetRow>
-          <SheetRow icon={ArrowSquareOutIcon} onClick={run(() => window.open(item.originalSrc, '_blank', 'noopener,noreferrer'))}>Abrir original</SheetRow>
-          <SheetRow icon={LinkIcon} onClick={run(() => void copyToClipboard(absoluteUrl(item.originalSrc)))}>Copiar link</SheetRow>
-          {copyImage && <SheetRow icon={ImageSquareIcon} onClick={run(() => void copyImageToClipboard(item.src))}>Copiar imagem</SheetRow>}
+          <SheetRow icon={DownloadSimpleIcon} onClick={run(() => downloadFile(item.originalSrc, item.name))}>{translateUi('download')}</SheetRow>
+          <SheetRow icon={ArrowSquareOutIcon} onClick={run(() => window.open(item.originalSrc, '_blank', 'noopener,noreferrer'))}>{translateUi('openOriginal')}</SheetRow>
+          <SheetRow icon={LinkIcon} onClick={run(() => void copyToClipboard(absoluteUrl(item.originalSrc)))}>{translateUi('copyLink')}</SheetRow>
+          {copyImage && <SheetRow icon={ImageSquareIcon} onClick={run(() => void copyImageToClipboard(item.src))}>{translateUi('copyImage')}</SheetRow>}
           {extraActions.length > 0 && <div aria-hidden className="mx-5 my-1 h-px bg-border" />}
           {extraActions.map((action) => (
             <SheetRow key={action.id} icon={action.icon} destructive={action.destructive} onClick={run(() => action.onSelect({ shiftKey: false }))}>{action.label}</SheetRow>

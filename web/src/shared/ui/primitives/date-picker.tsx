@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { CalendarBlankIcon, CaretLeftIcon, CaretRightIcon } from '@/shared/ui/icons';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, RefObject } from 'react';
@@ -8,20 +10,22 @@ import {
 import { cn } from '@/shared/lib/utils';
 import { Button } from './button';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
-import { LOCALE } from '@/shared/lib/locale';
+import { useLocale } from '@/shared/lib/locale';
 
-const FORMATS = {
-  month: new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' }),
-  day: new Intl.DateTimeFormat(LOCALE, { dateStyle: 'full' }),
-  weekdayShort: new Intl.DateTimeFormat(LOCALE, { weekday: 'narrow' }),
-  weekdayLong: new Intl.DateTimeFormat(LOCALE, { weekday: 'long' }),
-};
+const dateFormats = (locale: string) => ({
+  month: new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }),
+  day: new Intl.DateTimeFormat(locale, { dateStyle: 'full' }),
+  weekdayShort: new Intl.DateTimeFormat(locale, { weekday: 'narrow' }),
+  weekdayLong: new Intl.DateTimeFormat(locale, { weekday: 'long' }),
+});
 
-const DATE_PICKER_PRESETS = {
-  today: 'Hoje',
-  last7: 'Últimos 7 dias',
-  last30: 'Últimos 30 dias',
-} as const;
+function getDatePickerPresets(translate = uiI18n.getFixedT(null, 'sharedUi')) {
+  return {
+    today: translate('optionToday'),
+    last7: translate('optionLastDays'),
+    last30: translate('optionLastDays2'),
+  } as const;
+}
 
 /** Both ends are `yyyy-mm-dd` and inclusive; `''` leaves that end open. */
 export interface DateRange { from: DayKey; to: DayKey }
@@ -42,6 +46,7 @@ interface CalendarProps {
 }
 
 function Calendar({ focused, onFocusedChange, range, min, max, today, onPick, onHover, focusRef }: CalendarProps) {
+  const { t: translateUi } = useTranslation('sharedUi');
   const headingId = useId();
   const keyboardMove = useRef(false);
 
@@ -50,7 +55,7 @@ function Calendar({ focused, onFocusedChange, range, min, max, today, onPick, on
   const weekStart = FIRST_DAY_OF_WEEK;
   const gridStart = addDays(monthStart, -((parseDayKey(monthStart)!.getDay() - weekStart + 7) % 7));
 
-  const formats = FORMATS;
+  const formats = dateFormats(useLocale());
 
   // 2023-01-01 was a Sunday: offset from it to name each column
   const weekdays = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + ((weekStart + i) % 7)));
@@ -90,14 +95,14 @@ function Calendar({ focused, onFocusedChange, range, min, max, today, onPick, on
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Mês anterior" disabled={prevDisabled}
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={translateUi('previousMonth')} disabled={prevDisabled}
           onClick={() => onFocusedChange(clampDay(addMonths(focused, -1), min, max))}>
           <CaretLeftIcon />
         </Button>
         <h2 id={headingId} aria-live="polite" className="text-label font-semibold text-text-primary first-letter:uppercase">
           {formats.month.format(focusedDate)}
         </h2>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Próximo mês" disabled={nextDisabled}
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={translateUi('nextMonth')} disabled={nextDisabled}
           onClick={() => onFocusedChange(clampDay(addMonths(focused, 1), min, max))}>
           <CaretRightIcon />
         </Button>
@@ -171,6 +176,7 @@ export function DateRangePicker({ label, value, onChange, min, max, placeholder,
   placeholder?: string;
   className?: string;
 }) {
+  const { t: translateUi } = useTranslation('sharedUi');
   const [open, setOpen] = useState(false);
   const [today, setToday] = useState(todayKey);
   const [focused, setFocused] = useState<DayKey>(() => clampDay(value.from || value.to || todayKey(), min, max));
@@ -213,13 +219,13 @@ export function DateRangePicker({ label, value, onChange, min, max, placeholder,
       key, range: { from: clampDay(addDays(today, -back), min, max), to: today },
     }))
     : [];
-  const short = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+  const short = new Intl.DateTimeFormat(useLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
   const from = parseDayKey(value.from);
   const to = parseDayKey(value.to);
   const text = from && to
     ? short.formatRange(from, to)
     : from ? `Desde ${short.format(from)}`
-      : to ? `Até ${short.format(to)}`
+      : to ? translateUi('untilValue1', { value1: short.format(to) })
         : null;
 
   return (
@@ -242,7 +248,7 @@ export function DateRangePicker({ label, value, onChange, min, max, placeholder,
               <Button key={preset.key} type="button" size="xs" variant="secondary" aria-pressed={sameRange(value, preset.range)}
                 className="aria-pressed:border-border-accent aria-pressed:text-accent-text"
                 onClick={() => commit(preset.range)}>
-                {DATE_PICKER_PRESETS[preset.key]}
+                {getDatePickerPresets(translateUi)[preset.key]}
               </Button>
             ))}
           </div>
@@ -260,11 +266,11 @@ export function DateRangePicker({ label, value, onChange, min, max, placeholder,
         />
         <div className="flex min-h-6 items-center justify-between gap-2">
           <p aria-live="polite" className="text-caption text-text-muted">
-            {anchor === null ? 'Escolha a data inicial' : 'Agora escolha a data final'}
+            {anchor === null ? 'Escolha a data inicial' : translateUi('nowChooseTheEndDate')}
           </p>
           {(value.from || value.to) && (
             <Button type="button" size="xs" variant="ghost" onClick={() => commit({ from: '', to: '' })}>
-              Limpar
+              {translateUi('clear')}
             </Button>
           )}
         </div>

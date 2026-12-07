@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 
 import { ServerIcon } from '@/shared/ui/ServerIcon';
@@ -14,6 +15,7 @@ export function ExpressionDetails({ picture, name, description, sourceLabel, ser
   sourceLabel?: string;
   server?: Pick<ServerSummary, 'id' | 'name' | 'icon'>;
 }) {
+  const { t: translateUi } = useTranslation('emoji');
   return (
     <>
       <div className="flex items-start gap-3 p-4">
@@ -30,7 +32,7 @@ export function ExpressionDetails({ picture, name, description, sourceLabel, ser
             <ServerIcon id={server.id} name={server.name} icon={server.icon} size={40} />
             <div className="flex min-w-0 flex-col">
               <span className="truncate text-body font-semibold text-text-strong">{server.name}</span>
-              <span className="truncate text-caption text-text-secondary">Servidor apenas para convidados</span>
+              <span className="truncate text-caption text-text-secondary">{translateUi('serverForGuestsOnly')}</span>
             </div>
           </div>
         </div>

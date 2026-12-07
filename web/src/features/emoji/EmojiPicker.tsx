@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { AirplaneIcon, BasketballIcon, CaretDownIcon, CircleNotchIcon, ClockIcon, FlagIcon, HamburgerIcon, HeartIcon, LeafIcon, LightbulbIcon, LockSimpleIcon, MagnifyingGlassIcon, PlusIcon, SmileyIcon, type IconComponent } from '@/shared/ui/icons';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -21,21 +23,25 @@ import { Emoji } from './Emoji';
 import { TurboBadge } from '@/features/turbo/TurboBadge';
 import { openTurboUpsell } from '@/features/turbo/turboUpsell';
 import { useExpressionLock } from '@/features/turbo/useExpressionLock';
-import { TURBO_LOCKED_LABEL } from '@/features/turbo/turboText';
+import { getTurboLockedLabel } from '@/features/turbo/turboText';
 
-const PICKER_CATEGORIES = {
-  people: 'Pessoas',
-  nature: 'Natureza',
-  food: 'Comida',
-  activities: 'Atividades',
-  travel: 'Viagens',
-  objects: 'Objetos',
-  symbols: 'Símbolos',
-  flags: 'Bandeiras',
-} as const;
+function getPickerCategories(translate = uiI18n.getFixedT(null, 'emoji')) {
+  return {
+    people: translate('optionPersons'),
+    nature: 'Natureza',
+    food: 'Comida',
+    activities: 'Atividades',
+    travel: 'Viagens',
+    objects: 'Objetos',
+    symbols: translate('optionSymbols'),
+    flags: 'Bandeiras',
+  } as const;
+}
 
 /** The skin tones, in TONE_HANDS order. */
-const TONE_NAMES = ['Padrão', 'Clara', 'Média-clara', 'Média', 'Média-escura', 'Escura'];
+function getToneNames(translate = uiI18n.getFixedT(null, 'emoji')) {
+  return [translate('optionDefault'), 'Clara', translate('optionLightMedia'), translate('optionMedium'), translate('optionDarkMedia'), 'Escura'];
+}
 
 export interface EmojiPick {
   /** a reaction's value: the emoji, or custom:<id> */
@@ -80,6 +86,8 @@ function toPick(item: PickerItem): EmojiPick {
  * or the keyboard, and the skin tone. Only the rows on screen are drawn. The
  * search field keeps focus: arrows move through the emojis, Enter picks. */
 export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus = true, serverId }: EmojiPickerProps) {
+  const { t: translateTurbo } = useTranslation('turbo');
+  const { t: translateUi } = useTranslation('emoji');
   const pickerId = useId();
   const accountId = useOptionalRoomSelector((room) => room.state.me.userId) ?? null;
   const roomServers = useOptionalRoomSelector((room) => room.servers);
@@ -134,10 +142,10 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
 
   const serverById = useMemo(() => new Map(servers.map((server) => [server.id, server])), [servers]);
   const sectionLabel = (section: PickerSection): string => {
-    if (section.kind === 'frequent') return 'Utilizados com frequência';
+    if (section.kind === 'frequent') return translateUi('frequentlyUsed');
     if (section.kind === 'results') return 'Resultados';
     if (section.kind === 'server') return serverById.get(section.serverId)?.name ?? '';
-    return PICKER_CATEGORIES[section.key];
+    return getPickerCategories(translateUi)[section.key];
   };
 
   const cellCount = (row: PickerRow | undefined) => (row?.kind === 'emojis' ? row.items.length + (row.withAdd ? 1 : 0) : 0);
@@ -242,8 +250,8 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Encontre o emoji perfeito"
-            aria-label="Buscar emoji"
+            placeholder={translateUi('findThePerfectEmoji')}
+            aria-label={translateUi('searchEmoji')}
             aria-controls={`${pickerId}-grid`}
             aria-activedescendant={active && cellCount(rows[active.row]) ? cellId(active) : undefined}
             className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-text-faint [&::-webkit-search-cancel-button]:hidden"
@@ -251,7 +259,7 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
         </label>
         <DropdownMenu>
           <DropdownMenuTrigger
-            aria-label="Tom de pele"
+            aria-label={translateUi('skinTone')}
             // off-scale: an emoji glyph, sized to its box, not type
             className="grid size-10 flex-none place-items-center rounded-lg text-[22px] leading-none transition-colors duration-100 hover:bg-fill-hover focus-ring"
           >
@@ -260,7 +268,7 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
           <DropdownMenuContent align="end" className="min-w-0">
             <DropdownMenuRadioGroup value={String(skinTone)} onValueChange={(value) => setSkinTone(Number(value))}>
               {TONE_HANDS.map((hand, tone) => (
-                <DropdownMenuRadioItem key={hand} value={String(tone)} aria-label={TONE_NAMES[tone]}>
+                <DropdownMenuRadioItem key={hand} value={String(tone)} aria-label={getToneNames(translateUi)[tone]}>
                   {/* off-scale: an emoji glyph, sized to its box, not type */}
                   <span className="text-[20px] leading-none"><Emoji emoji={hand} /></span>
                 </DropdownMenuRadioItem>
@@ -271,7 +279,7 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Seções de emojis" className="flex w-12 flex-none flex-col items-center gap-1 overflow-y-auto overscroll-contain border-r border-border-divider bg-bg-secondary/40 py-2 [scrollbar-width:none]">
+        <nav aria-label={translateUi('emojiSections')} className="flex w-12 flex-none flex-col items-center gap-1 overflow-y-auto overscroll-contain border-r border-border-divider bg-bg-secondary/40 py-2 [scrollbar-width:none]">
           {browseSections.map((section, index) => {
             const isActive = section.key === visibleSection;
             const prev = browseSections[index - 1];
@@ -297,8 +305,8 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
         </nav>
 
         <div ref={listRef} className="relative min-w-0 flex-1 overflow-y-auto overscroll-contain px-1" onPointerLeave={() => setHovered(null)}>
-          {loading && <div className="absolute inset-0 grid place-items-center text-text-muted"><CircleNotchIcon size={18} className="animate-spin" aria-label="Carregando emojis…" /></div>}
-          {!loading && searching && rows.length === 0 && <p className="p-6 text-center text-label text-text-muted">Nenhum emoji encontrado.</p>}
+          {loading && <div className="absolute inset-0 grid place-items-center text-text-muted"><CircleNotchIcon size={18} className="animate-spin" aria-label={translateUi('loadingEmojis')} /></div>}
+          {!loading && searching && rows.length === 0 && <p className="p-6 text-center text-label text-text-muted">{translateUi('noEmojiFound')}</p>}
           <div id={`${pickerId}-grid`} role="grid" aria-label="Emojis" aria-rowcount={rows.length} style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
             {virtualRows.map((virtualRow) => {
               const row = rows[virtualRow.index]!;
@@ -339,7 +347,7 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
                         type="button"
                         role="gridcell"
                         tabIndex={-1}
-                        aria-label={locked ? `${label}, ${TURBO_LOCKED_LABEL.toLowerCase()}` : label}
+                        aria-label={locked ? `${label}, ${getTurboLockedLabel(translateTurbo).toLowerCase()}` : label}
                         aria-selected={isActive}
                         onClick={() => pick(item)}
                         onPointerEnter={() => setHovered(item)}
@@ -364,7 +372,7 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
                       role="gridcell"
                       tabIndex={-1}
                       aria-selected={active?.row === virtualRow.index && active.col === row.items.length}
-                      aria-label={`Adicionar emoji em ${sectionLabel(row.section)}`}
+                      aria-label={translateUi('addEmojiInValue1', { value1: sectionLabel(row.section) })}
                       onClick={() => addTo((row.section as Extract<PickerSection, { kind: 'server' }>).serverId)}
                       className={cn(
                         'grid flex-none place-items-center rounded-md border border-dashed border-border-strong text-text-muted hover:border-text-secondary hover:text-text-primary',
@@ -391,10 +399,10 @@ export function EmojiPicker({ onPick, allowCustom = true, className, autoFocus =
               : <span aria-hidden className="text-[26px] leading-none"><Emoji emoji={preview.emoji!} /></span>}
             <span className="min-w-0 truncate text-label font-semibold text-text-primary">:{preview.shortcode}:</span>
             {preview.custom && <span className="min-w-0 truncate text-caption text-text-muted">{serverById.get(preview.custom.serverId)?.name}</span>}
-            {isLocked(preview) && <span className="ml-auto flex-none truncate text-caption font-medium text-turbo-text">{TURBO_LOCKED_LABEL}</span>}
+            {isLocked(preview) && <span className="ml-auto flex-none truncate text-caption font-medium text-turbo-text">{getTurboLockedLabel(translateTurbo)}</span>}
           </>
         ) : (
-          <span className="truncate text-caption text-text-muted">Passe o cursor sobre um emoji para ver o nome</span>
+          <span className="truncate text-caption text-text-muted">{translateUi('passTheCursorOverAnEmojiToSeeTheName')}</span>
         )}
       </div>
     </div>

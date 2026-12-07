@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowDownIcon, ArrowUpIcon } from '@/shared/ui/icons';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { defaultRangeExtractor, measureElement as measureRowElement, useVirtualizer, type Range } from '@tanstack/react-virtual';
@@ -59,6 +60,7 @@ export function MessageTimeline({ surfaceId = 'main', conversationId, onReply, o
   onOpenProfile: (userId: string) => void;
   bottomPadding: number;
 }) {
+  const { t: translateUi } = useTranslation('chat');
   const {
     messagesByConversation,
     allUsers,
@@ -514,9 +516,9 @@ export function MessageTimeline({ surfaceId = 'main', conversationId, onReply, o
 
   const newerCount = newerCountByConversation.get(conversationId) ?? 0;
   const pill = hasMoreAfter
-    ? { label: newerCount ? `${newerCount} ${newerCount === 1 ? 'mensagem nova' : 'mensagens novas'} · voltar ao presente` : 'Voltar para o mais recente', onClick: () => openConversation(conversationId) }
+    ? { label: newerCount ? translateUi('newercountValue2ReturnToPresent', { newerCount, value2: newerCount === 1 ? translateUi('newMessage') : translateUi('newMessages') }) : translateUi('backToTheLatest'), onClick: () => openConversation(conversationId) }
     : !atEnd && unseen > 0
-      ? { label: `${unseen} ${unseen === 1 ? 'mensagem nova' : 'mensagens novas'}`, onClick: () => virtualizer.scrollToIndex(items.length - 1, { align: 'end', behavior: 'smooth' }) }
+      ? { label: `${unseen} ${unseen === 1 ? translateUi('newMessage') : translateUi('newMessages')}`, onClick: () => virtualizer.scrollToIndex(items.length - 1, { align: 'end', behavior: 'smooth' }) }
       : null;
 
   return (
@@ -526,24 +528,24 @@ export function MessageTimeline({ surfaceId = 'main', conversationId, onReply, o
       {/* data-settled: the initial placement is done and scrolls now count as
           reading — what anything waiting on the timeline should wait for */}
       <div ref={scrollRef} data-scroll-root data-settled={ready || undefined} className="h-full overflow-y-auto px-2 [overflow-anchor:none]">
-        {isLoadingOlder && <p className="absolute inset-x-0 top-2 z-10 select-none text-center text-label text-text-muted">Carregando mensagens anteriores...</p>}
+        {isLoadingOlder && <p className="absolute inset-x-0 top-2 z-10 select-none text-center text-label text-text-muted">{translateUi('loadingPreviousMessages')}</p>}
         {items.length === 0 ? (
           <div className="flex min-h-[45vh] select-none items-center justify-center px-6 text-center text-label text-text-muted">
             {historyArrived ? (
               <EmptyState
                 illustration={conversation?.type === 'direct' ? 'bubble' : 'hash'}
-                title="Nenhuma mensagem ainda"
-                description={conversation && (conversation.type === 'direct' ? `Este é o começo da sua conversa com ${conversationTitle(conversation, myUserId, allUsers)}. Que tal dizer oi?` : `Este é o começo de #${conversationTitle(conversation, myUserId, allUsers)}. Mande a primeira mensagem.`)}
+                title={translateUi('noMessagesYet')}
+                description={conversation && (conversation.type === 'direct' ? translateUi('thisIsTheBeginningOfYourConversationWithValue1HowAbout', { value1: conversationTitle(conversation, myUserId, allUsers) }) : translateUi('thisIsTheBeginningOfValue1SendTheFirstMessage', { value1: conversationTitle(conversation, myUserId, allUsers) }))}
               />
             ) : (
               // only shown if the history is slow: a quick one would flash it for a frame
-              <span role="status" className="animate-in fade-in-0 duration-200 [animation-delay:300ms] [animation-fill-mode:both]">Carregando mensagens…</span>
+              <span role="status" className="animate-in fade-in-0 duration-200 [animation-delay:300ms] [animation-fill-mode:both]">{translateUi('loadingMessages')}</span>
             )}
           </div>
         ) : (
           // height and each row's transform belong to the virtualizer
           // (directDomUpdates): a render setting them could write back a stale value
-          <div ref={virtualizer.containerRef} role="log" aria-label="Mensagens" className="relative w-full" style={{ visibility: ready ? undefined : 'hidden' }}>
+          <div ref={virtualizer.containerRef} role="log" aria-label={translateUi('messages')} className="relative w-full" style={{ visibility: ready ? undefined : 'hidden' }}>
             {virtualItems.map((virtualItem) => {
               const item = items[virtualItem.index]!;
               return (
@@ -562,9 +564,9 @@ export function MessageTimeline({ surfaceId = 'main', conversationId, onReply, o
                       <span aria-hidden className="h-px flex-1 bg-border-default" />
                     </div>
                   ) : item.type === 'unread' ? (
-                    <div className="my-4 flex select-none items-center gap-3 px-4" role="separator" aria-label="Novas Mensagens">
+                    <div className="my-4 flex select-none items-center gap-3 px-4" role="separator" aria-label={translateUi('newMessages2')}>
                       <span aria-hidden className="h-px flex-1 bg-accent-text/45" />
-                      <span className="flex-none text-caption font-semibold text-accent-text">Novas Mensagens</span>
+                      <span className="flex-none text-caption font-semibold text-accent-text">{translateUi('newMessages2')}</span>
                       <span aria-hidden className="h-px flex-1 bg-accent-text/45" />
                     </div>
                   ) : (
@@ -596,7 +598,7 @@ export function MessageTimeline({ surfaceId = 'main', conversationId, onReply, o
           className="absolute left-1/2 top-3 z-10 -translate-x-1/2 touch-target rounded-full shadow-popover"
         >
           <ArrowUpIcon weight="fill" className="size-3.5" />
-          Pular para a primeira não lida
+          {translateUi('jumpToFirstUnread')}
         </Button>
       )}
       {pill && (

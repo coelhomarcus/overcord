@@ -4,6 +4,7 @@ import fastifyStatic from '@fastify/static';
 import fastifyCompress from '@fastify/compress';
 import { config } from '../config/env.js';
 import { listVisibleOnlineUserIds } from '../modules/presence/participants.js';
+import { negotiateLocale, withRequestLocale } from '../lib/localization.js';
 import { sendError } from './respond.js';
 import { handleRouteError } from './errorHandler.js';
 import { originGuard } from './originGuard.js';
@@ -79,6 +80,9 @@ export function createApp(): FastifyInstance {
   const fastify = Fastify({ bodyLimit: config.MAX_BODY_BYTES });
 
   fastify.setErrorHandler(handleRouteError);
+  fastify.addHook('onRequest', (request, _reply, done) => {
+    withRequestLocale(negotiateLocale(request.headers['accept-language']), done);
+  });
 
   // Registered once, applies fastify-wide (it self-wraps with fastify-plugin,
   // same as @fastify/static below — nesting it wouldn't actually scope it).

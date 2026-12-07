@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import { playSound } from '@/shared/sounds';
@@ -77,6 +78,7 @@ interface ChatMessagesDeps {
  * result, and applying the handful of server broadcasts that patch an
  * existing message in place (edit, attachment added, reaction changed). */
 export function useChatMessages(deps: ChatMessagesDeps) {
+  const { t: translateUi } = useTranslation('chat');
   const { sendWs, activeConversationIdRef, setActiveConversation, conversationsRef, allUsersRef, myUserIdRef, myUsernameRef, serversRef, activeViewRef, clearTypingEntry } = deps;
   const alertsForRef = useRef(deps.alertsFor);
   useEffect(() => { alertsForRef.current = deps.alertsFor; }, [deps.alertsFor]);
@@ -151,8 +153,8 @@ export function useChatMessages(deps: ChatMessagesDeps) {
   const [deletingMsgIds, setDeletingMsgIds] = useState<Set<number>>(new Set());
   const [messageActionErrors, setMessageActionErrors] = useState<Map<number, string>>(new Map());
   const onReactionError = useCallback((msgId: number, message: string) => {
-    setMessageActionErrors((prev) => new Map(prev).set(msgId, `Não foi possível reagir: ${message}`));
-  }, []);
+    setMessageActionErrors((prev) => new Map(prev).set(msgId, translateUi('unableToReactMessage', { message })));
+  }, [translateUi]);
   const reactionIntents = useReactionIntents({ request: requestAction, onError: onReactionError });
   const { react: reactWithIntent } = reactionIntents;
 
@@ -396,11 +398,11 @@ export function useChatMessages(deps: ChatMessagesDeps) {
     try {
       await requestAction({ t: 'chat-delete', msgId });
     } catch (err) {
-      setMessageActionErrors((prev) => new Map(prev).set(msgId, `Não foi possível apagar: ${err instanceof Error ? err.message : 'erro desconhecido'}`));
+      setMessageActionErrors((prev) => new Map(prev).set(msgId, translateUi('unableToDeleteValue1', { value1: err instanceof Error ? err.message : 'erro desconhecido' })));
     } finally {
       setDeletingMsgIds((prev) => { const next = new Set(prev); next.delete(msgId); return next; });
     }
-  }, [requestAction, dismissMessageActionError]);
+  }, [requestAction, dismissMessageActionError, translateUi]);
 
   /** Takes one attachment out of the author's message, or the card of one of
    * its links. The server answers with the whole message ('chat-edited'); a
@@ -410,10 +412,10 @@ export function useChatMessages(deps: ChatMessagesDeps) {
     try {
       await requestAction({ ...action, msgId });
     } catch (err) {
-      const what = action.t === 'chat-remove-attachment' ? 'remover o anexo' : 'remover a incorporação';
-      setMessageActionErrors((prev) => new Map(prev).set(msgId, `Não foi possível ${what}: ${err instanceof Error ? err.message : 'erro desconhecido'}`));
+      const what = action.t === 'chat-remove-attachment' ? translateUi('removeAttachment2') : translateUi('removeEmbed');
+      setMessageActionErrors((prev) => new Map(prev).set(msgId, translateUi('unableWhatValue2', { what, value2: err instanceof Error ? err.message : 'erro desconhecido' })));
     }
-  }, [requestAction, dismissMessageActionError]);
+  }, [requestAction, dismissMessageActionError, translateUi]);
   /** Pins or saves a message. True once the server did it; a refusal stays
    * visible on the row, like a failed delete. */
   const markMessage = useCallback(async (msgId: number, action: { t: 'message-pin'; pinned: boolean } | { t: 'message-save'; saved: boolean }): Promise<boolean> => {
@@ -424,11 +426,11 @@ export function useChatMessages(deps: ChatMessagesDeps) {
     } catch (err) {
       const what = action.t === 'message-pin'
         ? (action.pinned ? 'fixar' : 'desafixar')
-        : (action.saved ? 'salvar' : 'remover dos salvos');
-      setMessageActionErrors((prev) => new Map(prev).set(msgId, `Não foi possível ${what}: ${err instanceof Error ? err.message : 'erro desconhecido'}`));
+        : (action.saved ? translateUi('save') : translateUi('removeFromSaved'));
+      setMessageActionErrors((prev) => new Map(prev).set(msgId, translateUi('unableWhatValue2', { what, value2: err instanceof Error ? err.message : 'erro desconhecido' })));
       return false;
     }
-  }, [requestAction, dismissMessageActionError]);
+  }, [requestAction, dismissMessageActionError, translateUi]);
   const pinChatMessage = useCallback((msgId: number, pinned: boolean) => markMessage(msgId, { t: 'message-pin', pinned }), [markMessage]);
   const saveChatMessage = useCallback((msgId: number, saved: boolean) => markMessage(msgId, { t: 'message-save', saved }), [markMessage]);
   const removeChatAttachment = useCallback((msgId: number, attachmentId: string) => removeFromMessage(msgId, { t: 'chat-remove-attachment', attachmentId }), [removeFromMessage]);

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ROUTES } from '@/shared/lib/routes';
@@ -51,6 +52,7 @@ interface ProfileModalProps {
 
 /** Fetch uncached profiles on demand, such as authors of older messages who have left the conversation. */
 export function ProfileModal({ userId, onClose, onOpenProfile }: ProfileModalProps) {
+  const { t: translateUi } = useTranslation('profile');
   const { allUsers } = useRoom('allUsers');
   const state = useRoomState('me');
   const navigate = useNavigate();
@@ -93,20 +95,20 @@ export function ProfileModal({ userId, onClose, onOpenProfile }: ProfileModalPro
         // the modal at its full size, so the profile lands in place rather than growing out of a small box
         <DialogContent className={FULL_PROFILE}>
           <DialogHeader className="sr-only">
-            <DialogTitle>Carregando perfil</DialogTitle>
+            <DialogTitle>{translateUi('loadingProfile2')}</DialogTitle>
           </DialogHeader>
-          <ProfileSkeleton label="Carregando perfil…" />
+          <ProfileSkeleton label={translateUi('loadingProfile')} />
         </DialogContent>
       )}
       {shownId && !user && fetched.status === 'error' && (
         <DialogContent className="max-w-[calc(100%-2rem)] bg-bg-modal sm:max-w-130">
           <DialogHeader className="sr-only">
-            <DialogTitle>Não foi possível carregar o perfil</DialogTitle>
+            <DialogTitle>{translateUi('couldNotLoadProfile')}</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col items-center gap-3 py-8 text-center">
-            <p className="text-body text-text-muted">Não foi possível carregar esse perfil.</p>
+            <p className="text-body text-text-muted">{translateUi('couldNotLoadThisProfile')}</p>
             <Button type="button" variant="secondary" size="sm" onClick={fetched.retry}>
-              Tentar de novo
+              {translateUi('tryAgain')}
             </Button>
           </div>
         </DialogContent>
@@ -116,7 +118,7 @@ export function ProfileModal({ userId, onClose, onOpenProfile }: ProfileModalPro
         // Wide screens let the control for reopening the customization column hang off the left edge.
         <DialogContent className={cn(FULL_PROFILE, owner && 'md:max-w-md lg:overflow-visible lg:has-data-profile-customize:max-w-[42rem]')}>
           <DialogHeader className="sr-only">
-            <DialogTitle>{`Perfil de ${user.displayName}`}</DialogTitle>
+            <DialogTitle>{translateUi('displaynameSProfile', { displayName: user.displayName })}</DialogTitle>
           </DialogHeader>
           {owner ? (
             // your own profile is where you edit it, as in Discord
@@ -153,13 +155,13 @@ export function ProfileModal({ userId, onClose, onOpenProfile }: ProfileModalPro
                         <dl className="grid grid-cols-2 gap-3 empty:hidden">
                           {details.details && (
                             <div>
-                              <dt className="text-caption font-medium text-text-muted">Membro desde</dt>
+                              <dt className="text-caption font-medium text-text-muted">{translateUi('memberSince')}</dt>
                               <dd className="mt-0.5 text-label text-text-secondary">{formatProfileDate(details.details.memberSince)}</dd>
                             </div>
                           )}
                           {details.details?.friendsSince && (
                             <div>
-                              <dt className="text-caption font-medium text-text-muted">Amigos desde</dt>
+                              <dt className="text-caption font-medium text-text-muted">{translateUi('friendsSince')}</dt>
                               <dd className="mt-0.5 text-label text-text-secondary">{formatProfileDate(details.details.friendsSince)}</dd>
                             </div>
                           )}

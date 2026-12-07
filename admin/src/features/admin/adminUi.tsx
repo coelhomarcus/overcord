@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { CSSProperties, ReactNode } from 'react';
 import { type LinkProps } from 'react-router';
 import { Button } from '@/shared/ui/primitives/button';
@@ -5,7 +6,7 @@ import { cn } from '@/shared/lib/utils';
 import { AdminNotice } from './AdminNotice';
 import { EmptyState } from '@/shared/ui/empty-state';
 import type { AuditRow } from './adminApi';
-import { STATUS_LABEL, actionLabel, formatWhen } from './adminFormat';
+import { getStatusLabel, actionLabel, formatWhen } from './adminFormat';
 import type { AdminDetailStatus } from './useAdminDetail';
 import { AppLink } from '@/shared/ui/app-link';
 import { SkeletonGroup } from '@/shared/ui/primitives/skeleton';
@@ -39,6 +40,7 @@ export function AdminBackLink({ to, state, children }: { to: LinkProps['to']; st
 
 /** `label` overrides the state's usual name, for a state whose wording differs by what it describes. */
 export function Badge({ value, label }: { value: string; label?: string }) {
+  const { t: translateAdminUi } = useTranslation('adminUi');
   const tone = statusTone(value);
   return (
     <span
@@ -46,7 +48,7 @@ export function Badge({ value, label }: { value: string; label?: string }) {
       style={tone ? { '--badge': tone } as CSSProperties : undefined}
     >
       <span aria-hidden className={cn('size-1.5 flex-none rounded-full', !tone && 'bg-text-muted')} style={tone ? { background: tone } : undefined} />
-      {label ?? STATUS_LABEL[value] ?? value}
+      {label ?? getStatusLabel(translateAdminUi)[value] ?? value}
     </span>
   );
 }
@@ -62,7 +64,8 @@ const ACTION_DOT: Record<string, string> = {
 };
 
 export function AuditList({ items, empty, compact }: { items: AuditRow[]; empty?: string; compact?: boolean }) {
-  if (items.length === 0) return <EmptyState size="compact" title={empty ?? 'Nenhuma ação registrada'} />;
+  const { t: translateUi } = useTranslation('adminUi');
+  if (items.length === 0) return <EmptyState size="compact" title={empty ?? translateUi('noActionsRecorded')} />;
   return (
     <ul className="flex flex-col divide-y divide-border-divider">
       {items.map((row) => (
@@ -75,7 +78,7 @@ export function AuditList({ items, empty, compact }: { items: AuditRow[]; empty?
             <time dateTime={row.at} className="text-caption text-text-muted">{formatWhen(row.at)}</time>
           </div>
           <p className="mt-0.5 text-caption break-words text-text-muted">
-            por {row.actorLabel || 'sistema'}{row.targetLabel ? ` · alvo: ${row.targetLabel}` : ''}
+            {translateUi('by')} {row.actorLabel || 'sistema'}{row.targetLabel ? ` · alvo: ${row.targetLabel}` : ''}
           </p>
           {row.result === 'failed' && <Badge value="failed" />}
           {!compact && row.reason && <p className="mt-1 text-caption break-words text-text-secondary">“{row.reason}”</p>}
@@ -118,12 +121,13 @@ export function ListChrome({ list, empty, onClearFilters, skeleton, children }: 
   skeleton?: ReactNode;
   children: ReactNode;
 }) {
-  if (list.status === 'loading') return <SkeletonGroup label="Carregando…">{skeleton ?? <AdminStackedSkeleton />}</SkeletonGroup>;
+  const { t: translateUi } = useTranslation('adminUi');
+  if (list.status === 'loading') return <SkeletonGroup label={translateUi('loading')}>{skeleton ?? <AdminStackedSkeleton />}</SkeletonGroup>;
   if (list.status === 'error') {
     return (
       <div className="admin-panel flex flex-col items-center gap-3 p-8 text-center">
-        <p className="text-body text-text-muted">Não foi possível carregar.</p>
-        <Button type="button" variant="secondary" size="sm" onClick={list.retry}>Tentar de novo</Button>
+        <p className="text-body text-text-muted">{translateUi('couldNotLoad')}</p>
+        <Button type="button" variant="secondary" size="sm" onClick={list.retry}>{translateUi('tryAgain')}</Button>
       </div>
     );
   }
@@ -131,9 +135,9 @@ export function ListChrome({ list, empty, onClearFilters, skeleton, children }: 
     if (onClearFilters) {
       return (
         <EmptyState
-          title="Nada com esses filtros"
-          description="Ajuste ou limpe os filtros para ver tudo."
-          action={<Button type="button" variant="secondary" size="sm" onClick={onClearFilters}>Limpar filtros</Button>}
+          title={translateUi('nothingWithThoseFilters')}
+          description={translateUi('adjustOrCleanTheFiltersToSeeEverything')}
+          action={<Button type="button" variant="secondary" size="sm" onClick={onClearFilters}>{translateUi('clearFilters')}</Button>}
           className="admin-panel"
         />
       );
@@ -146,14 +150,14 @@ export function ListChrome({ list, empty, onClearFilters, skeleton, children }: 
     <>
       {list.stale && (
         <AdminNotice tone="warning" action={<Button type="button" variant="secondary" size="sm" disabled={list.refreshing} onClick={list.retry}>{list.refreshing ? 'Atualizando…' : 'Atualizar'}</Button>}>
-          Não foi possível atualizar a lista. Estes dados podem estar desatualizados.
+          {translateUi('unableToUpdateTheListThisDataMayBeOutdated')}
         </AdminNotice>
       )}
       <div className="flex flex-col">{children}</div>
-      {list.loadMoreError && <p role="alert" className="text-center text-caption text-red-text">Não foi possível carregar mais.</p>}
+      {list.loadMoreError && <p role="alert" className="text-center text-caption text-red-text">{translateUi('couldNotLoadAnymore')}</p>}
       {list.hasMore && (
         <Button type="button" variant="ghost" size="sm" className="mt-2 self-center" disabled={list.loadingMore} onClick={list.loadMore}>
-          {list.loadingMore ? 'Carregando…' : list.loadMoreError ? 'Tentar de novo' : 'Carregar mais'}
+          {list.loadingMore ? translateUi('loading') : list.loadMoreError ? translateUi('tryAgain') : translateUi('loadMore')}
         </Button>
       )}
     </>
@@ -174,7 +178,8 @@ export function DetailStatusView({ status, missing, failed, backTo, backLabel, o
   /** the shape of the page while it loads; an entity page's by default */
   skeleton?: ReactNode;
 }) {
-  if (status === 'loading') return <SkeletonGroup label="Carregando…">{skeleton ?? <AdminDetailSkeleton />}</SkeletonGroup>;
+  const { t: translateUi } = useTranslation('adminUi');
+  if (status === 'loading') return <SkeletonGroup label={translateUi('loading')}>{skeleton ?? <AdminDetailSkeleton />}</SkeletonGroup>;
   if (status === 'missing') {
     return <p className="py-8 text-center text-label text-text-muted">{missing} <AdminTextLink to={backTo}>{backLabel}</AdminTextLink></p>;
   }
@@ -182,7 +187,7 @@ export function DetailStatusView({ status, missing, failed, backTo, backLabel, o
     return (
       <div className="flex flex-col items-center gap-3 py-8">
         <p className="text-body text-text-muted">{failed}</p>
-        <Button type="button" variant="secondary" size="sm" onClick={onRetry}>Tentar de novo</Button>
+        <Button type="button" variant="secondary" size="sm" onClick={onRetry}>{translateUi('tryAgain')}</Button>
       </div>
     );
   }
@@ -192,9 +197,10 @@ export function DetailStatusView({ status, missing, failed, backTo, backLabel, o
 /** After a mutation succeeded but the follow-up read failed: the action is DONE,
  * only the view is old — the retry is a read, never the mutation. */
 export function RefreshFailedNotice({ refreshing, onRetry }: { refreshing: boolean; onRetry: () => void }) {
+  const { t: translateUi } = useTranslation('adminUi');
   return (
     <AdminNotice tone="warning" action={<Button type="button" variant="secondary" size="sm" disabled={refreshing} onClick={onRetry}>{refreshing ? 'Atualizando…' : 'Atualizar'}</Button>}>
-      Ação concluída, mas não foi possível atualizar os dados. O que você vê pode estar desatualizado.
+      {translateUi('actionCompletedButCouldNotUpdateDataWhatYouSeeMay')}
     </AdminNotice>
   );
 }

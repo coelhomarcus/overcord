@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { AtIcon, EyedropperIcon, ShuffleIcon } from '@/shared/ui/icons';
 import { Avatar } from '@/shared/Avatar';
@@ -49,6 +50,7 @@ function ColorSlot({ color, label, onChange }: { color: string; label: string; o
 }
 
 function ColorChoices({ style, onChange }: { style: NameStyle; onChange: (style: NameStyle) => void }) {
+  const { t: translateUi } = useTranslation('profile');
   const effect = effectInfo(style.effect);
   const setColor = (index: number, color: string) => onChange({ ...style, colors: style.colors.map((current, at) => (at === index ? color : current)) });
   const pickPreset = (preset: ColorSet) => onChange({ ...style, colors: [...preset.colors] });
@@ -57,23 +59,23 @@ function ColorChoices({ style, onChange }: { style: NameStyle; onChange: (style:
       {/* the colours themselves: one for a plain effect, all five of Prism's on one bar */}
       <div
         role="group"
-        aria-label="Suas cores"
+        aria-label={translateUi('yourColors')}
         className={cn('flex items-center gap-1.5', effect.colors > 1 && 'rounded-full p-1')}
         style={effect.colors > 1 ? { background: swatchBackground(style.colors) } : undefined}
       >
         {style.colors.map((color, index) => (
-          <ColorSlot key={index} color={color} label={effect.slotLabel(index)} onChange={(next) => setColor(index, next)} />
+          <ColorSlot key={index} color={color} label={effect.slotLabel(index, translateUi)} onChange={(next) => setColor(index, next)} />
         ))}
       </div>
-      <div role="group" aria-label="Predefinições" className="flex flex-wrap items-center gap-2">
+      <div role="group" aria-label={translateUi('defaults')} className="flex flex-wrap items-center gap-2">
         {effect.presets.map((preset) => {
           const selected = sameColors(preset.colors, style.colors);
           return (
             <button
               key={preset.label}
               type="button"
-              aria-label={`Usar ${preset.label}`}
-              title={preset.label}
+              aria-label={translateUi('useLabel', { label: translateUi(preset.label) })}
+              title={translateUi(preset.label)}
               aria-pressed={selected}
               onClick={() => pickPreset(preset)}
               className={cn(
@@ -92,6 +94,7 @@ function ColorChoices({ style, onChange }: { style: NameStyle; onChange: (style:
 
 /** The editor's preview: the name on a small profile, in a message and in a list, as Discord shows it. */
 function NamePreview({ user, style, theme }: { user: NameStylePreviewUser; style: NameStyle; theme: ProfileTheme | undefined }) {
+  const { t: translateUi } = useTranslation('profile');
   // the card's banner is 16:9 of its 20rem, a little flatter, with a 64px avatar under it
   const themed = profileThemeProps(theme ? { theme } : null, 'calc(20rem * 9 / 16 / 1.4 + 3rem)');
   return (
@@ -113,9 +116,9 @@ function NamePreview({ user, style, theme }: { user: NameStylePreviewUser; style
         <div className="min-w-0">
           <p className="flex items-baseline gap-2">
             <StyledName name={user.displayName} style={style} motion="always" className="truncate text-body font-medium text-text-primary" />
-            <span className="text-caption text-text-muted">agora</span>
+            <span className="text-caption text-text-muted">{translateUi('now')}</span>
           </p>
-          <p className="text-body text-text-message">Olha só meu nome novo!</p>
+          <p className="text-body text-text-message">{translateUi('lookAtMyNewName')}</p>
         </div>
       </div>
       <div className="flex items-center gap-3 rounded-xl border border-border-subtle bg-bg-secondary px-3 py-2">
@@ -137,6 +140,7 @@ export function NameStyleDialog({ open, onOpenChange, value, theme, user, onAppl
   user: NameStylePreviewUser;
   onApply: (style: NameStyle | undefined) => void;
 }) {
+  const { t: translateUi } = useTranslation('profile');
   const [style, setStyle] = useState<NameStyle>(value ?? DEFAULT_NAME_STYLE);
   // every opening starts from what the profile has now
   const [wasOpen, setWasOpen] = useState(open);
@@ -152,19 +156,19 @@ export function NameStyleDialog({ open, onOpenChange, value, theme, user, onAppl
         <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
           <div className="scrollbar-none flex min-h-0 flex-col gap-6 overflow-y-auto p-6">
             <DialogHeader>
-              <DialogTitle>Alterar estilo do nome exibido</DialogTitle>
-              <DialogDescription className="sr-only">Escolha a fonte, o efeito e as cores do seu nome.</DialogDescription>
+              <DialogTitle>{translateUi('changeDisplayedNameStyle')}</DialogTitle>
+              <DialogDescription className="sr-only">{translateUi('chooseTheFontEffectAndColorsOfYourName')}</DialogDescription>
             </DialogHeader>
 
             <section className="flex flex-col gap-3">
-              <h3 className={SECTION_TITLE}>Escolha a fonte <TurboBadge /></h3>
-              <div role="group" aria-label="Fontes" className="grid grid-cols-4 gap-2">
+              <h3 className={SECTION_TITLE}>{translateUi('chooseAFont')} <TurboBadge /></h3>
+              <div role="group" aria-label={translateUi('fonts')} className="grid grid-cols-4 gap-2">
                 {NAME_FONTS.map((font) => (
                   <button
                     key={font.id}
                     type="button"
-                    aria-label={font.label}
-                    title={font.label}
+                    aria-label={translateUi(font.label)}
+                    title={translateUi(font.label)}
                     aria-pressed={style.font === font.id}
                     onClick={() => setStyle({ ...style, font: font.id })}
                     className={cn(TILE, 'h-16 text-heading text-text-strong', tileState(style.font === font.id))}
@@ -177,8 +181,8 @@ export function NameStyleDialog({ open, onOpenChange, value, theme, user, onAppl
             </section>
 
             <section className="flex flex-col gap-3">
-              <h3 className={SECTION_TITLE}>Escolha o efeito <TurboBadge /></h3>
-              <div role="group" aria-label="Efeitos" className="grid grid-cols-4 gap-2">
+              <h3 className={SECTION_TITLE}>{translateUi('chooseAnEffect')} <TurboBadge /></h3>
+              <div role="group" aria-label={translateUi('effects')} className="grid grid-cols-4 gap-2">
                 {NAME_EFFECTS.map((option) => {
                   const shown = option.id === style.effect ? style : withEffect({ ...style, colors: [] }, option.id);
                   return (
@@ -189,7 +193,7 @@ export function NameStyleDialog({ open, onOpenChange, value, theme, user, onAppl
                       onClick={() => setStyle(withEffect(style, option.id))}
                       className={cn(TILE, 'h-16 px-2 text-body font-semibold', tileState(style.effect === option.id))}
                     >
-                      <StyledName name={option.label} style={{ ...shown, font: 'default' }} motion="always" />
+                      <StyledName name={translateUi(option.label)} style={{ ...shown, font: 'default' }} motion="always" />
                     </button>
                   );
                 })}
@@ -197,7 +201,7 @@ export function NameStyleDialog({ open, onOpenChange, value, theme, user, onAppl
             </section>
 
             <section className="flex flex-col gap-3">
-              <h3 className={SECTION_TITLE}>Escolha {effect.colors > 1 ? 'as cores' : 'a cor'} <TurboBadge /></h3>
+              <h3 className={SECTION_TITLE}>{translateUi('choose')} {effect.colors > 1 ? translateUi('theColours') : translateUi('theColor')} <TurboBadge /></h3>
               <ColorChoices style={style} onChange={setStyle} />
             </section>
           </div>
@@ -205,7 +209,7 @@ export function NameStyleDialog({ open, onOpenChange, value, theme, user, onAppl
           <div className="hidden min-h-0 flex-col items-center justify-center gap-4 border-l border-border-subtle bg-bg-primary p-6 md:flex">
             <NamePreview user={user} style={style} theme={theme} />
             <p className="mt-auto text-caption text-text-muted">
-              Aviso: nos servidores só a fonte aparece, e o nome fica com a cor do cargo. O efeito e as cores aparecem no seu perfil e nas suas DMs.
+              {translateUi('warningOnlyTheSourceAppearsOnTheServersAndTheName')}
             </p>
           </div>
         </div>
@@ -213,14 +217,14 @@ export function NameStyleDialog({ open, onOpenChange, value, theme, user, onAppl
         <DialogFooter className="border-t border-border-subtle">
           {value && (
             <Button type="button" variant="quiet" className="sm:mr-auto" onClick={() => { onApply(undefined); onOpenChange(false); }}>
-              Remover estilo
+              {translateUi('removeStyle')}
             </Button>
           )}
           <Button type="button" variant="secondary" onClick={() => setStyle(randomNameStyle())}>
             <ShuffleIcon size={16} />
-            Surpreenda-me
+            {translateUi('surpriseMe')}
           </Button>
-          <Button type="button" onClick={() => { onApply(style); onOpenChange(false); }}>Aplicar</Button>
+          <Button type="button" onClick={() => { onApply(style); onOpenChange(false); }}>{translateUi('apply')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

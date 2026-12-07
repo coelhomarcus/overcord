@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n as uiI18n } from '@/shared/i18n';
 import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import { ArrowLeftIcon, ArrowUpIcon, CaretRightIcon } from '@/shared/ui/icons';
 import { Button } from '@/shared/ui/primitives/button';
@@ -10,10 +12,10 @@ import { SettingsSection, SettingsSections } from '@/shared/ui/settings-layout';
 import { ApiError } from '@/shared/api/api';
 import { announce } from '@/shared/lib/announce';
 import { formatTime } from '@/shared/lib/formatChatTime';
-import { LOCALE } from '@/shared/lib/locale';
+import { currentLocale } from '@/shared/lib/locale';
 import { useTimeFormat } from '@/shared/lib/timeFormat';
 import { cn } from '@/shared/lib/utils';
-import { SUPPORT_CATEGORIES, SUPPORT_STATUS, supportCategoryLabel } from './supportText';
+import { getSupportCategories, getSupportStatus, supportCategoryLabel } from './supportText';
 import { StatePill, TeamConversationMessage } from './TeamConversation';
 import { continuesRun } from './conversationRuns';
 import { CategoryPicker } from './CategoryPicker';
@@ -22,17 +24,16 @@ import {
   markTicketSeen, openTicket, replyToTicket, useMyTickets, useTicket, type OwnTicket, type SupportCategory, type SupportStatus,
 } from './mySupport';
 
-const DAY = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
 
 type View = { kind: 'list' } | { kind: 'new' } | { kind: 'ticket'; id: string };
 
 function describeError(err: unknown, action: 'open' | 'reply'): string {
   if (err instanceof ApiError && err.status === 429) {
-    return action === 'open' ? 'Você abriu muitos tickets seguidos. Tente de novo mais tarde.' : 'Você mandou muitas mensagens seguidas. Tente de novo mais tarde.';
+    return action === 'open' ? uiI18n.t('support:youOpenedALotOfTicketsInARowTryAgain') : uiI18n.t('support:youSentALotOfFollowUpMessagesTryAgainLater');
   }
-  if (err instanceof ApiError && err.status === 404) return 'Esse ticket não existe mais.';
-  if (err instanceof ApiError && err.status === 400) return action === 'open' ? 'Confira o assunto e a mensagem.' : 'Confira a mensagem.';
-  return 'Não foi possível enviar agora. Tente de novo.';
+  if (err instanceof ApiError && err.status === 404) return uiI18n.t('support:thatTicketDoesnTExistAnymore');
+  if (err instanceof ApiError && err.status === 400) return action === 'open' ? uiI18n.t('support:checkOutTheSubjectAndTheMessage') : uiI18n.t('support:checkTheMessage');
+  return uiI18n.t('support:couldNotSendNowTryAgain');
 }
 
 /** Support, the last settings category: ask the team for help, follow each ticket's status and talk it
@@ -45,48 +46,50 @@ export function SupportSettings() {
 }
 
 function BackButton({ onClick }: { onClick: () => void }) {
+  const { t: translateUi } = useTranslation('support');
   return (
     <button type="button" onClick={onClick} className="mb-6 inline-flex items-center gap-1.5 self-start rounded-sm text-label font-medium text-text-secondary focus-ring hover:text-text-primary">
       <ArrowLeftIcon size={16} aria-hidden />
-      Voltar aos tickets
+      {translateUi('backToTickets')}
     </button>
   );
 }
 
-const StatusPill = ({ status }: { status: SupportStatus }) => <StatePill label={SUPPORT_STATUS[status].label} tone={SUPPORT_STATUS[status].tone} />;
+const StatusPill = ({ status }: { status: SupportStatus }) => <StatePill label={getSupportStatus()[status].label} tone={getSupportStatus()[status].tone} />;
 
 function TicketList({ onNew, onOpen }: { onNew: () => void; onOpen: (id: string) => void }) {
+  const { t: translateUi } = useTranslation('support');
   const tickets = useMyTickets();
   const count = tickets.value?.length ?? 0;
   return (
     <SettingsSections>
       <SettingsSection
         id="support-tickets"
-        title="Suporte"
-        description="Precisa de ajuda ou tem uma dúvida? Abra um ticket e a equipe do Overcord responde por aqui. Você recebe um aviso quando chegar resposta."
+        title={translateUi('support')}
+        description={translateUi('doYouNeedHelpOrDoYouHaveAQuestionOpen')}
       >
         <div className="flex flex-col">
           <div className="mb-2 flex items-center justify-between gap-3">
             <p className="flex select-none items-baseline gap-1 text-label font-medium text-text-secondary">
-              Seus tickets{count > 0 && <><span aria-hidden>—</span><span>{count}</span></>}
+              {translateUi('yourTickets')}{count > 0 && <><span aria-hidden>—</span><span>{count}</span></>}
             </p>
-            <Button type="button" onClick={onNew}>Novo ticket</Button>
+            <Button type="button" onClick={onNew}>{translateUi('newTicket')}</Button>
           </div>
           {tickets.status === 'loading' ? (
-            <SkeletonGroup label="Carregando seus tickets" className="flex flex-col gap-1">
+            <SkeletonGroup label={translateUi('loadingYourTickets')} className="flex flex-col gap-1">
               {[0, 1, 2].map((i) => <Skeleton key={i} className="h-[62px] w-full rounded-lg" />)}
             </SkeletonGroup>
           ) : tickets.status === 'error' ? (
             <ErrorBanner>
-              Não foi possível carregar seus tickets.{' '}
-              <button type="button" onClick={tickets.retry} className="font-medium underline focus-ring">Tentar de novo</button>
+              {translateUi('couldNotLoadYourTickets')}{' '}
+              <button type="button" onClick={tickets.retry} className="font-medium underline focus-ring">{translateUi('tryAgain')}</button>
             </ErrorBanner>
           ) : tickets.value && tickets.value.length > 0 ? (
-            <ul aria-label="Seus tickets" className="flex flex-col">
+            <ul aria-label={translateUi('yourTickets')} className="flex flex-col">
               {tickets.value.map((ticket) => <TicketRow key={ticket.id} ticket={ticket} onOpen={() => onOpen(ticket.id)} />)}
             </ul>
           ) : (
-            <EmptyState illustration="chat" title="Nenhum ticket ainda" description="Quando você abrir um, ele aparece aqui com a situação e as respostas da equipe." />
+            <EmptyState illustration="chat" title={translateUi('noTicketsYet')} description={translateUi('whenYouOpenOneItShowsUpHereWithTheSituation')} />
           )}
         </div>
       </SettingsSection>
@@ -97,8 +100,9 @@ function TicketList({ onNew, onOpen }: { onNew: () => void; onOpen: (id: string)
 /** A ticket as a row of a list in the app (the friends list, the DMs): its kind's icon, the subject
  * and when it last moved, a hairline above the next. Unread news shows like an unread conversation. */
 function TicketRow({ ticket, onOpen }: { ticket: OwnTicket; onOpen: () => void }) {
+  const { t: translateUi } = useTranslation('support');
   const timeFormat = useTimeFormat();
-  const Icon = SUPPORT_CATEGORIES.find((option) => option.value === ticket.category)?.icon ?? SUPPORT_CATEGORIES[0]!.icon;
+  const Icon = getSupportCategories(translateUi).find((option) => option.value === ticket.category)?.icon ?? getSupportCategories(translateUi)[0]!.icon;
   return (
     <li className="border-t border-border-subtle first:border-t-0">
       <button type="button" onClick={onOpen}
@@ -113,7 +117,7 @@ function TicketRow({ ticket, onOpen }: { ticket: OwnTicket; onOpen: () => void }
             {supportCategoryLabel(ticket.category)} · <time dateTime={ticket.lastMessageAt}>{formatTime(Date.parse(ticket.lastMessageAt), timeFormat)}</time>
           </span>
         </span>
-        {ticket.unseen && <span className="flex-none rounded-full bg-accent-primary px-2 py-0.5 text-micro font-bold uppercase text-white max-sm:sr-only">Nova resposta</span>}
+        {ticket.unseen && <span className="flex-none rounded-full bg-accent-primary px-2 py-0.5 text-micro font-bold uppercase text-white max-sm:sr-only">{translateUi('newResponse')}</span>}
         <StatusPill status={ticket.status} />
         <CaretRightIcon size={16} aria-hidden className="flex-none text-text-muted" />
       </button>
@@ -122,6 +126,7 @@ function TicketRow({ ticket, onOpen }: { ticket: OwnTicket; onOpen: () => void }
 }
 
 function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (id: string) => void }) {
+  const { t: translateUi } = useTranslation('support');
   const subjectId = useId();
   const bodyId = useId();
   const [category, setCategory] = useState<SupportCategory>('question');
@@ -131,7 +136,7 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (id: st
   const [error, setError] = useState<string | null>(null);
   const subjectOk = subject.trim().length >= SUPPORT_SUBJECT_MIN;
   const bodyOk = body.trim().length >= SUPPORT_FIRST_MESSAGE_MIN;
-  const chosen = SUPPORT_CATEGORIES.find((option) => option.value === category);
+  const chosen = getSupportCategories(translateUi).find((option) => option.value === category);
 
   async function submit() {
     if (!subjectOk || !bodyOk || sending) return;
@@ -139,7 +144,7 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (id: st
     setError(null);
     try {
       const ticket = await openTicket({ category, subject: subject.trim(), body: body.trim() });
-      announce('Ticket aberto');
+      announce(translateUi('ticketOpen'));
       onOpened(ticket.id);
     } catch (err) {
       setError(describeError(err, 'open'));
@@ -150,24 +155,24 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (id: st
   return (
     <div className="flex flex-col">
       <BackButton onClick={onBack} />
-      <SettingsSection title="Novo ticket" description="Conte o que aconteceu com o máximo de detalhes. A equipe responde aqui, nesta conversa.">
+      <SettingsSection title={translateUi('newTicket')} description={translateUi('tellUsWhatHappenedToTheFullestDetailAndTheTeam')}>
         <form className="flex flex-col gap-6" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-          <CategoryPicker options={SUPPORT_CATEGORIES} value={category} onChange={setCategory} hint={chosen?.hint} />
+          <CategoryPicker options={getSupportCategories(translateUi)} value={category} onChange={setCategory} hint={chosen?.hint} />
           <div className="flex flex-col gap-2">
-            <label htmlFor={subjectId} className="text-label font-medium text-text-secondary">Assunto</label>
+            <label htmlFor={subjectId} className="text-label font-medium text-text-secondary">{translateUi('subject')}</label>
             <Input id={subjectId} value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={SUPPORT_SUBJECT_MAX} disabled={sending}
-              placeholder="Ex.: Não recebo o código de verificação" />
+              placeholder={translateUi('exIDoNotReceiveTheVerificationCode')} />
           </div>
           <div className="flex flex-col gap-2">
-            <label htmlFor={bodyId} className="text-label font-medium text-text-secondary">Mensagem</label>
+            <label htmlFor={bodyId} className="text-label font-medium text-text-secondary">{translateUi('message')}</label>
             <Textarea id={bodyId} value={body} onChange={(e) => setBody(e.target.value)} maxLength={SUPPORT_MESSAGE_MAX} rows={6} disabled={sending}
-              placeholder="O que você tentou fazer, o que aconteceu e, se for um problema, como repetir." className="min-h-32 resize-y" />
+              placeholder={translateUi('whatYouTriedToDoWhatHappenedAndIfItS')} className="min-h-32 resize-y" />
             <span className="self-end text-caption tabular-nums text-text-muted">{body.length}/{SUPPORT_MESSAGE_MAX}</span>
           </div>
           {error && <p role="alert" className="text-label text-red-text">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <Button type="button" variant="secondary" onClick={onBack} disabled={sending}>Cancelar</Button>
-            <Button type="submit" disabled={!subjectOk || !bodyOk || sending}>{sending ? 'Enviando…' : 'Abrir ticket'}</Button>
+            <Button type="button" variant="secondary" onClick={onBack} disabled={sending}>{translateUi('cancel')}</Button>
+            <Button type="submit" disabled={!subjectOk || !bodyOk || sending}>{sending ? translateUi('sending') : translateUi('openTicket')}</Button>
           </div>
         </form>
       </SettingsSection>
@@ -176,6 +181,7 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (id: st
 }
 
 function TicketConversationView({ id, onBack }: { id: string; onBack: () => void }) {
+  const { t: translateUi } = useTranslation('support');
   const conversation = useTicket(id);
   const unseen = conversation.value?.ticket.unseen ?? false;
 
@@ -190,11 +196,11 @@ function TicketConversationView({ id, onBack }: { id: string; onBack: () => void
         <BackButton onClick={onBack} />
         {conversation.status === 'error' ? (
           <ErrorBanner>
-            Não foi possível carregar o ticket.{' '}
-            <button type="button" onClick={conversation.retry} className="font-medium underline focus-ring">Tentar de novo</button>
+            {translateUi('couldNotLoadTicket')}{' '}
+            <button type="button" onClick={conversation.retry} className="font-medium underline focus-ring">{translateUi('tryAgain')}</button>
           </ErrorBanner>
         ) : (
-          <SkeletonGroup label="Carregando o ticket" className="flex flex-col gap-3">
+          <SkeletonGroup label={translateUi('loadingTicket')} className="flex flex-col gap-3">
             <Skeleton className="h-8 w-2/3 rounded-md" />
             {[0, 1].map((i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}
           </SkeletonGroup>
@@ -213,12 +219,12 @@ function TicketConversationView({ id, onBack }: { id: string; onBack: () => void
           <StatusPill status={ticket.status} />
           <span>{supportCategoryLabel(ticket.category)}</span>
           <span aria-hidden>·</span>
-          <span>Aberto em <time dateTime={ticket.createdAt}>{DAY.format(new Date(ticket.createdAt))}</time></span>
+          <span>{translateUi('opened')} <time dateTime={ticket.createdAt}>{new Date(ticket.createdAt).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}</time></span>
         </div>
-        <p className="text-label text-text-secondary">{SUPPORT_STATUS[ticket.status].description}</p>
+        <p className="text-label text-text-secondary">{getSupportStatus(translateUi)[ticket.status].description}</p>
       </header>
       <div className="mt-6 flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface-app/40">
-        <ol aria-label="Mensagens" className="flex flex-col py-4">
+        <ol aria-label={translateUi('messages')} className="flex flex-col py-4">
           {messages.map((message, index) => (
             <TeamConversationMessage key={message.id} fromTeam={message.fromTeam} at={message.createdAt} pending={message.pending}
               continued={continuesRun(messages[index - 1], message)}>
@@ -234,6 +240,7 @@ function TicketConversationView({ id, onBack }: { id: string; onBack: () => void
 
 /** The chat's composer, for the ticket: Enter sends, Shift+Enter breaks the line. */
 function ReplyForm({ id, resolved }: { id: string; resolved: boolean }) {
+  const { t: translateUi } = useTranslation('support');
   const fieldId = useId();
   const [body, setBody] = useState('');
   const [sending, setSending] = useState(false);
@@ -249,7 +256,7 @@ function ReplyForm({ id, resolved }: { id: string; resolved: boolean }) {
     setBody('');
     try {
       await replyToTicket(id, text);
-      announce('Resposta enviada');
+      announce(translateUi('replySent'));
     } catch (err) {
       setBody(text);
       setError(describeError(err, 'reply'));
@@ -266,12 +273,12 @@ function ReplyForm({ id, resolved }: { id: string; resolved: boolean }) {
 
   return (
     <form className="flex flex-col gap-2 px-3 pb-3" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <label htmlFor={fieldId} className="sr-only">{resolved ? 'Responder e reabrir' : 'Responder'}</label>
+      <label htmlFor={fieldId} className="sr-only">{resolved ? translateUi('answerAndReopen') : translateUi('reply')}</label>
       <div className="flex items-end gap-1 rounded-lg border border-border-default bg-bg-card py-1.5 pr-1.5 pl-3 focus-within:border-border-strong">
         <textarea id={fieldId} value={body} onChange={(e) => setBody(e.target.value)} onKeyDown={onKeyDown} maxLength={SUPPORT_MESSAGE_MAX} rows={1} disabled={sending}
-          placeholder={resolved ? 'Responder reabre o ticket' : 'Responder à equipe'}
+          placeholder={resolved ? translateUi('replyReopenTheTicket') : translateUi('replyToTheTeam')}
           className="field-sizing-content max-h-60 min-h-[34px] flex-1 resize-none bg-transparent py-1.5 text-body leading-message text-text-primary outline-none placeholder:text-text-muted disabled:opacity-50" />
-        <Button type="submit" size="icon" variant={ok ? 'default' : 'secondary'} aria-label="Enviar resposta" disabled={!ok || sending}>
+        <Button type="submit" size="icon" variant={ok ? 'default' : 'secondary'} aria-label={translateUi('sendReply')} disabled={!ok || sending}>
           <ArrowUpIcon size={20} aria-hidden />
         </Button>
       </div>

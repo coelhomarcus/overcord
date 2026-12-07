@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ChecksIcon, FolderPlusIcon, GearSixIcon, PlusCircleIcon, SignOutIcon, UserPlusIcon } from '@/shared/ui/icons';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
@@ -20,6 +21,7 @@ export type ServerMenuAction = { kind: 'invite'; channelId?: string } | { kind: 
 export function ServerMenuItems({ server, onAction, orderActions }: {
   server: ServerSummary; onAction: (action: ServerMenuAction) => void; orderActions?: ReactNode;
 }) {
+  const { t: translateUi } = useTranslation('servers');
   const { unreadByConversation, unreadStartByConversation, markServerRead } = useRoom('unreadByConversation', 'unreadStartByConversation', 'markServerRead');
   const { me } = useRoomState('me');
   const { openServerSettings } = useServerSettings();
@@ -30,21 +32,21 @@ export function ServerMenuItems({ server, onAction, orderActions }: {
 
   return (
     <>
-      <DropdownMenuItem disabled={!hasUnread} onClick={() => markServerRead(server.id)}><ChecksIcon size={18} />Marcar como lido</DropdownMenuItem>
+      <DropdownMenuItem disabled={!hasUnread} onClick={() => markServerRead(server.id)}><ChecksIcon size={18} />{translateUi('markAsRead2')}</DropdownMenuItem>
       <DropdownMenuSeparator />
       <NotificationMenuItems target={{ scope: 'server', id: server.id }} />
       {(canInvite || canSettings || canManage) && (
         <>
           <DropdownMenuSeparator />
-          {canInvite && <DropdownMenuItem onClick={() => onAction({ kind: 'invite' })}><UserPlusIcon size={18} />Convidar pessoas</DropdownMenuItem>}
-          {canSettings && <DropdownMenuItem onClick={() => openServerSettings(server.id)}><GearSixIcon size={18} />Configurações do servidor</DropdownMenuItem>}
-          {canManage && <DropdownMenuItem onClick={() => onAction({ kind: 'create', target: { kind: 'channel', categoryId: null } })}><PlusCircleIcon size={18} />Criar canal</DropdownMenuItem>}
-          {canManage && <DropdownMenuItem onClick={() => onAction({ kind: 'create', target: { kind: 'category' } })}><FolderPlusIcon size={18} />Criar categoria</DropdownMenuItem>}
+          {canInvite && <DropdownMenuItem onClick={() => onAction({ kind: 'invite' })}><UserPlusIcon size={18} />{translateUi('invitePeople')}</DropdownMenuItem>}
+          {canSettings && <DropdownMenuItem onClick={() => openServerSettings(server.id)}><GearSixIcon size={18} />{translateUi('serverSettings')}</DropdownMenuItem>}
+          {canManage && <DropdownMenuItem onClick={() => onAction({ kind: 'create', target: { kind: 'channel', categoryId: null } })}><PlusCircleIcon size={18} />{translateUi('createChannel')}</DropdownMenuItem>}
+          {canManage && <DropdownMenuItem onClick={() => onAction({ kind: 'create', target: { kind: 'category' } })}><FolderPlusIcon size={18} />{translateUi('createCategory')}</DropdownMenuItem>}
         </>
       )}
       {orderActions && <><DropdownMenuSeparator />{orderActions}</>}
       <DropdownMenuSeparator />
-      <DropdownMenuItem variant="destructive" onClick={() => onAction({ kind: 'leave' })}><SignOutIcon size={18} />Sair do servidor</DropdownMenuItem>
+      <DropdownMenuItem variant="destructive" onClick={() => onAction({ kind: 'leave' })}><SignOutIcon size={18} />{translateUi('leaveServer')}</DropdownMenuItem>
     </>
   );
 }
@@ -52,6 +54,7 @@ export function ServerMenuItems({ server, onAction, orderActions }: {
 export function ServerActionDialog({ server, action, onClose }: {
   server: ServerSummary; action: ServerMenuAction; onClose: () => void;
 }) {
+  const { t: translateUi } = useTranslation('servers');
   const navigate = useNavigate();
   const { pathname } = useContentLocation();
 
@@ -63,8 +66,8 @@ export function ServerActionDialog({ server, action, onClose }: {
   }
   return (
     <ConfirmDialog open onOpenChange={(open) => { if (!open) onClose(); }}
-      title={`Sair de "${server.name}"`} description="Você não poderá voltar sem um novo convite."
-      confirmLabel="Sair do servidor" destructive
+      title={translateUi('quitName', { name: server.name })} description={translateUi('youCanTComeBackWithoutANewInvitation')}
+      confirmLabel={translateUi('leaveServer')} destructive
       onConfirmAsync={async () => {
         await leaveServer(server.id);
         if (serverIdFromPath(pathname) === server.id) navigate(ROUTES.home);

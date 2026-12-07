@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef } from 'react';
 
 import { cn } from '@/shared/lib/utils';
@@ -28,6 +29,7 @@ interface EmojiSuggestionsProps {
  * never leaves the field: it points at the active option through
  * aria-activedescendant. */
 export function EmojiSuggestions({ id, query, items, activeIndex, onPick, onHover }: EmojiSuggestionsProps) {
+  const { t: translateUi } = useTranslation('chat');
   const optionRefs = useRef<(HTMLDivElement | null)[]>([]);
   useEffect(() => {
     optionRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest' });
@@ -38,7 +40,7 @@ export function EmojiSuggestions({ id, query, items, activeIndex, onPick, onHove
       <p aria-hidden className="select-none truncate px-3 pb-1 pt-0.5 text-caption font-semibold uppercase text-text-muted">
         {`Emojis correspondentes a :${query}`}
       </p>
-      <div id={id} role="listbox" aria-label="Sugestões de emoji">
+      <div id={id} role="listbox" aria-label={translateUi('suggestionsOfEmoji')}>
         {items.map((item, i) => (
           <div
             key={item.key}

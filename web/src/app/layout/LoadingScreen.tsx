@@ -1,7 +1,9 @@
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/primitives/button';
 import { OvercordMark } from '@/shared/ui/OvercordMark';
 
 export function LoadingScreen({ reconnecting = false, onRetry }: { reconnecting?: boolean; onRetry?: () => void }) {
+  const { t: translateUi } = useTranslation('appUi');
   return (
     <div className="flex min-h-full items-center justify-center bg-bg-primary">
       <div className="flex flex-col items-center gap-5">
@@ -14,9 +16,9 @@ export function LoadingScreen({ reconnecting = false, onRetry }: { reconnecting?
         </div>
         {reconnecting && (
           <div className="flex flex-col items-center gap-3 text-center">
-            <p className="text-label text-text-muted">Aguardando conexão com o servidor...</p>
+            <p className="text-label text-text-muted">{translateUi('waitingForConnectionToTheServer')}</p>
             <Button type="button" variant="outline" size="lg" onClick={onRetry} className="min-h-11">
-              Tentar reconectar agora
+              {translateUi('tryReconnectingNow')}
             </Button>
           </div>
         )}

@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+import type { en } from '@/shared/i18n/locales/en';
 import type { CSSProperties } from 'react';
 import { hexToOklch, parseHex, withMaxLightness, withMinLightness } from '@/shared/lib/colorMath';
 import type { NameEffect, NameFont, NameStyle, ProfileStyle, ProfileTheme } from '@/shared/types/protocol';
@@ -6,9 +8,12 @@ import type { NameEffect, NameFont, NameStyle, ProfileStyle, ProfileTheme } from
 // ready-made colours, and the profile theme. The server keeps the same ids and colour counts
 // (server/src/modules/profile/profileStyle.ts) and refuses anything else.
 
+type ProfileLabel = keyof typeof en.profile;
+type TranslateProfile = TFunction<'profile'>;
+
 export interface NameFontInfo {
   id: NameFont;
-  label: string;
+  label: ProfileLabel;
   /** the CSS family, with the app's own font behind it while it loads */
   family: string;
   weight: number;
@@ -21,18 +26,18 @@ const fallback = (family: string) => `"${family}", var(--font-sans)`;
 /** Twelve fonts, in the order the picker shows them. Only the Latin subset is loaded, the first time a
  * name in that font is drawn: Portuguese needs nothing else. */
 export const NAME_FONTS: readonly NameFontInfo[] = [
-  { id: 'default', label: 'Padrão', family: 'var(--font-sans)', weight: 700 },
-  { id: 'serif', label: 'Serifa', family: fallback('Lora'), weight: 700, load: () => import('@fontsource/lora/latin-700.css') },
-  { id: 'bubble', label: 'Bolha', family: fallback('Chewy'), weight: 400, load: () => import('@fontsource/chewy/latin-400.css') },
-  { id: 'brush', label: 'Pincel', family: fallback('Lobster'), weight: 400, load: () => import('@fontsource/lobster/latin-400.css') },
-  { id: 'rounded', label: 'Redonda', family: fallback('Comfortaa'), weight: 700, load: () => import('@fontsource/comfortaa/latin-700.css') },
-  { id: 'condensed', label: 'Condensada', family: fallback('Oswald'), weight: 600, load: () => import('@fontsource/oswald/latin-600.css') },
-  { id: 'pixel', label: 'Pixel', family: fallback('Pixelify Sans'), weight: 600, load: () => import('@fontsource/pixelify-sans/latin-600.css') },
-  { id: 'classic', label: 'Clássica', family: fallback('Playfair Display'), weight: 700, load: () => import('@fontsource/playfair-display/latin-700.css') },
-  { id: 'heavy', label: 'Pesada', family: fallback('Archivo Black'), weight: 400, load: () => import('@fontsource/archivo-black/latin-400.css') },
-  { id: 'tech', label: 'Futurista', family: fallback('Orbitron'), weight: 700, load: () => import('@fontsource/orbitron/latin-700.css') },
-  { id: 'gothic', label: 'Gótica', family: fallback('Pirata One'), weight: 400, load: () => import('@fontsource/pirata-one/latin-400.css') },
-  { id: 'script', label: 'Cursiva', family: fallback('Dancing Script'), weight: 700, load: () => import('@fontsource/dancing-script/latin-700.css') },
+  { id: 'default', label: 'defaultFont', family: 'var(--font-sans)', weight: 700 },
+  { id: 'serif', label: 'serifFont', family: fallback('Lora'), weight: 700, load: () => import('@fontsource/lora/latin-700.css') },
+  { id: 'bubble', label: 'bubbleFont', family: fallback('Chewy'), weight: 400, load: () => import('@fontsource/chewy/latin-400.css') },
+  { id: 'brush', label: 'brushFont', family: fallback('Lobster'), weight: 400, load: () => import('@fontsource/lobster/latin-400.css') },
+  { id: 'rounded', label: 'roundedFont', family: fallback('Comfortaa'), weight: 700, load: () => import('@fontsource/comfortaa/latin-700.css') },
+  { id: 'condensed', label: 'condensedFont', family: fallback('Oswald'), weight: 600, load: () => import('@fontsource/oswald/latin-600.css') },
+  { id: 'pixel', label: 'pixelFont', family: fallback('Pixelify Sans'), weight: 600, load: () => import('@fontsource/pixelify-sans/latin-600.css') },
+  { id: 'classic', label: 'classicFont', family: fallback('Playfair Display'), weight: 700, load: () => import('@fontsource/playfair-display/latin-700.css') },
+  { id: 'heavy', label: 'heavyFont', family: fallback('Archivo Black'), weight: 400, load: () => import('@fontsource/archivo-black/latin-400.css') },
+  { id: 'tech', label: 'techFont', family: fallback('Orbitron'), weight: 700, load: () => import('@fontsource/orbitron/latin-700.css') },
+  { id: 'gothic', label: 'gothicFont', family: fallback('Pirata One'), weight: 400, load: () => import('@fontsource/pirata-one/latin-400.css') },
+  { id: 'script', label: 'scriptFont', family: fallback('Dancing Script'), weight: 700, load: () => import('@fontsource/dancing-script/latin-700.css') },
 ];
 
 const FONT_BY_ID = new Map(NAME_FONTS.map((font) => [font.id, font]));
@@ -47,64 +52,64 @@ export function loadNameFont(id: NameFont): void {
   loading.set(id, font.load().catch(() => loading.delete(id)));
 }
 
-export interface ColorSet { label: string; colors: string[] }
+export interface ColorSet { label: ProfileLabel; colors: string[] }
 
 export interface NameEffectInfo {
   id: NameEffect;
-  label: string;
+  label: ProfileLabel;
   /** how many colours it paints with, as the server counts them */
   colors: number;
   /** what a colour slot is called, for a screen reader */
-  slotLabel: (index: number) => string;
+  slotLabel: (index: number, translate: TranslateProfile) => string;
   presets: readonly ColorSet[];
 }
 
 const SINGLE: readonly ColorSet[] = [
-  { label: 'Violeta', colors: ['#7c3aed'] },
-  { label: 'Verde', colors: ['#22e07a'] },
-  { label: 'Azul', colors: ['#1d9bf0'] },
-  { label: 'Magenta', colors: ['#c026ff'] },
-  { label: 'Carmim', colors: ['#e0004f'] },
-  { label: 'Vermelho', colors: ['#ff3b1f'] },
-  { label: 'Dourado', colors: ['#d4a514'] },
+  { label: 'violet', colors: ['#7c3aed'] },
+  { label: 'green', colors: ['#22e07a'] },
+  { label: 'blue', colors: ['#1d9bf0'] },
+  { label: 'magenta', colors: ['#c026ff'] },
+  { label: 'carmine', colors: ['#e0004f'] },
+  { label: 'red', colors: ['#ff3b1f'] },
+  { label: 'gold', colors: ['#d4a514'] },
 ];
-const singleSlot = () => 'Cor do nome';
+const singleSlot = (_index: number, translate: TranslateProfile) => translate('optionNameColor');
 
 export const NAME_EFFECTS: readonly NameEffectInfo[] = [
-  { id: 'solid', label: 'Sólido', colors: 1, slotLabel: singleSlot, presets: SINGLE },
+  { id: 'solid', label: 'solidEffect', colors: 1, slotLabel: singleSlot, presets: SINGLE },
   {
-    id: 'gradient', label: 'Gradiente', colors: 2, slotLabel: (index) => (index === 0 ? 'Cor do começo' : 'Cor do fim'),
+    id: 'gradient', label: 'gradientEffect', colors: 2, slotLabel: (index, translate) => translate(index === 0 ? 'gradientStart' : 'gradientEnd'),
     presets: [
-      { label: 'Algodão-doce', colors: ['#ff5fa2', '#ffb86b'] },
-      { label: 'Oceano', colors: ['#7a5cff', '#2bd2ff'] },
-      { label: 'Menta', colors: ['#22e07a', '#00b3ff'] },
-      { label: 'Fogo', colors: ['#ff3b1f', '#ffd23f'] },
-      { label: 'Orquídea', colors: ['#c026ff', '#ff5fa2'] },
-      { label: 'Aurora', colors: ['#5865f2', '#eb459e'] },
-      { label: 'Lagoa', colors: ['#00f5d4', '#9b5de5'] },
+      { label: 'cottonCandy', colors: ['#ff5fa2', '#ffb86b'] },
+      { label: 'ocean', colors: ['#7a5cff', '#2bd2ff'] },
+      { label: 'mint', colors: ['#22e07a', '#00b3ff'] },
+      { label: 'fire', colors: ['#ff3b1f', '#ffd23f'] },
+      { label: 'orchid', colors: ['#c026ff', '#ff5fa2'] },
+      { label: 'aurora', colors: ['#5865f2', '#eb459e'] },
+      { label: 'lagoon', colors: ['#00f5d4', '#9b5de5'] },
     ],
   },
-  { id: 'neon', label: 'Neon', colors: 1, slotLabel: () => 'Cor do brilho', presets: SINGLE },
-  { id: 'toon', label: 'Desenho', colors: 1, slotLabel: singleSlot, presets: SINGLE },
-  { id: 'pop', label: 'Pop', colors: 1, slotLabel: singleSlot, presets: SINGLE },
+  { id: 'neon', label: 'neonEffect', colors: 1, slotLabel: (_index, translate) => translate('glowColor'), presets: SINGLE },
+  { id: 'toon', label: 'toonEffect', colors: 1, slotLabel: singleSlot, presets: SINGLE },
+  { id: 'pop', label: 'popEffect', colors: 1, slotLabel: singleSlot, presets: SINGLE },
   {
-    id: 'gummy', label: 'Gummy', colors: 3, slotLabel: (index) => `Cor ${index + 1} das letras`,
+    id: 'gummy', label: 'gummyEffect', colors: 3, slotLabel: (index, translate) => translate('letterColor', { number: index + 1 }),
     presets: [
-      { label: 'Nuvem', colors: ['#a7e8ff', '#ffc4e6', '#c8ffd4'] },
-      { label: 'Chiclete', colors: ['#ff7ab6', '#ffb3d9', '#ff8fab'] },
-      { label: 'Pêssego', colors: ['#ffb36b', '#ff8f8f', '#ffd08a'] },
-      { label: 'Limão', colors: ['#c5f36b', '#7ee081', '#f9f871'] },
-      { label: 'Gelo', colors: ['#86e3ff', '#9b8cff', '#7ad7ff'] },
-      { label: 'Lavanda', colors: ['#c88bff', '#ff9bd6', '#a68bff'] },
-      { label: 'Frutas vermelhas', colors: ['#ff5f6d', '#c471ed', '#7f7fd5'] },
+      { label: 'cloud', colors: ['#a7e8ff', '#ffc4e6', '#c8ffd4'] },
+      { label: 'bubblegum', colors: ['#ff7ab6', '#ffb3d9', '#ff8fab'] },
+      { label: 'peach', colors: ['#ffb36b', '#ff8f8f', '#ffd08a'] },
+      { label: 'lemon', colors: ['#c5f36b', '#7ee081', '#f9f871'] },
+      { label: 'ice', colors: ['#86e3ff', '#9b8cff', '#7ad7ff'] },
+      { label: 'lavender', colors: ['#c88bff', '#ff9bd6', '#a68bff'] },
+      { label: 'berries', colors: ['#ff5f6d', '#c471ed', '#7f7fd5'] },
     ],
   },
   {
-    id: 'prism', label: 'Prism', colors: 5, slotLabel: (index) => `Cor ${index + 1} do arco-íris`,
+    id: 'prism', label: 'prismEffect', colors: 5, slotLabel: (index, translate) => translate('rainbowColor', { number: index + 1 }),
     presets: [
-      { label: 'Arco-íris', colors: ['#ff4d4d', '#ffb84d', '#f9f871', '#4dff88', '#4da6ff'] },
-      { label: 'Pastel', colors: ['#ffadad', '#ffd6a5', '#fdffb6', '#caffbf', '#a0c4ff'] },
-      { label: 'Brasa', colors: ['#7a0000', '#c1121f', '#ff3d00', '#ff8a00', '#ffd000'] },
+      { label: 'rainbow', colors: ['#ff4d4d', '#ffb84d', '#f9f871', '#4dff88', '#4da6ff'] },
+      { label: 'pastel', colors: ['#ffadad', '#ffd6a5', '#fdffb6', '#caffbf', '#a0c4ff'] },
+      { label: 'embers', colors: ['#7a0000', '#c1121f', '#ff3d00', '#ff8a00', '#ffd000'] },
     ],
   },
 ];
@@ -171,15 +176,15 @@ export function withEffect(style: NameStyle, effect: NameEffect): NameStyle {
 
 // ---- profile theme ----
 
-export const THEME_PRESETS: readonly { label: string; theme: ProfileTheme }[] = [
-  { label: 'Uva', theme: { primary: '#d846bb', accent: '#431192' } },
-  { label: 'Oceano', theme: { primary: '#2bd2ff', accent: '#1b3a8a' } },
-  { label: 'Pôr do sol', theme: { primary: '#ff8a3d', accent: '#7a1f2b' } },
-  { label: 'Floresta', theme: { primary: '#3ee08f', accent: '#0f3d3a' } },
-  { label: 'Mel', theme: { primary: '#ffc23f', accent: '#6b3200' } },
-  { label: 'Galáxia', theme: { primary: '#9b8cff', accent: '#1d1446' } },
-  { label: 'Cereja', theme: { primary: '#ff5f6d', accent: '#3a0d2e' } },
-  { label: 'Aço', theme: { primary: '#b8c2d6', accent: '#232833' } },
+export const THEME_PRESETS: readonly { label: ProfileLabel; theme: ProfileTheme }[] = [
+  { label: 'grape', theme: { primary: '#d846bb', accent: '#431192' } },
+  { label: 'ocean', theme: { primary: '#2bd2ff', accent: '#1b3a8a' } },
+  { label: 'sunset', theme: { primary: '#ff8a3d', accent: '#7a1f2b' } },
+  { label: 'forest', theme: { primary: '#3ee08f', accent: '#0f3d3a' } },
+  { label: 'honey', theme: { primary: '#ffc23f', accent: '#6b3200' } },
+  { label: 'galaxy', theme: { primary: '#9b8cff', accent: '#1d1446' } },
+  { label: 'cherry', theme: { primary: '#ff5f6d', accent: '#3a0d2e' } },
+  { label: 'steel', theme: { primary: '#b8c2d6', accent: '#232833' } },
 ];
 
 // The profile is always dark when themed, whatever the app's theme: its top is the first colour taken down

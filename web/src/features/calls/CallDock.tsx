@@ -1,3 +1,4 @@
+import { i18n as uiI18n } from '@/shared/i18n';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { ArrowSquareInIcon, GearIcon, MicrophoneIcon, MicrophoneSlashIcon, MonitorIcon, PhoneSlashIcon, SpeakerHighIcon, SpeakerSlashIcon, VideoCameraIcon, VideoCameraSlashIcon, iconWeight } from '@/shared/ui/icons';
@@ -15,14 +16,16 @@ import { StatusMenu } from '@/features/status/StatusMenu';
 import { StatusDot } from '@/features/status/StatusDot';
 import { CustomStatusText } from '@/features/status/CustomStatusText';
 import { useCustomStatus } from '@/features/status/statusDisplay';
-import { MIC_PROBLEM_LABEL } from './callText';
-import { STATUS_LABEL } from '@/features/status/statusText';
+import { getMicProblemLabel } from './callText';
+import { getStatusLabel } from '@/features/status/statusText';
 
-const ELSEWHERE_TEXT = {
-  voice: 'Canal de voz em outra aba ou dispositivo',
-  direct: 'Chamada privada em outra aba ou dispositivo',
-  bringHere: 'Trazer a chamada para esta aba',
-} as const;
+function getElsewhereText(translate = uiI18n.getFixedT(null, 'calls')) {
+  return {
+    voice: translate('optionVoiceChannelOnAnotherTabOrDevice'),
+    direct: translate('optionPrivateCallOnAnotherTabOrDevice'),
+    bringHere: translate('optionBringTheCallToThisTab'),
+  } as const;
+}
 
 const DOCK_BUTTON = 'grid size-8 flex-none place-items-center rounded-lg transition-colors';
 const DOCK_NEUTRAL = 'text-text-secondary hover:bg-fill-hover hover:text-text-primary';
@@ -72,6 +75,8 @@ function useTransientError(ms = 5000) {
 }
 
 export function CallDock({ onReturnToCall, onOpenProfile, layout = 'wide', onNavigate }: CallDockProps) {
+  const { t: translateStatus } = useTranslation('status');
+  const { t: translateUi } = useTranslation('calls');
   const { t } = useTranslation('shell');
   const {
     conversations, allUsers, activeCallConversationId, dmStartedAt,
@@ -95,7 +100,7 @@ export function CallDock({ onReturnToCall, onOpenProfile, layout = 'wide', onNav
   const { canSpeak, canStream } = useCallPublishRights();
   const micLocked = inCall && !canSpeak;
   const micLabel = micLocked ? t('voiceDenied') : inCall
-    ? (micProblem ? MIC_PROBLEM_LABEL[micProblem] : !myMic.activated && !myMic.starting ? t('activateMic') : myMic.muted ? t('unmute') : t('mute'))
+    ? (micProblem ? getMicProblemLabel(translateUi)[micProblem] : !myMic.activated && !myMic.starting ? t('activateMic') : myMic.muted ? t('unmute') : t('mute'))
     : preferMuted ? t('unmute') : t('mute');
   const micMuted = inCall ? (myMic.muted || !!micProblem || micLocked) : preferMuted;
   const cameraLabel = !canStream ? t('streamDenied') : cameraOn ? t('stopCamera') : t('startCamera');
@@ -163,7 +168,7 @@ export function CallDock({ onReturnToCall, onOpenProfile, layout = 'wide', onNav
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1">
               <CallPingIndicator />
-              <p className="text-label font-semibold text-green">{duration ? `Em chamada · ${duration}` : 'Em chamada'}</p>
+              <p className="text-label font-semibold text-green">{duration ? translateUi('onCallDuration', { duration }) : translateUi('calling')}</p>
             </div>
             <button type="button" onClick={onReturnToCall} className="block max-w-full truncate rounded-sm text-left text-caption text-text-secondary focus-ring hover:text-text-primary hover:underline">{title}</button>
           </div>
@@ -175,12 +180,12 @@ export function CallDock({ onReturnToCall, onOpenProfile, layout = 'wide', onNav
           <TooltipTrigger onClick={bringCallHere} aria-label={t('moveCallHere')} className={cn(DOCK_BUTTON, DOCK_NEUTRAL)}>
             <ArrowSquareInIcon size={20} />
           </TooltipTrigger>
-          <TooltipContent side="right">{`${ELSEWHERE_TEXT[elsewhere.kind]} · ${elsewhereTitle}`}</TooltipContent>
+          <TooltipContent side="right">{`${getElsewhereText(translateUi)[elsewhere.kind]} · ${elsewhereTitle}`}</TooltipContent>
         </Tooltip>
       ) : (
         <div className="-mx-2 mb-2 flex items-center gap-2 border-b border-border-panel px-3 pb-2">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-label font-semibold text-text-secondary">{ELSEWHERE_TEXT[elsewhere.kind]}</p>
+            <p className="truncate text-label font-semibold text-text-secondary">{getElsewhereText(translateUi)[elsewhere.kind]}</p>
             <p className="truncate text-caption text-text-secondary">{elsewhereTitle}</p>
           </div>
           <Tooltip>
@@ -218,7 +223,7 @@ export function CallDock({ onReturnToCall, onOpenProfile, layout = 'wide', onNav
                     ? <span className="block truncate text-caption text-text-secondary">{t('reconnecting')}</span>
                     : customStatus
                       ? <CustomStatusText custom={customStatus} className="text-caption text-text-secondary" />
-                      : <span className="block truncate text-caption text-text-secondary">{STATUS_LABEL[ownStatus.effective]}</span>}
+                      : <span className="block truncate text-caption text-text-secondary">{getStatusLabel(translateStatus)[ownStatus.effective]}</span>}
                 </span>
               )}
             </button>

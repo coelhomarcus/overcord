@@ -1,12 +1,15 @@
+import { i18n as uiI18n } from '@/shared/i18n';
 
-const CATEGORIES_TEXT = {
-  spam: 'Spam ou propaganda',
-  harassment: 'Assédio ou ameaça',
-  inappropriate: 'Conteúdo impróprio',
-  impersonation: 'Falsa identidade',
-  illegal: 'Atividade ilegal',
-  other: 'Outro motivo',
-} as const;
+function getCategoriesText(translate = uiI18n.getFixedT(null, 'reports')) {
+  return {
+    spam: 'Spam ou propaganda',
+    harassment: translate('optionHarassmentOrThreat'),
+    inappropriate: translate('optionImproperContent'),
+    impersonation: 'Falsa identidade',
+    illegal: 'Atividade ilegal',
+    other: translate('optionAnotherReason'),
+  } as const;
+}
 
 const REPORT_CATEGORIES = [
   { value: 'spam' },
@@ -19,5 +22,5 @@ const REPORT_CATEGORIES = [
 
 export const categoryLabel = (value: string): string => {
   const category = REPORT_CATEGORIES.find((c) => c.value === value)?.value;
-  return category ? CATEGORIES_TEXT[category] : value;
+  return category ? getCategoriesText()[category] : value;
 };

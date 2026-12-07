@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { MusicNoteIcon, PlayIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
@@ -25,6 +26,7 @@ interface ExternalMediaGateProps {
  * fetches metadata on mount, which would hand every reader's IP address to
  * whoever posted the link. */
 export function ExternalMediaGate({ url, kind, className = '', poster, style, children }: ExternalMediaGateProps) {
+  const { t: translateUi } = useTranslation('media');
   const [loaded, setLoaded] = useState(false);
   if (loaded) return <>{children}</>;
 
@@ -42,8 +44,8 @@ export function ExternalMediaGate({ url, kind, className = '', poster, style, ch
         <Icon size={16} weight="fill" />
       </span>
       <span className="relative flex min-w-0 flex-col">
-        <span className="truncate text-label font-medium text-text-primary">{kind === 'video' ? `Carregar vídeo de ${host}` : `Carregar áudio de ${host}`}</span>
-        <span className="truncate text-caption text-text-muted">{`Ao carregar, ${host} vê o seu endereço IP.`}</span>
+        <span className="truncate text-label font-medium text-text-primary">{kind === 'video' ? translateUi('loadVideoFromHost', { host }) : translateUi('loadAudioFromHost', { host })}</span>
+        <span className="truncate text-caption text-text-muted">{translateUi('whenLoadingHostSeesYourIpAddress', { host })}</span>
       </span>
     </button>
   );

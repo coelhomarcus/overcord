@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClientMessage, CustomStatus, OwnStatus, PresenceStatus, ServerMessage } from '@/shared/types/protocol';
 import { setDoNotDisturb } from '@/shared/doNotDisturb';
@@ -21,6 +22,7 @@ interface OwnStatusDeps {
  * device), and changing it with one `presence-set` round trip. The change shows at once and is put
  * back if the server refuses it or never answers, since the menu closes before the answer arrives. */
 export function useOwnStatus({ sendWs }: OwnStatusDeps) {
+  const { t: translateUi } = useTranslation('status');
   const [ownStatus, setOwnStatus] = useState<OwnStatus>(DEFAULT_OWN_STATUS);
   const confirmedRef = useRef<OwnStatus>(DEFAULT_OWN_STATUS);
   const pendingRef = useRef(new Map<string, Pending>());
@@ -46,13 +48,13 @@ export function useOwnStatus({ sendWs }: OwnStatusDeps) {
     pendingRef.current.delete(m.requestId);
     clearTimeout(entry.timer);
     if (m.ok) entry.resolve();
-    else entry.reject(new Error('Não foi possível mudar seu status. Tente de novo.'));
-  }, []);
+    else entry.reject(new Error(translateUi('unableToChangeYourStatusTryAgain')));
+  }, [translateUi]);
 
   const setPresence = useCallback((patch: PresencePatch): Promise<void> => {
     const requestId = crypto.randomUUID();
     const before = confirmedRef.current;
-    if (!sendWs({ t: 'presence-set', requestId, ...patch })) return Promise.reject(new Error('Sem conexão agora. Tente de novo quando voltar.'));
+    if (!sendWs({ t: 'presence-set', requestId, ...patch })) return Promise.reject(new Error(translateUi('tryAgainWhenYouGetBack')));
     const status = patch.status ?? before.status;
     // automatic idle only applies to "online"; picking anything else is what shows from now on
     const effective = status === 'online' && before.effective === 'idle' ? 'idle' : status;
@@ -60,14 +62,14 @@ export function useOwnStatus({ sendWs }: OwnStatusDeps) {
     return new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
         pendingRef.current.delete(requestId);
-        reject(new Error('Não foi possível mudar seu status. Tente de novo.'));
+        reject(new Error(translateUi('unableToChangeYourStatusTryAgain')));
       }, RESULT_TIMEOUT_MS);
       pendingRef.current.set(requestId, { resolve, reject, timer });
     }).catch((err: unknown) => {
       setOwnStatus(confirmedRef.current);
       throw err;
     });
-  }, [sendWs]);
+  }, [sendWs, translateUi]);
 
   useEffect(() => {
     const pending = pendingRef.current;

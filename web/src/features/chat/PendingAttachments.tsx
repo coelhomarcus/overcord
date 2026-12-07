@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n as uiI18n } from '@/shared/i18n';
 import { WarningCircleIcon } from '@/shared/ui/icons';
 
 import { DocumentAttachmentCard } from '@/features/media/DocumentAttachmentCard';
@@ -9,10 +11,10 @@ import { VoiceMessagePlayer } from '@/features/voiceMessages/VoiceMessagePlayer'
 
 // Keep drafts available when an upload fails so the user can retry.
 function statusLabel(attachment: OutboxAttachment): string {
-  if (attachment.failed) return 'Falhou';
-  if (attachment.progress >= 1) return 'Arquivo carregado';
+  if (attachment.failed) return uiI18n.t('chat:failed');
+  if (attachment.progress >= 1) return uiI18n.t('chat:fileLoaded');
   if (attachment.progress <= 0) return 'Preparando envio…';
-  return `Enviando arquivo… ${Math.round(attachment.progress * 100)}%`;
+  return uiI18n.t('chat:uploadingFileValue1', { value1: Math.round(attachment.progress * 100) });
 }
 
 /** The files of a send still in the outbox: local previews while the server
@@ -22,6 +24,7 @@ function statusLabel(attachment: OutboxAttachment): string {
  * their own compact square with an overlay bar (there's no text there to
  * cover). */
 export function PendingAttachments({ attachments }: { attachments: OutboxAttachment[] }) {
+  const { t: translateUi } = useTranslation('chat');
   return (
     <div className="mt-1.5 flex flex-wrap gap-2">
       {attachments.map((attachment) => {
@@ -45,7 +48,7 @@ export function PendingAttachments({ attachments }: { attachments: OutboxAttachm
             >
               <img src={attachment.previewUrl} alt={attachment.name} className={cn('size-full object-cover', !done && 'opacity-60')} />
               {attachment.failed ? (
-                <span className="absolute right-1.5 top-1.5 rounded-full bg-bg-primary/80 p-0.5 text-red" aria-label="Falhou">
+                <span className="absolute right-1.5 top-1.5 rounded-full bg-bg-primary/80 p-0.5 text-red" aria-label={translateUi('failed')}>
                   <WarningCircleIcon size={16} />
                 </span>
               ) : !done && (

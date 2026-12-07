@@ -2,7 +2,8 @@ import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { RateLimitUnavailableError } from '../modules/auth/ratelimit.js';
 import { logger } from '../lib/logger.js';
 import { sendError, sendJson } from './respond.js';
-import { errorBody } from './errors.js';
+import { negotiateLocale } from '../lib/localization.js';
+import { localizeErrorMessage } from './errorMessages.js';
 import { loggablePath } from './requestPath.js';
 
 const log = logger.child({ component: 'http' });
@@ -26,8 +27,9 @@ export function handleRouteError(err: FastifyError, request: FastifyRequest, rep
   const status = err.statusCode ?? 500;
   if (status >= 500) {
     log.error('error in a route', err, { reqId: request.id, method: request.method, url: loggablePath(request) });
-    return sendJson(reply, 500, errorBody('internal_error', 'Erro interno.', { requestId: request.id }));
+    return sendError(reply, 500, 'internal_error', 'Erro interno.', { requestId: request.id });
   }
   // the one place allowed to put a code outside the registry on the wire: Fastify's FST_ERR_* codes
-  sendJson(reply, status, { error: { code: err.code || 'invalid_request', message: err.message || 'Requisição inválida.' } });
+  const locale = negotiateLocale(request.headers['accept-language']);
+  sendJson(reply, status, { error: { code: err.code || 'invalid_request', message: localizeErrorMessage(err.message || 'Requisição inválida.', locale) } });
 }

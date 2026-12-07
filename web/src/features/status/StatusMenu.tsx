@@ -1,3 +1,4 @@
+import { i18n as uiI18n } from '@/shared/i18n';
 import { useTranslation } from 'react-i18next';
 import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { CaretRightIcon, PencilSimpleIcon } from '@/shared/ui/icons';
@@ -13,14 +14,16 @@ import { THEME_HOLD, profileThemeProps } from '@/features/profile/profileStyle';
 import { StatusDot } from './StatusDot';
 import { STATUS_CHOICES, liveCustomStatus } from './statusDisplay';
 import { useCustomStatusActions } from './useCustomStatusActions';
-import { STATUS_LABEL } from './statusText';
+import { getStatusLabel } from './statusText';
 
-const STATUS_DESCRIPTION = {
-  online: 'Todo mundo vê que você está por aqui.',
-  idle: 'Aparece como ausente até você trocar.',
-  dnd: 'Sem notificações push e sem sons. Elas continuam na sua lista.',
-  invisible: 'Você aparece offline, mas continua usando o Overcord normalmente.',
-} as const;
+function getStatusDescription(translate = uiI18n.getFixedT(null, 'status')) {
+  return {
+    online: translate('optionEverybodySeesYouReAroundHere'),
+    idle: translate('optionHeShowsUpAsAnAbsenteeUntilYouSwitch'),
+    dnd: translate('optionNoPushNotificationsNoSoundsTheyReStillOnYourList'),
+    invisible: translate('optionYouAppearOfflineButContinueToUseOvercordNormally'),
+  } as const;
+}
 
 const GROUP = 'flex flex-col overflow-hidden rounded-lg border border-border-strong bg-bg-tertiary divide-y divide-border-strong';
 const ROW = cn(
@@ -40,6 +43,7 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
   /** a refused or unanswered change, already worded for the user */
   onError: (message: string) => void;
 }) {
+  const { t: translateUi } = useTranslation('status');
   const { t } = useTranslation('shell');
   const { ownStatus, setPresence, reconnecting } = useRoom('ownStatus', 'setPresence', 'reconnecting');
   const state = useRoomState('me');
@@ -50,10 +54,10 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
   const custom = liveCustomStatus(ownStatus.customStatus);
   const me = state.me;
   const shown = reconnecting ? 'reconnecting' : ownStatus.effective;
-  const statusLabel = reconnecting ? t('reconnecting') : STATUS_LABEL[ownStatus.effective];
+  const statusLabel = reconnecting ? t('reconnecting') : getStatusLabel(translateUi)[ownStatus.effective];
 
   function change(patch: Parameters<typeof setPresence>[0]) {
-    setPresence(patch).catch((err: unknown) => onError(err instanceof Error ? err.message : 'Não foi possível mudar seu status. Tente de novo.'));
+    setPresence(patch).catch((err: unknown) => onError(err instanceof Error ? err.message : translateUi('unableToChangeYourStatusTryAgain')));
   }
 
   /** Clearing removes the buttons that were just used; without this, focus would fall back to the
@@ -123,7 +127,7 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
               <div className={cn(GROUP, 'mt-4')}>
                 <button type="button" className={ROW} onClick={() => { setOpen(false); onOpenProfile(); }}>
                   <PencilSimpleIcon size={18} />
-                  Editar perfil
+                  {translateUi('editProfile')}
                 </button>
                 <DropdownMenu open={statusMenuOpen} onOpenChange={setStatusMenuOpen} modal={false}>
                   <DropdownMenuTrigger
@@ -142,8 +146,8 @@ export function StatusMenu({ trigger, onOpenProfile, side = 'top', onError }: {
                         <DropdownMenuRadioItem key={status} value={status} closeOnClick className="items-start whitespace-normal py-2">
                           <StatusDot status={status} className="mt-1 size-3 flex-none text-popover" />
                           <span className="min-w-0 flex-1">
-                            <span className="block">{STATUS_LABEL[status]}</span>
-                            <span className="block text-caption font-normal text-text-muted">{STATUS_DESCRIPTION[status]}</span>
+                            <span className="block">{getStatusLabel(translateUi)[status]}</span>
+                            <span className="block text-caption font-normal text-text-muted">{getStatusDescription(translateUi)[status]}</span>
                           </span>
                         </DropdownMenuRadioItem>
                       ))}

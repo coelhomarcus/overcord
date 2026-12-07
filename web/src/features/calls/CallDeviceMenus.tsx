@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowsClockwiseIcon, CaretDownIcon, FlipHorizontalIcon, GearIcon, LockKeyOpenIcon, PauseIcon, PlayIcon } from '@/shared/ui/icons';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
@@ -26,8 +27,8 @@ import { applyInputProfile } from './inputProfile';
 import { useMicInputLevel } from './useMicInputLevel';
 import { ROUTES } from '@/shared/lib/routes';
 import { cn } from '@/shared/lib/utils';
-import { INPUT_PROFILE_TEXT } from './callText';
-import { SHARE_QUALITY_LABEL } from './callText';
+import { getInputProfileText } from './callText';
+import { getShareQualityLabel } from './callText';
 
 const log = logger.child({ component: 'call-device-menus' });
 
@@ -67,30 +68,31 @@ function ValueSubmenu({ title, value, children }: { title: string; value: string
 }
 
 function DeviceSubmenu({ room, kind, title, label }: { room: Room; kind: MediaDeviceKind; title: string; label: string }) {
+  const { t: translateUi } = useTranslation('calls');
   // Only enumerates (silent, no getUserMedia) — opening this menu never
   // starts a capture on its own; requestPermission below is the one
   // explicit gesture that does.
   const { devices, activeDeviceId, status, switching, error, selectDevice, requestPermission } = useMediaDevices(room, kind);
   const current = devices.find((d) => d.deviceId === activeDeviceId) ?? devices[0];
   const value = status === 'permission-needed' ? 'Permitir acesso aos dispositivos'
-    : status === 'unsupported' || status === 'permission-denied' ? 'Não foi possível listar dispositivos.'
-    : status === 'no-devices' ? 'Nenhum dispositivo encontrado.'
-    : current?.label || 'Dispositivo sem nome';
+    : status === 'unsupported' || status === 'permission-denied' ? translateUi('unableToListDevices')
+    : status === 'no-devices' ? translateUi('noDeviceFound')
+    : current?.label || translateUi('unnamedDevice');
 
   return (
     <ValueSubmenu title={title} value={value}>
       {status === 'permission-needed' ? (
-        <DropdownMenuItem className="px-2 py-2" onClick={() => void requestPermission()}><LockKeyOpenIcon size={16} />Permitir acesso aos dispositivos</DropdownMenuItem>
+        <DropdownMenuItem className="px-2 py-2" onClick={() => void requestPermission()}><LockKeyOpenIcon size={16} />{translateUi('allowAccessToDevices')}</DropdownMenuItem>
       ) : status === 'unsupported' || status === 'permission-denied' ? (
-        <p className={MENU_NOTE}>Não foi possível listar dispositivos.</p>
+        <p className={MENU_NOTE}>{translateUi('unableToListDevices')}</p>
       ) : status === 'no-devices' ? (
-        <p className={MENU_NOTE}>Nenhum dispositivo encontrado.</p>
+        <p className={MENU_NOTE}>{translateUi('noDeviceFound')}</p>
       ) : (
         <>
           <DropdownMenuRadioGroup aria-label={label} value={activeDeviceId} onValueChange={(v) => { if (v) void selectDevice(v as string); }}>
             {devices.map((d) => (
               <DropdownMenuOptionItem key={d.deviceId} value={d.deviceId} disabled={switching} className="whitespace-normal">
-                {d.label || 'Dispositivo sem nome'}
+                {d.label || translateUi('unnamedDevice')}
               </DropdownMenuOptionItem>
             ))}
           </DropdownMenuRadioGroup>
@@ -104,6 +106,7 @@ function DeviceSubmenu({ room, kind, title, label }: { room: Room; kind: MediaDe
 const INPUT_PROFILES: InputProfile[] = ['voice-isolation', 'studio'];
 
 function InputProfileSubmenu() {
+  const { t: translateUi } = useTranslation('calls');
   const { livekitRoom } = useRoom('livekitRoom');
   const { inputProfile } = useAudioPreferences();
 
@@ -113,13 +116,13 @@ function InputProfileSubmenu() {
   }
 
   return (
-    <ValueSubmenu title="Perfil de entrada" value={INPUT_PROFILE_TEXT[inputProfile].label}>
-      <DropdownMenuRadioGroup aria-label="Perfil de entrada" value={inputProfile} onValueChange={(v) => { if (v) pick(v as InputProfile); }}>
+    <ValueSubmenu title={translateUi('inputProfile')} value={getInputProfileText(translateUi)[inputProfile].label}>
+      <DropdownMenuRadioGroup aria-label={translateUi('inputProfile')} value={inputProfile} onValueChange={(v) => { if (v) pick(v as InputProfile); }}>
         {INPUT_PROFILES.map((profile) => (
           <DropdownMenuOptionItem key={profile} value={profile} className="whitespace-normal">
             <span className="flex flex-col gap-0.5">
-              <span>{INPUT_PROFILE_TEXT[profile].label}</span>
-              <span className={ROW_VALUE}>{INPUT_PROFILE_TEXT[profile].description}</span>
+              <span>{getInputProfileText(translateUi)[profile].label}</span>
+              <span className={ROW_VALUE}>{getInputProfileText(translateUi)[profile].description}</span>
             </span>
           </DropdownMenuOptionItem>
         ))}
@@ -145,6 +148,7 @@ function VolumeRow({ label, value, onChange }: { label: string; value: number; o
 }
 
 function InputVolumeRow() {
+  const { t: translateUi } = useTranslation('calls');
   const { livekitRoom } = useRoom('livekitRoom');
   const { inputVolume } = useAudioPreferences();
 
@@ -154,10 +158,11 @@ function InputVolumeRow() {
     if (track) applyInputGain(track, value).catch((err) => log.warn('Failed to apply the input volume', { err: String(err) }));
   }
 
-  return <VolumeRow label="Volume de entrada" value={inputVolume} onChange={change} />;
+  return <VolumeRow label={translateUi('entryVolume')} value={inputVolume} onChange={change} />;
 }
 
 function InputLevelMeter() {
+  const { t: translateUi } = useTranslation('calls');
   const state = useRoomState('me');
   const media = useParticipantMedia(state.me.id ?? '');
   const level = useMicInputLevel(media.micTrack);
@@ -165,10 +170,10 @@ function InputLevelMeter() {
 
   return (
     <div className="flex flex-col gap-3 px-2 pb-2 pt-1">
-      <span className={ROW_TITLE}>Nível de entrada</span>
+      <span className={ROW_TITLE}>{translateUi('entryLevel')}</span>
       <div
         role="meter"
-        aria-label="Nível de entrada"
+        aria-label={translateUi('entryLevel')}
         aria-valuenow={Math.round(level * 100)}
         aria-valuemin={0}
         aria-valuemax={100}
@@ -195,45 +200,48 @@ function SettingsShortcutItem({ label }: { label: string }) {
 }
 
 export function MicQuickMenu({ className }: { className?: string }) {
+  const { t: translateUi } = useTranslation('calls');
   const { livekitRoom, fullscreenElement } = useRoom('livekitRoom', 'fullscreenElement');
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label="Configurações do microfone" className={cn(CORNER_TRIGGER, className)}>
+      <DropdownMenuTrigger aria-label={translateUi('microphoneSettings')} className={cn(CORNER_TRIGGER, className)}>
         <CaretDownIcon size={10} />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" container={fullscreenElement ?? undefined} className={MENU_CONTENT}>
-        <DeviceSubmenu room={livekitRoom} kind="audioinput" title="Dispositivo de entrada" label="Microfone" />
+        <DeviceSubmenu room={livekitRoom} kind="audioinput" title={translateUi('inputDevice')} label={translateUi('microphone')} />
         <InputProfileSubmenu />
         <DropdownMenuSeparator className={SEPARATOR} />
         <InputVolumeRow />
         <InputLevelMeter />
         <DropdownMenuSeparator className={SEPARATOR} />
-        <SettingsShortcutItem label="Configurações de voz" />
+        <SettingsShortcutItem label={translateUi('voiceSettings')} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
 export function SpeakerQuickMenu({ className }: { className?: string }) {
+  const { t: translateUi } = useTranslation('calls');
   const { livekitRoom, fullscreenElement } = useRoom('livekitRoom', 'fullscreenElement');
   const { outputVolume } = useAudioPreferences();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label="Configurações de saída de áudio" className={cn(CORNER_TRIGGER, className)}>
+      <DropdownMenuTrigger aria-label={translateUi('audioOutputSettings')} className={cn(CORNER_TRIGGER, className)}>
         <CaretDownIcon size={10} />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" container={fullscreenElement ?? undefined} className={MENU_CONTENT}>
-        <DeviceSubmenu room={livekitRoom} kind="audiooutput" title="Dispositivo de saída" label="Alto-falante" />
+        <DeviceSubmenu room={livekitRoom} kind="audiooutput" title={translateUi('outputDevice')} label={translateUi('speaker')} />
         <DropdownMenuSeparator className={SEPARATOR} />
-        <VolumeRow label="Volume de saída" value={outputVolume} onChange={(v) => setAudioPreference('outputVolume', v)} />
+        <VolumeRow label={translateUi('outputVolume')} value={outputVolume} onChange={(v) => setAudioPreference('outputVolume', v)} />
         <DropdownMenuSeparator className={SEPARATOR} />
-        <SettingsShortcutItem label="Configurações de voz" />
+        <SettingsShortcutItem label={translateUi('voiceSettings')} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
 export function ScreenShareQuickMenu({ className }: { className?: string }) {
+  const { t: translateUi } = useTranslation('calls');
   const { shareQuality, setShareQuality, changeSource, pauseSharePreview, resumeSharePreview, fullscreenElement } = useRoom('shareQuality', 'setShareQuality', 'changeSource', 'pauseSharePreview', 'resumeSharePreview', 'fullscreenElement');
   const state = useRoomState('me');
   const sharing = state.me.sharing;
@@ -241,22 +249,22 @@ export function ScreenShareQuickMenu({ className }: { className?: string }) {
   const turbo = useHasTurbo();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label="Configurações de compartilhamento de tela" className={cn(CORNER_TRIGGER, className)}>
+      <DropdownMenuTrigger aria-label={translateUi('screenSharingSettings')} className={cn(CORNER_TRIGGER, className)}>
         <CaretDownIcon size={10} />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" container={fullscreenElement ?? undefined} className={MENU_CONTENT}>
         <DropdownMenuGroup>
-          <DropdownMenuLabel className={MENU_LABEL}>Qualidade</DropdownMenuLabel>
+          <DropdownMenuLabel className={MENU_LABEL}>{translateUi('quality')}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={effectiveShareQuality(shareQuality, turbo)} onValueChange={(v) => { if (v) setShareQuality(v as ShareQualityId); }}>
             {(turbo ? [...FREE_SHARE_QUALITIES, ...TURBO_SHARE_QUALITIES] : FREE_SHARE_QUALITIES).map((id) => (
-              <DropdownMenuOptionItem key={id} value={id}><span className="flex items-center gap-1.5"><ShareQualityIcon id={id} />{SHARE_QUALITY_LABEL[id]}</span></DropdownMenuOptionItem>
+              <DropdownMenuOptionItem key={id} value={id}><span className="flex items-center gap-1.5"><ShareQualityIcon id={id} />{getShareQualityLabel(translateUi)[id]}</span></DropdownMenuOptionItem>
             ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
         {!turbo && (
           <TurboMenuGroup>
             {TURBO_SHARE_QUALITIES.map((id) => (
-              <TurboMenuItem key={id} feature="streamQuality" label={SHARE_QUALITY_LABEL[id]} icon={<ShareQualityIcon id={id} />} />
+              <TurboMenuItem key={id} feature="streamQuality" label={getShareQualityLabel(translateUi)[id]} icon={<ShareQualityIcon id={id} />} />
             ))}
           </TurboMenuGroup>
         )}
@@ -265,37 +273,38 @@ export function ScreenShareQuickMenu({ className }: { className?: string }) {
             <DropdownMenuSeparator className={SEPARATOR} />
             <DropdownMenuItem className="px-2 py-2" onClick={() => void changeSource()}>
               <ArrowsClockwiseIcon size={16} />
-              Trocar fonte
+              {translateUi('swapFont')}
             </DropdownMenuItem>
             <DropdownMenuItem className="px-2 py-2" onClick={() => void (myMedia.screenPaused ? resumeSharePreview() : pauseSharePreview())}>
               {myMedia.screenPaused ? <PlayIcon size={16} /> : <PauseIcon size={16} />}
-              {myMedia.screenPaused ? 'Retomar prévia' : 'Pausar prévia'}
+              {myMedia.screenPaused ? translateUi('resumePreview') : translateUi('pausePreview')}
             </DropdownMenuItem>
           </>
         )}
         <DropdownMenuSeparator className={SEPARATOR} />
-        <SettingsShortcutItem label="Configurações de vídeo" />
+        <SettingsShortcutItem label={translateUi('videoSettings')} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
 export function CameraQuickMenu({ className }: { className?: string }) {
+  const { t: translateUi } = useTranslation('calls');
   const { livekitRoom, mirrorCameraPreview, setMirrorCameraPreview, fullscreenElement } = useRoom('livekitRoom', 'mirrorCameraPreview', 'setMirrorCameraPreview', 'fullscreenElement');
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label="Configurações da câmera" className={cn(CORNER_TRIGGER, className)}>
+      <DropdownMenuTrigger aria-label={translateUi('cameraSettings')} className={cn(CORNER_TRIGGER, className)}>
         <CaretDownIcon size={10} />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" container={fullscreenElement ?? undefined} className={MENU_CONTENT}>
-        <DeviceSubmenu room={livekitRoom} kind="videoinput" title="Câmera" label="Câmera" />
+        <DeviceSubmenu room={livekitRoom} kind="videoinput" title={translateUi('camera')} label={translateUi('camera')} />
         <DropdownMenuSeparator className={SEPARATOR} />
         <DropdownMenuSwitchItem checked={mirrorCameraPreview} onCheckedChange={setMirrorCameraPreview}>
           <FlipHorizontalIcon size={16} />
-          Espelhar minha prévia
+          {translateUi('mirrorMyPreview')}
         </DropdownMenuSwitchItem>
         <DropdownMenuSeparator className={SEPARATOR} />
-        <SettingsShortcutItem label="Configurações de vídeo" />
+        <SettingsShortcutItem label={translateUi('videoSettings')} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

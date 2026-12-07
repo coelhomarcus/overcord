@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowDownIcon, ArrowUpIcon, BellSlashIcon, CaretDownIcon, CaretRightIcon, ChecksIcon, GearSixIcon, LinkIcon, PencilSimpleIcon, PlusIcon, TrashIcon, UserPlusIcon } from '@/shared/ui/icons';
 import { useRef, useState } from 'react';
 import type { DragEvent } from 'react';
@@ -45,6 +46,7 @@ function ChannelRow({ server, channel, active, onOpen, onInvite, onDelete, onOpe
   onOpenProfile: (userId: string) => void; onNavigate?: () => void; drag: VoiceDrag | null; onDragChange: (drag: VoiceDrag | null) => void;
   layout: ReturnType<typeof useChannelLayout>;
 }) {
+  const { t: translateUi } = useTranslation('servers');
   const { badgeByConversation, mentionsByConversation, notificationPolicyFor, moveToCall, unreadByConversation, unreadStartByConversation, markConversationRead } = useRoom(
     'badgeByConversation', 'mentionsByConversation', 'notificationPolicyFor', 'moveToCall', 'unreadByConversation', 'unreadStartByConversation', 'markConversationRead',
   );
@@ -91,25 +93,25 @@ function ChannelRow({ server, channel, active, onOpen, onInvite, onDelete, onOpe
           className={cn('flex min-w-0 flex-1 items-center gap-1.5 self-stretch rounded-lg px-2 text-left focus-ring', dragProps.draggable && 'cursor-grab active:cursor-grabbing')}>
           <ChannelGlyph channel={channel} size={20} className={cn('flex-none', active || unread > 0 ? 'text-text-secondary' : 'text-text-muted')} />
           <span className={cn('truncate text-body', unread > 0 ? 'font-semibold' : 'font-medium')}>{channel.name}</span>
-          {muted && <BellSlashIcon size={14} className="flex-none text-text-muted" aria-label="Silenciado" role="img" />}
+          {muted && <BellSlashIcon size={14} className="flex-none text-text-muted" aria-label={translateUi('muted')} role="img" />}
           {mentions > 0 && !active && (
             <span className="ml-auto flex-none rounded-full bg-red px-1.5 text-label font-semibold text-white">
               <span aria-hidden>{mentions}</span>
-              <span className="sr-only">{plural(mentions, `${mentions} menção`, `${mentions} menções`)}</span>
+              <span className="sr-only">{plural(mentions, translateUi('mentionsEntry', { mentions }), translateUi('mentionsEntries', { mentions }))}</span>
             </span>
           )}
         </button>
         <span className={cn('flex flex-none items-center gap-1 pr-2', active ? 'flex' : 'hidden group-hover/channel:flex group-focus-within/channel:flex [@media(hover:none)]:flex')}>
           {canInvite && (
             <Tooltip>
-              <TooltipTrigger onClick={onInvite} aria-label="Criar convite" className="rounded-sm text-text-secondary hover:text-text-primary pointer-coarse:p-2"><UserPlusIcon size={16} weight="fill" /></TooltipTrigger>
-              <TooltipContent>Criar convite</TooltipContent>
+              <TooltipTrigger onClick={onInvite} aria-label={translateUi('createInvitation')} className="rounded-sm text-text-secondary hover:text-text-primary pointer-coarse:p-2"><UserPlusIcon size={16} weight="fill" /></TooltipTrigger>
+              <TooltipContent>{translateUi('createInvitation')}</TooltipContent>
             </Tooltip>
           )}
           {canEdit && (
             <Tooltip>
-              <TooltipTrigger onClick={edit} aria-label="Editar canal" className="rounded-sm text-text-secondary hover:text-text-primary pointer-coarse:p-2"><GearSixIcon size={16} weight="fill" /></TooltipTrigger>
-              <TooltipContent>Editar canal</TooltipContent>
+              <TooltipTrigger onClick={edit} aria-label={translateUi('editChannel')} className="rounded-sm text-text-secondary hover:text-text-primary pointer-coarse:p-2"><GearSixIcon size={16} weight="fill" /></TooltipTrigger>
+              <TooltipContent>{translateUi('editChannel')}</TooltipContent>
             </Tooltip>
           )}
           <RowMenuButton menu={menu} name={channel.name} className="size-6 pointer-coarse:size-8" />
@@ -118,32 +120,32 @@ function ChannelRow({ server, channel, active, onOpen, onInvite, onDelete, onOpe
           {channel.type === 'text' && (
             <>
               <DropdownMenuItem disabled={!unreadByConversation.get(channel.id) && !unreadStartByConversation.has(channel.id)} onClick={() => markConversationRead(channel.id)}>
-                <ChecksIcon size={16} />Marcar como lida
+                <ChecksIcon size={16} />{translateUi('markAsRead')}
               </DropdownMenuItem>
               <NotificationMenuItems target={{ scope: 'conversation', id: channel.id, serverId: server.id }} />
               <DropdownMenuSeparator />
             </>
           )}
-          {canInvite && <DropdownMenuItem onClick={onInvite}><UserPlusIcon size={16} />Criar convite</DropdownMenuItem>}
-          {canEdit && <DropdownMenuItem onClick={edit}><GearSixIcon size={16} />Editar canal</DropdownMenuItem>}
+          {canInvite && <DropdownMenuItem onClick={onInvite}><UserPlusIcon size={16} />{translateUi('createInvitation')}</DropdownMenuItem>}
+          {canEdit && <DropdownMenuItem onClick={edit}><GearSixIcon size={16} />{translateUi('editChannel')}</DropdownMenuItem>}
           <DropdownMenuItem onClick={() => void copyToClipboard(new URL(ROUTES.channel(server.id, channel.id), window.location.origin).href)}>
-            <LinkIcon size={16} />Copiar link do canal
+            <LinkIcon size={16} />{translateUi('copyChannelLink')}
           </DropdownMenuItem>
           {canMove && (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem disabled={!previous || layout.saving} onClick={() => {
                 if (previous) void layout.move(channel, { categoryId: channel.categoryId, target: { channelId: previous.id, edge: 'before' } });
-              }}><ArrowUpIcon size={16} />Mover para cima</DropdownMenuItem>
+              }}><ArrowUpIcon size={16} />{translateUi('moveUp')}</DropdownMenuItem>
               <DropdownMenuItem disabled={!next || layout.saving} onClick={() => {
                 if (next) void layout.move(channel, { categoryId: channel.categoryId, target: { channelId: next.id, edge: 'after' } });
-              }}><ArrowDownIcon size={16} />Mover para baixo</DropdownMenuItem>
+              }}><ArrowDownIcon size={16} />{translateUi('moveDown')}</DropdownMenuItem>
               {(moveTargets.length > 0 || channel.categoryId !== null) && (
                 <DropdownMenuSub>
-                  <DropdownMenuSubTrigger disabled={layout.saving}>Mover para categoria</DropdownMenuSubTrigger>
+                  <DropdownMenuSubTrigger disabled={layout.saving}>{translateUi('moveToCategory')}</DropdownMenuSubTrigger>
                   <DropdownMenuSubContent>
                     {channel.categoryId !== null && (
-                      <DropdownMenuItem onClick={() => void layout.move(channel, { categoryId: null })}>Sem categoria</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => void layout.move(channel, { categoryId: null })}>{translateUi('uncategorised')}</DropdownMenuItem>
                     )}
                     {moveTargets.map((category) => (
                       <DropdownMenuItem key={category.id} onClick={() => void layout.move(channel, { categoryId: category.id })}>{category.name}</DropdownMenuItem>
@@ -156,7 +158,7 @@ function ChannelRow({ server, channel, active, onOpen, onInvite, onDelete, onOpe
           {canDelete && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onClick={onDelete}><TrashIcon size={16} />Excluir canal</DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onClick={onDelete}><TrashIcon size={16} />{translateUi('deleteChannel')}</DropdownMenuItem>
             </>
           )}
         </RowMenu>
@@ -171,6 +173,7 @@ function CategoryHeader({ category, collapsed, canManage, onToggle, onCreate, on
   onToggle: () => void; onCreate: () => void; onRename: () => void; onDelete: () => void;
   dropProps: ReturnType<ReturnType<typeof useChannelLayout>['dropProps']>;
 }) {
+  const { t: translateUi } = useTranslation('servers');
   const menu = useRowMenu();
   const Caret = collapsed ? CaretRightIcon : CaretDownIcon;
 
@@ -183,19 +186,19 @@ function CategoryHeader({ category, collapsed, canManage, onToggle, onCreate, on
       </button>
       {canManage && (
         <Tooltip>
-          <TooltipTrigger onClick={onCreate} aria-label="Criar canal" className="text-text-secondary hover:text-text-primary"><PlusIcon size={18} /></TooltipTrigger>
-          <TooltipContent>Criar canal</TooltipContent>
+          <TooltipTrigger onClick={onCreate} aria-label={translateUi('createChannel')} className="text-text-secondary hover:text-text-primary"><PlusIcon size={18} /></TooltipTrigger>
+          <TooltipContent>{translateUi('createChannel')}</TooltipContent>
         </Tooltip>
       )}
       <RowMenuButton menu={menu} name={category.name} className="ml-1 size-6" />
       <RowMenu menu={menu}>
-        <DropdownMenuItem onClick={onToggle}><Caret size={16} />{collapsed ? 'Expandir categoria' : 'Recolher categoria'}</DropdownMenuItem>
+        <DropdownMenuItem onClick={onToggle}><Caret size={16} />{collapsed ? translateUi('expandCategory') : translateUi('collapseCategory')}</DropdownMenuItem>
         {canManage && (
           <>
-            <DropdownMenuItem onClick={onCreate}><PlusIcon size={16} />Criar canal</DropdownMenuItem>
-            <DropdownMenuItem onClick={onRename}><PencilSimpleIcon size={16} />Renomear categoria</DropdownMenuItem>
+            <DropdownMenuItem onClick={onCreate}><PlusIcon size={16} />{translateUi('createChannel')}</DropdownMenuItem>
+            <DropdownMenuItem onClick={onRename}><PencilSimpleIcon size={16} />{translateUi('renameCategory')}</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={onDelete}><TrashIcon size={16} />Excluir categoria</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onClick={onDelete}><TrashIcon size={16} />{translateUi('deleteCategory')}</DropdownMenuItem>
           </>
         )}
       </RowMenu>
@@ -208,6 +211,7 @@ function CategoryHeader({ category, collapsed, canManage, onToggle, onCreate, on
 export function ChannelList({ server, activeChannelId, onNavigate, onOpenProfile }: {
   server: ServerSummary; activeChannelId: string | null; onNavigate?: () => void; onOpenProfile: (userId: string) => void;
 }) {
+  const { t: translateUi } = useTranslation('servers');
   const layout = useChannelLayout(server);
   const navigate = useNavigate();
   const { openCall, activeCallConversationId } = useRoom('openCall', 'activeCallConversationId');
@@ -258,24 +262,24 @@ export function ChannelList({ server, activeChannelId, onNavigate, onOpenProfile
         <span className="flex-1" />
         {layout.dragged && (
           <div {...layout.dropProps({ categoryId: null })} className="flex h-7 flex-none items-center rounded-sm border border-dashed border-border-strong px-2 text-label text-text-muted data-[channel-drop=category]:bg-nav-hover data-[channel-drop=category]:text-text-primary data-[channel-drop=category]:ring-2 data-[channel-drop=category]:ring-ring">
-            Sem categoria
+            {translateUi('uncategorised')}
           </div>
         )}
         {can(server, PERMISSIONS.CREATE_INVITE) && (
           <Tooltip>
-            <TooltipTrigger onClick={() => setServerAction({ kind: 'invite' })} aria-label="Convidar pessoas" className="grid size-8 flex-none place-items-center rounded-lg text-text-secondary hover:bg-nav-hover hover:text-text-primary">
+            <TooltipTrigger onClick={() => setServerAction({ kind: 'invite' })} aria-label={translateUi('invitePeople')} className="grid size-8 flex-none place-items-center rounded-lg text-text-secondary hover:bg-nav-hover hover:text-text-primary">
               <UserPlusIcon size={20} weight="fill" />
             </TooltipTrigger>
-            <TooltipContent side="bottom">Convidar pessoas</TooltipContent>
+            <TooltipContent side="bottom">{translateUi('invitePeople')}</TooltipContent>
           </Tooltip>
         )}
       </div>
 
       {layout.error && <div role="alert" className="px-3 pt-2"><ErrorBanner>{layout.error}</ErrorBanner></div>}
       {server.status === 'suspended' ? (
-        <p className="px-4 py-8 text-center text-label text-text-muted">Este servidor foi suspenso pela administração.</p>
+        <p className="px-4 py-8 text-center text-label text-text-muted">{translateUi('thisServerHasBeenSuspendedByTheAdministration')}</p>
       ) : (
-        <nav aria-label="Canais" className="min-h-0 flex-1 overflow-y-auto pb-[max(0.75rem,var(--dock-list-clearance,0px))] pt-4">
+        <nav aria-label={translateUi('channels')} className="min-h-0 flex-1 overflow-y-auto pb-[max(0.75rem,var(--dock-list-clearance,0px))] pt-4">
           {layout.groups.map(({ category, channels }) => {
             const isCollapsed = !!category && collapsed.has(category.id);
             const shown = isCollapsed ? channels.filter((c) => c.id === activeChannelId || c.id === activeCallConversationId) : channels;
@@ -302,11 +306,11 @@ export function ChannelList({ server, activeChannelId, onNavigate, onOpenProfile
             <EmptyState
               size="compact"
               illustration="hash"
-              title="Nenhum canal por aqui"
-              description={canManageChannels ? 'Crie o primeiro canal para a conversa começar.' : 'Quando houver um canal que você possa ver, ele aparece aqui.'}
+              title={translateUi('noChannelAroundHere')}
+              description={canManageChannels ? translateUi('createTheFirstChannelForTheConversationToBegin') : translateUi('whenThereSAChannelYouCanSeeItShowsUp')}
               action={canManageChannels && (
                 <Button type="button" variant="secondary" size="sm" onClick={() => createChannelIn(null)}>
-                  <PlusIcon size={16} aria-hidden />Criar canal
+                  <PlusIcon size={16} aria-hidden />{translateUi('createChannel')}
                 </Button>
               )}
             />

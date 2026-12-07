@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { FlagIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
 
@@ -23,23 +25,25 @@ type Dialog = { kind: 'claim' } | { kind: 'decide'; outcome: OutcomeId } | null;
 
 interface Outcome { id: OutcomeId; label: string; effect: string; destructive: boolean }
 
-const OUTCOME_TEXT: Record<OutcomeId, { label: string; effect: string }> = {
-  suspend_user: { label: 'Suspender a conta', effect: 'A conta perde a sessão agora e não consegue entrar até ser reativada.' },
-  suspend_server: { label: 'Suspender o servidor', effect: 'Os membros deixam de ler, escrever e entrar em chamada até a reativação.' },
-  delete_message: { label: 'Apagar a mensagem', effect: 'A mensagem é removida para todos; o snapshot da denúncia permanece.' },
-  no_action: { label: 'Resolver sem ação', effect: 'Encerra como resolvida, sem nenhuma ação sobre o alvo.' },
-  dismiss: { label: 'Dispensar', effect: 'Encerra a denúncia como improcedente, sem nenhuma ação sobre o alvo.' },
-};
+function getOutcomeText(translate = uiI18n.getFixedT(null, 'reports')): Record<OutcomeId, { label: string; effect: string }> {
+  return {
+    suspend_user: { label: translate('optionSuspendAccount'), effect: translate('optionTheAccountLosesTheSessionNowAndCanTGetIn') },
+    suspend_server: { label: translate('optionSuspendServer'), effect: translate('optionMembersStopReadingWritingAndCallingUntilReactivation') },
+    delete_message: { label: translate('optionDeleteTheMessage'), effect: translate('optionTheMessageIsRemovedForEveryoneTheDenunciationSnapshotRemains') },
+    no_action: { label: translate('optionSolveWithoutAction'), effect: translate('optionItClosesAsResolvedWithNoActionOnTheTarget') },
+    dismiss: { label: translate('optionDismiss'), effect: translate('optionItClosesTheComplaintAsUnfoundedWithoutAnyActionOnThe') },
+  };
+}
 
 /** Only what the product allows for this kind of target. A message report can
  * also suspend its AUTHOR — never its server, which is another target. */
 function outcomesFor(targetType: string): Outcome[] {
   const actions: ReportAction[] = targetType === 'user' ? ['suspend_user'] : targetType === 'server' ? ['suspend_server'] : ['delete_message', 'suspend_user'];
   const ids: OutcomeId[] = [...actions, 'no_action', 'dismiss'];
-  return ids.map((id) => ({ id, ...OUTCOME_TEXT[id], destructive: id !== 'no_action' && id !== 'dismiss' }));
+  return ids.map((id) => ({ id, ...getOutcomeText()[id], destructive: id !== 'no_action' && id !== 'dismiss' }));
 }
 
-const outcomeText = (outcome: Outcome) => (outcome.destructive ? `${outcome.effect} A denúncia é encerrada.` : outcome.effect);
+const outcomeText = (outcome: Outcome, translate = uiI18n.getFixedT(null, 'reports')) => (outcome.destructive ? translate('optionEffectTheComplaintIsClosed', { effect: outcome.effect }) : outcome.effect);
 
 /** Keyed by id so a different report never inherits a half-made decision. */
 export function ReportDetailPage() {
@@ -52,12 +56,13 @@ export function ReportDetailPage() {
  * reach this. The evidence is the stored snapshot, shown as inert text: no
  * links are followed, nothing is previewed, the live conversation is not read. */
 function ReportDetail({ id }: { id: string }) {
+  const { t: translateUi } = useTranslation('reports');
   const back = useAdminBack('/admin/reports');
   const { data: detail, status, refresh, mutate, refreshing, refreshFailed, reload } = useAdminDetail(id, fetchAdminReport);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [selected, setSelected] = useState<OutcomeId | null>(null);
 
-  if (!detail) return <DetailStatusView status={status} missing="Denúncia não encontrada." failed="Não foi possível carregar a denúncia." backTo={back} backLabel="Voltar" onRetry={reload} skeleton={<AdminDetailSkeleton tabs={false} />} />;
+  if (!detail) return <DetailStatusView status={status} missing={translateUi('unfoundComplaint')} failed={translateUi('couldNotLoadComplaint')} backTo={back} backLabel={translateUi('back')} onRetry={reload} skeleton={<AdminDetailSkeleton tabs={false} />} />;
 
   const { report, history } = detail;
   const closed = report.status === 'resolved' || report.status === 'dismissed';
@@ -76,7 +81,7 @@ function ReportDetail({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <AdminBackLink to={back} state={RESTORE_LIST}>Denúncias</AdminBackLink>
+      <AdminBackLink to={back} state={RESTORE_LIST}>{translateUi('reports')}</AdminBackLink>
       {refreshFailed && <RefreshFailedNotice refreshing={refreshing} onRetry={() => void refresh()} />}
 
       <AdminEntityHeader
@@ -88,56 +93,56 @@ function ReportDetail({ id }: { id: string }) {
       />
 
       {report.targetType === 'message' ? (
-        <AdminSection title="Evidência" description="O texto como estava quando a denúncia foi enviada. Não é a conversa atual.">
+        <AdminSection title={translateUi('evidence')} description={translateUi('theTextAsItWasWhenTheDenunciationWasSent')}>
           <p className="whitespace-pre-wrap break-words rounded-md bg-fill-inset p-3 text-label text-text-primary">{snapshotText ?? '-'}</p>
           {snapshot.truncated === true && (
-            <p className="text-caption text-yellow">O texto foi truncado ao ser guardado; o original completo não está disponível aqui.</p>
+            <p className="text-caption text-yellow">{translateUi('theTextHasBeenTruncatedWhenStoredTheCompleteOriginalIs')}</p>
           )}
           <AdminFields>
-            <AdminFieldRow label="Autor">
-              {authorId ? <AppLink to={`/admin/users/${authorId}`} className="hover:underline">@{String(snapshot.authorUsername ?? authorId)}</AppLink> : 'conta apagada'}
+            <AdminFieldRow label={translateUi('author')}>
+              {authorId ? <AppLink to={`/admin/users/${authorId}`} className="hover:underline">@{String(snapshot.authorUsername ?? authorId)}</AppLink> : translateUi('accountDeleted')}
             </AdminFieldRow>
-            <AdminFieldRow label="Conversa">{String(snapshot.conversationTitle ?? '-')}</AdminFieldRow>
-            <AdminFieldRow label="Enviada em">{formatWhen(String(snapshot.sentAt ?? ''))}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('chat')}>{String(snapshot.conversationTitle ?? '-')}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('sentIn')}>{formatWhen(String(snapshot.sentAt ?? ''))}</AdminFieldRow>
           </AdminFields>
         </AdminSection>
       ) : (
-        <AdminSection title="Alvo" description="Esta denúncia não guarda conteúdo: o alvo é identificado pelo nome e pelo ID.">
+        <AdminSection title={translateUi('target')} description={translateUi('thisComplaintDoesNotContainContentTheTargetIsIdentifiedBy')}>
           <AdminFields>
-            <AdminFieldRow label="Alvo">{reportTargetLabel(report.targetType)}</AdminFieldRow>
-            <AdminFieldRow label="Nome">{report.targetLabel || '-'}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('target')}>{reportTargetLabel(report.targetType)}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('name')}>{report.targetLabel || '-'}</AdminFieldRow>
             <AdminFieldRow label="ID"><span className="break-all font-mono text-caption">{report.targetId}</span></AdminFieldRow>
-            {targetHref && <AdminFieldRow label="Administração"><AdminTextLink to={targetHref}>Abrir no admin</AdminTextLink></AdminFieldRow>}
+            {targetHref && <AdminFieldRow label={translateUi('administration')}><AdminTextLink to={targetHref}>{translateUi('openInAdmin')}</AdminTextLink></AdminFieldRow>}
           </AdminFields>
         </AdminSection>
       )}
 
-      <AdminSection title="Denúncia">
+      <AdminSection title={translateUi('report')}>
         <AdminFields>
-          <AdminFieldRow label="Relato">{report.details ? <span className="whitespace-pre-wrap">{report.details}</span> : 'Sem relato.'}</AdminFieldRow>
-          <AdminFieldRow label="Denunciante (só a administração vê)">{report.reporter ? `@${report.reporter}` : 'conta apagada'}</AdminFieldRow>
-          <AdminFieldRow label="Enviada em">{formatWhen(report.createdAt)}</AdminFieldRow>
-          <AdminFieldRow label="Responsável">{report.assignee ? `@${report.assignee}` : '-'}</AdminFieldRow>
+          <AdminFieldRow label={translateUi('reportDetails')}>{report.details ? <span className="whitespace-pre-wrap">{report.details}</span> : 'Sem relato.'}</AdminFieldRow>
+          <AdminFieldRow label={translateUi('reporterOnlyTheAdministrationSees')}>{report.reporter ? `@${report.reporter}` : translateUi('accountDeleted')}</AdminFieldRow>
+          <AdminFieldRow label={translateUi('sentIn')}>{formatWhen(report.createdAt)}</AdminFieldRow>
+          <AdminFieldRow label={translateUi('responsible')}>{report.assignee ? `@${report.assignee}` : '-'}</AdminFieldRow>
         </AdminFields>
       </AdminSection>
 
       {closed ? (
-        <AdminSection title="Desfecho">
+        <AdminSection title={translateUi('outcome')}>
           <AdminFields>
-            <AdminFieldRow label="Resultado">{report.status === 'dismissed' ? 'Dispensada' : reportResolutionLabel(report.resolution)}</AdminFieldRow>
-            <AdminFieldRow label="Motivo">“{report.resolutionNote}”</AdminFieldRow>
-            <AdminFieldRow label="Resolvida">{formatWhen(report.resolvedAt)}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('result')}>{report.status === 'dismissed' ? 'Dispensada' : reportResolutionLabel(report.resolution)}</AdminFieldRow>
+            <AdminFieldRow label={translateUi('reason')}>“{report.resolutionNote}”</AdminFieldRow>
+            <AdminFieldRow label={translateUi('resolved')}>{formatWhen(report.resolvedAt)}</AdminFieldRow>
           </AdminFields>
         </AdminSection>
       ) : (
-        <AdminSection title="Decisão" description="Escolha o desfecho, confira o efeito e confirme com um motivo. Nada acontece antes da confirmação.">
+        <AdminSection title={translateUi('decision')} description={translateUi('chooseTheOutcomeCheckTheEffectAndConfirmWithAReason')}>
           {report.status === 'open' && (
-            <AdminActionRow title="Assumir análise" description="A denúncia passa para “Em análise” com você como responsável.">
-              <Button type="button" size="sm" variant="secondary" onClick={() => setDialog({ kind: 'claim' })}>Assumir análise</Button>
+            <AdminActionRow title={translateUi('assumeAnalysis')} description={translateUi('theComplaintGoesToInAnalysisWithYouAsResponsible')}>
+              <Button type="button" size="sm" variant="secondary" onClick={() => setDialog({ kind: 'claim' })}>{translateUi('assumeAnalysis')}</Button>
             </AdminActionRow>
           )}
           <fieldset className="flex flex-col gap-1 py-2">
-            <legend className="mb-1 text-body font-medium text-text-primary">Desfecho</legend>
+            <legend className="mb-1 text-body font-medium text-text-primary">{translateUi('outcome')}</legend>
             {outcomes.map((outcome) => (
               <label key={outcome.id} className="flex cursor-pointer items-start gap-3 rounded-md px-2 py-2 hover:bg-fill-subtle has-[:checked]:bg-fill-hover has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
                 <input type="radio" name="outcome" value={outcome.id} checked={selected === outcome.id} onChange={() => setSelected(outcome.id)} className="mt-1" />
@@ -150,22 +155,22 @@ function ReportDetail({ id }: { id: string }) {
           </fieldset>
           <div className="flex justify-end">
             <Button type="button" variant={chosen?.destructive ? 'destructive' : 'default'} disabled={!chosen} onClick={() => chosen && setDialog({ kind: 'decide', outcome: chosen.id })}>
-              {chosen ? `Continuar: ${chosen.label}` : 'Escolha um desfecho'}
+              {chosen ? translateUi('continueLabel', { label: chosen.label }) : 'Escolha um desfecho'}
             </Button>
           </div>
         </AdminSection>
       )}
 
-      <AdminSection title="Histórico" description="Análise, resolução e a ação aplicada, da mais recente à mais antiga.">
+      <AdminSection title={translateUi('history')} description={translateUi('analysisResolutionAndAppliedActionFromTheLatestToTheOldest')}>
         <AuditList items={history} />
       </AdminSection>
 
-      <ReasonDialog open={dialog?.kind === 'claim'} onOpenChange={(o) => !o && setDialog(null)} title="Assumir análise"
-        description="A denúncia passa para “Em análise” com você como responsável." confirmLabel="Assumir"
+      <ReasonDialog open={dialog?.kind === 'claim'} onOpenChange={(o) => !o && setDialog(null)} title={translateUi('assumeAnalysis')}
+        description={translateUi('theComplaintGoesToInAnalysisWithYouAsResponsible')} confirmLabel={translateUi('claim')}
         onSubmit={(reason) => mutate(() => claimReport(report.id, reason))} />
       <ReasonDialog open={deciding !== null} onOpenChange={(o) => !o && setDialog(null)}
         title={deciding?.label ?? ''} description={deciding ? outcomeText(deciding) : ''}
-        confirmLabel={deciding?.id === 'dismiss' ? 'Dispensar' : 'Confirmar'} destructive={deciding?.destructive}
+        confirmLabel={deciding?.id === 'dismiss' ? translateUi('dismiss') : translateUi('confirm')} destructive={deciding?.destructive}
         onSubmit={(reason) => (deciding ? decide(deciding, reason) : Promise.resolve())} />
     </div>
   );

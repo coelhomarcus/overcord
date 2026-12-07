@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { ConnectionState, Track } from 'livekit-client';
 import type { LocalTrack, Room } from 'livekit-client';
-import { TURBO_SHARE_ENDED, useScreenShare } from '@/features/calls/useScreenShare';
+import { getTurboShareEnded, useScreenShare } from '@/features/calls/useScreenShare';
 import { saveShareQuality } from '@/features/settings/useShareQualityPreference';
 import { SHARE_QUALITY_PRESETS } from '@/features/calls/shareQualityPresets';
 
@@ -361,7 +361,7 @@ describe('useScreenShare — Turbo ending mid-share', () => {
     expect(first.stop).not.toHaveBeenCalled();
     expect(unpublishTrack).toHaveBeenCalledWith(expect.anything(), false);
     expect(publishTrack).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ screenShareEncoding: SHARE_QUALITY_PRESETS.screen1080.encoding, name }));
-    expect(dispatch).toHaveBeenCalledWith({ type: 'SET_SHARE_ERROR', message: TURBO_SHARE_ENDED });
+    expect(dispatch).toHaveBeenCalledWith({ type: 'SET_SHARE_ERROR', message: getTurboShareEnded() });
 
     // already at a free quality: nothing to do
     publishTrack.mockClear();
@@ -394,7 +394,7 @@ describe('useScreenShare — Turbo ending while the screen is picked', () => {
 
     const encodings = () => publishTrack.mock.calls.map(([, options]) => (options as { screenShareEncoding?: unknown }).screenShareEncoding).filter(Boolean);
     await waitFor(() => expect(encodings()).toEqual([SHARE_QUALITY_PRESETS.game1440.encoding, SHARE_QUALITY_PRESETS.screen1080.encoding]));
-    await waitFor(() => expect(dispatch).toHaveBeenCalledWith({ type: 'SET_SHARE_ERROR', message: TURBO_SHARE_ENDED }));
+    await waitFor(() => expect(dispatch).toHaveBeenCalledWith({ type: 'SET_SHARE_ERROR', message: getTurboShareEnded() }));
   });
 });
 

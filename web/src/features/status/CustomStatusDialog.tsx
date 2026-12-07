@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { SmileyIcon, XIcon } from '@/shared/ui/icons';
 import { Button } from '@/shared/ui/primitives/button';
@@ -11,15 +13,17 @@ import { useRoom } from '@/state/RoomContext';
 import { timeOptions, useTimeFormat } from '@/shared/lib/timeFormat';
 import { EXPIRY_CHOICES, expiresAtFor, liveCustomStatus, type ExpiryChoice } from './statusDisplay';
 import { Emoji } from '@/features/emoji/Emoji';
-import { LOCALE } from '@/shared/lib/locale';
+import { currentLocale } from '@/shared/lib/locale';
 
-const CUSTOM_EXPIRY = {
-  '30m': '30 minutos',
-  '1h': '1 hora',
-  '4h': '4 horas',
-  today: 'Hoje',
-  never: 'Não limpar',
-} as const;
+function getCustomExpiry(translate = uiI18n.getFixedT(null, 'status')) {
+  return {
+    '30m': translate('optionMinutes'),
+    '1h': translate('optionHour'),
+    '4h': translate('optionHours'),
+    today: translate('optionToday'),
+    never: translate('optionDoNotClean'),
+  } as const;
+}
 
 /** Mirrors CUSTOM_STATUS_TEXT_MAX on the server (modules/presence/userStatus.ts). */
 const CUSTOM_STATUS_TEXT_MAX = 128;
@@ -27,6 +31,7 @@ const CUSTOM_STATUS_TEXT_MAX = 128;
 type ExpiryValue = ExpiryChoice | 'keep';
 
 export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t: translateUi } = useTranslation('status');
   const timeFormat = useTimeFormat();
   const { ownStatus, setPresence } = useRoom('ownStatus', 'setPresence');
   const current = liveCustomStatus(ownStatus.customStatus);
@@ -52,8 +57,8 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
   }, [open]);
 
   const expiryLabel = (value: ExpiryValue) => (value === 'keep' && current?.expiresAt
-    ? `até ${new Date(current.expiresAt).toLocaleTimeString(LOCALE, timeOptions(timeFormat))}`
-    : CUSTOM_EXPIRY[value === 'keep' ? 'never' : value]);
+    ? translateUi('upToValue1', { value1: new Date(current.expiresAt).toLocaleTimeString(currentLocale(), timeOptions(timeFormat)) })
+    : getCustomExpiry(translateUi)[value === 'keep' ? 'never' : value]);
 
   async function save(next: { emoji: string; text: string } | null) {
     setSaving(true);
@@ -66,7 +71,7 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
       await setPresence({ customStatus });
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível mudar seu status. Tente de novo.');
+      setError(err instanceof Error ? err.message : translateUi('unableToChangeYourStatusTryAgain'));
     } finally {
       setSaving(false);
     }
@@ -82,18 +87,18 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
       <DialogContent className="gap-0 p-0 text-text-primary sm:max-w-md">
         <form onSubmit={onSubmit} className="flex flex-col">
           <DialogHeader className="px-5 pt-5 pb-3">
-            <DialogTitle className="text-title">Status personalizado</DialogTitle>
-            <DialogDescription>Aparece para quem vê você online: no perfil, na lista de membros e nas conversas.</DialogDescription>
+            <DialogTitle className="text-title">{translateUi('customStatus')}</DialogTitle>
+            <DialogDescription>{translateUi('appearsToThoseWhoSeeYouOnlineInTheProfileIn')}</DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-4 px-5 pb-5">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={textId} className="text-label font-medium text-text-secondary">Texto</Label>
+              <Label htmlFor={textId} className="text-label font-medium text-text-secondary">{translateUi('text')}</Label>
               <div className="flex h-10 items-center gap-1 rounded-md border border-border-strong bg-fill-subtle pr-1 pl-1 focus-within:ring-3 focus-within:ring-ring/50">
                 <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
                   <PopoverTrigger
                     type="button"
-                    aria-label={emoji ? `Escolher emoji: ${emoji}` : 'Escolher emoji'}
+                    aria-label={emoji ? translateUi('chooseEmojiEmoji', { emoji }) : translateUi('chooseEmoji')}
                     className="grid size-8 flex-none place-items-center rounded-md text-text-muted transition-colors hover:bg-fill-hover hover:text-text-primary"
                   >
                     {/* off-scale: an emoji glyph, sized like the icon it stands in for */}
@@ -108,7 +113,7 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
                   id={textId}
                   value={text}
                   maxLength={CUSTOM_STATUS_TEXT_MAX}
-                  placeholder="O que está rolando?"
+                  placeholder={translateUi('whatSGoingOn')}
                   onChange={(event) => setText(event.target.value)}
                   autoComplete="off"
                   className="h-8 min-w-0 flex-1 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
@@ -118,7 +123,7 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    aria-label="Limpar status"
+                    aria-label={translateUi('clearStatus')}
                     onClick={() => { setEmoji(''); setText(''); }}
                     className="relative touch-target rounded-md text-text-muted"
                   >
@@ -129,7 +134,7 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={expiryId} className="text-label font-medium text-text-secondary">Limpar depois de</Label>
+              <Label htmlFor={expiryId} className="text-label font-medium text-text-secondary">{translateUi('clearAfter')}</Label>
               <Select value={expiry} onValueChange={(value) => { if (value) setExpiry(value as ExpiryValue); }}>
                 <SelectTrigger id={expiryId} className="h-10 w-full text-body">
                   <SelectValue>{() => expiryLabel(expiry)}</SelectValue>
@@ -147,14 +152,14 @@ export function CustomStatusDialog({ open, onOpenChange }: { open: boolean; onOp
           <DialogFooter className="flex-row items-center gap-3 border-t border-border px-5 py-4">
             {current && (
               <Button type="button" variant="ghost" size="lg" disabled={saving} onClick={() => void save(null)} className="mr-auto text-red-text">
-                Limpar status
+                {translateUi('clearStatus')}
               </Button>
             )}
             <Button type="button" variant="secondary" size="lg" disabled={saving} onClick={() => onOpenChange(false)} className={current ? '' : 'ml-auto'}>
-              Cancelar
+              {translateUi('cancel')}
             </Button>
             <Button type="submit" size="lg" disabled={saving}>
-              {saving ? 'Salvando…' : 'Salvar'}
+              {saving ? translateUi('saving') : translateUi('save')}
             </Button>
           </DialogFooter>
         </form>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useId } from 'react';
 import { useNavigate } from 'react-router';
 import { ROUTES } from '@/shared/lib/routes';
@@ -11,9 +12,9 @@ import { TurboWordmark } from './TurboWordmark';
 import { closeTurboUpsell, useTurboUpsell } from './turboUpsell';
 import { useTurbo } from './useTurbo';
 import { useTurboSizes } from './useAttachmentLimit';
-import { PERK_ICON, TURBO_UNTIL } from './turboPerks';
+import { PERK_ICON, formatTurboEnd } from './turboPerks';
 import {
-  TURBO_NAME, TURBO_REQUEST, TURBO_WHY, TURBO_WHY_TITLE, turboHeadline, turboPerks,
+  TURBO_NAME, getTurboRequest, getTurboWhy, getTurboWhyTitle, turboHeadline, turboPerks,
   type TurboFeature,
 } from './turboText';
 
@@ -32,12 +33,13 @@ export function TurboUpsellHost() {
 }
 
 function TurboUpsell({ feature }: { feature: TurboFeature }) {
+  const { t: translateUi } = useTranslation('turbo');
   const turbo = useTurbo();
   const sizes = useTurboSizes();
   const navigate = useNavigate();
   const whyId = useId();
   const headline = turbo.active
-    ? { title: `Seu ${TURBO_NAME} está ativo`, body: turbo.until ? `Até ${TURBO_UNTIL.format(turbo.until)}. Aproveite tudo o que ele libera.` : '' }
+    ? { title: translateUi('yoursValue1IsActive', { value1: TURBO_NAME }), body: turbo.until ? translateUi('untilValue1EnjoyEverythingHeReleases', { value1: formatTurboEnd(turbo.until) }) : '' }
     : turboHeadline(feature, sizes);
   return (
     <>
@@ -53,7 +55,7 @@ function TurboUpsell({ feature }: { feature: TurboFeature }) {
       </div>
 
       <div className="flex flex-col gap-5 px-6 py-5">
-        <ul className="flex flex-col gap-3" aria-label={`O que o ${TURBO_NAME} libera`}>
+        <ul className="flex flex-col gap-3" aria-label={translateUi('whatValue1Unlocks', { value1: TURBO_NAME })}>
           {turboPerks(sizes).map((perk) => {
             const Icon = PERK_ICON[perk.feature];
             const highlighted = !turbo.active && perk.feature === feature;
@@ -66,7 +68,7 @@ function TurboUpsell({ feature }: { feature: TurboFeature }) {
                   <span className="text-label font-semibold text-text-strong">{perk.title}</span>
                   <span className="text-caption text-text-muted">{perk.detail}</span>
                 </span>
-                {turbo.active && <CheckIcon aria-label="Liberado" size={16} weight="fill" className="mt-1 ml-auto flex-none text-green" />}
+                {turbo.active && <CheckIcon aria-label={translateUi('unlocked')} size={16} weight="fill" className="mt-1 ml-auto flex-none text-green" />}
               </li>
             );
           })}
@@ -74,19 +76,19 @@ function TurboUpsell({ feature }: { feature: TurboFeature }) {
 
         {!turbo.active && (
           <section aria-labelledby={whyId} className="rounded-lg bg-fill-subtle px-4 py-3">
-            <h3 id={whyId} className="text-label font-semibold text-text-strong">{TURBO_WHY_TITLE}</h3>
-            <p className="mt-1 text-caption text-text-secondary">{TURBO_WHY}</p>
+            <h3 id={whyId} className="text-label font-semibold text-text-strong">{getTurboWhyTitle(translateUi)}</h3>
+            <p className="mt-1 text-caption text-text-secondary">{getTurboWhy(translateUi)}</p>
           </section>
         )}
       </div>
 
       <div className="flex flex-col gap-2 border-t border-border-divider bg-surface-raised px-6 py-4">
         {turbo.active ? (
-          <Button type="button" variant="secondary" className="self-end" onClick={closeTurboUpsell}>Fechar</Button>
+          <Button type="button" variant="secondary" className="self-end" onClick={closeTurboUpsell}>{translateUi('close')}</Button>
         ) : (
           <div className="flex items-center justify-between gap-3">
-            <span className="text-body font-semibold text-text-strong">{TURBO_REQUEST}</span>
-            <Button type="button" variant="quiet" onClick={() => { closeTurboUpsell(); navigate(ROUTES.turbo); }}>Saiba mais</Button>
+            <span className="text-body font-semibold text-text-strong">{getTurboRequest(translateUi)}</span>
+            <Button type="button" variant="quiet" onClick={() => { closeTurboUpsell(); navigate(ROUTES.turbo); }}>{translateUi('learnMore')}</Button>
           </div>
         )}
       </div>

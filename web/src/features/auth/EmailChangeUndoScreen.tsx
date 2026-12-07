@@ -17,6 +17,7 @@ const signIn = () => window.location.assign('/');
 /** Where the link in the old address's "email changed" notice lands, signed in or not. A new password goes
  * with the undo, since whoever changed the email knew the old one. */
 export function EmailChangeUndoScreen({ hash }: { hash: string }) {
+  const { t: translateUi } = useTranslation('authUi');
   const { t } = useTranslation('auth');
   const token = linkTokenOf(hash);
   const [password, setPassword] = useState('');
@@ -53,7 +54,7 @@ export function EmailChangeUndoScreen({ hash }: { hash: string }) {
           <div className="mb-5 flex justify-center text-green" aria-hidden>
             <CheckCircleIcon size={56} weight="fill" />
           </div>
-          <AuthHeading title={t('emailRestored')} subtitle={`A conta @${username} voltou para este e-mail e todos os dispositivos foram desconectados. Entre com a senha nova.`} />
+          <AuthHeading title={t('emailRestored')} subtitle={translateUi('theUsernameAccountHasReturnedToThisEmailAndAllDevices', { username })} />
           <Button type="button" size="lg" className="h-12 w-full rounded-xl text-body font-semibold" autoFocus onClick={signIn}>{t('signIn')}</Button>
         </AuthCard>
       </AuthBackdrop>

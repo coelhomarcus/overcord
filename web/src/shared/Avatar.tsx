@@ -1,22 +1,27 @@
+import { i18n as uiI18n } from '@/shared/i18n';
 import { Avatar as AvatarRoot, AvatarFallback, AvatarImage } from '@/shared/ui/primitives/avatar';
 import { personInitials } from '@/shared/lib/initials';
 
-export const AVATAR_COLOR_OPTIONS = [
-  { value: 'blurple', label: 'Índigo', css: 'var(--color-avatar-indigo)' },
-  { value: 'green', label: 'Verde', css: 'var(--color-avatar-green)' },
-  { value: 'red', label: 'Vermelho', css: 'var(--color-avatar-red)' },
-  { value: 'fuchsia', label: 'Fuchsia', css: 'var(--color-avatar-fuchsia)' },
-  { value: 'orange', label: 'Laranja', css: 'var(--color-avatar-orange)' },
-  { value: 'purple', label: 'Roxo', css: 'var(--color-avatar-purple)' },
-  { value: 'teal', label: 'Verde-azulado', css: 'var(--color-avatar-teal)' },
-  { value: 'blue', label: 'Azul', css: 'var(--color-avatar-blue)' },
+const AVATAR_COLOR_OPTIONS = [
+  { value: 'blurple', label: 'optionIndian', css: 'var(--color-avatar-indigo)' },
+  { value: 'green', label: 'colorGreen', css: 'var(--color-avatar-green)' },
+  { value: 'red', label: 'colorRed', css: 'var(--color-avatar-red)' },
+  { value: 'fuchsia', label: null, css: 'var(--color-avatar-fuchsia)' },
+  { value: 'orange', label: 'colorOrange', css: 'var(--color-avatar-orange)' },
+  { value: 'purple', label: 'colorPurple', css: 'var(--color-avatar-purple)' },
+  { value: 'teal', label: 'colorTeal', css: 'var(--color-avatar-teal)' },
+  { value: 'blue', label: 'colorBlue', css: 'var(--color-avatar-blue)' },
 ] as const;
+
+export function getAvatarColorOptions(translate = uiI18n.getFixedT(null, 'sharedUi')) {
+  return AVATAR_COLOR_OPTIONS.map((color) => ({ ...color, label: color.label ? translate(color.label) : 'Fuchsia' }));
+}
 
 export type AvatarColorValue = (typeof AVATAR_COLOR_OPTIONS)[number]['value'];
 export const DEFAULT_AVATAR_COLOR: AvatarColorValue = AVATAR_COLOR_OPTIONS[0].value;
 
-const AVATAR_COLORS = AVATAR_COLOR_OPTIONS.map((c) => c.css);
-const AVATAR_COLOR_BY_VALUE = new Map<string, string>(AVATAR_COLOR_OPTIONS.map((c) => [c.value, c.css]));
+const AVATAR_COLORS = AVATAR_COLOR_OPTIONS.map((color) => color.css);
+const AVATAR_COLOR_BY_VALUE = new Map<string, string>(AVATAR_COLOR_OPTIONS.map((color) => [color.value, color.css]));
 
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
 

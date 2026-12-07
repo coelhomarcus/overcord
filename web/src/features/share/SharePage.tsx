@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -24,6 +25,7 @@ type Load = { status: 'loading' } | { status: 'ready'; payload: SharedPayload } 
 /** Where the system share sheet lands: what was shared (stored by the service
  * worker) waits while you choose the conversation it goes to. */
 export function SharePage() {
+  const { t: translateUi } = useTranslation('share');
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const id = params.get('id');
@@ -48,17 +50,17 @@ export function SharePage() {
   return (
     <main className="flex h-full min-h-0 flex-col">
       <PageHeader
-        title="Enviar para…"
-        subtitle={payload ? (payload.files.length ? plural(payload.files.length, `${payload.files.length} arquivo para enviar`, `${payload.files.length} arquivos para enviar`) : 'Texto para enviar') : undefined}
-        actions={<Button type="button" variant="ghost" onClick={leave}>Cancelar</Button>}
+        title={translateUi('sendTo')}
+        subtitle={payload ? (payload.files.length ? plural(payload.files.length, translateUi('lengthFileToSend', { length: payload.files.length }), translateUi('lengthFilesToSend', { length: payload.files.length })) : translateUi('textToSend')) : undefined}
+        actions={<Button type="button" variant="ghost" onClick={leave}>{translateUi('cancel')}</Button>}
       />
-      {load.status === 'loading' && <p role="status" className="px-4 py-6 text-label text-text-muted md:px-6">Preparando o que você compartilhou…</p>}
-      {load.status === 'failed' && <p role="alert" className="mx-4 mt-3 rounded-md bg-red/12 px-3 py-2 text-label text-red-text md:mx-6">Não foi possível receber o que você compartilhou. Tente de novo.</p>}
+      {load.status === 'loading' && <p role="status" className="px-4 py-6 text-label text-text-muted md:px-6">{translateUi('preparingForWhatYouShared')}</p>}
+      {load.status === 'failed' && <p role="alert" className="mx-4 mt-3 rounded-md bg-red/12 px-3 py-2 text-label text-red-text md:mx-6">{translateUi('unableToReceiveWhatYouSharedTryAgain')}</p>}
       {load.status === 'missing' && (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-          <h2 className="text-body font-semibold text-text-strong">Nada para enviar</h2>
-          <p className="max-w-sm text-label text-text-muted">O que você compartilhou expirou ou não chegou ao Overcord. Compartilhe de novo pelo app de origem.</p>
-          <Button type="button" variant="outline" onClick={leave}>Ir para o início</Button>
+          <h2 className="text-body font-semibold text-text-strong">{translateUi('nothingToSend')}</h2>
+          <p className="max-w-sm text-label text-text-muted">{translateUi('whatYouSharedExpiredOrDidnTGetToOvercordShare')}</p>
+          <Button type="button" variant="outline" onClick={leave}>{translateUi('goToTop')}</Button>
         </div>
       )}
       {payload && (
@@ -76,6 +78,7 @@ export function SharePage() {
 }
 
 function TargetPicker({ payload, onPick }: { payload: SharedPayload; onPick: (conversation: Conversation, accountId: string) => void }) {
+  const { t: translateUi } = useTranslation('share');
   const { conversations, servers, allUsers } = useRoom('conversations', 'servers', 'allUsers');
   const state = useRoomState('me');
   const [query, setQuery] = useState('');
@@ -104,12 +107,12 @@ function TargetPicker({ payload, onPick }: { payload: SharedPayload; onPick: (co
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 px-3 py-3 md:px-6">
       <SharedSummary payload={payload} />
-      <ListSearch value={query} onChange={setQuery} label="Buscar conversa ou canal" />
+      <ListSearch value={query} onChange={setQuery} label={translateUi('searchChatOrChannel')} />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {empty && <p className="py-6 text-center text-label text-text-muted">Nenhuma conversa encontrada.</p>}
+        {empty && <p className="py-6 text-center text-label text-text-muted">{translateUi('noConversationFound')}</p>}
         {groups.direct.length > 0 && (
           <section aria-labelledby="share-direct">
-            <h2 id="share-direct" className="px-2 pb-1 pt-2 text-caption font-semibold uppercase text-text-muted">Mensagens diretas</h2>
+            <h2 id="share-direct" className="px-2 pb-1 pt-2 text-caption font-semibold uppercase text-text-muted">{translateUi('directMessages')}</h2>
             <ul>
               {groups.direct.map((conversation) => {
                 const peer = directUser(conversation, state.me.userId, allUsers);

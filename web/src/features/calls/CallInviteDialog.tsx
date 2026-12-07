@@ -1,3 +1,5 @@
+import { i18n as uiI18n } from '@/shared/i18n';
+import { useTranslation } from 'react-i18next';
 import { CheckIcon, MagnifyingGlassIcon } from '@/shared/ui/icons';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -11,13 +13,15 @@ import { ERROR_CODES } from '@/shared/api/errorCodes';
 import { fetchAllServerMembers } from '@/features/servers/serversApi';
 import type { PublicUser } from '@/shared/types/protocol';
 
-const INVITE_ERRORS = {
-  failed: 'Não foi possível enviar o convite.',
-  notFriends: 'Vocês precisam ser amigos.',
-  alreadyInCall: 'Já está na chamada.',
-  rateLimited: 'Convite enviado há pouco. Espere um pouco.',
-  notInCall: 'Entre na chamada para convidar.',
-} as const;
+function getInviteErrors(translate = uiI18n.getFixedT(null, 'calls')) {
+  return {
+    failed: translate('optionUnableToSendInvitation'),
+    notFriends: translate('optionYouGuysNeedToBeFriends'),
+    alreadyInCall: translate('optionItSAlreadyOnTheCall'),
+    rateLimited: translate('optionInvitationJustSent'),
+    notInCall: translate('optionGetOnTheCallToInvite'),
+  } as const;
+}
 
 interface CallInviteDialogProps {
   open: boolean;
@@ -40,6 +44,7 @@ function errorKey(err: unknown): 'failed' | 'notFriends' | 'alreadyInCall' | 'ra
  * "Convidar" — the invite lands as a card in your DM with them. Only members:
  * bringing someone new into the group is the group invitation's job. */
 export function CallInviteDialog({ open, onOpenChange, conversationId }: CallInviteDialogProps) {
+  const { t: translateUi } = useTranslation('calls');
   const { conversations, allUsers, friendUserIds, fullscreenElement } = useRoom('conversations', 'allUsers', 'friendUserIds', 'fullscreenElement');
   const state = useRoomState('me');
   const roster = useCallRoster();
@@ -78,7 +83,7 @@ export function CallInviteDialog({ open, onOpenChange, conversationId }: CallInv
       await inviteToCall(conversationId, user.id);
       setRow(user.id, { status: 'sent' });
     } catch (err) {
-      setRow(user.id, { status: 'error', message: INVITE_ERRORS[errorKey(err)] });
+      setRow(user.id, { status: 'error', message: getInviteErrors(translateUi)[errorKey(err)] });
     }
   }
 
@@ -94,8 +99,8 @@ export function CallInviteDialog({ open, onOpenChange, conversationId }: CallInv
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent container={fullscreenElement ?? undefined} className="max-h-[calc(100dvh-2rem)] max-w-md grid-rows-[auto_auto_auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 text-text-primary sm:max-w-md">
         <DialogHeader className="px-5 pb-3 pt-5">
-          <DialogTitle className="pr-8 text-title">{`Convidar para ${conversation?.title ?? ''}`}</DialogTitle>
-          <DialogDescription className="text-label text-text-muted">O convite chega na conversa privada de vocês, com um botão para entrar.</DialogDescription>
+          <DialogTitle className="pr-8 text-title">{translateUi('inviteToValue1', { value1: conversation?.title ?? '' })}</DialogTitle>
+          <DialogDescription className="text-label text-text-muted">{translateUi('theInvitationComesIntoYourPrivateConversationWithAButtonTo')}</DialogDescription>
         </DialogHeader>
         <div className="px-5 pb-3">
           <div className="flex items-center gap-2 rounded-md border border-border bg-fill-subtle px-3">
@@ -103,17 +108,17 @@ export function CallInviteDialog({ open, onOpenChange, conversationId }: CallInv
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscar membros"
-              aria-label="Buscar membros"
+              placeholder={translateUi('findMembers')}
+              aria-label={translateUi('findMembers')}
               className="h-9 min-w-0 flex-1 bg-transparent text-label outline-none placeholder:text-text-muted"
             />
           </div>
         </div>
-        <p className="px-5 pb-1 text-caption font-semibold uppercase tracking-wide text-text-muted">Membros do servidor</p>
+        <p className="px-5 pb-1 text-caption font-semibold uppercase tracking-wide text-text-muted">{translateUi('serverMembers')}</p>
         <ul className="max-h-80 min-h-0 overflow-y-auto px-3 pb-4">
           {candidates.length === 0 ? (
             <li className="px-2 py-8 text-center text-label text-text-muted">
-              {needle ? 'Ninguém com esse nome.' : 'Todo mundo que pode entrar já está no canal.'}
+              {needle ? translateUi('noOneByThatName') : translateUi('everyoneWhoCanGetInIsAlreadyOnTheChannel')}
             </li>
           ) : candidates.map((user) => {
             const row = rows.get(user.id);
@@ -125,7 +130,7 @@ export function CallInviteDialog({ open, onOpenChange, conversationId }: CallInv
                   <p className="truncate text-label font-semibold text-text-primary">{user.displayName}</p>
                   <p className="truncate text-caption text-text-muted">
                     {row?.status === 'error' ? <span role="alert" className="text-red-text">{row.message}</span>
-                      : friend ? user.username : 'Só amigos recebem convite'}
+                      : friend ? user.username : translateUi('onlyFriendsGetAnInvitation')}
                   </p>
                 </div>
                 <Button
@@ -135,8 +140,8 @@ export function CallInviteDialog({ open, onOpenChange, conversationId }: CallInv
                   disabled={!friend || row?.status === 'sending' || row?.status === 'sent'}
                   onClick={() => void invite(user)}
                 >
-                  {row?.status === 'sent' ? <><CheckIcon size={16} />Enviado</>
-                    : row?.status === 'sending' ? 'Enviando…' : 'Convidar'}
+                  {row?.status === 'sent' ? <><CheckIcon size={16} />{translateUi('sent')}</>
+                    : row?.status === 'sending' ? translateUi('sending') : translateUi('invite')}
                 </Button>
               </li>
             );

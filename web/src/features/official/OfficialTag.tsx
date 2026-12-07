@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { SealCheckIcon } from '@/shared/ui/icons';
 import { cn } from '@/shared/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/tooltip';
@@ -5,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/primitives/
 /** Beside the name of Overcord's own account (`PublicUser.official`), wherever that name is shown: what
  * it says is official. Sized for a line of text: `sm` in lists, `md` beside a heading. */
 export function OfficialTag({ size = 'sm', className }: { size?: 'sm' | 'md'; className?: string }) {
+  const { t: translateUi } = useTranslation('official');
   return (
     <Tooltip>
       <TooltipTrigger
@@ -19,9 +21,9 @@ export function OfficialTag({ size = 'sm', className }: { size?: 'sm' | 'md'; cl
         )}
       >
         <SealCheckIcon size={size === 'sm' ? 11 : 13} weight="fill" aria-hidden />
-        Oficial
+        {translateUi('official')}
       </TooltipTrigger>
-      <TooltipContent>Conta oficial do Overcord</TooltipContent>
+      <TooltipContent>{translateUi('officialOvercordAccount')}</TooltipContent>
     </Tooltip>
   );
 }

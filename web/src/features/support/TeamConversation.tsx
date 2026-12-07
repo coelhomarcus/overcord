@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { CSSProperties, ReactNode } from 'react';
 import { Avatar } from '@/shared/Avatar';
 import { OvercordMark } from '@/shared/ui/OvercordMark';
@@ -5,7 +6,7 @@ import { formatTime } from '@/shared/lib/formatChatTime';
 import { useTimeFormat } from '@/shared/lib/timeFormat';
 import { cn } from '@/shared/lib/utils';
 import { useRoomState } from '@/state/RoomContext';
-import { TEAM_NAME } from './supportText';
+import { getTeamName } from './supportText';
 
 // A support conversation with the Overcord team, drawn the way
 // the chat draws messages (features/chat/MessageRow.tsx): an avatar and a name over each run of
@@ -28,10 +29,11 @@ export function TeamConversationMessage({ fromTeam, at, pending, continued, chil
   continued?: boolean;
   children: ReactNode;
 }) {
+  const { t: translateUi } = useTranslation('support');
   const { me } = useRoomState('me');
   const timeFormat = useTimeFormat();
   const time = formatTime(Date.parse(at), timeFormat);
-  const name = fromTeam ? TEAM_NAME : me.displayName || me.name || 'Você';
+  const name = fromTeam ? getTeamName(translateUi) : me.displayName || me.name || translateUi('you');
   return (
     <li className={cn('group/row flex gap-3 rounded-md px-4 py-0.5 transition-colors duration-100 hover:bg-message-hover', !continued && 'mt-message-group first:mt-0', pending && 'opacity-60')}>
       <div className="w-10 flex-none">
@@ -44,7 +46,7 @@ export function TeamConversationMessage({ fromTeam, at, pending, continued, chil
           <div className="flex items-baseline gap-2">
             <span className="truncate text-body font-medium text-text-primary">{name}</span>
             {fromTeam && <TeamTag />}
-            <span className="flex-none select-none text-caption text-text-muted">{pending ? 'Enviando…' : <time dateTime={at}>{time}</time>}</span>
+            <span className="flex-none select-none text-caption text-text-muted">{pending ? translateUi('sending') : <time dateTime={at}>{time}</time>}</span>
           </div>
         )}
         <div className="text-body leading-message text-text-message">{children}</div>
@@ -55,9 +57,10 @@ export function TeamConversationMessage({ fromTeam, at, pending, continued, chil
 
 /** Beside the team's name, the way the chat tags a webhook: what it says comes from Overcord. */
 function TeamTag() {
+  const { t: translateUi } = useTranslation('support');
   return (
     <span className="inline-flex h-[15px] flex-none select-none items-center self-center rounded-[4px] bg-accent-primary px-[5px] text-micro font-semibold uppercase leading-none tracking-[0.02em] text-primary-foreground">
-      Equipe
+      {translateUi('team')}
     </span>
   );
 }

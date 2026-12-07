@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { LOCAL_STORAGE_KEYS, discardLegacySidebarCollapsed } from '@/shared/lib/localStorage';
@@ -113,6 +114,7 @@ export function Sidebar({ ariaLabel, className, panelClassName, fromRail = true,
   fromRail?: boolean;
   children: ReactNode;
 }) {
+  const { t: translateUi } = useTranslation('sharedUi');
   const { isMobile, isOverlay, open, openMobile, setOpenMobile, sheetVars } = useSidebar();
   if (isOverlay) {
     const inFrame = fromRail && !isMobile;
@@ -122,7 +124,7 @@ export function Sidebar({ ariaLabel, className, panelClassName, fromRail = true,
         open={openMobile}
         onOpenChange={setOpenMobile}
         ariaLabel={ariaLabel}
-        dismissLabel="Fechar navegação"
+        dismissLabel={translateUi('closeNavigation')}
         style={sheetVars}
         contained={inFrame}
         className={cn('w-(--sidebar-width-mobile) max-w-[88vw] bg-background', inFrame && panelClassName, className)}

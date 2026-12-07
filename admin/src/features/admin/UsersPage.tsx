@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ClockCounterClockwiseIcon } from '@/shared/ui/icons';
 import { useCallback } from 'react';
 import { useLocation } from 'react-router';
@@ -38,10 +39,11 @@ function lastSeenLabel(user: AdminUserRow, onlineLabel: string): string {
 }
 
 function RowActions({ user }: { user: AdminUserRow }) {
+  const { t: translateUi } = useTranslation('accounts');
   return (
     <div className="flex items-center justify-end gap-0.5">
-      <CopyIdButton id={user.id} label={`Copiar ID de ${user.displayName}`} />
-      <AppLink to={`/admin/audit?targetId=${encodeURIComponent(user.id)}`} aria-label={`Ver histórico de ${user.displayName}`} className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}>
+      <CopyIdButton id={user.id} label={translateUi('copyDisplaynameId', { displayName: user.displayName })} />
+      <AppLink to={`/admin/audit?targetId=${encodeURIComponent(user.id)}`} aria-label={translateUi('seeDisplaynameHistory', { displayName: user.displayName })} className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}>
         <ClockCounterClockwiseIcon size={16} aria-hidden />
       </AppLink>
     </div>
@@ -62,6 +64,7 @@ function UserIdentity({ user, from }: { user: AdminUserRow; from: { from: string
 }
 
 export function UsersPage() {
+  const { t: translateUi } = useTranslation('accounts');
   const { filters, update, clear, active, identity } = useAdminQuery(QUERY);
   const { pathname, search } = useLocation();
   const tableFits = useAdminTableFits();
@@ -80,31 +83,31 @@ export function UsersPage() {
 
   return (
     <div className="flex flex-col gap-5 @[760px]:gap-6">
-      <AdminPageTitle title="Usuários" description="Busque e gerencie as contas da instância." />
+      <AdminPageTitle title={translateUi('users')} description={translateUi('searchAndManageTheAccountsOfTheInstance')} />
       <AdminListToolbar
-        search={{ value: query, onChange: setQuery, placeholder: 'Buscar usuários', label: 'Buscar usuários' }}
+        search={{ value: query, onChange: setQuery, placeholder: translateUi('searchUsers'), label: translateUi('searchUsers') }}
         filters={(
           <>
-            <AdminSelectField<StatusFilter> label="Situação" value={status} onChange={(next) => update({ status: next })}
-              options={[{ value: 'all', label: 'Todas' }, { value: 'active', label: 'Ativas' }, { value: 'suspended', label: 'Suspensas' }]} />
-            <AdminSelectField<RoleFilter> label="Papel" value={role} onChange={(next) => update({ role: next })}
-              options={[{ value: 'all', label: 'Qualquer papel' }, { value: 'admin', label: 'Administradores' }, { value: 'user', label: 'Usuários comuns' }]} />
+            <AdminSelectField<StatusFilter> label={translateUi('status')} value={status} onChange={(next) => update({ status: next })}
+              options={[{ value: 'all', label: translateUi('all') }, { value: 'active', label: translateUi('active') }, { value: 'suspended', label: translateUi('suspended') }]} />
+            <AdminSelectField<RoleFilter> label={translateUi('role')} value={role} onChange={(next) => update({ role: next })}
+              options={[{ value: 'all', label: translateUi('anyRole') }, { value: 'admin', label: translateUi('administrators') }, { value: 'user', label: translateUi('commonUsers') }]} />
           </>
         )}
         advanced={(
-          <AdminDateRangeField label="Data de criação" from={filters.from} to={filters.to} onChange={({ from, to }) => update({ from, to })} />
+          <AdminDateRangeField label={translateUi('dateOfCreation')} from={filters.from} to={filters.to} onChange={({ from, to }) => update({ from, to })} />
         )}
         advancedActive={filters.from !== '' || filters.to !== ''}
         loading={list.status === 'loading'}
-        summary={list.status === 'ready' && list.items.length > 0 ? `${list.items.length} ${plural(list.items.length, 'conta carregada', 'contas carregadas')}${list.hasMore ? ' (há mais resultados)' : ''}` : undefined}
+        summary={list.status === 'ready' && list.items.length > 0 ? `${list.items.length} ${plural(list.items.length, translateUi('loadedAccount'), translateUi('loadedAccounts'))}${list.hasMore ? translateUi('thereAreMoreResults') : ''}` : undefined}
         onClear={active ? clear : undefined}
       />
-      <ListChrome list={list} empty={{ title: 'Nenhuma conta ainda', description: 'As contas aparecem aqui assim que alguém se cadastrar.' }} onClearFilters={active ? clear : undefined} skeleton={tableFits ? <AdminTableSkeleton columns={6} identity /> : <AdminStackedSkeleton />}>
+      <ListChrome list={list} empty={{ title: translateUi('noAccountYet'), description: translateUi('theBillsShowUpHereAsSoonAsSomeoneRegisters') }} onClearFilters={active ? clear : undefined} skeleton={tableFits ? <AdminTableSkeleton columns={6} identity /> : <AdminStackedSkeleton />}>
         {tableFits ? (
-          <AdminTable caption="Contas">
+          <AdminTable caption={translateUi('accounts')}>
             <thead>
               <tr>
-                <AdminTh className="min-w-44">Usuários</AdminTh><AdminTh>Situação</AdminTh><AdminTh>Papel</AdminTh><AdminTh>Criada em</AdminTh><AdminTh>Última vez</AdminTh><AdminTh className="w-px text-right">Ações</AdminTh>
+                <AdminTh className="min-w-44">{translateUi('users')}</AdminTh><AdminTh>{translateUi('status')}</AdminTh><AdminTh>{translateUi('role')}</AdminTh><AdminTh>{translateUi('createdIn')}</AdminTh><AdminTh>{translateUi('lastTime')}</AdminTh><AdminTh className="w-px text-right">{translateUi('actions')}</AdminTh>
               </tr>
             </thead>
             <tbody>
@@ -135,8 +138,8 @@ export function UsersPage() {
                 <div className="flex flex-wrap items-center gap-2 text-caption text-text-muted">
                   <Badge value={u.status} />
                   <Badge value={u.role} />
-                  <span>criada em {formatWhen(u.createdAt)}</span>
-                  <span>{u.online ? 'Online' : `última vez ${formatWhenShort(u.lastSeenAt)}`}</span>
+                  <span>{translateUi('createdIn2')} {formatWhen(u.createdAt)}</span>
+                  <span>{u.online ? 'Online' : translateUi('lastTimeValue1', { value1: formatWhenShort(u.lastSeenAt) })}</span>
                 </div>
               </li>
             ))}

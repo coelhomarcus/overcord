@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { DotsThreeIcon } from '@/shared/ui/icons';
 import type { MouseEvent } from 'react';
 
@@ -13,6 +14,7 @@ export function TileMenuButton({ name, onOpen, className }: {
   onOpen: (rect: AnchorRect) => void;
   className?: string;
 }) {
+  const { t: translateUi } = useTranslation('calls');
   const open = (event: MouseEvent<HTMLButtonElement>) => {
     // not the tile's own click, which toggles focus
     event.stopPropagation();
@@ -22,7 +24,7 @@ export function TileMenuButton({ name, onOpen, className }: {
   return (
     <button
       type="button"
-      aria-label={`Mais ações de ${name}`}
+      aria-label={translateUi('moreActionsFromName', { name })}
       aria-haspopup="menu"
       onClick={open}
       className={cn(

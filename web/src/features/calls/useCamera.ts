@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useRef } from 'react';
 import type { Dispatch } from 'react';
 import { ConnectionState, Track } from 'livekit-client';
@@ -13,6 +14,7 @@ interface CameraApi {
 }
 
 export function useCamera(room: Room, dispatch: Dispatch<RoomAction>): CameraApi {
+  const { t: translateUi } = useTranslation('calls');
   // Turns overlap when the button is clicked again before LiveKit settles.
   // A later turn must not be undone by the earlier one finishing last.
   const tail = useRef(Promise.resolve());
@@ -24,15 +26,15 @@ export function useCamera(room: Room, dispatch: Dispatch<RoomAction>): CameraApi
 
   const startCamera = useCallback(() => run(async () => {
     if (room.state !== ConnectionState.Connected) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: 'Ainda conectando ao servidor de vídeo, tente de novo em instantes.' });
+      dispatch({ type: 'SET_SHARE_ERROR', message: translateUi('stillConnectingToTheVideoServerTryAgainInAMoment') });
       return;
     }
     if (!mayPublish(room.localParticipant.permissions, Track.Source.Camera)) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: 'Você não tem permissão para vídeo e tela neste canal' });
+      dispatch({ type: 'SET_SHARE_ERROR', message: translateUi('youCannotUseVideoOrShareYourScreenInThisChannel') });
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: 'Seu navegador não suporta acesso à câmera.' });
+      dispatch({ type: 'SET_SHARE_ERROR', message: translateUi('yourBrowserDoesNotSupportAccessToTheCamera') });
       return;
     }
 
@@ -50,12 +52,12 @@ export function useCamera(room: Room, dispatch: Dispatch<RoomAction>): CameraApi
     } catch (err) {
       const name = (err as DOMException)?.name;
       const denied = name === 'NotAllowedError' || name === 'NotFoundError' || name === 'AbortError';
-      if (!denied) dispatch({ type: 'SET_SHARE_ERROR', message: `Não foi possível acessar a câmera: ${(err as Error)?.message}` });
+      if (!denied) dispatch({ type: 'SET_SHARE_ERROR', message: translateUi('unableToAccessCameraMessage', { message: (err as Error)?.message }) });
       return;
     }
 
     dispatch({ type: 'SET_LOCAL_CAMERA', on: true });
-  }), [dispatch, room, run]);
+  }), [dispatch, room, run, translateUi]);
 
   const stopCamera = useCallback(() => run(async () => {
     if (room.state !== ConnectionState.Connected) {
@@ -65,11 +67,11 @@ export function useCamera(room: Room, dispatch: Dispatch<RoomAction>): CameraApi
     try {
       await room.localParticipant.setCameraEnabled(false);
     } catch (err) {
-      dispatch({ type: 'SET_SHARE_ERROR', message: `Não foi possível desligar a câmera: ${(err as Error)?.message}` });
+      dispatch({ type: 'SET_SHARE_ERROR', message: translateUi('couldNotTurnOffTheCameraMessage', { message: (err as Error)?.message }) });
       return;
     }
     dispatch({ type: 'SET_LOCAL_CAMERA', on: false });
-  }), [dispatch, room, run]);
+  }), [dispatch, room, run, translateUi]);
 
   return { startCamera, stopCamera };
 }

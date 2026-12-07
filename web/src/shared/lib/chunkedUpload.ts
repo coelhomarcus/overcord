@@ -1,3 +1,5 @@
+import { currentLocale } from './locale';
+import { i18n as uiI18n } from '@/shared/i18n';
 import { ApiError } from '@/shared/api/api';
 import { logger } from '@/shared/lib/logger';
 import { readVideoDimensions } from './videoDimensions';
@@ -21,7 +23,7 @@ async function toApiError(res: Response): Promise<ApiError> {
   let body: unknown = null;
   try { body = await res.json(); } catch {  }
   const err = (body && typeof body === 'object' ? (body as { error?: { code?: string; message?: string } }).error : null) || {};
-  return new ApiError(res.status, err.code || PROXY_ERROR, err.message || 'Erro inesperado.', res.headers.get('Retry-After') ?? undefined);
+  return new ApiError(res.status, err.code || PROXY_ERROR, err.message || uiI18n.t('sharedUi:unexpectedError'), res.headers.get('Retry-After') ?? undefined);
 }
 
 async function runWithConcurrency(count: number, limit: number, task: (i: number) => Promise<void>): Promise<void> {
@@ -104,7 +106,7 @@ async function retrying<T>(attempt: () => Promise<T>, signal?: AbortSignal): Pro
 }
 
 async function post(url: string, body: BodyInit, contentType: string, signal?: AbortSignal): Promise<Response> {
-  const res = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': contentType }, body, signal });
+  const res = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': contentType, 'Accept-Language': currentLocale() }, body, signal });
   if (!res.ok) throw await toApiError(res);
   return res;
 }
@@ -121,7 +123,7 @@ interface UploadRun {
  * message that carries it (with the whole batch) is created later by one
  * correlated `chat` send — see stageFileInChunks below, its only caller. */
 async function runUpload({ conversationId, file, voice, onProgress, signal }: UploadRun): Promise<unknown> {
-  if (!conversationId) throw new ApiError(400, 'missing_conversation', 'Conversa não informada.');
+  if (!conversationId) throw new ApiError(400, 'missing_conversation', uiI18n.t('sharedUi:uninformedConversation'));
   // read once, before init: a retried init must not wait for it again
   const video = file.type.startsWith('video/') ? await readVideoDimensions(file) : null;
   const initBody = JSON.stringify({

@@ -1,3 +1,4 @@
+import { currentLocale } from '@/shared/lib/locale';
 import type { GifConfig } from '@/shared/api/api';
 
 // Called straight from the browser on purpose: KLIPY's terms require requests
@@ -48,8 +49,8 @@ export function toGif(item: KlipyItem): Gif | null {
   return { slug: item.slug, title: item.title ?? '', preview, full, placeholder: item.blur_preview ?? null };
 }
 
-/** The region part of the browser's language (pt-BR → br), KLIPY's `locale`. */
-export function klipyLocale(language: string = navigator.language): string {
+/** The region part of the interface's language (pt-BR → br), KLIPY's `locale`. */
+export function klipyLocale(language: string = currentLocale()): string {
   const region = language.split('-')[1];
   return region && /^[a-z]{2}$/i.test(region) ? region.toLowerCase() : 'us';
 }

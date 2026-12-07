@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useId, useRef, useState } from 'react';
 import { PencilSimpleIcon } from '@/shared/ui/icons';
 import { Avatar } from '@/shared/Avatar';
@@ -7,7 +8,7 @@ import { Textarea } from '@/shared/ui/primitives/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/primitives/dialog';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { plural } from '@/shared/lib/plural';
-import { LOCALE } from '@/shared/lib/locale';
+import { currentLocale } from '@/shared/lib/locale';
 import {
   createOfficialAccount, fetchOfficial, sendAnnouncement, updateOfficialAccount, uploadOfficialAvatar, uploadOfficialBanner,
   type Announcement, type OfficialAccount,
@@ -33,11 +34,12 @@ const AVATAR_TYPES = 'image/png,image/jpeg,image/gif,image/webp';
 // while an announcement is still going out, the page re-reads its progress
 const PROGRESS_POLL_MS = 3000;
 
-const count = new Intl.NumberFormat(LOCALE);
+
 const loadOfficial = () => fetchOfficial();
 
 /** Overcord's own account: who it is, and the announcements it sends to everyone as a DM. */
 export function OfficialPage() {
+  const { t: translateUi } = useTranslation('official');
   const { data, status, refresh, mutate, refreshing, refreshFailed, reload } = useAdminDetail('official', loadOfficial);
   const sending = !!data?.announcements.some((a) => !a.finishedAt);
 
@@ -49,9 +51,9 @@ export function OfficialPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <AdminPageTitle title="Conta oficial" description="A conta do Overcord que fala com todo mundo. Cada anúncio chega na DM de cada conta ativa com o selo OFICIAL, e ninguém responde por ali." />
+      <AdminPageTitle title={translateUi('officialAccount')} description={translateUi('theOvercordAccountThatTalksToEveryoneEachAdArrivesIn')} />
       {!data ? (
-        <DetailStatusView status={status} missing="Não encontrado." failed="Não foi possível carregar a conta oficial." backTo="/admin" backLabel="Voltar" onRetry={reload} skeleton={<AdminDetailSkeleton tabs={false} />} />
+        <DetailStatusView status={status} missing={translateUi('notFound')} failed={translateUi('couldNotLoadOfficialAccount')} backTo="/admin" backLabel={translateUi('back')} onRetry={reload} skeleton={<AdminDetailSkeleton tabs={false} />} />
       ) : (
         <>
           {refreshFailed && <RefreshFailedNotice refreshing={refreshing} onRetry={() => void refresh()} />}
@@ -72,9 +74,10 @@ export function OfficialPage() {
 
 /** Who the account is, at a glance: its editing waits behind a button, since it rarely changes. */
 function IdentityCard({ account, onSaved }: { account: OfficialAccount; onSaved: () => void }) {
+  const { t: translateUi } = useTranslation('official');
   const [editing, setEditing] = useState(false);
   return (
-    <section aria-label="Perfil" className="admin-panel overflow-hidden">
+    <section aria-label={translateUi('profile')} className="admin-panel overflow-hidden">
       {/* a strip of the 16:9 banner, centred; the whole of it is in Editar perfil */}
       <div aria-hidden className="h-24 bg-cover bg-center @[640px]:h-28"
         style={account.banner ? { backgroundImage: `url("${account.banner}")` } : { background: colorFor(account.id, account.avatarColor) }} />
@@ -91,18 +94,18 @@ function IdentityCard({ account, onSaved }: { account: OfficialAccount; onSaved:
           {account.bio && <p className="mt-1.5 line-clamp-2 max-w-prose text-label text-text-secondary">{account.bio}</p>}
         </div>
         <div className="flex flex-none flex-wrap items-center gap-2">
-          <AdminTextLink to={`/admin/users/${account.id}`} className="mr-2">Abrir em Usuários</AdminTextLink>
+          <AdminTextLink to={`/admin/users/${account.id}`} className="mr-2">{translateUi('openInUsers')}</AdminTextLink>
           <Button type="button" variant="outline" onClick={() => setEditing(true)}>
             <PencilSimpleIcon size={16} aria-hidden />
-            Editar perfil
+            {translateUi('editProfile')}
           </Button>
         </div>
       </div>
       <Dialog open={editing} onOpenChange={setEditing}>
         <DialogContent className="max-w-[calc(100%-2rem)] gap-0 bg-bg-modal p-0 shadow-popover sm:max-w-lg">
           <DialogHeader className="border-b border-border-divider px-6 py-5 pr-12">
-            <DialogTitle className="text-title font-bold text-text-strong">Editar perfil</DialogTitle>
-            <DialogDescription className="text-label text-text-secondary">Como a conta aparece para todo mundo. As mudanças chegam na hora para quem está online.</DialogDescription>
+            <DialogTitle className="text-title font-bold text-text-strong">{translateUi('editProfile')}</DialogTitle>
+            <DialogDescription className="text-label text-text-secondary">{translateUi('asTheAccountAppearsToEveryoneTheChangesComeOnTime')}</DialogDescription>
           </DialogHeader>
           <ProfileForm key={account.id} account={account} onSaved={onSaved} />
         </DialogContent>
@@ -112,6 +115,7 @@ function IdentityCard({ account, onSaved }: { account: OfficialAccount; onSaved:
 }
 
 function CreateSection({ onCreate }: { onCreate: (input: { username: string; displayName: string }) => Promise<void> }) {
+  const { t: translateUi } = useTranslation('official');
   const [username, setUsername] = useState('overcord');
   const [displayName, setDisplayName] = useState('Overcord');
   const [busy, setBusy] = useState(false);
@@ -131,21 +135,21 @@ function CreateSection({ onCreate }: { onCreate: (input: { username: string; dis
   }
 
   return (
-    <AdminSection title="Criar a conta oficial" description="Existe só uma. Depois de criada, você muda o nome, a foto e a descrição aqui mesmo.">
+    <AdminSection title={translateUi('createTheOfficialAccount')} description={translateUi('onceYouReAMaidYouChangeTheNameThePhoto')}>
       <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
         <div className="grid gap-4 @[560px]:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-label text-text-muted">
-            Nome de usuário
+            {translateUi('username')}
             <Input value={username} onChange={(e) => setUsername(e.target.value)} maxLength={20} autoComplete="off" spellCheck={false} disabled={busy} className="border-border bg-fill-subtle" />
           </label>
           <label className="flex flex-col gap-1.5 text-label text-text-muted">
-            Nome de exibição
+            {translateUi('displayName')}
             <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={MAX_DISPLAY_NAME} disabled={busy} className="border-border bg-fill-subtle" />
           </label>
         </div>
         {error && <p role="alert" className="text-label text-red-text">{error}</p>}
         <div className="flex justify-end">
-          <Button type="submit" disabled={busy || !username.trim()}>{busy ? 'Criando…' : 'Criar conta oficial'}</Button>
+          <Button type="submit" disabled={busy || !username.trim()}>{busy ? 'Criando…' : translateUi('createOfficialAccount')}</Button>
         </div>
       </form>
     </AdminSection>
@@ -154,6 +158,7 @@ function CreateSection({ onCreate }: { onCreate: (input: { username: string; dis
 
 /** Kept apart from the page's data: a refresh while typing never throws a draft away (keyed by the account). */
 function ProfileForm({ account, onSaved }: { account: OfficialAccount; onSaved: () => void }) {
+  const { t: translateUi } = useTranslation('official');
   const [displayName, setDisplayName] = useState(account.displayName);
   const [bio, setBio] = useState(account.bio);
   const [avatar, setAvatar] = useState(account.avatar);
@@ -201,13 +206,13 @@ function ProfileForm({ account, onSaved }: { account: OfficialAccount; onSaved: 
           <p className="text-label text-text-muted">{`@${account.username}`}</p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="secondary" disabled={busy !== null} onClick={() => fileRef.current?.click()}>
-              {busy === 'photo' ? 'Enviando…' : avatar ? 'Trocar foto' : 'Enviar foto'}
+              {busy === 'photo' ? translateUi('sending') : avatar ? translateUi('switchPhoto') : translateUi('uploadPhoto')}
             </Button>
             {avatar && (
-              <Button type="button" size="sm" variant="ghost" disabled={busy !== null} onClick={() => void run('photo', () => updateOfficialAccount({ avatar: '' }))}>Remover foto</Button>
+              <Button type="button" size="sm" variant="ghost" disabled={busy !== null} onClick={() => void run('photo', () => updateOfficialAccount({ avatar: '' }))}>{translateUi('removePhoto')}</Button>
             )}
           </div>
-          <p className="text-caption text-text-muted">Uma imagem quadrada (PNG, JPEG, GIF ou WebP, até 12 MB).</p>
+          <p className="text-caption text-text-muted">{translateUi('aSquareImagePngJpegGifOrWebpUpToMb')}</p>
           <input ref={fileRef} type="file" accept={AVATAR_TYPES} hidden onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = '';
@@ -217,18 +222,18 @@ function ProfileForm({ account, onSaved }: { account: OfficialAccount; onSaved: 
       </div>
       <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (changed) void run('save', () => updateOfficialAccount({ displayName: displayName.trim(), bio: bio.trim() })); }}>
         <label className="flex flex-col gap-1.5 text-label text-text-muted">
-          Nome de exibição
+          {translateUi('displayName')}
           <Input value={displayName} onChange={(e) => { setDisplayName(e.target.value); setSaved(false); }} maxLength={MAX_DISPLAY_NAME} disabled={busy !== null} className="border-border bg-fill-subtle" />
         </label>
         <label className="flex flex-col gap-1.5 text-label text-text-muted">
-          Sobre
+          {translateUi('about')}
           <Textarea value={bio} onChange={(e) => { setBio(e.target.value); setSaved(false); }} maxLength={MAX_BIO} rows={3} disabled={busy !== null}
-            placeholder="Ex.: A conta oficial do Overcord. Novidades e avisos chegam por aqui." className="resize-none border-border bg-fill-subtle" />
+            placeholder={translateUi('exOvercordSOfficialAccountNewsAndNoticesComeThroughHere')} className="resize-none border-border bg-fill-subtle" />
         </label>
         {error && <p role="alert" className="text-label text-red-text">{error}</p>}
         <div className="flex items-center justify-end gap-3">
-          {saved && !changed && <span role="status" className="text-label text-green">Perfil salvo.</span>}
-          <Button type="submit" disabled={!changed || busy !== null}>{busy === 'save' ? 'Salvando…' : 'Salvar perfil'}</Button>
+          {saved && !changed && <span role="status" className="text-label text-green">{translateUi('profileSaved')}</span>}
+          <Button type="submit" disabled={!changed || busy !== null}>{busy === 'save' ? translateUi('saving') : translateUi('saveProfile')}</Button>
         </div>
       </form>
     </div>
@@ -236,6 +241,7 @@ function ProfileForm({ account, onSaved }: { account: OfficialAccount; onSaved: 
 }
 
 function AnnounceSection({ account, onSend }: { account: OfficialAccount; onSend: (text: string) => Promise<void> }) {
+  const { t: translateUi } = useTranslation('official');
   const [text, setText] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -264,31 +270,31 @@ function AnnounceSection({ account, onSend }: { account: OfficialAccount; onSend
     <section aria-labelledby={`${fieldId}-title`} className="grid min-w-0 items-start gap-5 @[1000px]:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
       <div className="admin-panel flex min-w-0 flex-col">
         <header className="admin-card-inset pb-0">
-          <h2 id={`${fieldId}-title`} className="text-[1.0625rem] leading-snug font-medium tracking-[-0.01em] text-text-strong">Novo anúncio</h2>
-          <p className="mt-0.5 max-w-prose text-caption text-text-muted">{`Uma mensagem de ${account.displayName} na DM de cada conta ativa, com notificação. Não dá para desfazer depois de enviado.`}</p>
+          <h2 id={`${fieldId}-title`} className="text-[1.0625rem] leading-snug font-medium tracking-[-0.01em] text-text-strong">{translateUi('newAd')}</h2>
+          <p className="mt-0.5 max-w-prose text-caption text-text-muted">{translateUi('aMessageFromDisplaynameInTheDmOfEachActiveAccount', { displayName: account.displayName })}</p>
         </header>
         <form className="admin-card-inset flex flex-col gap-3 pt-4" onSubmit={(event) => { event.preventDefault(); if (trimmed) { setError(null); setConfirming(true); } }}>
-          <label htmlFor={fieldId} className="sr-only">Mensagem</label>
+          <label htmlFor={fieldId} className="sr-only">{translateUi('message')}</label>
           <OfficialComposer id={fieldId} value={text} onChange={(next) => { setText(next); setSent(false); }} maxLength={MAX_ANNOUNCEMENT} footer={(
             <>
               <span className="text-caption tabular-nums text-text-faint">{text.length}/{MAX_ANNOUNCEMENT}</span>
               <div className="flex items-center gap-3">
-                {sent && !trimmed && <span role="status" className="text-label text-green">Anúncio a caminho. Acompanhe a entrega abaixo.</span>}
-                <Button type="submit" disabled={!trimmed}>Enviar para todos</Button>
+                {sent && !trimmed && <span role="status" className="text-label text-green">{translateUi('announcementOnTheWayFollowTheDeliveryBelow')}</span>}
+                <Button type="submit" disabled={!trimmed}>{translateUi('sendToAll')}</Button>
               </div>
             </>
           )} />
         </form>
       </div>
       <div className="flex min-w-0 flex-col gap-2.5 @[1000px]:sticky @[1000px]:top-6">
-        <p className="px-1 text-caption font-medium text-text-muted">Como as pessoas veem</p>
+        <p className="px-1 text-caption font-medium text-text-muted">{translateUi('howPeopleSee')}</p>
         <OfficialDmPreview account={account} text={text} at={now} />
       </div>
       <Dialog open={confirming} onOpenChange={(open) => { if (!open && !busy) setConfirming(false); }}>
         <DialogContent showCloseButton={!busy} className="max-w-[calc(100%-2rem)] gap-0 bg-bg-modal p-0 shadow-popover sm:max-w-lg">
           <DialogHeader className="border-b border-border-divider px-6 py-5 pr-12">
-            <DialogTitle className="text-title font-bold text-text-strong">Enviar para todos?</DialogTitle>
-            <DialogDescription className="text-label text-text-secondary">Cada conta ativa recebe esta mensagem na DM com {account.displayName}, com notificação. Não dá para apagar o envio depois.</DialogDescription>
+            <DialogTitle className="text-title font-bold text-text-strong">{translateUi('sendItToEveryone')}</DialogTitle>
+            <DialogDescription className="text-label text-text-secondary">{translateUi('eachActiveAccountReceivesThisMessageInDmWith')} {account.displayName}{translateUi('youCanTDeleteTheShipmentLater')}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 px-6 py-4">
             <div className="app-preview max-h-72 overflow-y-auto rounded-lg border border-border-default bg-surface-panel py-3">
@@ -297,8 +303,8 @@ function AnnounceSection({ account, onSend }: { account: OfficialAccount; onSend
             {error && <p role="alert" className="text-label text-red-text">{error}</p>}
           </div>
           <DialogFooter className="border-t border-border-divider bg-surface-raised px-6 py-4">
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>Cancelar</Button>
-            <Button type="button" disabled={busy} onClick={() => void send()}>{busy ? 'Enviando…' : 'Enviar agora'}</Button>
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>{translateUi('cancel')}</Button>
+            <Button type="button" disabled={busy} onClick={() => void send()}>{busy ? translateUi('sending') : translateUi('sendNow')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -308,10 +314,11 @@ function AnnounceSection({ account, onSend }: { account: OfficialAccount; onSend
 
 /** Every announcement as people got it, with how far its delivery has gone. */
 function HistorySection({ account, announcements }: { account: OfficialAccount; announcements: Announcement[] }) {
+  const { t: translateUi } = useTranslation('official');
   return (
-    <AdminSection title="Anúncios enviados" description="Os mais recentes primeiro, com quantas contas já receberam.">
+    <AdminSection title={translateUi('announcementsSent')} description={translateUi('theLatestOnesFirstHowManyBillsHaveYouReceived')}>
       {announcements.length === 0 ? (
-        <EmptyState size="compact" title="Nenhum anúncio ainda" description="O que você enviar aparece aqui." />
+        <EmptyState size="compact" title={translateUi('noAnnouncementsYet')} description={translateUi('whateverYouSendShowsUpHere')} />
       ) : (
         <ul className="flex flex-col divide-y divide-border-divider">
           {announcements.map((a) => (
@@ -321,7 +328,7 @@ function HistorySection({ account, announcements }: { account: OfficialAccount; 
               </div>
               <div className="flex min-w-0 flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  {a.finishedAt ? <Badge value="resolved" label="Entregue" /> : <Badge value="reviewing" label="Enviando" />}
+                  {a.finishedAt ? <Badge value="resolved" label={translateUi('delivered')} /> : <Badge value="reviewing" label={translateUi('sending2')} />}
                   <span className="text-caption text-text-muted">{formatWhen(a.createdAt)}</span>
                 </div>
                 {/* how far the delivery went, not a capacity: it fills green and never turns red */}
@@ -329,9 +336,9 @@ function HistorySection({ account, announcements }: { account: OfficialAccount; 
                   <div className="admin-hatch h-full rounded-[4px] bg-accent-primary" style={{ width: `${a.audienceCount > 0 ? Math.min(100, (a.deliveredCount / a.audienceCount) * 100) : 100}%` }} />
                 </div>
                 <p className="text-caption text-text-muted tabular-nums">
-                  {`${count.format(a.deliveredCount)} de ${count.format(a.audienceCount)} ${plural(a.audienceCount, 'conta recebeu', 'contas receberam')}`}
+                  {`${a.deliveredCount.toLocaleString(currentLocale())} de ${a.audienceCount.toLocaleString(currentLocale())} ${plural(a.audienceCount, translateUi('accountReceived'), translateUi('accountsReceived'))}`}
                 </p>
-                <p className="text-caption text-text-faint">{`por ${a.author ? `@${a.author}` : 'conta apagada'}`}</p>
+                <p className="text-caption text-text-faint">{`por ${a.author ? `@${a.author}` : translateUi('accountDeleted')}`}</p>
               </div>
             </li>
           ))}

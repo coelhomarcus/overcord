@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { ArrowLeftIcon, CaretDoubleLeftIcon, LockSimpleIcon, PlusIcon, ProhibitIcon, ShuffleIcon } from '@/shared/ui/icons';
 import { Button } from '@/shared/ui/primitives/button';
@@ -15,9 +16,6 @@ import { StyledName } from './StyledName';
 
 const SECTION = 'flex flex-col gap-2';
 const SECTION_TITLE = 'flex items-center gap-2 text-label font-semibold text-text-strong';
-
-const TOP_PRESETS: ColorPreset[] = THEME_PRESETS.map(({ label, theme }) => ({ value: theme.primary, label, hex: theme.primary }));
-const BOTTOM_PRESETS: ColorPreset[] = THEME_PRESETS.map(({ label, theme }) => ({ value: theme.accent, label, hex: theme.accent }));
 
 // laid out on the border box: inside it, the gradient repeats under the border and its bottom edge shows the top colour
 const themeGradient = (theme: ProfileTheme) => `linear-gradient(180deg, ${theme.primary}, ${theme.accent}) border-box`;
@@ -40,6 +38,9 @@ function ThemeHandle({ label, color, presets, disabled, onChange }: { label: str
 }
 
 function ThemeEditor({ theme, disabled, onChange }: { theme: ProfileTheme | undefined; disabled?: boolean; onChange: (theme: ProfileTheme | undefined) => void }) {
+  const { t: translateUi } = useTranslation('profile');
+  const presets = (side: keyof ProfileTheme): ColorPreset[] =>
+    THEME_PRESETS.map(({ label, theme }) => ({ value: theme[side], label: translateUi(label), hex: theme[side] }));
   if (!theme) {
     return (
       <button
@@ -49,7 +50,7 @@ function ThemeEditor({ theme, disabled, onChange }: { theme: ProfileTheme | unde
         className="flex h-28 w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border-strong bg-bg-tertiary text-label font-medium text-text-secondary transition-colors hover:bg-fill-hover hover:text-text-primary focus-ring disabled:opacity-60"
       >
         <PlusIcon size={18} aria-hidden />
-        Adicionar tema
+        {translateUi('addTheme')}
       </button>
     );
   }
@@ -60,14 +61,14 @@ function ThemeEditor({ theme, disabled, onChange }: { theme: ProfileTheme | unde
         className="relative flex h-28 flex-col items-center justify-between rounded-lg border border-border-strong py-2.5"
         style={{ background: themeGradient(theme) }}
       >
-        <ThemeHandle label="Cor de cima" color={theme.primary} presets={TOP_PRESETS} disabled={disabled} onChange={(primary) => onChange({ ...theme, primary })} />
-        <ThemeHandle label="Cor de baixo" color={theme.accent} presets={BOTTOM_PRESETS} disabled={disabled} onChange={(accent) => onChange({ ...theme, accent })} />
+        <ThemeHandle label={translateUi('topColour')} color={theme.primary} presets={presets('primary')} disabled={disabled} onChange={(primary) => onChange({ ...theme, primary })} />
+        <ThemeHandle label={translateUi('bottomColor')} color={theme.accent} presets={presets('accent')} disabled={disabled} onChange={(accent) => onChange({ ...theme, accent })} />
       </div>
-      <div role="group" aria-label="Temas prontos" className="flex flex-wrap gap-1.5">
+      <div role="group" aria-label={translateUi('themePresets')} className="flex flex-wrap gap-1.5">
         <button
           type="button"
-          aria-label="Remover tema"
-          title="Remover tema"
+          aria-label={translateUi('removeTheme')}
+          title={translateUi('removeTheme')}
           disabled={disabled}
           onClick={() => onChange(undefined)}
           className="flex size-7 items-center justify-center rounded-full border border-border-strong text-text-muted transition-colors hover:text-text-primary focus-ring disabled:opacity-60"
@@ -80,8 +81,8 @@ function ThemeEditor({ theme, disabled, onChange }: { theme: ProfileTheme | unde
             <button
               key={preset.label}
               type="button"
-              aria-label={`Usar o tema ${preset.label}`}
-              title={preset.label}
+              aria-label={translateUi('useThemeLabel', { label: translateUi(preset.label) })}
+              title={translateUi(preset.label)}
               aria-pressed={selected}
               disabled={disabled}
               onClick={() => onChange({ ...preset.theme })}
@@ -116,6 +117,7 @@ export function ProfileCustomizePanel({
   onCollapse?: () => void;
   className?: string;
 }) {
+  const { t: translateUi } = useTranslation('profile');
   const [nameDialogOpen, setNameDialogOpen] = useState(false);
   const unlocked = turbo || previewing;
   const theme = drawableTheme(style?.theme);
@@ -131,23 +133,23 @@ export function ProfileCustomizePanel({
   const surprise = () => unlock(() => onStyleChange({ theme: randomTheme(), name: randomNameStyle() }));
 
   return (
-    <aside aria-label="Personalizar perfil" className={cn('flex min-h-0 flex-col', className)}>
+    <aside aria-label={translateUi('customizeProfile')} className={cn('flex min-h-0 flex-col', className)}>
       <div className="scrollbar-none flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
         {previewing ? (
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Sair da prévia" onClick={onExitPreview}>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={translateUi('exitPreview')} onClick={onExitPreview}>
                 <ArrowLeftIcon size={18} />
               </Button>
-              <h2 className="text-body font-semibold text-text-strong">Prévia do {TURBO_NAME}</h2>
+              <h2 className="text-body font-semibold text-text-strong">{translateUi('priorTo')} {TURBO_NAME}</h2>
             </div>
-            <p className="text-label text-text-secondary">Você está vendo uma prévia de como seu perfil poderia ficar com o {TURBO_NAME}.</p>
+            <p className="text-label text-text-secondary">{translateUi('youReLookingAtAPreviewOfHowYourProfileCould')} {TURBO_NAME}.</p>
           </div>
         ) : (
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-body font-semibold text-text-strong">Personalizar perfil</h2>
+            <h2 className="text-body font-semibold text-text-strong">{translateUi('customizeProfile')}</h2>
             {onCollapse && (
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Recolher personalização" onClick={onCollapse}>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={translateUi('collectCustomization')} onClick={onCollapse}>
                 <CaretDoubleLeftIcon size={16} />
               </Button>
             )}
@@ -157,39 +159,39 @@ export function ProfileCustomizePanel({
         {unlocked && (
           <Button type="button" variant="secondary" disabled={disabled} onClick={surprise}>
             <ShuffleIcon size={16} />
-            Surpreenda-me!
+            {translateUi('surpriseMe2')}
           </Button>
         )}
 
         <section className={SECTION}>
-          <h3 className={SECTION_TITLE}>Cor da faixa</h3>
+          <h3 className={SECTION_TITLE}>{translateUi('trackColor')}</h3>
           <ProfileColorPicker wide userId={user.id} value={avatarColor} disabled={disabled} onChange={onAvatarColorChange} />
-          <p className="text-caption text-text-muted">Aparece quando não há banner, e no seu avatar quando não há foto.</p>
+          <p className="text-caption text-text-muted">{translateUi('itShowsUpWhenThereSNoBannerAndInYour')}</p>
         </section>
 
         <section className={SECTION}>
-          <h3 className={SECTION_TITLE}>Estilo do nome exibido <TurboBadge /></h3>
+          <h3 className={SECTION_TITLE}>{translateUi('shownNameStyle')} <TurboBadge /></h3>
           <button
             type="button"
             disabled={disabled}
             onClick={() => unlock(() => setNameDialogOpen(true))}
-            aria-label={`Alterar estilo do nome exibido${nameStyle ? '' : ': nenhum'}`}
+            aria-label={translateUi('changeDisplayedNameStyleValue1', { value1: nameStyle ? '' : translateUi('none') })}
             className="flex h-14 w-full items-center justify-center rounded-lg border border-border-strong bg-bg-tertiary px-3 text-title font-bold text-text-strong transition-colors hover:bg-fill-hover focus-ring disabled:opacity-60"
           >
             <StyledName name={user.displayName} style={nameStyle} motion="always" className="truncate" />
           </button>
-          {!unlocked && <p className="text-caption text-text-muted">Experimente fontes e efeitos no seu nome.</p>}
+          {!unlocked && <p className="text-caption text-text-muted">{translateUi('tryFontsAndEffectsOnYourName')}</p>}
         </section>
 
         <section className={SECTION}>
-          <h3 className={SECTION_TITLE}>Tema do perfil <TurboBadge /></h3>
+          <h3 className={SECTION_TITLE}>{translateUi('profileTheme')} <TurboBadge /></h3>
           {unlocked ? (
             <ThemeEditor theme={theme} disabled={disabled} onChange={setTheme} />
           ) : (
             <button
               type="button"
               onClick={() => unlock(() => setTheme({ ...THEME_PRESETS[0]!.theme }))}
-              aria-label="Experimentar um tema de perfil"
+              aria-label={translateUi('tryAProfileTheme')}
               className="relative h-28 w-full overflow-hidden rounded-lg border border-border-strong transition-[filter] hover:brightness-110 focus-ring"
               style={{ background: themeGradient(THEME_PRESETS[0]!.theme) }}
             >
@@ -198,17 +200,17 @@ export function ProfileCustomizePanel({
               </span>
             </button>
           )}
-          {!unlocked && <p className="text-caption text-text-muted">Duas cores, de cima para baixo, em todo o seu perfil.</p>}
+          {!unlocked && <p className="text-caption text-text-muted">{translateUi('twoColorsTopToBottomAllOverYourProfile')}</p>}
         </section>
       </div>
 
       {!turbo && !previewing && (
         <div className="turbo-panel flex flex-none flex-col items-center gap-3 border-t border-border-subtle px-4 pt-5 pb-4 text-center text-white">
           <span className="flex size-8 items-center justify-center rounded-full bg-black/40 ring-1 ring-white/20"><LockSimpleIcon size={16} /></span>
-          <p className="text-body font-semibold">Eleve seu visual, somente com o {TURBO_NAME}</p>
+          <p className="text-body font-semibold">{translateUi('makeYourProfileYourOwnWith')} {TURBO_NAME}</p>
           <Button type="button" className="turbo-fill w-full border-0 font-semibold text-white hover:brightness-110" onClick={onStartPreview}>
             <TurboIcon size={16} onColor />
-            Prévia do {TURBO_NAME}
+            {translateUi('priorTo')} {TURBO_NAME}
           </Button>
         </div>
       )}

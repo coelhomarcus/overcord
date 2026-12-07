@@ -4,7 +4,6 @@ import fs from 'node:fs/promises';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { config } from '../../config/env.js';
 import { sendJson, sendError, jsonBody } from '../../http/respond.js';
-import { errorBody } from '../../http/errors.js';
 import { parseCookies } from '../../http/cookies.js';
 import { resolveSession } from '../auth/session.js';
 import { getConversationForUser, getDirectPeerId } from '../conversations/conversationsRepository.js';
@@ -79,7 +78,7 @@ export async function handleAttachmentInit(request: FastifyRequest, reply: Fasti
   // the account's plan, read now: the manifest then holds every chunk to this declared size
   const maxBytes = await maxAttachmentBytesFor(sess.userId);
   if (totalSize > maxBytes) {
-    return sendJson(reply, 413, errorBody('file_too_large', `Esse arquivo passa do limite de ${Math.floor(maxBytes / (1024 * 1024))} MB.`, { maxBytes, limits: attachmentLimits() }));
+    return sendError(reply, 413, 'file_too_large', `Esse arquivo passa do limite de ${Math.floor(maxBytes / (1024 * 1024))} MB.`, { maxBytes, limits: attachmentLimits() });
   }
   const voice = parseVoiceMeta(body.voice, mimeType);
   if (voice === null) return sendError(reply, 400, 'invalid_voice', 'Mensagem de voz inválida.');

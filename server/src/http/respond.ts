@@ -1,4 +1,6 @@
 import type { FastifyReply } from 'fastify';
+import { negotiateLocale } from '../lib/localization.js';
+import { localizeErrorMessage } from './errorMessages.js';
 import { errorBody, type ErrorCode } from './errors.js';
 
 /** Writes a JSON response with Cache-Control: no-store — no /api/*
@@ -7,8 +9,10 @@ export function sendJson(reply: FastifyReply, status: number, body: unknown): vo
   reply.code(status).header('Cache-Control', 'no-store').send(body);
 }
 
-export function sendError(reply: FastifyReply, status: number, code: ErrorCode, message: string): void {
-  sendJson(reply, status, errorBody(code, message));
+export function sendError(reply: FastifyReply, status: number, code: ErrorCode, message: string, extra?: Record<string, unknown>): void {
+  const locale = negotiateLocale(reply.request.headers['accept-language']);
+  reply.header('Content-Language', locale);
+  sendJson(reply, status, errorBody(code, localizeErrorMessage(message, locale), extra));
 }
 
 /** Validates that the body (already parsed by Fastify) is a real JSON
