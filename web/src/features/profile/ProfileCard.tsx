@@ -1,5 +1,5 @@
 import { AtIcon, CameraIcon, CircleNotchIcon, PencilSimpleIcon, TrashIcon, UploadSimpleIcon } from '@/shared/ui/icons';
-import { useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import { Avatar } from '@/shared/Avatar';
@@ -106,6 +106,7 @@ export function ProfileCard({
   onDisplayNameChange, onBioChange, onAvatarColorChange,
 }: ProfileCardProps) {
   const nameStyle = drawableNameStyle(user.profileStyle?.name);
+  const displayNameId = useId();
   const theme = bare ? {} : profileThemeProps(user.profileStyle, THEME_HOLD.status);
 
   return (
@@ -221,11 +222,12 @@ export function ProfileCard({
         <div className="mt-3 flex min-w-0 flex-col gap-1">
           {onDisplayNameChange ? (
             // the pencil and underline are the only hint that the name is a field
-            <label className="group/name flex min-w-0 items-center gap-2 border-b border-transparent focus-within:border-primary/50 hover:border-border-strong">
+            <div className="group/name flex min-w-0 items-center gap-2 border-b border-transparent focus-within:border-primary/50 hover:border-border-strong">
               {/* with a name style, the field shows the styled name over its own text until it takes focus,
                   in the same font so the two line up */}
               <span className={cn('relative grid min-w-0', turboActive ? 'max-w-full' : 'flex-1')}>
                 <input
+                  id={displayNameId}
                   aria-label="Nome de exibição"
                   maxLength={MAX_DISPLAY_NAME_LEN}
                   placeholder={user.username}
@@ -246,8 +248,10 @@ export function ProfileCard({
                 )}
               </span>
               {turboActive && <ProfileTurboIcon />}
-              <PencilSimpleIcon size={18} aria-hidden className="ml-auto flex-none text-text-muted opacity-60 transition-opacity group-hover/name:opacity-100 group-focus-within/name:opacity-100" />
-            </label>
+              <label htmlFor={displayNameId} aria-hidden className="ml-auto flex-none text-text-muted opacity-60 transition-opacity group-hover/name:opacity-100 group-focus-within/name:opacity-100">
+                <PencilSimpleIcon size={18} />
+              </label>
+            </div>
           ) : (
             <div className="flex min-w-0 items-center gap-3">
               <h2 className="min-w-0 flex-1 text-display font-bold break-words text-text-primary">
