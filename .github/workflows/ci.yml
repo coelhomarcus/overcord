@@ -97,8 +97,6 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ env.BUN_VERSION }}
-      - name: Audit shipped dependencies
-        run: bun run check:audit
       - run: |
           bun install --frozen-lockfile
           bun install --frozen-lockfile --cwd web
@@ -110,3 +108,6 @@ jobs:
         run: bun run check:dead-code
       - name: Typecheck e2e
         run: bun run --cwd e2e typecheck
+      - name: Audit shipped dependencies
+        if: ${{ !cancelled() }}
+        run: bun run check:audit
