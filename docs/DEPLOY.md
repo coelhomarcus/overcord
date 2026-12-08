@@ -6,13 +6,13 @@ Run your own Overcord instance with Docker, PostgreSQL and LiveKit. For local de
 
 The [`Dockerfile`](../Dockerfile) builds one image. Production runs one container from it: a single Bun process on port **3000** that serves the web app, the [administration site](#administration-site), the API, uploads and the realtime socket.
 
-- **Dependencies:** PostgreSQL and LiveKit. Email, push, GIFs and the other [integrations](INTEGRATIONS.md#overview) are optional.
+- **Dependencies:** PostgreSQL and LiveKit. Email, GIFs and the other [integrations](INTEGRATIONS.md#overview) are optional.
 - **Health checks:** `GET /healthz` answers `200` while the process runs (the container's health check uses it). `GET /readyz` also checks the database and upload folders; point your monitoring at it.
 - **Migrations** run at startup. If one fails, the process exits with the reason in the log. Set `MIGRATE_ON_BOOT=0` to run them yourself with `bun --no-env-file server/dist/db/migrate.js`.
 - **Runs as uid 1000,** not root, and writes only to `/app/uploads` ([Folders and permissions](#folders-and-permissions)).
 - **Memory:** each sign-in briefly uses 64 MiB for password hashing. Leave headroom for concurrent logins.
 
-> **Upgrading past migrations 0098–0100** permanently deletes the old Wall, profile connections, game lists, activity, profile badges and feedback data. Take a [backup](#backups) first and stop the old server before upgrading. To roll back, restore that backup and redeploy the previous image.
+> **Upgrading past migrations 0098–0101** permanently deletes the old Wall, profile connections, game lists, activity, profile badges, feedback and Web Push subscription data. Take a [backup](#backups) first and stop the old server before upgrading. To roll back, restore that backup and redeploy the previous image.
 
 ## Before you start
 
@@ -20,7 +20,7 @@ You need:
 
 - **PostgreSQL 17.** The database user needs `CREATE` on its database (no superuser), and the server needs the standard `unaccent` and `pg_trgm` extensions, which the official images include.
 - **LiveKit** for voice, video and screen sharing: LiveKit Cloud or self-hosted ([setup](INTEGRATIONS.md#livekit)).
-- **A domain with HTTPS.** Push notifications and secure cookies need it.
+- **A domain with HTTPS.** Secure cookies and browser notifications need it.
 
 Copy [`.env.example`](../.env.example) to `.env` and set:
 
@@ -35,7 +35,7 @@ Copy [`.env.example`](../.env.example) to `.env` and set:
 
 Keep `TOTP_ENCRYPTION_KEY` with your other secrets. It is not in backups, and without the same key every authenticator app stops working.
 
-For email, push and other options, copy entries from [`.env.optional.example`](../.env.optional.example) and see [INTEGRATIONS.md](INTEGRATIONS.md). After the first start, [create the first administrator](#administration-site).
+For email and other options, copy entries from [`.env.optional.example`](../.env.optional.example) and see [INTEGRATIONS.md](INTEGRATIONS.md). After the first start, [create the first administrator](#administration-site).
 
 ## Email confirmation at sign-up
 
@@ -109,7 +109,6 @@ Notes:
 - **Restart policy:** the app exits on a fatal error and expects to be restarted. Dokploy's default (`condition: any`) does that. Check it with `docker service inspect <app-name> --format '{{json .Spec.TaskTemplate.RestartPolicy}}'`.
 - **Container name** changes on every deploy. Find it with `docker ps --format '{{.Names}}' | grep <app-name>`.
 - **Old `/app/backups` mount:** the app no longer writes there. Copy off what you want to keep (it [restores](#restoring) as is) and remove the mount.
-- **CDN:** make sure it keeps the `no-store` cache headers on `/sw.js`, so browsers see updates.
 
 ## Folders and permissions
 
@@ -202,7 +201,7 @@ From a checkout, `bun run backup --out <file or folder>` writes it to a file.
 
 - **Size:** roughly the database plus the uploads.
 - **Scheduled backups:** run the `docker exec` command from the host's scheduler and copy the file off the host, for example with `rclone` or `rsync`.
-- **Not included:** the `.env` file (database credentials, LiveKit keys, the push VAPID keys and `TOTP_ENCRYPTION_KEY`) and LiveKit. Keep the `.env` in a secrets store.
+- **Not included:** the `.env` file (database credentials, LiveKit keys and `TOTP_ENCRYPTION_KEY`) and LiveKit. Keep the `.env` in a secrets store.
 - **Treat it like the database:** it holds password hashes and every message. Encrypt it when it leaves the machine, and restore only backups you made yourself.
 - `PG_DUMP_BIN` and `PG_RESTORE_BIN` point at the PostgreSQL client tools, which must be at least as new as the server.
 
@@ -250,4 +249,3 @@ The server writes JSON lines to stdout. Keeping them is the container runtime's 
 | Link preview pictures are missing | The container needs outbound HTTPS to the linked sites. The `/api/media-proxy/…` request in the browser shows the reason. |
 | 403 on every change, or the socket refuses to connect | `APP_URL` must match the address in the browser. Add other addresses to `ALLOWED_ORIGINS`. |
 | Sign-in works, but the next page is signed out | The cookie is `Secure` and the browser uses `http://`. Use HTTPS, or leave `COOKIE_SECURE=auto`. |
-| The server refuses to start mentioning `PUSH_VAPID_*` or `APP_URL` | Web Push needs all three keys and an HTTPS `APP_URL`. |

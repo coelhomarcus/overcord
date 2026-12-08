@@ -1,6 +1,6 @@
-// Pure rules of per-server and per-channel/DM notification settings, applied by push delivery (countAppBadge
-// repeats the mute test in SQL). Mirrored on the client in web/src/features/notifications/notificationSettings.ts
-// (sounds and unread badges), and both are pinned by the same cases in their tests.
+// Pure rules of per-server and per-channel/DM notification settings. The server stores and validates them;
+// the client applies them in web/src/features/notifications/notificationSettings.ts (sounds, desktop
+// notifications and unread badges).
 
 const NOTIFICATION_LEVELS = ['all', 'mentions', 'nothing'] as const;
 export type NotificationLevel = typeof NOTIFICATION_LEVELS[number];
@@ -17,8 +17,6 @@ export interface NotificationSetting {
   mutedUntil: Date | null;
 }
 
-export interface NotificationPolicy { level: NotificationLevel; muted: boolean }
-
 export const isNotificationLevel = (value: unknown): value is NotificationLevel =>
   typeof value === 'string' && (NOTIFICATION_LEVELS as readonly string[]).includes(value);
 
@@ -27,26 +25,6 @@ export const isMuteDuration = (value: unknown): value is MuteDuration =>
 
 export function isMutedNow(setting: NotificationSetting | null | undefined, now: Date): boolean {
   return !!setting?.muted && (setting.mutedUntil === null || setting.mutedUntil.getTime() > now.getTime());
-}
-
-/** A channel's level wins over its server's, which wins over "all". A mute is not a level: muting a server
- * silences every channel in it, whatever level a channel picked, and a channel can be muted on its own.
- * A DM has no server, so the caller passes none. */
-export function resolveNotificationPolicy(
-  input: { conversation?: NotificationSetting | null; server?: NotificationSetting | null },
-  now: Date,
-): NotificationPolicy {
-  return {
-    level: input.conversation?.level ?? input.server?.level ?? 'all',
-    muted: isMutedNow(input.conversation, now) || isMutedNow(input.server, now),
-  };
-}
-
-/** Whether a message gets a push and a sound. Mentions still reach the notification list and badges
- * whatever this says; that is the client's and countAppBadge's business. */
-export function policyAlerts(policy: NotificationPolicy, mentioned: boolean): boolean {
-  if (policy.muted) return false;
-  return policy.level === 'all' || (policy.level === 'mentions' && mentioned);
 }
 
 export interface NotificationSettingChange {

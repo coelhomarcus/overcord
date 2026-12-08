@@ -22,10 +22,9 @@ describe('swipeAxis', () => {
 });
 
 describe('edge swipe origin', () => {
-  it('iOS Safari keeps the browser back-swipe strip; a standalone app uses the real edge', () => {
-    expect(edgeSwipeOriginX({ standalone: false, ios: true })).toBe(SWIPE.iosBackZonePx);
-    expect(edgeSwipeOriginX({ standalone: true, ios: true })).toBe(0);
-    expect(edgeSwipeOriginX({ standalone: false, ios: false })).toBe(0);
+  it('keeps the browser back-swipe strip on iOS and uses the real edge elsewhere', () => {
+    expect(edgeSwipeOriginX(true)).toBe(SWIPE.iosBackZonePx);
+    expect(edgeSwipeOriginX(false)).toBe(0);
   });
 
   it('a flush conversation panel on iOS Safari starts just inside the back zone', () => {

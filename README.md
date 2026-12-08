@@ -32,7 +32,7 @@ English is the default for localized screens. Choose Brazilian Portuguese on the
 2. Copy [`.env.example`](.env.example) to `.env` and configure `APP_URL`, `DATABASE_URL`, and `REGISTRATION_CODE`.
 3. Follow the [deployment guide](docs/DEPLOY.md#the-image-on-its-own) to run the application with persistent storage and HTTPS.
 
-The web app, API, and administration site run on your infrastructure. You can also host LiveKit for calls. Email, push notifications, GIF search, and widgets use external services when you enable them. [Integrations](docs/INTEGRATIONS.md)
+The web app, API, and administration site run on your infrastructure. You can also host LiveKit for calls. Email, GIF search, and widgets use external services when you enable them. [Integrations](docs/INTEGRATIONS.md)
 
 ## 🧰 Development
 

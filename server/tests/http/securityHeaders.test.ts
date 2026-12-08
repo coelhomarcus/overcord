@@ -139,16 +139,13 @@ describe('inline style hashes', () => {
 
   it('reads the pages and the build manifest that ship with the app', () => {
     const index = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-    const offline = fs.readFileSync(path.join(ROOT, 'web/public/offline.html'), 'utf8');
     assert.match(index, /'html,body\{background:' \+ bg \+ '}'/);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'overcord-styles-'));
     fs.writeFileSync(path.join(dir, 'index.html'), index);
-    fs.writeFileSync(path.join(dir, 'offline.html'), offline);
     fs.writeFileSync(path.join(dir, 'csp-style-sources.json'), JSON.stringify({ sources: ['h1{color:blue}', '', 4] }));
     try {
       const hashes = readBuildStyleHashes(dir);
       for (const color of ['#000000', '#0d0d0f', '#202225']) assert.ok(hashes.includes(sha256(`html,body{background:${color}}`)));
-      for (const hash of inlineStyleHashes(offline)) assert.ok(hashes.includes(hash));
       assert.ok(hashes.includes(sha256('h1{color:blue}')));
       assert.equal(hashes.includes(sha256('')), false);
     } finally {

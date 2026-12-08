@@ -87,7 +87,6 @@ export const ERROR_REGISTRY = {
   login_expired: { statuses: [400], channel: 'http' },
   // the attempt counters (login, recovery, sign-up) could not be read: refused rather than let through
   rate_limit_unavailable: { statuses: [503], channel: 'http' },
-  push_unavailable: { statuses: [503], channel: 'http' },
   same_email: { statuses: [400], channel: 'http' },
   weak_password: { statuses: [400], channel: 'http' },
   breached_password: { statuses: [400], channel: 'http' },

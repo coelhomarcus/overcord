@@ -1,9 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 
 // The web app lived under /app until it moved to the root of its origin.
-// Emails already sent, push notifications, bookmarks, installed PWAs (their
-// start URL and shortcuts) still open /app URLs, so
-// those answer with a permanent redirect to the same page at the root. The
+// Emails already sent and bookmarks still open /app URLs, so those answer with a permanent redirect to the same page at the root. The
 // browser keeps the URL's #fragment across the redirect on its own.
 
 const LEGACY_PREFIX = /^\/app(?=[/?]|$)/;

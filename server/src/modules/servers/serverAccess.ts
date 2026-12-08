@@ -118,7 +118,7 @@ export function channelPermissionsIn(snapshot: ServerSnapshot, channelId: string
 }
 
 /** The accounts that can currently see a channel — who a message there is
- * delivered to, who gets its push, who can be mentioned in it. */
+ * delivered to, who can be mentioned in it. */
 export function channelViewerIds(snapshot: ServerSnapshot, channelId: string): string[] {
   return [...snapshot.members.keys()].filter((userId) => hasPermission(channelPermissionsIn(snapshot, channelId, userId), PERMISSIONS.VIEW_CHANNEL));
 }

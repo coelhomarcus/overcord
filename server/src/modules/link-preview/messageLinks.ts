@@ -19,7 +19,7 @@ type Block = { type: 'paragraph' | 'quote'; children: Inline[] } | { type: 'code
 /** A role mention, Discord's way: `<@&roleId>`. The composer shows it as
  * `@Role name`; the token is what goes out, so a rename never breaks it.
  * Mirrors ROLE_MENTION_TOKEN in web/src/features/chat/messageMarkup.ts. */
-export const ROLE_MENTION_TOKEN = '<@&([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})>';
+const ROLE_MENTION_TOKEN = '<@&([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})>';
 
 const INLINE_RE = new RegExp([
   '`([^`\\n]+)`',

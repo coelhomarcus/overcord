@@ -37,8 +37,6 @@ export const ROUTES = {
   notifications: '/notifications',
   /** what Turbo, provides: opened from the DM list, under Friends */
   turbo: '/turbo',
-  /** where the system share sheet lands: choose the conversation for what was shared */
-  share: '/share',
   profile: '/profile',
   /** legacy: redirects to the pending view of Friends; new links use friendsView/friendsSection */
   requests: '/requests',
@@ -130,8 +128,7 @@ export function messageIdFromSearch(search: string): number | null {
 }
 
 // The app lived under `/app` until it moved to the root. The server redirects
-// those URLs; these cover the paths that reach the app without a page load:
-// an older service worker's push click.
+// those URLs; this covers the paths that reach the router without a page load.
 const LEGACY_APP_PREFIX = /^\/app(?=[/?#]|$)/;
 // what the server answers itself, never a page of the app (server/src/http/app.ts)
 const SERVER_PATH = /^\/(?:api|uploads|ws|admin)(?:\/|$)/;
@@ -144,7 +141,7 @@ export function withoutLegacyAppPrefix(path: string): string {
   return `/${path.replace(LEGACY_APP_PREFIX, '').replace(/^[/\\]+/, '')}`;
 }
 
-/** A page of the app named by a notice or a push, old prefix or not, or
+/** A page of the app named by a notice, old prefix or not, or
  * null for anything that would leave the app. */
 export function inAppPath(raw: string): string | null {
   if (!raw.startsWith('/') || /^\/[/\\]/.test(raw)) return null;

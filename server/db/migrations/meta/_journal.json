@@ -708,6 +708,13 @@
       "when": 1796553003152,
       "tag": "0100_remove_feedback",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1796768139460,
+      "tag": "0101_remove_web_push",
+      "breakpoints": true
     }
   ]
 }

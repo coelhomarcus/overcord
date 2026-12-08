@@ -1,12 +1,12 @@
-import { and, eq, isNotNull, or } from 'drizzle-orm';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { notificationSettings, type NotificationSettingRow } from '../../db/schema.js';
 import { getConversationForUser } from '../conversations/conversationsRepository.js';
 import { loadServerSnapshot } from '../servers/serverAccess.js';
 import { sendToUser } from '../presence/participants.js';
 import {
-  applyNotificationChange, isDefaultSetting, isMutedNow, resolveNotificationPolicy,
-  type NotificationLevel, type NotificationPolicy, type NotificationSetting, type NotificationSettingChange,
+  applyNotificationChange, isDefaultSetting, isMutedNow,
+  type NotificationLevel, type NotificationSetting, type NotificationSettingChange,
 } from './notificationSettingsPolicy.js';
 
 export type NotificationScope = 'server' | 'conversation';
@@ -40,19 +40,6 @@ export async function listNotificationSettings(userId: string, now = new Date())
     else if (row.conversationId) out.conversations[row.conversationId] = wire;
   }
   return out;
-}
-
-/** What one message in this conversation may do for this reader (push delivery). One query. */
-export async function notificationPolicyFor(userId: string, conversation: { id: string; serverId: string | null }, now = new Date()): Promise<NotificationPolicy> {
-  const rows = await db.select().from(notificationSettings).where(and(
-    eq(notificationSettings.userId, userId),
-    conversation.serverId
-      ? or(eq(notificationSettings.conversationId, conversation.id), eq(notificationSettings.serverId, conversation.serverId))
-      : eq(notificationSettings.conversationId, conversation.id),
-  ));
-  const own = rows.find((row) => row.conversationId === conversation.id);
-  const server = rows.find((row) => row.serverId !== null);
-  return resolveNotificationPolicy({ conversation: own ? toSetting(own) : null, server: server ? toSetting(server) : null }, now);
 }
 
 /** A server the account is in, or a text channel or DM it can read. Voice channels have no unread state to tune. */

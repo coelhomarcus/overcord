@@ -19,7 +19,7 @@ async function drainNow(audienceUserId: string) {
 const noticesIn = (sent: { event: string; payload: any }[]) => sent.filter((entry) => entry.event === 'notice').map((entry) => entry.payload.notice);
 
 describe('live notices (real Postgres)', () => {
-  it('a friend request and its acceptance reach the other side’s open tabs once, as the push words them', async () => {
+  it('a friend request and its acceptance reach the other side’s open tabs once', async () => {
     const asker = await makeUser('ln');
     const asked = await makeUser('ln');
     const askerTab = joinNew(asker);

@@ -43,8 +43,7 @@ export function createAppRouter(routes: RouteObject[]): Router {
     return navigate(to, address === pathname ? opts : { ...opts, mask: address });
   }) as Router['navigate'];
 
-  // A direct visit (an old link with ids, a push notification opening a new
-  // window) arrives with the real path in the URL: hide it at once, in place.
+  // A direct visit (an old link with ids, a bookmark) arrives with the real path in the URL: hide it at once, in place.
   const { location } = router.state;
   if (!location.mask && addressFor(location.pathname) !== location.pathname) {
     void router.navigate(createPath(location), { replace: true, state: location.state });

@@ -1,11 +1,9 @@
 import { i18n as uiI18n } from '@/shared/i18n';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
-import { fetchPushShowContent, updatePushShowContent } from '@/features/notifications/pushPreferences';
 import { useRoom } from '@/state/RoomContext';
-import { isPushSubscriptionActive, notificationPermissionState } from '@/shared/notifications';
+import { notificationPermissionState } from '@/shared/notifications';
 import type { NotificationPermissionState } from '@/shared/notifications';
-import { disablePush, enablePush, preparePush, pushSupported, type PushSetup } from '@/shared/pushNotifications';
 import { MicrophoneIcon } from '@/shared/ui/icons';
 import { ROUTES } from '@/shared/lib/routes';
 import { playSound } from '@/shared/sounds';
@@ -55,39 +53,8 @@ export function NotificationsSettings() {
   const { notifyVolume, setNotifyVolume, notificationsEnabled, setNotificationsEnabled } = useRoom('notifyVolume', 'setNotifyVolume', 'notificationsEnabled', 'setNotificationsEnabled');
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
   const [permission, setPermission] = useState<NotificationPermissionState>(() => notificationPermissionState());
-  const [setup, setSetup] = useState<PushSetup | null>(null);
-  const [preparing, setPreparing] = useState(true);
-  const [active, setActive] = useState(isPushSubscriptionActive);
   const [busy, setBusy] = useState(false);
   const sounds = useSoundPreferences();
-  // null until the account's value arrives, so the switch never flashes the wrong state
-  const [showContent, setShowContent] = useState<boolean | null>(null);
-  useEffect(() => {
-    let current = true;
-    void preparePush().then((prepared) => {
-      if (!current) return;
-      setSetup(prepared);
-    }).catch(() => { if (current) setSetup(null); }).finally(() => { if (current) setPreparing(false); });
-    return () => { current = false; };
-  }, []);
-
-  useEffect(() => {
-    let current = true;
-    void fetchPushShowContent().then((preference) => { if (current) setShowContent(preference.showContent); }).catch(() => {});
-    return () => { current = false; };
-  }, []);
-
-  async function handleToggleShowContent(next: boolean) {
-    const previous = showContent;
-    setShowContent(next);
-    setNotificationsError(null);
-    try {
-      await updatePushShowContent(next);
-    } catch {
-      setShowContent(previous);
-      setNotificationsError(translateUi('couldNotSaveThisOptionTryAgain'));
-    }
-  }
 
   // The browser permission can change behind the app's back — revoked from
   // the browser's own settings, for instance — so a value read once at
@@ -96,19 +63,11 @@ export function NotificationsSettings() {
   useEffect(() => {
     function reevaluate() { setPermission(notificationPermissionState()); }
     window.addEventListener('focus', reevaluate);
-    window.addEventListener('overcord-push-changed', reevaluate);
     document.addEventListener('visibilitychange', reevaluate);
     return () => {
       window.removeEventListener('focus', reevaluate);
-      window.removeEventListener('overcord-push-changed', reevaluate);
       document.removeEventListener('visibilitychange', reevaluate);
     };
-  }, []);
-
-  useEffect(() => {
-    const update = () => setActive(isPushSubscriptionActive());
-    window.addEventListener('overcord-push-changed', update);
-    return () => window.removeEventListener('overcord-push-changed', update);
   }, []);
 
   function handleVolumeChange(value: number | readonly number[]) {
@@ -118,30 +77,23 @@ export function NotificationsSettings() {
 
   async function handleToggleNotifications(checked: boolean) {
     if (busy) return;
+    setNotificationsError(null);
     if (!checked) {
-      setBusy(true);
-      setNotificationsError(null);
-      try { await disablePush(); } catch { /* unsubscribe still invalidates the local endpoint */ }
       setNotificationsEnabled(false);
-      setActive(false);
-      setBusy(false);
       return;
     }
+    if (permission === 'unsupported') return;
     if (permission === 'denied') {
       setNotificationsError(translateUi('blockedNotificationsAllowAccessInBrowserSettingsToEnable'));
       return;
     }
-    if (!setup) {
-      setNotificationsError(translateUi('pushNotificationsUnavailableOnThisDevice'));
-      return;
-    }
     setBusy(true);
     try {
-      await enablePush(setup);
+      // the browser asks only from a user gesture, which this toggle is
+      const granted = permission === 'granted' || await Notification.requestPermission() === 'granted';
       setPermission(notificationPermissionState());
-      setNotificationsError(null);
-      setNotificationsEnabled(true);
-      setActive(true);
+      if (granted) setNotificationsEnabled(true);
+      else setNotificationsError(translateUi('couldNotActivateNotificationsCheckThePermissionOfTheAppAnd'));
     } catch {
       setPermission(notificationPermissionState());
       setNotificationsError(translateUi('couldNotActivateNotificationsCheckThePermissionOfTheAppAnd'));
@@ -155,19 +107,9 @@ export function NotificationsSettings() {
   // on — without the browser's permission they plainly aren't, whatever
   // was saved. The preference itself is left untouched so it can resume on
   // its own the moment permission is granted again.
-  const effectivelyOn = notificationsEnabled && permission === 'granted' && active;
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const effectivelyOn = notificationsEnabled && permission === 'granted';
 
-  // One notice at most, chosen from what is already known on the first paint;
-  // "push unavailable" only once the check is done, and nothing is shown while
-  // it runs (the switch is just disabled), so the page never grows and shrinks.
-  const notice = permission === 'denied' || permission === 'unsupported'
-    ? getNotificationsStatus(translateUi)[permission]
-    : isIOS && !pushSupported()
-      ? translateUi('onYourIphoneAddOvercordToTheHomeScreenOpenIt')
-      : !preparing && !setup && pushSupported()
-        ? translateUi('unavailablePushCheckTheServerConfiguration')
-        : null;
+  const notice = permission === 'denied' || permission === 'unsupported' ? getNotificationsStatus(translateUi)[permission] : null;
   const hint = permission === 'default' ? translateUi('permissionRequiredTheBrowserWillAskWhenYouActivate') : null;
 
   return (
@@ -176,12 +118,9 @@ export function NotificationsSettings() {
         {notice && <SettingsNotice>{notice}</SettingsNotice>}
         <SettingsRow
           label={translateUi('enableNotificationsOnDesktop')}
-          description={<>{translateUi('messagesMentionsFriendRequestsAndInvitationsEvenWithTheAppClosed')} {hint}</>}
+          description={<>{translateUi('messagesMentionsFriendRequestsAndInvitationsWhileOvercordIsOpen')} {hint}</>}
         >
-          <Switch size="lg" checked={effectivelyOn} disabled={preparing || busy} onCheckedChange={(v) => void handleToggleNotifications(v)} aria-label={translateUi('enableNotificationsOnDesktop')} />
-        </SettingsRow>
-        <SettingsRow label={translateUi('showMessageText')} description={translateUi('disableForNotificationsToShowOnlyWhoWroteAndWhereWithout')}>
-          <Switch size="lg" checked={showContent ?? true} disabled={showContent === null} onCheckedChange={(v) => void handleToggleShowContent(v)} aria-label={translateUi('showMessageText')} />
+          <Switch size="lg" checked={effectivelyOn} disabled={busy || permission === 'unsupported'} onCheckedChange={(v) => void handleToggleNotifications(v)} aria-label={translateUi('enableNotificationsOnDesktop')} />
         </SettingsRow>
         {notificationsError && <p role="alert" className="text-label text-red-text">{notificationsError}</p>}
       </SettingsSection>

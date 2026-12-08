@@ -8,7 +8,7 @@ export const SWIPE = {
   replyMaxPx: 72,
   /** how wide a strip, after the iOS-back inset, still counts as an edge start */
   edgeHitPx: 28,
-  /** iOS Safari's back-swipe; skipped unless the app is standalone */
+  /** iOS Safari's back-swipe */
   iosBackZonePx: 20,
   drawerCommitPx: 64,
 } as const;
@@ -28,10 +28,9 @@ export function swipeAxis(dx: number, dy: number, lockPx = SWIPE.lockPx): SwipeA
 
 /** Viewport X of a pointerdown that may open the channel list. On iOS
  * Safari the leftmost strip is the browser's back swipe, so we start
- * just inside it; a Home Screen app (and every other browser) can use
- * the real edge. */
-export function edgeSwipeOriginX(input: { standalone: boolean; ios: boolean }): number {
-  return (!input.standalone && input.ios) ? SWIPE.iosBackZonePx : 0;
+ * just inside it; every other browser can use the real edge. */
+export function edgeSwipeOriginX(ios: boolean): number {
+  return ios ? SWIPE.iosBackZonePx : 0;
 }
 
 export function isEdgeSwipeStart(clientX: number, originX: number, hitPx = SWIPE.edgeHitPx): boolean {

@@ -232,7 +232,7 @@ export const en = {
     soundsTitle: "Sounds",
     soundsKeywords: "volume, sound, sound test, mute, message, mention, call",
     notificationsTitle: "Desktop notifications",
-    notificationsKeywords: "permission, alerts, messages, push, desktop, privacy, message text, preview",
+    notificationsKeywords: "permission, alerts, messages, desktop, browser, sounds",
     uploadsTitle: "Images and files",
     uploadsKeywords: "compress, image, attachment",
     callsTitle: "Calls",

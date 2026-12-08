@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  applyNotificationChange, isDefaultSetting, isMuteDuration, isMutedNow, isNotificationLevel, policyAlerts, resolveNotificationPolicy,
+  applyNotificationChange, isDefaultSetting, isMuteDuration, isMutedNow, isNotificationLevel,
   type NotificationSetting,
 } from '../../../src/modules/notifications/notificationSettingsPolicy.js';
 
@@ -9,41 +9,14 @@ const now = new Date('2026-11-12T12:00:00Z');
 const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
 const setting = (partial: Partial<NotificationSetting>): NotificationSetting => ({ level: null, muted: false, mutedUntil: null, ...partial });
 
-describe('resolveNotificationPolicy', () => {
-  it('defaults to every message, unmuted, with nothing set', () => {
-    assert.deepEqual(resolveNotificationPolicy({}, now), { level: 'all', muted: false });
-    assert.deepEqual(resolveNotificationPolicy({ conversation: null, server: null }, now), { level: 'all', muted: false });
-  });
-
-  it('a channel inherits its server level', () => {
-    assert.equal(resolveNotificationPolicy({ server: setting({ level: 'mentions' }) }, now).level, 'mentions');
-    assert.equal(resolveNotificationPolicy({ conversation: setting({}), server: setting({ level: 'nothing' }) }, now).level, 'nothing');
-  });
-
-  it("a channel's own level wins over its server's, both ways", () => {
-    assert.equal(resolveNotificationPolicy({ conversation: setting({ level: 'all' }), server: setting({ level: 'nothing' }) }, now).level, 'all');
-    assert.equal(resolveNotificationPolicy({ conversation: setting({ level: 'nothing' }), server: setting({ level: 'all' }) }, now).level, 'nothing');
-  });
-
-  it('a muted server mutes every channel in it, whatever level the channel picked', () => {
-    const policy = resolveNotificationPolicy({ conversation: setting({ level: 'all' }), server: setting({ muted: true }) }, now);
-    assert.deepEqual(policy, { level: 'all', muted: true });
-  });
-
-  it('a channel or DM can be muted on its own', () => {
-    assert.equal(resolveNotificationPolicy({ conversation: setting({ muted: true, mutedUntil: later(15) }) }, now).muted, true);
-  });
-
-  it('a mute ends at its time', () => {
+describe('isMutedNow', () => {
+  it('ends a mute at its time', () => {
     const until = later(60);
     const muted = setting({ muted: true, mutedUntil: until });
-    assert.equal(resolveNotificationPolicy({ conversation: muted }, new Date(until.getTime() - 1)).muted, true);
-    assert.equal(resolveNotificationPolicy({ conversation: muted }, until).muted, false);
-    assert.equal(resolveNotificationPolicy({ server: muted }, later(61)).muted, false);
+    assert.equal(isMutedNow(muted, new Date(until.getTime() - 1)), true);
+    assert.equal(isMutedNow(muted, until), false);
   });
-});
 
-describe('isMutedNow', () => {
   it('a mute without an end lasts until it is turned off', () => {
     assert.equal(isMutedNow(setting({ muted: true }), later(60 * 24 * 365)), true);
   });
@@ -51,19 +24,6 @@ describe('isMutedNow', () => {
   it('an end time without the muted flag is no mute', () => {
     assert.equal(isMutedNow(setting({ mutedUntil: later(15) }), now), false);
     assert.equal(isMutedNow(null, now), false);
-  });
-});
-
-describe('policyAlerts', () => {
-  it('"all" alerts for every message, "mentions" only for a mention, "nothing" never', () => {
-    assert.equal(policyAlerts({ level: 'all', muted: false }, false), true);
-    assert.equal(policyAlerts({ level: 'mentions', muted: false }, false), false);
-    assert.equal(policyAlerts({ level: 'mentions', muted: false }, true), true);
-    assert.equal(policyAlerts({ level: 'nothing', muted: false }, true), false);
-  });
-
-  it('a mute silences mentions too', () => {
-    assert.equal(policyAlerts({ level: 'all', muted: true }, true), false);
   });
 });
 

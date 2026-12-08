@@ -1,9 +1,8 @@
-import type { PushNotice } from './pushNotices.js';
+import type { Notice } from './noticeText.js';
 
-// The open tabs' half of a notice. A browser with a push subscription shows the push instead and
-// ignores this one; a browser without push (none configured, or turned off)
-// have only this. Chat messages and mentions are left out: the page already notifies those from
-// the `chat` message it receives, with its own grouping of a burst.
+// What the open tabs show as a desktop notification for a social event. Chat messages and mentions
+// are left out: the page already notifies those from the `chat` message it receives, with its own
+// grouping of a burst.
 
 export type LiveNoticeKind = 'friend_request' | 'friend_accepted' | 'server_invitation';
 
@@ -17,8 +16,8 @@ export function liveNoticeKind(eventType: string): LiveNoticeKind | null {
   return Object.hasOwn(KIND_BY_EVENT, eventType) ? KIND_BY_EVENT[eventType]! : null;
 }
 
-/** Only a first attempt sends it: a retry is the push service failing, and the tabs already got it. */
-export function liveNoticeMessage(event: { type: string; attempts: number }, notice: PushNotice) {
+/** Only a first attempt sends it: a retry follows a failure after the tabs may already have it. */
+export function liveNoticeMessage(event: { type: string; attempts: number }, notice: Notice) {
   const kind = liveNoticeKind(event.type);
   if (!kind || event.attempts > 0) return null;
   return {

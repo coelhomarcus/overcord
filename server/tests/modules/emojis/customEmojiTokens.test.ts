@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { customEmojiIds, customEmojisAsText, customReactionId, rewriteCustomEmojis } from '../../../src/modules/emojis/customEmojiTokens.js';
+import { customEmojiIds, customReactionId, rewriteCustomEmojis } from '../../../src/modules/emojis/customEmojiTokens.js';
 import { emojiUsageKeys } from '../../../src/modules/emojis/expressionUsage.js';
 
 const A = 'a'.repeat(32);
@@ -23,10 +23,6 @@ describe('custom emoji tokens', () => {
 
   it('leaves tokens inside code exactly as typed', () => {
     assert.equal(rewriteCustomEmojis(`\`<:nope:${B}>\` <:nope:${B}>`, new Map()), `\`<:nope:${B}>\` :nope:`);
-  });
-
-  it('reads tokens as their names for plain-text places', () => {
-    assert.equal(customEmojisAsText(`gg <a:party:${B}>!`), 'gg :party:!');
   });
 
   it('recognizes a custom reaction key', () => {

@@ -7,6 +7,7 @@ import { followLanguage } from '@/shared/i18n';
 import './styles/index.css';
 import { followAppearance } from '@/features/settings/appearancePreferences';
 import { followColorTheme } from '@/features/settings/useColorThemePreference';
+import { removeRetiredServiceWorker } from '@/shared/lib/retiredServiceWorker';
 
 // Hover an element and press ⌘C / Ctrl+C to copy its source for the agent.
 // Vite drops this from production builds (`import.meta.env.DEV`).
@@ -16,16 +17,12 @@ if (import.meta.env.DEV) {
 
 installGlobalErrorHandlers();
 followLanguage();
-// Keep automatic install prompts off while the manifest serves existing app integrations.
-window.addEventListener('beforeinstallprompt', (event) => event.preventDefault());
 followColorTheme();
 followAppearance();
 
-// Register on load only in a build. In dev, opening notification settings can
-// register it for an explicit Push test without putting it in every Vite tab.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
-}
+// The app no longer ships a service worker. A browser that installed the old one keeps it (and its
+// push subscription) until a page removes it, because the missing /sw.js only fails its update check.
+void removeRetiredServiceWorker();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

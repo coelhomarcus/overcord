@@ -540,7 +540,7 @@ export const portugueseUi = {
     howManyCallsAndScreenTransmissionsHappenNowAndThePeak: "Quantas chamadas e transmissões de tela acontecem agora e o pico de cada dia da semana.",
     howMuchOfTheSetLimitsIsInUseNow: "O quanto dos limites configurados está em uso agora.",
     howToRestore: "Como restaurar",
-    itDoesNotIncludeEnvBankCredentialsLivekitAndWebPush: "Não inclui o .env (credenciais do banco, chaves do LiveKit e do Web Push), uploads em andamento nem as cópias de dados pedidas pelas pessoas. Guarde o .env num cofre de segredos.",
+    itDoesNotIncludeEnvBankCredentialsAndLivekit: "Não inclui o .env (credenciais do banco e chaves do LiveKit), uploads em andamento nem as cópias de dados pedidas pelas pessoas. Guarde o .env num cofre de segredos.",
     lastReadingAtObserved: "Última leitura às {{observed}}.",
     lastScan: "Última varredura",
     lastScanReportOnly: "Última varredura (só relato)",

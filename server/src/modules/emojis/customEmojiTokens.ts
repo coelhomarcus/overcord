@@ -4,7 +4,7 @@
 // Nitro rule, given to everyone): a token the author can't use is stored as
 // the plain `:name:` it stands for. The web mirror is in
 // web/src/features/chat/messageMarkup.ts and features/emoji/customEmojiText.ts.
-// Pure on purpose: push previews and tests use it without a database.
+// Pure on purpose: tests use it without a database.
 
 const TOKEN_RE = /<(a?):([a-z0-9_]{2,32}):([0-9a-f]{32})>/g;
 // code is quoted text: a token in it stays exactly as typed
@@ -40,10 +40,6 @@ export function rewriteCustomEmojis(text: string, usable: Map<string, { id: stri
   }));
 }
 
-/** Tokens read as their `:name:`, for places that show plain text (push). */
-export function customEmojisAsText(text: string): string {
-  return outsideCode(text, (part) => part.replace(TOKEN_RE, (_full, _a: string, name: string) => `:${name}:`));
-}
 
 /** The emoji id of a `custom:<id>` reaction, or null for any other value. */
 export function customReactionId(value: string): string | null {

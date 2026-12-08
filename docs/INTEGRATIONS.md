@@ -9,7 +9,6 @@ The external services Overcord uses, how to configure them and what happens with
 | [LiveKit](#livekit) | Voice, video and screen sharing | `LIVEKIT_*` | No calls |
 | [Resend](#resend) | Emailed codes, alerts and notices | `RESEND_*` | No password recovery or two-step login by email |
 | [Have I Been Pwned](#have-i-been-pwned) | Refusing breached passwords | None | Check skipped |
-| [Web Push](#web-push) | Browser push notifications | `PUSH_VAPID_*` | No push; open tabs still get notices |
 | [KLIPY](#klipy) | GIF picker | `KLIPY_API_KEY` | GIF button hidden |
 | [Link previews](#link-previews) | Cards and players for links in chat | None | Built in |
 
@@ -64,14 +63,6 @@ Refuses new passwords found in known breaches, at sign-up, password change and p
 - Only the first 5 characters of the password's SHA-1 hash are sent.
 - If the service fails or takes over 2 seconds, the password is accepted and a warning is logged.
 - `PWNED_PASSWORDS_URL` changes the address. Set it empty to turn the check off.
-
-## Web Push
-
-Sends browser push notifications through each browser vendor's push service.
-
-- **Setup:** generate keys with `bunx --bun web-push generate-vapid-keys` and set `PUSH_VAPID_PUBLIC_KEY`, `PUSH_VAPID_PRIVATE_KEY` and `PUSH_VAPID_SUBJECT`. Set all three or none, and use an HTTPS `APP_URL`.
-- **Keep the keys:** new keys break every existing subscription, and the keys are not in backups.
-- **Content:** sender, place and up to 120 characters of text, unless the reader hides message text. Do not disturb and mute settings are respected.
 
 ## KLIPY
 

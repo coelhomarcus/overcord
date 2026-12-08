@@ -53,7 +53,7 @@ export interface LiveNotice {
   title: string;
   body: string;
   path: string;
-  /** the same notice in another tab, or as a push, replaces this one */
+  /** the same notice from another tab replaces this one */
   tag: string;
   /** who sent or accepted the request, or who invited; `avatar` is an own-server upload path */
   person?: { id: string; name: string; avatar?: string; avatarColor: string };
@@ -509,7 +509,7 @@ export type ServerMessage =
   // payload-free: "your friends/requests/blocks changed, refetch" — the data
   // itself only ever travels over the authorized HTTP endpoints
   | { t: 'social-changed' }
-  // what the account's push shows for a friend request, an accepted request or a server invitation
+  // the desktop notification for a friend request, an accepted request or a server invitation
   // (protocol 29); `path` is where a click takes it
   | { t: 'notice'; notice: LiveNotice }
   // the account changed a setting in some tab (this one included); null is back to the default

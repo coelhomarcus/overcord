@@ -7,12 +7,12 @@ import { config } from '../../src/config/env.js';
 import { conversationMembers, conversations, messages, notifications, notificationSettings, servers } from '../../src/db/schema.js';
 import { createApp } from '../../src/http/app.js';
 import { createSession } from '../../src/modules/auth/session.js';
-import { countAppBadge, markRead, unreadMentionCounts } from '../../src/modules/notifications/notificationsRepository.js';
-import { notificationPolicyFor, updateNotificationSetting } from '../../src/modules/notifications/notificationSettings.js';
+import { markRead, unreadMentionCounts } from '../../src/modules/notifications/notificationsRepository.js';
+import { updateNotificationSetting } from '../../src/modules/notifications/notificationSettings.js';
 import { db, makeServerWithMembers, makeUser, pool } from './helpers.js';
 
-// Per-server and per-channel/DM notification settings against the real database: the routes, what push
-// delivery resolves from the rows, and the app icon badge leaving a muted DM out but not its mentions.
+// Per-server and per-channel/DM notification settings against the real database: the routes and the rows
+// they keep.
 
 let app: FastifyInstance;
 before(async () => { app = createApp(); await app.ready(); });
@@ -98,48 +98,6 @@ describe('notification settings routes (real Postgres)', () => {
     await updateNotificationSetting(owner.id, 'conversation', textChannelId, { level: 'all' });
     await db.delete(servers).where(eq(servers.id, serverId));
     assert.equal((await db.select().from(notificationSettings).where(eq(notificationSettings.userId, owner.id))).length, 0);
-  });
-});
-
-describe('notificationPolicyFor (real Postgres)', () => {
-  it('resolves channel over server over the default, and a server mute over both', async () => {
-    const owner = await makeUser('np');
-    const { serverId, textChannelId } = await makeServerWithMembers(owner.id, []);
-    const channel = { id: textChannelId, serverId };
-    assert.deepEqual(await notificationPolicyFor(owner.id, channel), { level: 'all', muted: false });
-    await updateNotificationSetting(owner.id, 'server', serverId, { level: 'nothing' });
-    assert.equal((await notificationPolicyFor(owner.id, channel)).level, 'nothing');
-    await updateNotificationSetting(owner.id, 'conversation', textChannelId, { level: 'mentions' });
-    assert.equal((await notificationPolicyFor(owner.id, channel)).level, 'mentions');
-    await updateNotificationSetting(owner.id, 'server', serverId, { mute: 15 });
-    assert.deepEqual(await notificationPolicyFor(owner.id, channel), { level: 'mentions', muted: true });
-    // the mute is over once its time passes
-    assert.equal((await notificationPolicyFor(owner.id, channel, new Date(Date.now() + 16 * 60_000))).muted, false);
-  });
-
-  it("a DM ignores the reader's server settings", async () => {
-    const a = await makeUser('np');
-    const b = await makeUser('np');
-    const dm = await makeDirect(a.id, b.id);
-    await updateNotificationSetting(a.id, 'conversation', dm, { level: 'mentions' });
-    assert.deepEqual(await notificationPolicyFor(a.id, { id: dm, serverId: null }), { level: 'mentions', muted: false });
-    assert.deepEqual(await notificationPolicyFor(b.id, { id: dm, serverId: null }), { level: 'all', muted: false });
-  });
-});
-
-describe('app badge with a muted DM (real Postgres)', () => {
-  it("leaves the DM's messages out but counts its mentions", async () => {
-    const a = await makeUser('nb');
-    const b = await makeUser('nb');
-    const dm = await makeDirect(a.id, b.id);
-    await post(dm, b.id);
-    const mentionId = await post(dm, b.id);
-    await db.insert(notifications).values({ id: crypto.randomUUID(), recipientId: a.id, kind: 'mention', messageId: mentionId, dedupeKey: crypto.randomUUID() });
-    assert.equal(await countAppBadge(a.id), 2);
-    await updateNotificationSetting(a.id, 'conversation', dm, { mute: 'forever' });
-    assert.equal(await countAppBadge(a.id), 1);
-    await updateNotificationSetting(a.id, 'conversation', dm, { mute: false });
-    assert.equal(await countAppBadge(a.id), 2);
   });
 });
 

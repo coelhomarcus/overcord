@@ -540,7 +540,7 @@ export const englishUi = {
     howManyCallsAndScreenTransmissionsHappenNowAndThePeak: "How many calls and screen shares are happening now, and the peak for each day of the week.",
     howMuchOfTheSetLimitsIsInUseNow: "How much of the configured limits is in use now.",
     howToRestore: "How to restore",
-    itDoesNotIncludeEnvBankCredentialsLivekitAndWebPush: "It doesn't include the .env file (database credentials, LiveKit and Web Push keys), uploads in progress or data exports people requested. Keep the .env file in a secrets vault.",
+    itDoesNotIncludeEnvBankCredentialsAndLivekit: "It doesn't include the .env file (database credentials and LiveKit keys), uploads in progress or data exports people requested. Keep the .env file in a secrets vault.",
     lastReadingAtObserved: "Last updated at {{observed}}.",
     lastScan: "Last scan",
     lastScanReportOnly: "Last scan (report only)",

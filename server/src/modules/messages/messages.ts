@@ -38,7 +38,6 @@ import { markMentionsRead } from '../notifications/notificationsRepository.js';
 import { notifySocialChanged } from '../presence/knownPeers.js';
 import { notifyMentions } from './mentions.js';
 import { groupMentionColumns, NO_GROUP_MENTIONS, resolveGroupMentions } from './groupMentions.js';
-import { queueChatPush } from '../notifications/pushQueue.js';
 import { insertMessageOnce, isValidClientMessageId, sendPayloadHash } from './sendOperations.js';
 import { publishStaged, StagedUnavailableError } from '../attachments/stagedAttachments.js';
 import { ERROR_CODES, type ErrorCode } from '../../http/errors.js';
@@ -746,14 +745,10 @@ export async function postBotMessage(input: { conversationId: string; webhookId:
   const [conversation] = await db.select({ id: conversations.id, serverId: conversations.serverId }).from(conversations)
     .where(eq(conversations.id, conversationId)).limit(1);
   const groups = conversation ? await resolveGroupMentions(conversation, text, { webhookId }) : NO_GROUP_MENTIONS;
-  const [inserted] = await db.transaction(async (tx) => {
-    const rows = await tx.insert(messages)
-      .values({ conversationId, authorId: null, webhookId, text, richEmbeds: richEmbeds.length ? richEmbeds : null, webhookDeliveryKey: deliveryKey, ...groupMentionColumns(groups) })
-      .onConflictDoNothing()
-      .returning({ id: messages.id });
-    if (rows[0]) await queueChatPush(tx, { id: rows[0].id, conversationId, authorId: null });
-    return rows;
-  });
+  const [inserted] = await db.insert(messages)
+    .values({ conversationId, authorId: null, webhookId, text, richEmbeds: richEmbeds.length ? richEmbeds : null, webhookDeliveryKey: deliveryKey, ...groupMentionColumns(groups) })
+    .onConflictDoNothing()
+    .returning({ id: messages.id });
   const messageId = inserted?.id ?? (deliveryKey ? (await db.select({ id: messages.id }).from(messages)
     .where(and(eq(messages.webhookId, webhookId), eq(messages.webhookDeliveryKey, deliveryKey))).limit(1))[0]?.id : undefined);
   if (messageId === undefined) throw new Error('bot message neither inserted nor found');
