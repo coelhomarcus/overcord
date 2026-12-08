@@ -499,7 +499,6 @@ export type ServerMessage =
   | { t: 'session-ended' }
   | { t: 'chat-reaction-updated'; conversationId: string; msgId: number; emoji: ReactionEmoji; userIds: string[] }
   | { t: 'typing'; conversationId: string; userId: string; value: boolean }
-  | { t: 'chat-attachment-added'; conversationId: string; msgId: number; attachment: ChatAttachment }
   // someone pinned (`pinned`) or unpinned a message here; `lastPinAt` only moves forward
   | { t: 'conversation-pins-updated'; conversationId: string; lastPinAt: number | null; pinned: boolean; by: string }
   | { t: 'pins-list-result'; conversationId: string; before: number | null; items: PinnedItem[]; hasMore: boolean }

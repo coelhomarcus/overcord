@@ -19,19 +19,19 @@ function at(path: string) {
   );
 }
 
-describe('RequestsRedirect (links antigos)', () => {
-  it('/requests vai para as solicitacoes recebidas', () => {
+describe('RequestsRedirect (old links)', () => {
+  it('sends /requests to the received requests', () => {
     at('/requests');
     expect(screen.getByTestId('where')).toHaveTextContent('/friends?tab=pending#received');
   });
 
-  it('/requests?tab=invitations vai para os convites', () => {
+  it('sends /requests?tab=invitations to the invitations', () => {
     at('/requests?tab=invitations');
     expect(screen.getByTestId('where')).toHaveTextContent('/friends?tab=pending#invitations');
   });
 
-  it('com barra final e tab desconhecida ainda cai nas recebidas', () => {
-    at('/requests/?tab=outra');
+  it('sends a trailing slash and an unknown tab to the received requests', () => {
+    at('/requests/?tab=other');
     expect(screen.getByTestId('where')).toHaveTextContent('/friends?tab=pending#received');
   });
 });

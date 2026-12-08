@@ -5,7 +5,7 @@ Overcord is an open-source, self-hosted project for study. The React web and adm
 ## Workflow and organization
 
 - Work and commit on `develop`. Promote to `main` through a pull request from `develop`.
-- Group code by feature in `web/src/features/<domain>/` and `server/src/modules/<domain>/`. Keep feature-specific hooks, components and handlers with their owner. Put tests in the package's `tests/` directory, mirroring `src/`.
+- Group code by feature in `web/src/features/<domain>/` and `server/src/modules/<domain>/`. Keep feature-specific hooks, components and handlers with their owner. Put tests in the package's `tests/` directory, mirroring `src/`. Wrap each file's tests in a `describe` named after the unit, and use `it` with a present-tense title that states the behavior.
 - Write identifiers, comments, test titles, commit messages and documentation in English. Comments explain decisions.
 - Make one logical change per commit. Use a lowercase, imperative subject such as `fix: revoke deleted invitations`. Use `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build` or `ci`, with an optional scope. Aim for under 60 characters, omit the final period and explain non-obvious motivation in the body.
 
@@ -53,5 +53,4 @@ Overcord is an open-source, self-hosted project for study. The React web and adm
 - Update the affected docs in the same commit. Edit the existing section and link to it from other docs. Use [README.md](README.md) for product behavior, [DEVELOPMENT.md](docs/DEVELOPMENT.md) for development and tests, [DEPLOY.md](docs/DEPLOY.md) for operations, [INTEGRATIONS.md](docs/INTEGRATIONS.md) for external services and [WEBHOOK.md](docs/WEBHOOK.md) for webhooks. Update the relevant env example when a variable changes. Keep secrets out of docs and add new docs to the `.gitignore` allowlist.
 - Check existing scripts before writing a one-off. A new `server/src/scripts/` command needs a usage comment, a package script and an entry in the [script table](docs/DEVELOPMENT.md#scripts).
 - Use `bun run check` for server and web checks. See [Run the checks](docs/DEVELOPMENT.md#run-the-checks).
-- Verify changes to real flows such as uploads, calls, conversations and auth locally with two accounts. Run the matching [E2E project](docs/DEVELOPMENT.md#end-to-end-tests) for affected behavior, including `restart` for restart guarantees and `upgrade` for compatibility, and add a spec for new user-facing flows.
-- Set up E2E data through the app's HTTP routes. Find controls by role and by the label in the scenario’s selected language. Check whether optional controls exist before clicking and wait for `welcome` before sending a socket action after a restart.
+- Verify changes to real flows such as uploads, calls, conversations and auth locally with two accounts, and restart the server during a call when a change touches restart guarantees.

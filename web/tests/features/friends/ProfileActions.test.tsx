@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 
 describe('ProfileActions — what shows up only depends on the relationship', () => {
-  it('no relationship: Adicionar amigo sends the request by username', async () => {
+  it('no relationship: Add friend sends the request by username', async () => {
     const user = userEvent.setup();
     mocked.sendFriendRequest.mockResolvedValue('created');
     renderActions('none');
@@ -48,7 +48,7 @@ describe('ProfileActions — what shows up only depends on the relationship', ()
     expect(mocked.cancelFriendRequest).toHaveBeenCalledWith('u-ana');
   });
 
-  it('request received: Aceitar and Recusar', async () => {
+  it('request received: Accept and Decline', async () => {
     const user = userEvent.setup();
     mocked.acceptFriendRequest.mockResolvedValue({});
     mocked.declineFriendRequest.mockResolvedValue({});
@@ -60,7 +60,7 @@ describe('ProfileActions — what shows up only depends on the relationship', ()
     expect(mocked.declineFriendRequest).toHaveBeenCalledWith('u-ana');
   });
 
-  it('friends: Mensagem (closes the modal), a friendship menu with Remover and a "more" menu with Bloquear', async () => {
+  it('friends: Message (closes the modal), a friendship menu with Remove and a "more" menu with Block', async () => {
     const user = userEvent.setup();
     const onNavigate = vi.fn();
     renderActions('friends', null, onNavigate);
@@ -75,7 +75,7 @@ describe('ProfileActions — what shows up only depends on the relationship', ()
     expect(screen.queryByRole('menuitem', { name: 'Denunciar' })).not.toBeInTheDocument();
   });
 
-  it('Denunciar sits in the "more" menu when the parent can report, for friends and strangers alike', async () => {
+  it('Report sits in the "more" menu when the parent can report, for friends and strangers alike', async () => {
     const user = userEvent.setup();
     const onReport = vi.fn();
     mocked.fetchRelationship.mockResolvedValue({ relation: 'none', retryAfter: null });
@@ -93,7 +93,7 @@ describe('ProfileActions — what shows up only depends on the relationship', ()
     expect(screen.queryByRole('button', { name: 'Mais ações' })).not.toBeInTheDocument();
   });
 
-  it('blocked by me: only Desbloquear', async () => {
+  it('blocked by me: only Unblock', async () => {
     const user = userEvent.setup();
     mocked.unblockUser.mockResolvedValue({});
     renderActions('blocked');
@@ -103,7 +103,7 @@ describe('ProfileActions — what shows up only depends on the relationship', ()
     expect(mocked.unblockUser).toHaveBeenCalledWith('u-ana');
   });
 
-  it('own profile: Editar perfil opens your full profile, no social action', async () => {
+  it('own profile: Edit profile opens your full profile, no social action', async () => {
     const onEditProfile = vi.fn();
     mocked.fetchRelationship.mockResolvedValue({ relation: 'self', retryAfter: null });
     renderSocial(<ProfileActions userId="me" username="eu" displayName="Eu" onEditProfile={onEditProfile} />);
@@ -160,7 +160,7 @@ describe('ProfileActions — optimistic', () => {
     expect(mocked.fetchRelationship).toHaveBeenCalledTimes(2);
   });
 
-  it('Adicionar amigo turns into "Solicitação enviada" before the server answers', async () => {
+  it('Add friend turns into "Request sent" before the server answers', async () => {
     const user = userEvent.setup();
     mocked.sendFriendRequest.mockReturnValue(never());
     renderActions('none');
@@ -170,7 +170,7 @@ describe('ProfileActions — optimistic', () => {
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeEnabled();
   });
 
-  it('a refused request puts Adicionar amigo back and says why', async () => {
+  it('a refused request puts Add friend back and says why', async () => {
     const user = userEvent.setup();
     let refuse!: (error: unknown) => void;
     mocked.sendFriendRequest.mockReturnValue(new Promise((_, reject) => { refuse = reject; }));
@@ -183,7 +183,7 @@ describe('ProfileActions — optimistic', () => {
     expect(await screen.findByRole('button', { name: 'Adicionar amigo' })).toBeInTheDocument();
   });
 
-  it('Aceitar makes them a friend at once, and a refusal brings the request back', async () => {
+  it('Accept makes them a friend at once, and a refusal brings the request back', async () => {
     const user = userEvent.setup();
     let refuse!: (error: unknown) => void;
     mocked.acceptFriendRequest.mockReturnValue(new Promise((_, reject) => { refuse = reject; }));

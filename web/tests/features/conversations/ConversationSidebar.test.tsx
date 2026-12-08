@@ -128,7 +128,7 @@ describe('ConversationSidebar — home', () => {
     expect(screen.getByRole('button', { name: 'Caio' })).not.toHaveTextContent('Em uma chamada');
   });
 
-  it('names a DM with a deleted account "Usuário apagado", with its placeholder picture', () => {
+  it('names a DM with a deleted account "Deleted user", with its placeholder picture', () => {
     renderSidebar('/channels/@me', { extraConversations: [{ ...direct('dm-gone', 'u-gone'), memberIds: ['me'] }] });
     const row = screen.getByRole('button', { name: 'Usuário apagado' });
     expect(row).toHaveTextContent('UA');

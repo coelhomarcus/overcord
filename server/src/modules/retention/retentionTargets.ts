@@ -10,7 +10,7 @@ import type { RetentionTarget } from './retentionPolicy.js';
 // Not here: login sessions (swept when they expire, modules/auth/session.ts) and chat send
 // operations (modules/messages/sendOperations.ts), which have a fixed window of their own.
 
-const builtIn: RetentionTarget[] = [
+const targets: RetentionTarget[] = [
   {
     key: 'admin_audit_logs',
     days: () => config.AUDIT_RETENTION_DAYS,
@@ -80,18 +80,4 @@ const builtIn: RetentionTarget[] = [
   },
 ];
 
-const registered: RetentionTarget[] = [];
-
-/** The hook for tables that appear later: register one target next to the
- * table's code and the daily sweep, the admin page and the audit entry all pick it up. */
-export function registerRetentionTarget(target: RetentionTarget): void {
-  if ([...builtIn, ...registered].some((t) => t.key === target.key)) throw new Error(`retention target "${target.key}" is already registered`);
-  registered.push(target);
-}
-
-/** Test seam: forget what was registered. */
-export function clearRegisteredRetentionTargets(): void {
-  registered.length = 0;
-}
-
-export const retentionTargets = (): RetentionTarget[] => [...builtIn, ...registered];
+export const retentionTargets = (): RetentionTarget[] => targets;

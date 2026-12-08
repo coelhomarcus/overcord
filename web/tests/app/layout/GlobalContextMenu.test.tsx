@@ -51,7 +51,7 @@ describe('GlobalContextMenu', () => {
     });
   });
 
-  it('"Copiar texto" on a message copies it and announces it, since the menu closes', async () => {
+  it('"Copy text" on a message copies it and announces it, since the menu closes', async () => {
     const user = userEvent.setup();
     const message = { msgId: 7, conversationId: 'dm-1', id: 'u-ana', name: 'Ana', avatar: '', text: 'Oi, tudo bem?', ts: 0 };
     renderWithRoom(
@@ -327,14 +327,14 @@ describe('GlobalContextMenu', () => {
       expect(document.querySelector('[data-slot="emoji-picker"]')).toBeInTheDocument();
     });
 
-    it('does not offer "Ver todas as reações" when the message has none', async () => {
+    it('does not offer "View all reactions" when the message has none', async () => {
       renderMessage();
       fireEvent.contextMenu(screen.getByTestId('msg'));
       await screen.findByText('Responder');
       expect(screen.queryByText('Ver todas as reações')).not.toBeInTheDocument();
     });
 
-    it('"Ver todas as reações" opens the dialog with the right conversation and message', async () => {
+    it('"View all reactions" opens the dialog with the right conversation and message', async () => {
       const openReactionParticipants = vi.fn();
       const reacted = { msgId: 7, conversationId: 'c1', id: 'other', name: 'Ana', avatar: '', text: 'oi', ts: 1, reactions: { '👍': ['other'] } } as never;
       renderMessage({ openReactionParticipants, messagesByConversation: new Map([['c1', [reacted]]]) });

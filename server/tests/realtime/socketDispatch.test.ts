@@ -1,4 +1,4 @@
-import { test, describe, mock, afterEach } from 'node:test';
+import { it, describe, mock, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { dispatchSocketEvent, routeSocketEvent, handlers, ACTION_LIMITS } from '../../src/realtime/socket.js';
 import type { AppSocket } from '../../src/types.js';
@@ -23,30 +23,30 @@ function fakeSocket(): AppSocket {
 }
 
 describe('socket event dispatch', () => {
-  test('prototype names are not routed to a handler or a rate limit', () => {
+  it('prototype names are not routed to a handler or a rate limit', () => {
     for (const name of PROTOTYPE_NAMES) {
       assert.equal(routeSocketEvent(name), undefined, name);
     }
   });
 
-  test('a known event finds its own handler and limit', () => {
+  it('a known event finds its own handler and limit', () => {
     const route = routeSocketEvent('chat');
     assert.equal(route?.handler, handlers.chat);
     assert.equal(route?.rule, ACTION_LIMITS.chat);
   });
 
-  test('ignores retired activity events and keeps ordinary presence events', () => {
+  it('ignores retired activity events and keeps ordinary presence events', () => {
     assert.equal(routeSocketEvent('activity-set'), undefined);
     assert.equal(routeSocketEvent('activity-settings-set'), undefined);
     assert.equal(routeSocketEvent('presence-set')?.handler, handlers['presence-set']);
     assert.equal(routeSocketEvent('presence-activity')?.handler, handlers['presence-activity']);
   });
 
-  test('an event without a limit is routed without one', () => {
+  it('an event without a limit is routed without one', () => {
     assert.equal(routeSocketEvent('speaking')?.rule, undefined);
   });
 
-  test('prototype names are ignored without logging, like other unknown events', () => {
+  it('prototype names are ignored without logging, like other unknown events', () => {
     const socket = fakeSocket();
     const lines = captureLogs(() => {
       for (const name of [...PROTOTYPE_NAMES, 'no-such-event']) {

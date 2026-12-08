@@ -5,7 +5,7 @@ import { CopyUsernameButton } from '@/features/friends/CopyUsernameButton';
 import { liveAnnouncements } from '@tests/fixtures/announcerFixture';
 
 describe('CopyUsernameButton', () => {
-  it('copies @username, reads "Copiado" for a moment and announces it', async () => {
+  it('copies @username, reads "Copied" for a moment and announces it', async () => {
     const user = userEvent.setup();
     render(<CopyUsernameButton username="fulana" />);
 

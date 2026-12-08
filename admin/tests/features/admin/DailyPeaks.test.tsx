@@ -1,5 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { DailyPeaks } from '@/features/admin/DailyPeaks';
 
 function renderPeaks(values: (number | null)[]) {
@@ -8,21 +8,23 @@ function renderPeaks(values: (number | null)[]) {
   return screen.getByRole('img', { name: 'Picos de chamadas' });
 }
 
-it('breaks the line at missing days and plots observed zeros on the baseline', () => {
-  const chart = renderPeaks([null, 0, 2, null, 1, 0, null]);
-  const line = chart.querySelector('[data-series="line"]');
-  expect(line?.getAttribute('d')?.match(/[ML]/g)).toEqual(['M', 'L', 'M', 'L']);
-  const points = [...chart.querySelectorAll('circle')];
-  expect(points).toHaveLength(4);
-  expect(points[0].getAttribute('cy')).toBe(points[3].getAttribute('cy'));
-  expect(Number(points[0].getAttribute('cy'))).toBeGreaterThan(Number(points[1].getAttribute('cy')));
-  expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('20/11 · Sem dados');
-  expect(screen.getAllByRole('listitem')[1]).toHaveTextContent('21/11 · 0');
-});
+describe('DailyPeaks', () => {
+  it('breaks the line at missing days and plots observed zeros on the baseline', () => {
+    const chart = renderPeaks([null, 0, 2, null, 1, 0, null]);
+    const line = chart.querySelector('[data-series="line"]');
+    expect(line?.getAttribute('d')?.match(/[ML]/g)).toEqual(['M', 'L', 'M', 'L']);
+    const points = [...chart.querySelectorAll('circle')];
+    expect(points).toHaveLength(4);
+    expect(points[0].getAttribute('cy')).toBe(points[3].getAttribute('cy'));
+    expect(Number(points[0].getAttribute('cy'))).toBeGreaterThan(Number(points[1].getAttribute('cy')));
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('20/11 · Sem dados');
+    expect(screen.getAllByRole('listitem')[1]).toHaveTextContent('21/11 · 0');
+  });
 
-it('shows the empty state when the entire week has no samples', () => {
-  const chart = renderPeaks(Array(7).fill(null));
-  expect(within(chart).getByText('Sem dados')).toBeInTheDocument();
-  expect(chart.querySelectorAll('path, circle')).toHaveLength(0);
-  expect(screen.queryByText('Pico da semana')).not.toBeInTheDocument();
+  it('shows the empty state when the entire week has no samples', () => {
+    const chart = renderPeaks(Array(7).fill(null));
+    expect(within(chart).getByText('Sem dados')).toBeInTheDocument();
+    expect(chart.querySelectorAll('path, circle')).toHaveLength(0);
+    expect(screen.queryByText('Pico da semana')).not.toBeInTheDocument();
+  });
 });

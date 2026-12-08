@@ -38,7 +38,7 @@ async function requestCode(user: ReturnType<typeof userEvent.setup>, email: stri
 }
 
 describe('EmailSettings', () => {
-  it('starts with the address hidden up to the @ and no form open; Mostrar reveals it', async () => {
+  it('starts with the address hidden up to the @ and no form open; Show reveals it', async () => {
     const user = userEvent.setup();
     render(<EmailSettings currentEmail="fulana@example.com" />);
     expect(screen.getByText('******@example.com')).toBeInTheDocument();

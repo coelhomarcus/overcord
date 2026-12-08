@@ -21,7 +21,7 @@ describe('ServerInviteDialog — invite link', () => {
     mocked.createInviteLink.mockResolvedValue({ invite: { code: 'abc123' } } as Awaited<ReturnType<typeof serversApi.createInviteLink>>);
   });
 
-  it('copies the link, reads "Copiado" for a moment and announces it', async () => {
+  it('copies the link, reads "Copied" for a moment and announces it', async () => {
     const user = userEvent.setup();
     await act(async () => {
       render(<ServerInviteDialog server={server} open onOpenChange={() => {}} />);

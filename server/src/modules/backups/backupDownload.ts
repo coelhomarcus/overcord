@@ -115,7 +115,7 @@ export function issueDownloadToken(actor: AuditActor, reason: string, now = Date
   return { code: 'ok', token, expiresAt: new Date(expiresAt) };
 }
 
-export type ClaimResult = { code: 'ok'; reason: string } | { code: 'expired' } | { code: 'busy' };
+type ClaimResult = { code: 'ok'; reason: string } | { code: 'expired' } | { code: 'busy' };
 
 /** Spends `token` and takes the lock, in one synchronous step so two requests cannot both start. */
 export function claimDownload(token: string, actor: AuditActor, now = Date.now()): ClaimResult {

@@ -1,142 +1,103 @@
-# Third-party integrations
+# Integrations
 
-Every external service Overcord talks to, including where its calls originate, which credentials it needs, and what happens when it fails. LiveKit's credentials are in [`.env.example`](../.env.example). Find settings for email, push and other integrations in [`.env.optional.example`](../.env.optional.example).
+The external services Overcord uses, how to configure them and what happens without them. LiveKit's settings are in [`.env.example`](../.env.example). The others are in [`.env.optional.example`](../.env.optional.example).
 
 ## Overview
 
-| Service | Purpose | Called from | Credentials | Required |
-| --- | --- | --- | --- | --- |
-| [LiveKit](#livekit) | Voice, video and screen sharing | Server (SDK) and browser | `LIVEKIT_*` | For calls |
-| [Resend](#resend) | Codes for recovery, email changes, two-step login and security changes; sign-in alerts and account notices; data export links | Server | `RESEND_*` | For email flows and two-step login |
-| [Have I Been Pwned](#have-i-been-pwned) | Refusing breached passwords | Server (on sign-up, password change and reset) | None | No |
-| [Web Push](#web-push) | Browser push notifications | Server | `PUSH_VAPID_*` | No |
-| [KLIPY](#klipy) | GIF picker | Browser | `KLIPY_API_KEY` | No |
-| [Link previews](#link-previews) | Cards for links pasted in chat | Server | None | Built in |
-| [oEmbed providers](#oembed) | Previews for YouTube, Vimeo, SoundCloud, Spotify, X, TikTok, Reddit | Server | None | Built in |
-| [Embedded players](#embedded-players) | YouTube, Twitch, Vimeo, SoundCloud, Streamable players | Browser, after a click | None | Built in |
+| Service | Used for | Settings | Without it |
+| --- | --- | --- | --- |
+| [LiveKit](#livekit) | Voice, video and screen sharing | `LIVEKIT_*` | No calls |
+| [Resend](#resend) | Emailed codes, alerts and notices | `RESEND_*` | No password recovery or two-step login by email |
+| [Have I Been Pwned](#have-i-been-pwned) | Refusing breached passwords | None | Check skipped |
+| [Web Push](#web-push) | Browser push notifications | `PUSH_VAPID_*` | No push; open tabs still get notices |
+| [KLIPY](#klipy) | GIF picker | `KLIPY_API_KEY` | GIF button hidden |
+| [Link previews](#link-previews) | Cards and players for links in chat | None | Built in |
 
-Third-party pictures (covers, avatars, preview images, favicons, thumbnails) reach the browser through our own [media proxy](#media-proxy), so they show on networks that block those hosts and the hosts never see who is looking. Fonts are bundled (`@fontsource-variable/figtree`), and [webhooks](WEBHOOK.md) are requests into Overcord, not calls we make.
-
-Every server request to a URL that a user or a response chose goes through `server/src/net/safeRequest.ts`, which checks the resolved IP against private and special-purpose ranges at connection time (so DNS rebinding cannot swap one in), revalidates each redirect, and caps time and size.
+Third-party pictures reach browsers through Overcord's own [media proxy](#media-proxy). Fonts are bundled. [Webhooks](WEBHOOK.md) are requests into Overcord, not calls it makes. Server requests to URLs chosen by users go through `server/src/net/safeRequest.ts`, which blocks private addresses.
 
 ## LiveKit
 
-The SFU behind every voice channel and DM call.
+Carries the audio and video of every voice channel and DM call.
 
-- **Code:** `server/src/integrations/livekit/livekit.ts` and the `call-token` handling in `server/src/realtime/socket.ts`; the browser uses `livekit-client`.
-- **Tokens:** the server signs a short-lived token (`LIVEKIT_TOKEN_TTL_SECONDS`, default 60) for one room, `${LIVEKIT_ROOM_NAME}-${conversationId}`. In a voice channel it grants only what the member's permissions allow (`SPEAK`: microphone; `STREAM`: camera and screen share), so LiveKit itself refuses the rest; a DM call allows everything. Publishing data is off everywhere, so nothing but media reaches a peer. When permissions change mid-call, the server updates or removes the participant. The API key and secret never leave the server.
-- **Rooms follow the server:** a connection that leaves a call is removed from its room, and every 15 s the server removes any identity it does not have in that call, since a token cannot be recalled. Each deployment sharing a LiveKit project therefore needs its own `LIVEKIT_ROOM_NAME`.
-- **Joining:** a voice channel's `call-join` returns `livekitUrl` and a token. A DM call rings first (`dm-call-start`), and tokens are minted only after `dm-call-accept`.
-- **Subscriptions.** The web client connects with `autoSubscribe: false` and automatically requests microphone and camera publications on join, publish, and reconnect. Screen video and its optional audio are requested together when the viewer chooses **Watch**. A capture identifier in the LiveKit track names keeps that choice through source changes and reconnects. Legacy publications are matched by their video SID. The room uses Adaptive Stream and Dynacast for video, and audio inherits the SDK's Opus DTX setting.
-- **Media.** The camera simulcasts up to the capture's resolution (ideal 1080p30, at most 3 Mbps). Screen sharing publishes the chosen preset (1080p60 at 5 Mbps by default, up to 1440p60 at 6 Mbps) and a half-resolution layer for smaller views. Shared window or screen audio is published only where the browser can leave out the call's own sound (Windows 11, macOS 14.2+). A tab's audio is always published to LiveKit.
-- **Restarts and phones.** LiveKit continues carrying media through a backend restart. A connection in a call is held for `CALL_RECONNECT_GRACE_MS` (3 min, compared with `RECONNECT_GRACE_MS` at 30 s), so an Android phone that froze the page in the background can resume the same call. [How clients resume after a restart](DEVELOPMENT.md#how-clients-resume)
-- **Configuration:** `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and optionally `LIVEKIT_SERVER_URL`, `LIVEKIT_ROOM_NAME`, `LIVEKIT_TOKEN_TTL_SECONDS`, `CALL_RECONNECT_GRACE_MS`, `CALL_RESTORE_GRACE_MS`. `LIVEKIT_URL` is what browsers use and what the Content-Security-Policy allows (any `*.livekit.cloud` host for LiveKit Cloud). `LIVEKIT_SERVER_URL` (default `LIVEKIT_URL`) is where the server calls LiveKit's API when it reaches it by another address, such as an internal Docker service (`http://livekit:7880`).
-- **When missing:** the server boots and logs `LiveKit is not configured`; calls, camera and screen sharing fail.
+| Setting | Meaning |
+| --- | --- |
+| `LIVEKIT_URL` | The `wss://` address browsers use. It is the only LiveKit address the Content-Security-Policy allows. |
+| `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Credentials. They stay on the server. |
+| `LIVEKIT_SERVER_URL` | Optional. Where the server reaches LiveKit's API, if different, such as `http://livekit:7880` on a Docker network |
+| `LIVEKIT_ROOM_NAME` | Optional room prefix. Each deployment sharing a LiveKit project needs its own. Keep it stable across deploys. |
+| `CALL_RECONNECT_GRACE_MS` | How long a dropped connection keeps its place in a call (3 min), so a phone that paused the page can resume |
+| `CALL_RESTORE_GRACE_MS` | How long a restarted server waits for call members to come back (90 s) |
+
+- The server gives each member a short-lived token that allows only what their permissions allow (speak, camera, screen share).
+- Everyone in a call watches a screen share as soon as it starts. A viewer can choose **Stop watching** on a share and **Watch** to take it back.
+- Shared screen audio is sent only where the browser can leave out the call's own sound (Windows 11, macOS 14.2+).
+- For self-hosted LiveKit, publish its TCP and UDP media ports and advertise an address browsers can reach.
+- Without it, the server logs `LiveKit is not configured` and calls fail.
 
 ## Resend
 
-Transactional email: one `POST https://api.resend.com/emails` per message (`server/src/modules/auth/email.ts`), written in Brazilian Portuguese.
+Sends transactional email through the Resend API, in the reader's language.
 
-| Email | When |
+| Setting | Meaning |
 | --- | --- |
-| 6-digit code | Password recovery and email changes (also linking a first address to an older account): 30 minutes. Turning two-step login on: 30 minutes. A login's second step: 10 minutes, also asked of a browser the account has not used in the last 30 days (no device cookie) when it has no two-step login, naming that browser and its IP address. With two-step login on, a code to the *current* address also confirms deleting the account, turning two-step login or sign-in alerts off, changing the email and asking for a data export. Setting up an authenticator app while two-step login by email is on also asks one. Each code allows 5 tries and confirms only its own purpose. An account with an authenticator app gets none of these confirmation or login codes by email: its app answers them, and a recovery code also does. |
-| Sign-up confirmation | With `EMAIL_CONFIRMATION_REQUIRED=1`: a 6-digit code and a link (`/register/confirm#<token>`) for a sign-up that waits for its email. Both last 24 hours from the latest email; a resend brings a new code and a new link, and the earlier links keep working. See [Email confirmation at sign-up](DEPLOY.md#email-confirmation-at-sign-up). |
-| New sign-in alert | A completed login from a browser the account has not used in the last 30 days, naming the browser and system, the IP address and the time. Familiar browsers are recognized by their device cookie or, for this alert, by the same IP address and browser family, system and device type. On by default, switchable in Settings → Security; at most 5 per hour. |
-| Email changed | To the old address, with the new one masked and a link to undo the change for 7 days (`/account/email/undo#<token>`). The link asks for a new password, then restores the old address, replaces the password, removes an authenticator app set up since the change and signs out every session. Each change gets its own link, and using one cancels it and any later one, so a second change cannot cancel the owner's. The change also signs out every other session. |
-| Password changed | After a change in Settings → Security or a reset by recovery code, naming which of the two, the browser and system, the IP address and the time, and pointing to recovery if it was not the owner. |
-| Account deletion | When it is scheduled (with the date; signing in before then cancels it) and once it is done. |
-| Data export ready | The download link (only the signed-in account can open it) and its expiry. |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Credentials and sender |
+| `RESEND_API_URL` | Optional, for a [local mail sink](DEVELOPMENT.md#emailed-codes-locally) |
+| `EMAIL_CONFIRMATION_REQUIRED` | `1` to [confirm emails at sign-up](DEPLOY.md#email-confirmation-at-sign-up) |
 
-- **Limits:** code emails are capped at 5 per 15 minutes per account and purpose, and wrong codes count against the attempt counters in Postgres ([brute-force limits](DEVELOPMENT.md#brute-force-limits)), so resending buys no extra guesses. Requesting an email change, turning two-step login on or off, turning alerts off and asking for a data export also need the current password, so a stolen session alone cannot redirect recovery or take a copy of the account's messages.
-- **Configuration:** `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `APP_URL`. `RESEND_API_URL` (default `https://api.resend.com`) points at a mail sink in development and the end-to-end stack.
-- **When missing:** code requests fail with `email_not_configured` and two-step login cannot be turned on; alerts and notices are skipped, and an older account without an email stays on the "link your email" screen. A rejected send fails the request with `503 email_delivery_failed`; notices only log a failure.
-- **Sign-ups with confirmation depend on it, without being blocked by it:** with `EMAIL_CONFIRMATION_REQUIRED=1` and the `RESEND_*` variables unset, sign-ups create the account at once (the server logs a warning at boot and on each one). A send that Resend rejects keeps the sign-up waiting (`emailSent: false` in the `202` answer) and the waiting screen resends it. Sign-up emails count against the address's 5 per 15 minutes, whether from a new attempt or a resend.
-- **Two-step login depends on it:** an account with two-step login on cannot finish a login while email is unavailable (`503 email_unavailable`), so removing the `RESEND_*` variables locks those accounts out. The same goes for any account signing in from a new browser while Resend rejects sends. With the `RESEND_*` variables unset, a new browser signs in with the password alone, as in development without a mail sink.
-- **Data sent:** the recipient, the code or notice, the username and `APP_URL`; for a sign-in alert or a password change also the browser, system, IP address and time.
+Emails sent:
+
+- **Codes** for password recovery, email changes, two-step login, sign-in from a new browser and sensitive changes. Accounts with an authenticator app use the app instead.
+- **Sign-up confirmation**, a code and a link, when confirmation is required.
+- **Alerts:** new sign-in, password changed, email changed (with an undo link valid for 7 days).
+- **Notices:** account deletion scheduled and done, data export ready.
+
+Code emails are limited to 5 per 15 minutes per account, and wrong codes count toward the login attempt limits.
+
+Without Resend, code requests fail with `email_not_configured`, two-step login by email cannot be turned on, and alerts are skipped. **Removing Resend locks out accounts that use two-step login by email.**
+
+Resend receives the recipient, the message and, for alerts, the browser, IP address and time.
 
 ## Have I Been Pwned
 
-Refuses a new password found in a known breach, at sign-up, password change and password reset (`server/src/modules/auth/breachedPasswords.ts`), through the [Pwned Passwords range API](https://haveibeenpwned.com/API/v3#PwnedPasswords).
+Refuses new passwords found in known breaches, at sign-up, password change and password reset, through the [Pwned Passwords API](https://haveibeenpwned.com/API/v3#PwnedPasswords). Existing passwords still sign in.
 
-- **Data sent:** the first five hex characters of the password's SHA-1, nothing else about the person or the request (k-anonymity). The answer lists every breached suffix under that prefix, compared on the server, and is padded (`Add-Padding`) so its size says nothing either.
-- **Refusal:** `400 breached_password`, shown under the password field. Logging in with an existing breached password still works.
-- **When it fails:** an error, or no answer within 2 seconds, lets the password through and logs a warning, so an outage never blocks sign-ups or password changes.
-- **Configuration:** none needed. `PWNED_PASSWORDS_URL` (default `https://api.pwnedpasswords.com`) points at the stand-in in the end-to-end stack; empty turns the check off. Integration tests run with it off.
+- Only the first 5 characters of the password's SHA-1 hash are sent.
+- If the service fails or takes over 2 seconds, the password is accepted and a warning is logged.
+- `PWNED_PASSWORDS_URL` changes the address. Set it empty to turn the check off.
 
 ## Web Push
 
-Push notifications through each browser vendor's push service, with VAPID (`server/src/modules/notifications/webPush.ts`, `web-push`; client in `web/src/shared/pushNotifications.ts`).
+Sends browser push notifications through each browser vendor's push service.
 
-- **Destinations:** subscription endpoints come from the browser, so only HTTPS endpoints on `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com`, without a custom port or credentials, are accepted.
-- **Content:** written in Brazilian Portuguese. A DM is titled by the sender, a channel message `#channel · Server`; mentions, friend requests, acceptances and server invitations name who and where. Message text is cut to 120 characters, and left out when the account turns off "Show message text". New messages in one conversation replace the previous notification. The sender's avatar is fetched by the service worker from our origin (external avatars are never used).
-- **Delivery:** by the notification outbox worker, `aes128gcm`, every payload padded with trailing spaces to 3072 bytes before encryption (`PUSH_PAYLOAD_BYTES`), so its size on the wire says nothing about the message's length, a TTL of one hour for chat messages and 24 hours for the rest, honouring `Retry-After`. Nothing is pushed to an account in do not disturb, or for a server, channel or DM whose notification level or mute rules it out; the notification stays in the in-app list either way.
-- **Open tabs:** friend requests, acceptances and invitations also go to the account's open connections as a `notice` socket message, which browsers without push show as a page notification.
-- **Configuration:** `PUSH_VAPID_PUBLIC_KEY`, `PUSH_VAPID_PRIVATE_KEY`, `PUSH_VAPID_SUBJECT`, all three or none (the server refuses to start otherwise), from `bunx --bun web-push generate-vapid-keys`. Production needs an HTTPS `APP_URL`. New keys break every existing subscription.
-- **When missing:** push is unavailable and nothing is pushed; open tabs still get `notice`.
+- **Setup:** generate keys with `bunx --bun web-push generate-vapid-keys` and set `PUSH_VAPID_PUBLIC_KEY`, `PUSH_VAPID_PRIVATE_KEY` and `PUSH_VAPID_SUBJECT`. Set all three or none, and use an HTTPS `APP_URL`.
+- **Keep the keys:** new keys break every existing subscription, and the keys are not in backups.
+- **Content:** sender, place and up to 120 characters of text, unless the reader hides message text. Do not disturb and mute settings are respected.
 
 ## KLIPY
 
-GIF search and trending in the composer (`web/src/features/gifs/klipy.ts`; key served by `server/src/modules/gifs/gifs.ts`).
+GIF search in the composer. Set `KLIPY_API_KEY`.
 
-- **Browser only, on purpose:** KLIPY's terms require requests and media to come from the user's client, so nothing is proxied, GIFs included. `GET /api/gifs/config` hands the key to signed-in users, keeping it out of the bundle.
-- **Data sent:** a customer ID of `sha256("klipy:" + userId)` cut to 32 characters, stable per user but not our account ID.
-- **Configuration:** `KLIPY_API_KEY`; the Content-Security-Policy then allows `https://api.klipy.com`.
-- **When missing:** the GIF button is hidden.
+KLIPY's terms require requests to come from the browser, so GIFs are not proxied and KLIPY sees the reader's IP address. It receives a hashed customer ID, not the account ID.
 
 ## Link previews
 
-Cards (title, description, pictures, favicon) for links pasted in chat. The destination is any website a user chooses, which makes it a server-side request forgery risk and shapes the design.
+Shows cards for links pasted in chat. The server fetches each page itself, so linked sites see the server's IP address, not the reader's.
 
-- **Code:** `server/src/modules/link-preview/`. `GET /api/link-preview?url=…` for signed-in users; a message's previews are also fetched once after it is sent and stored with it (`modules/messages/messageEmbeds.ts`), at most 5 per message.
-- **Resolvers:** [oEmbed](#oembed) for a fixed list of providers, then Open Graph and Twitter tags from the page's `<head>` for everything else. A link that is itself a picture, video or audio file becomes that type.
-- **Safeguards:** through `safeRequest`: at most 3 redirects, 5 seconds, 1.5 MB of page (stopping at `</head>`).
-- **Pictures:** the first picture is downloaded once through the [media proxy](#media-proxy) to read its size and a blurred placeholder; all pictures and the favicon reach browsers as signed proxy addresses. A direct image link is drawn only from the proxied copy.
-- **Video and audio:** direct video and audio links are not proxied; they load from their own host only after the reader clicks "Load video from …", which says that host will see their IP address.
-- **Cost controls:** results are cached in memory (500 entries) under a canonical URL (tracking parameters removed), 6 hours for a preview with content and 60 seconds for an empty one. 20 new fetches per user per minute; cache hits are free.
-- **Privacy:** the target site sees the server's IP address, not the reader's.
-- **Keep in sync:** URL classification (YouTube, Twitch, direct media) is in both `server/src/modules/link-preview/embeds.ts` and `web/src/shared/lib/chatEmbeds.ts`, and the stored preview's newer fields are optional, since older messages and tabs lack them.
-
-### oEmbed
-
-For these providers the server asks the oEmbed endpoint instead of reading the page, whose content is rendered in the browser or very large:
-
-| Provider | Links | Endpoint | Extra parameters |
-| --- | --- | --- | --- |
-| YouTube | video links in any form, canonicalised to `youtube.com/watch?v=…&t=…` | `https://www.youtube.com/oembed` | `format=json` |
-| Vimeo | any `vimeo.com` link | `https://vimeo.com/api/oembed.json` | |
-| SoundCloud | any `soundcloud.com` link | `https://soundcloud.com/oembed` | `format=json` |
-| Spotify | any `spotify.com` link | `https://open.spotify.com/oembed` | |
-| X | `x.com`/`twitter.com` `…/status/<id>` | `https://publish.x.com/oembed` | `dnt=true`, `omit_script=true` |
-| TikTok | `…/video/<id>` | `https://www.tiktok.com/oembed` | |
-| Reddit | `…/comments/…` | `https://www.reddit.com/oembed` | |
-
-- **Sent:** the link and the parameters above, from the server's IP; answers capped at 64 KB and 6 seconds.
-- **Kept:** structured fields only (title, description as plain text, author, provider, thumbnail). The provider's `html` is never stored or rendered; an `<iframe>` in it is kept as the preview's `player` only when its host is on the player allowlist.
-- **Failure:** the link falls through to Open Graph.
-
-## Embedded players
-
-YouTube and Twitch links, and previews with a `player` on the allowlist (Vimeo, SoundCloud, Streamable, X), play inline. The browser loads them from the providers' own domains, only after a click, and only one plays at a time (`web/src/features/media/`).
-
-- **YouTube:** a thumbnail (through the media proxy) that becomes a plain `www.youtube.com/embed` iframe. YouTube's script API is not used, since the Content-Security-Policy keeps third-party scripts out of our page.
-- **Twitch:** `player.twitch.tv` and `clips.twitch.tv`, with the page's hostname as `parent`.
-- **Allowlist:** `PLAYER_HOSTS` in `server/src/modules/link-preview/playerHosts.ts`, mirrored in `web/src/features/media/linkPlayer.ts` (pinned by a test) and the only hosts the policy's `frame-src` allows.
-- Where the providers are blocked the players do not load; no credentials are involved.
+- **Sources:** oEmbed for YouTube, Vimeo, SoundCloud, Spotify, X, TikTok and Reddit; Open Graph tags for other sites.
+- **Limits:** 5 previews per message, 20 new fetches per user per minute, results cached for 6 hours.
+- **Players:** YouTube, Twitch, Vimeo, SoundCloud, Streamable and X play inline, loaded from the provider only after a click. Direct video and audio links also load from their own host after a click.
 
 ## Media proxy
 
-Serves link preview images, favicons and YouTube thumbnails from our own domain, `GET /api/media-proxy/...` (signed-in users only), so they show on networks that block those services and the services never see who is looking (`server/src/modules/media-proxy/`).
+Serves link preview images, favicons and YouTube thumbnails from Overcord's own domain (`/api/media-proxy/…`), so they load on networks that block those hosts and the hosts never see the reader.
 
-- **Addresses:** YouTube thumbnails use a video ID on `i.ytimg.com`. A preview image uses a signed URL previously discovered by the server. The proxy rejects other addresses before fetching.
-- **Signing key:** made on first boot and kept in `instance_secrets`, so addresses survive a deploy. Nothing to configure.
-- **Safeguards:** `safeRequest`, no redirects on fixed hosts (3 for previews), 8 seconds, 5 MB. The upstream must say `image/*` and the bytes must be JPEG, PNG, GIF, WebP, AVIF or ICO. An SVG is never passed on: it is drawn into a PNG of at most 512 px.
-- **Variants:** `width` and `height` (16, 32, 64, 128, 256, 400, 640, 800, 1280 or 1920, mirrored in `web/src/shared/lib/mediaProxy.ts`), `format=webp`, `quality=high|low` and `animated=false` (first frame only). Made from the cached original, refused past 64 megapixels with every frame counted (`413 image_too_large`), the cap shared with uploads in `server/src/lib/imageLimits.ts`. An animation of more than 300 frames is served as it is.
-- **Cache:** in memory, up to 64 MB for originals and variants, each up to 7 days; a failure is remembered 30 minutes. Browsers get `Cache-Control: private, max-age=604800`, an `ETag`, `nosniff` and `Cross-Origin-Resource-Policy: same-origin`.
-- **Rate limits:** cache misses and new variants only: 120 per minute per account, 1200 per minute for the server.
-- **Errors:** `404 not_found`, `400 invalid_variant`, `401 unauthenticated`, `415 not_an_image`, `413 image_too_large`, `502 image_unavailable`, `429 rate_limited`.
-- **Configuration:** `MEDIA_PROXY=0` stops fetching: the same addresses redirect to the original host, which then sees the viewer's IP, and the policy's `img-src` allows any `https:` host again.
-- **Not covered:** KLIPY GIFs (its terms), and direct video and audio links in chat, which load from their own host after a click.
+- Nothing to configure. Its signing key is created on first boot and stored in the database.
+- Accepts only images, converts SVG to PNG and caches results in memory.
+- Rate limited to 120 new images per minute per account.
+- `MEDIA_PROXY=0` turns it off: browsers then load images from the original host.
+
+When a picture is missing, the browser's network tab shows the reason on the proxy request: `502 image_unavailable`, `429 rate_limited`, `415 not_an_image` or `413 image_too_large`.
 
 ## Adding a new integration
 
-Use the server network helpers, keep credentials on the server, and document configuration and data sent.
+Keep credentials on the server, route requests to user-chosen URLs through `safeRequest`, allow the host in the [Content-Security-Policy](DEVELOPMENT.md#content-security-policy), and document its settings and the data it sends here.

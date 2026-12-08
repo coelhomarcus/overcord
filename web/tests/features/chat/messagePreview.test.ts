@@ -3,7 +3,7 @@ import { messagePreviewText } from '@/features/chat/messagePreview';
 
 describe('messagePreviewText', () => {
   it('uses the text when it exists', () => expect(messagePreviewText({ text: 'oi' })).toBe('oi'));
-  it('falls back to "Anexo" for empty text', () => expect(messagePreviewText({ text: '' })).toBe('Anexo'));
+  it('falls back to "Attachment" for empty text', () => expect(messagePreviewText({ text: '' })).toBe('Anexo'));
   it('a voice message without a caption reads as one', () => {
     expect(messagePreviewText({ text: '', attachments: [{ id: 'a', name: 'v.webm', mime: 'audio/webm', size: 1, voice: { durationMs: 1000, waveform: 'AA==' } }] })).toBe('🎤 Mensagem de voz');
   });
@@ -28,7 +28,7 @@ describe('messagePreviewText', () => {
     expect(messagePreviewText({ text: '', kind: 'dm_call', id: 'a', name: 'Marcus', callDurationSeconds: null }, 'a')).toBe('Você iniciou uma chamada.');
   });
 
-  it('an invitation with no server is "indisponível", never "Anexo"', () => {
+  it('an invitation with no server is "unavailable", never "Attachment"', () => {
     expect(messagePreviewText({ text: '', kind: 'server_invite', invitation: null })).toBe('Convite indisponível');
   });
 });

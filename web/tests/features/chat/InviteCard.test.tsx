@@ -73,7 +73,7 @@ describe('InviteCard', () => {
     expect(mocked.revokeInvitation).toHaveBeenCalledWith('inv-1');
   });
 
-  it('accepted: "Abrir servidor" only shows up while still a member', () => {
+  it('accepted: "Open server" only shows up while still a member', () => {
     const { unmount } = render(card({ status: 'accepted' }), 'me', [group()]);
     expect(screen.getByRole('button', { name: 'Abrir servidor' })).toBeInTheDocument();
     unmount();
@@ -89,7 +89,7 @@ describe('InviteCard', () => {
     expect(screen.queryByRole('button', { name: 'Entrar no servidor' })).not.toBeInTheDocument();
   });
 
-  it('pending but already a member: "Você já participa"', () => {
+  it('pending but already a member: says you already joined', () => {
     render(card(), 'me', [group()]);
     expect(screen.getByText(/já participa/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Entrar no servidor' })).not.toBeInTheDocument();

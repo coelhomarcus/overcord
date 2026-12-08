@@ -5,7 +5,6 @@
 **/dist
 .git
 uploads
-e2e
 docs
 .claude
 # never part of an image

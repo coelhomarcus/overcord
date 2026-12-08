@@ -1,4 +1,4 @@
-import { after, before, describe, test } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import { classifyEmbed, collectImages, openGraphResolver } from '../../../src/modules/link-preview/openGraph.js';
@@ -7,39 +7,39 @@ import { allowLoopback, html, startPageServer, typed } from '../../fixtures/page
 describe('classifyEmbed', () => {
   const none = { twitterCard: null, ogType: null, player: false, video: false, audio: false, image: false };
 
-  test('summary_large_image is an article, a plain summary a link', () => {
+  it('summary_large_image is an article, a plain summary a link', () => {
     assert.equal(classifyEmbed({ ...none, twitterCard: 'summary_large_image', image: true }), 'article');
     assert.equal(classifyEmbed({ ...none, twitterCard: 'summary', image: true }), 'link');
     assert.equal(classifyEmbed(none), 'link');
   });
 
-  test('a photo card is an image when there is one', () => {
+  it('a photo card is an image when there is one', () => {
     assert.equal(classifyEmbed({ ...none, twitterCard: 'photo', image: true }), 'image');
     assert.equal(classifyEmbed({ ...none, twitterCard: 'photo' }), 'link');
   });
 
-  test('a player card or a video.* og:type plays only with an allowlisted player', () => {
+  it('a player card or a video.* og:type plays only with an allowlisted player', () => {
     assert.equal(classifyEmbed({ ...none, twitterCard: 'player', player: true }), 'video');
     assert.equal(classifyEmbed({ ...none, ogType: 'video.other', player: true }), 'video');
     assert.equal(classifyEmbed({ ...none, twitterCard: 'player' }), 'link');
     assert.equal(classifyEmbed({ ...none, ogType: 'video.movie', image: true, twitterCard: 'summary_large_image' }), 'article');
   });
 
-  test('a checked video or audio file plays', () => {
+  it('a checked video or audio file plays', () => {
     assert.equal(classifyEmbed({ ...none, video: true }), 'video');
     assert.equal(classifyEmbed({ ...none, audio: true }), 'audio');
   });
 });
 
 describe('collectImages', () => {
-  test('resolves, drops non-http(s), merges the http and https twins into the https one', () => {
+  it('resolves, drops non-http(s), merges the http and https twins into the https one', () => {
     assert.deepEqual(
       collectImages(['/a.png', 'http://cdn.example.com/b.png', 'https://cdn.example.com/b.png', 'javascript:alert(1)', '/a.png'], 'https://example.com/post'),
       ['https://example.com/a.png', 'https://cdn.example.com/b.png'],
     );
   });
 
-  test('keeps at most ten', () => {
+  it('keeps at most ten', () => {
     const raw = Array.from({ length: 14 }, (_, i) => `/img-${i}.png`);
     assert.equal(collectImages(raw, 'https://example.com').length, 10);
   });
@@ -90,7 +90,7 @@ describe('openGraphResolver', () => {
   });
   after(() => page.close());
 
-  test('reads an article: fallbacks, every picture, alt text, type, colours', async () => {
+  it('reads an article: fallbacks, every picture, alt text, type, colours', async () => {
     const out = (await resolve('/article'))!;
     assert.equal(out.title, 'Article title');
     assert.equal(out.description, 'Plain description', 'description beats twitter:description');
@@ -106,7 +106,7 @@ describe('openGraphResolver', () => {
     assert.equal(out.player, null);
   });
 
-  test('falls back to <title>, twitter:description and the host', async () => {
+  it('falls back to <title>, twitter:description and the host', async () => {
     const out = (await resolve('/fallbacks'))!;
     assert.equal(out.title, 'Only the tag');
     assert.equal(out.description, 'tw desc');
@@ -117,47 +117,47 @@ describe('openGraphResolver', () => {
     assert.equal(out.type, 'link');
   });
 
-  test('a photo card is an image', async () => {
+  it('a photo card is an image', async () => {
     assert.equal((await resolve('/photo'))!.type, 'image');
   });
 
-  test('a player card on an allowlisted host is a video with that player', async () => {
+  it('a player card on an allowlisted host is a video with that player', async () => {
     const out = (await resolve('/player'))!;
     assert.equal(out.type, 'video');
     assert.equal(out.player, 'https://www.youtube.com/embed/abcdefghijk');
     assert.equal(out.video, null, 'a player page never goes where a file is expected');
   });
 
-  test('a player card on any other host is a plain link', async () => {
+  it('a player card on any other host is a plain link', async () => {
     const out = (await resolve('/player-elsewhere'))!;
     assert.equal(out.type, 'link');
     assert.equal(out.player, null);
   });
 
-  test('an og:video that answers with HTML is dropped', async () => {
+  it('an og:video that answers with HTML is dropped', async () => {
     const out = (await resolve('/og-video-html'))!;
     assert.equal(out.video, null);
     assert.equal(out.type, 'link');
   });
 
-  test('an og:video that answers as video is kept', async () => {
+  it('an og:video that answers as video is kept', async () => {
     const out = (await resolve('/og-video-file'))!;
     assert.equal(out.video, `${page.base}/clip`);
     assert.equal(out.type, 'video');
   });
 
-  test('an og:audio that answers as audio is kept', async () => {
+  it('an og:audio that answers as audio is kept', async () => {
     const out = (await resolve('/og-audio'))!;
     assert.equal(out.audio, `${page.base}/song`);
     assert.equal(out.type, 'audio');
   });
 
-  test('a latin-1 page reads right, declared in the header or in the page', async () => {
+  it('a latin-1 page reads right, declared in the header or in the page', async () => {
     assert.equal((await resolve('/latin1-header'))!.title, 'Ação e coração');
     assert.equal((await resolve('/latin1-meta'))!.title, 'Opinião');
   });
 
-  test('a url that is a file describes the file', async () => {
+  it('a url that is a file describes the file', async () => {
     const image = (await resolve('/one.png'))!;
     assert.deepEqual([image.type, image.image, image.images], ['image', `${page.base}/one.png`, [`${page.base}/one.png`]]);
     const video = (await resolve('/raw.webm'))!;
@@ -168,7 +168,7 @@ describe('openGraphResolver', () => {
     assert.deepEqual([other.title, other.image, other.siteName], [null, null, 'localhost']);
   });
 
-  test('a page that cannot be fetched throws, for the chain to fall through', async () => {
+  it('a page that cannot be fetched throws, for the chain to fall through', async () => {
     await assert.rejects(resolve('/missing'));
   });
 });

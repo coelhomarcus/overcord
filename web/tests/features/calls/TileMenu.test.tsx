@@ -238,7 +238,7 @@ describe('TileMenu — camera actions', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'TOGGLE_HIDDEN_VIDEO', key: 'p-2:participant' });
   });
 
-  it('when already hidden, offers "Restaurar vídeo"', () => {
+  it('when already hidden, offers "Restore video"', () => {
     const participants = new Map([['p-2', fakeParticipant()]]);
     renderWithRoom(<TileMenu onOpenProfile={vi.fn()} />, {
       state: { ...initialRoomState, me: { ...initialRoomState.me, id: 'p-1' }, participants, hiddenVideoKeys: new Set(['p-2:participant']) },
@@ -379,7 +379,7 @@ describe('TileMenu — my own shared screen', () => {
     expect(screen.queryByText('Parar de assistir')).not.toBeInTheDocument();
   });
 
-  it('"Trocar fonte" calls changeSource', () => {
+  it('"Change source" calls changeSource', () => {
     const changeSource = vi.fn(async () => undefined);
     renderWithRoom(<TileMenu onOpenProfile={vi.fn()} />, {
       state: { ...initialRoomState, me: { ...initialRoomState.me, id: 'p-1' } },
@@ -390,7 +390,7 @@ describe('TileMenu — my own shared screen', () => {
     expect(changeSource).toHaveBeenCalled();
   });
 
-  it('"Pausar prévia" calls pauseSharePreview when not paused', () => {
+  it('"Pause preview" calls pauseSharePreview when not paused', () => {
     const pauseSharePreview = vi.fn(async () => undefined);
     renderWithRoom(<TileMenu onOpenProfile={vi.fn()} />, {
       state: { ...initialRoomState, me: { ...initialRoomState.me, id: 'p-1' } },
@@ -401,7 +401,7 @@ describe('TileMenu — my own shared screen', () => {
     expect(pauseSharePreview).toHaveBeenCalled();
   });
 
-  it('when already paused, shows "Retomar prévia" and calls resumeSharePreview on click', async () => {
+  it('when already paused, shows "Resume preview" and calls resumeSharePreview on click', async () => {
     const resumeSharePreview = vi.fn(async () => undefined);
     const livekitRoom = fakeLivekitRoomWithRemote();
     livekitRoom.setLocalPublication(Track.Source.ScreenShare, { isMuted: true, track: fakeTrack() });
@@ -417,7 +417,7 @@ describe('TileMenu — my own shared screen', () => {
     expect(resumeSharePreview).toHaveBeenCalled();
   });
 
-  it('"Encerrar compartilhamento" calls stopSharing and closes the menu', () => {
+  it('"Stop sharing" calls stopSharing and closes the menu', () => {
     const stopSharing = vi.fn();
     const closeTileMenu = vi.fn();
     renderWithRoom(<TileMenu onOpenProfile={vi.fn()} />, {
@@ -436,10 +436,11 @@ describe('TileMenu — watch/stop watching another person\'s screen', () => {
   function renderScreenMenu(watching: boolean) {
     const { room, addRemote, publish } = fakeCallMediaRoom();
     const video = fakePublication(Track.Source.ScreenShare, 'share');
-    publish(addRemote('p-2'), video);
     const callSubscriptions = createCallSubscriptions(room);
     callSubscriptions.beginCall('conv-1');
-    if (watching) callSubscriptions.setWatching('p-2', 'track:share', true);
+    callSubscriptions.listen();
+    publish(addRemote('p-2'), video);
+    if (!watching) callSubscriptions.setWatching('p-2', 'track:share', false);
     renderWithRoom(<TileMenu onOpenProfile={vi.fn()} />, {
       livekitRoom: room,
       callSubscriptions,
@@ -449,7 +450,7 @@ describe('TileMenu — watch/stop watching another person\'s screen', () => {
     return video;
   }
 
-  it('offers "Parar de assistir" for a watched remote screen', () => {
+  it('offers "Stop watching" for a watched remote screen', () => {
     renderScreenMenu(true);
     expect(screen.getByText('Parar de assistir')).toBeInTheDocument();
     expect(screen.queryByText('Trocar fonte')).not.toBeInTheDocument();
@@ -463,12 +464,12 @@ describe('TileMenu — watch/stop watching another person\'s screen', () => {
     expect(video.setSubscribed).toHaveBeenLastCalledWith(false);
   });
 
-  it('when no longer watching, shows "Assistir" instead', () => {
+  it('when no longer watching, shows "Watch" instead', () => {
     const video = renderScreenMenu(false);
     expect(screen.getByText('Assistir')).toBeInTheDocument();
     expect(screen.queryByText('Parar de assistir')).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('Assistir'));
-    expect(video.setSubscribed).toHaveBeenCalledExactlyOnceWith(true);
+    expect(video.setSubscribed).toHaveBeenLastCalledWith(true);
   });
 });
 
@@ -483,7 +484,7 @@ describe('TileMenu — tile fullscreen', () => {
     });
   }
 
-  it('offers "Tela cheia" and requests fullscreen on the tile when it is not fullscreen', () => {
+  it('offers "Full screen" and requests fullscreen on the tile when it is not fullscreen', () => {
     const root = document.body.appendChild(document.createElement('div'));
     root.requestFullscreen = vi.fn().mockResolvedValue(undefined);
     renderWithTileRoot(null, root);
@@ -505,7 +506,7 @@ describe('TileMenu — tile fullscreen', () => {
     remounted.remove();
   });
 
-  it('offers "Sair da tela cheia" and exits fullscreen when this tile is the fullscreen element', () => {
+  it('offers "Exit full screen" and exits fullscreen when this tile is the fullscreen element', () => {
     // The menu portals into the fullscreen element, so it has to be attached for screen queries to find it.
     const root = document.body.appendChild(document.createElement('div'));
     Object.defineProperty(document, 'fullscreenElement', { value: root, configurable: true });

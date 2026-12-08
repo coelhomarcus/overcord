@@ -261,7 +261,7 @@ describe('ScreenShareQuickMenu', () => {
     expect(pauseSharePreview).toHaveBeenCalled();
   });
 
-  it('paused share: shows "Retomar prévia" and calls resumeSharePreview', async () => {
+  it('paused share: shows "Resume preview" and calls resumeSharePreview', async () => {
     const user = userEvent.setup();
     const resumeSharePreview = vi.fn(async () => undefined);
     renderWithRoom(<ScreenShareQuickMenu />, {

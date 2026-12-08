@@ -6,7 +6,6 @@ import { retentionTargets } from './retentionTargets.js';
 const log = logger.child({ component: 'retention' });
 
 let lastSweep: RetentionSweepResult | null = null;
-export const getLastRetentionSweep = (): RetentionSweepResult | null => lastSweep;
 
 /** What the admin "Sistema" page shows: the current policy and the last run. */
 export function getRetentionInfo(): { targets: { key: string; days: number }[]; last: RetentionSweepResult | null } {

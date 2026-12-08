@@ -1,48 +1,49 @@
 # Deployment
 
-Deploy your own Overcord instance with Docker, PostgreSQL and optional LiveKit. For development, see [local setup](DEVELOPMENT.md).
+Run your own Overcord instance with Docker, PostgreSQL and LiveKit. For local development, see [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## What gets deployed
 
-The [`Dockerfile`](../Dockerfile) builds one image, and production runs one container from it: a single Bun process on port **3000** that serves the web app, the [administration site](#administration-site) on its own domain, the API, uploads and Socket.IO. The image also carries the backup scripts and the PostgreSQL client tools. The application's only outside dependencies are **PostgreSQL** and **LiveKit**. Email, push, GIFs and the other [integrations](INTEGRATIONS.md#overview) are optional APIs set through the environment.
+The [`Dockerfile`](../Dockerfile) builds one image. Production runs one container from it: a single Bun process on port **3000** that serves the web app, the [administration site](#administration-site), the API, uploads and the realtime socket.
 
-- **Health checks:** both public, both answer only `{ ok: … }`.
-  - `GET /healthz` (liveness): `200` while the process serves HTTP. The image's `HEALTHCHECK`, Dokploy and the end-to-end stack use it.
-  - `GET /readyz` (readiness): `200` when PostgreSQL answers within 1 s and the upload folders are writable, `503` otherwise, cached for 5 s. The log says what failed (`not ready` under the `health` component). Point monitoring at it. The container's health check stays on `/healthz` on purpose: with [one instance](#one-instance-only), restarting the container on a database outage would drop every call and fix nothing.
-- **Behind a proxy:** the image sets `TRUST_PROXY=1`. The client address is the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` places from the right (default `1`, one proxy such as Traefik). With a CDN or a second proxy in front, set it to the number of proxies: too low and callers pick their own address and escape the per-IP limits, too high and everyone shares one address. With `COOKIE_SECURE=auto` (the default) the session cookie is `Secure` whenever the proxy says the request was HTTPS.
-- **Migrations** run at startup (`MIGRATE_ON_BOOT=1`, the default) before the server accepts connections; if one fails, the process exits with the reason in the log. Set `MIGRATE_ON_BOOT=0` to run them yourself with `bun --no-env-file server/dist/db/migrate.js`. Migration 0098 permanently removes historical Wall, profile connections, game lists and activity data. Migration 0099 removes profile badges and their grant and revoke audit entries. Migration 0100 removes submitted feedback, team replies and the associated audit entries. Take a backup before upgrading if you need to retain that data.
-- **Passwords** are hashed with argon2id (64 MiB, three passes) on Bun's thread pool, so each sign-in, sign-up or password check briefly takes 64 MiB: leave the container that much headroom per concurrent login. Accounts still holding an older scrypt hash are rehashed when they next sign in.
-- **Not root:** the process runs as `bun` (UID/GID 1000). It cannot rewrite its own code and can only write to `/app/uploads`, which is why that folder needs the right owner on the host ([Folders and permissions](#folders-and-permissions)).
+- **Dependencies:** PostgreSQL and LiveKit. Email, push, GIFs and the other [integrations](INTEGRATIONS.md#overview) are optional.
+- **Health checks:** `GET /healthz` answers `200` while the process runs (the container's health check uses it). `GET /readyz` also checks the database and upload folders; point your monitoring at it.
+- **Migrations** run at startup. If one fails, the process exits with the reason in the log. Set `MIGRATE_ON_BOOT=0` to run them yourself with `bun --no-env-file server/dist/db/migrate.js`.
+- **Runs as uid 1000,** not root, and writes only to `/app/uploads` ([Folders and permissions](#folders-and-permissions)).
+- **Memory:** each sign-in briefly uses 64 MiB for password hashing. Leave headroom for concurrent logins.
 
-Before applying migrations 0098 through 0100, stop any server process on the old version. To roll back across any of these migrations, restore a database backup taken before it and redeploy the previous image.
+> **Upgrading past migrations 0098–0100** permanently deletes the old Wall, profile connections, game lists, activity, profile badges and feedback data. Take a [backup](#backups) first and stop the old server before upgrading. To roll back, restore that backup and redeploy the previous image.
 
 ## Before you start
 
-- **PostgreSQL** 17 is what development and the tests use. The backup tools in the image follow the newest Alpine release and must be at least as new as the server. The migrations create the `unaccent` and `pg_trgm` extensions (message search); both ship with the official images and are trusted, so the user in `DATABASE_URL` needs no superuser rights, only `CREATE` on its database (which the database's owner has). A server without the contrib extensions fails that migration at startup.
-- **LiveKit** for voice, video and screen sharing: LiveKit Cloud or a self-hosted server ([INTEGRATIONS.md](INTEGRATIONS.md#livekit)).
-- **A domain with HTTPS.** Web Push, the `Secure` cookie, `Strict-Transport-Security` and Chrome's CSP reports all need it.
+You need:
 
-Start with [`.env.example`](../.env.example) and set the values production uses.
+- **PostgreSQL 17.** The database user needs `CREATE` on its database (no superuser), and the server needs the standard `unaccent` and `pg_trgm` extensions, which the official images include.
+- **LiveKit** for voice, video and screen sharing: LiveKit Cloud or self-hosted ([setup](INTEGRATIONS.md#livekit)).
+- **A domain with HTTPS.** Push notifications and secure cookies need it.
 
-| Variable | What to put there |
+Copy [`.env.example`](../.env.example) to `.env` and set:
+
+| Variable | Value |
 | --- | --- |
-| `DATABASE_URL` | The database the app owns. `DATABASE_SSL=1` when it is reached over TLS. `DATABASE_POOL_MAX` (default 10) is how many connections it keeps open; keep it below the server's `max_connections`. |
-| `APP_URL` | The public origin, `https://chat.example.com` in production, no trailing slash. Used in emails, push, the origin check and the Content-Security-Policy. |
-| `ADMIN_URL` | Optional. The [administration site](#administration-site)'s own HTTPS origin, such as `https://admin.example.com`. Unset, the admin site and its API are off. |
-| `REGISTRATION_CODE` | Empty means nobody can sign up. Set a code and share it with the people you invite. |
-| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | The URL browsers really use to reach LiveKit (`wss://…`). The CSP only lets the browser connect there. |
+| `DATABASE_URL` | The app's database. Add `DATABASE_SSL=1` for TLS. `DATABASE_POOL_MAX` (default 10) sets the number of open connections. |
+| `APP_URL` | Public origin, such as `https://chat.example.com`, without a trailing slash |
+| `ADMIN_URL` | Optional. The [administration site](#administration-site)'s own HTTPS origin, such as `https://admin.example.com` |
+| `REGISTRATION_CODE` | The code people need to sign up. Empty means nobody can sign up. |
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | The `wss://` address browsers use to reach LiveKit, and its credentials |
+| `TOTP_ENCRYPTION_KEY` | `openssl rand -base64 32`. Needed for authenticator apps and the admin site. |
 
-For optional settings, copy the entries you need from [`.env.optional.example`](../.env.optional.example) and uncomment them. Configure [Resend](INTEGRATIONS.md#resend) for password recovery, two-step login and [email confirmation at sign-up](#email-confirmation-at-sign-up), and [Web Push](INTEGRATIONS.md#web-push) for browser push notifications. Set `TOTP_ENCRYPTION_KEY` (`openssl rand -base64 32`) to offer two-step login with an authenticator app. It seals each app's secret in the database and is not part of [backups](#backups), so keep it with your other secrets: without it, or with a different one, every account's authenticator stops working and its owner signs in with a recovery code.
+Keep `TOTP_ENCRYPTION_KEY` with your other secrets. It is not in backups, and without the same key every authenticator app stops working.
 
-After the first start, follow [administrator provisioning](#administration-site) to set up the first account.
+For email, push and other options, copy entries from [`.env.optional.example`](../.env.optional.example) and see [INTEGRATIONS.md](INTEGRATIONS.md). After the first start, [create the first administrator](#administration-site).
 
 ## Email confirmation at sign-up
 
-Set `EMAIL_CONFIRMATION_REQUIRED=1` and configure [Resend](INTEGRATIONS.md#resend). Sign-up then requires an emailed code or link. Pending sign-ups reserve the username for 24 hours. Without email configuration, sign-ups proceed immediately and the server logs a warning. Restart after changing the setting.
+Set `EMAIL_CONFIRMATION_REQUIRED=1` and configure [Resend](INTEGRATIONS.md#resend). New accounts then confirm their email with a code or link, and a pending sign-up reserves its username for 24 hours. Without Resend, sign-ups go through at once and the server logs a warning. Restart after changing it.
 
 ## The image on its own
 
-Provision PostgreSQL and LiveKit, then build the image and run it behind a TLS reverse proxy. Start from `.env.example` and set `DATABASE_URL`, the public HTTPS `APP_URL`, `ADMIN_URL` if you want the admin site, and the `LIVEKIT_*` values. The addresses must be reachable from the container. If PostgreSQL is on a Docker network, attach Overcord to that network with `--network <name>` and use the database service name in `DATABASE_URL`.
+Provision PostgreSQL and LiveKit, set up `.env`, then build and run the image behind a TLS reverse proxy:
 
 ```bash
 docker build -t overcord .
@@ -54,183 +55,199 @@ docker run -d --name overcord --restart unless-stopped --env-file .env \
   --log-opt max-size=10m --log-opt max-file=5 overcord
 ```
 
-Point the public HTTPS domain, and the admin domain when `ADMIN_URL` is set, at `127.0.0.1:3000`. The [example Caddyfile](../docker/Caddyfile) does that for both hostnames. The port stays on loopback because the image trusts `X-Forwarded-For`. Send the original `Host` and HTTPS scheme from the proxy, since the process picks the admin site by `Host`, and forward WebSocket upgrades.
+- If PostgreSQL runs on a Docker network, add `--network <name>` and use its service name in `DATABASE_URL`.
+- Point the public domain, and the admin domain if set, at `127.0.0.1:3000`. The [example Caddyfile](../docker/Caddyfile) does both.
+- Keep the port on loopback: the image trusts `X-Forwarded-For` from the proxy.
+- The proxy must pass the original `Host` and scheme and forward WebSocket upgrades.
+- With a CDN or a second proxy in front, set `TRUSTED_PROXY_HOPS` to the number of proxies (default `1`).
 
-When migrating an older bundled installation, keep its PostgreSQL data and the upload volume. Take a [backup](#backups) before switching, then mount those volumes in place of the bind mount above or restore into the new installation.
+To move from an older bundled installation, keep its PostgreSQL data and uploads volume, or take a [backup](#backups) and restore it into the new one.
 
 ## Administration site
 
-With `ADMIN_URL` set, the same process answers that host with the administration site's build (`admin/dist`) and its own Content-Security-Policy. On that host it reaches only `/api/admin/*` (including `/api/admin/media-proxy/`, the [media proxy](INTEGRATIONS.md#media-proxy) for the profile preview), `/api/csp-reports`, `/api/client-logs` (the panel's error reports, logged with `site: admin`), `/uploads/` (profile and server images) and the health checks. Everything else answers `404`, including the public API, `/ws` and `/sw.js`. The public host answers `404` for `/admin`, its subpaths and `/api/admin/*`.
+Set `ADMIN_URL` to enable it. It must be a different origin from `APP_URL` and use HTTPS. The same process serves it by `Host`. The admin host exposes only the admin API, and the public host answers `404` for `/admin` and `/api/admin/*`.
 
-`ADMIN_URL` must be a different origin from `APP_URL` and use HTTPS (plain HTTP only on loopback). Administrator sign-in requires a password and a code from an authenticator app (or a recovery code) every time; the panel never accepts an emailed code, since the inbox alone can reset the password. Each panel session lasts up to 24 hours from sign-in and can be ended from the account's session list. Instance-wide administration happens on the panel. Chat and voice moderation in the main app uses the permissions and role hierarchy of the affected server. An active administrator with an authenticator app can also, from the main app, delete any message they can see and remove its attachments and link previews; the files leave storage as when the author deletes them, and each removal is recorded in the audit log with ids only.
+To create the first administrator:
 
-To provision the first administrator, set `TOTP_ENCRYPTION_KEY`, register the account in the main app, and set up an authenticator app under **Settings → Security**. Run `bun --no-env-file server/dist/scripts/adminRole.js grant <username>` inside the container or `bun run admin:grant <username>` from a checkout. Granting or removing administrator access in the panel requires an audit reason, the acting administrator's current password and a code from their authenticator app for that change. Suspending or deleting another administrator's account asks for the same confirmation. A report's outcome cannot suspend an administrator; do it from that account's page.
+1. Set `TOTP_ENCRYPTION_KEY`.
+2. Sign up in the main app and set up an authenticator app in **Settings → Security**.
+3. Grant access, inside the container or from a checkout:
 
-Before deploying the release that requires the app, set `TOTP_ENCRYPTION_KEY` and have every administrator set up an authenticator app from the same Settings page: until they do, the panel refuses their sign-in. The release ends panel sessions issued by earlier versions, so sign in again. Turning off the authenticator app ends open panel sessions and blocks panel sign-in until a new one is set up. Someone who lost both the phone and the recovery codes gets the app removed from a shell, after you confirm who is asking: `bun --no-env-file server/dist/scripts/removeAuthenticator.js <username>` inside the container or `bun run auth:remove-authenticator <username>` from a checkout. It is recorded in the audit log as `cli`. Changing an administrator's email still requires a code at the current address.
+```bash
+bun --no-env-file server/dist/scripts/adminRole.js grant <username>   # in the container
+bun run admin:grant <username>                                        # from a checkout
+```
 
-To check, the admin domain's `/api/admin/auth/me` answers `401` before login, the public domain answers `404` for `/admin` and `/api/admin/users`, and an active admin can sign in and out.
+Administrators always sign in with their password and an authenticator code (or a recovery code), never an emailed code. Panel sessions last up to 24 hours. Granting or removing admin access, and suspending or deleting another administrator, needs a reason, the current password and an authenticator code.
+
+If an administrator lost both their phone and recovery codes, confirm who is asking, then remove the app:
+
+```bash
+bun --no-env-file server/dist/scripts/removeAuthenticator.js <username>   # in the container
+bun run auth:remove-authenticator <username>                              # from a checkout
+```
+
+To check the setup: the admin domain's `/api/admin/auth/me` answers `401` before login, the public domain answers `404` for `/admin`, and an administrator can sign in.
 
 ## Dokploy
 
-Use one **Application** with the GitHub repository root as the build context, branch `main`, Dockerfile `./Dockerfile`, no build stage and no build arguments. Under **Domains**, add the `APP_URL` hostname and the `ADMIN_URL` hostname, both on port `3000` with HTTPS. Domains are the only routing the Application needs; see **Routing** below before touching Traefik files. Every file in the repository can change the image, so leave **Watch Paths** empty.
-
-Keep one replica. Its environment holds the settings above. Mount `/app/uploads` from the host, and keep an existing `LIVEKIT_ROOM_NAME` value so active calls can reconnect across deploys. For a new installation, create the source folder on the host as root for uid 1000:
+1. Create one **Application** from the repository root, branch `main`, Dockerfile `./Dockerfile`, no build arguments. Leave **Watch Paths** empty.
+2. Under **Domains**, add the `APP_URL` and `ADMIN_URL` hostnames, both on port `3000` with HTTPS.
+3. Set the environment from [Before you start](#before-you-start). Keep an existing `LIVEKIT_ROOM_NAME` so calls reconnect across deploys.
+4. Mount `/app/uploads` from the host. On a new install, create the folder first:
 
 ```bash
 mkdir -p /srv/overcord/uploads
 chown -R 1000:1000 /srv/overcord/uploads
 ```
 
-Installations from before downloaded backups also mounted `/app/backups`. The app no longer writes there: copy off the backup folders you still want (they [restore](#restoring) as they are), then remove that mount.
+5. Keep one replica.
 
-Overcord sends `private, no-cache, no-store, max-age=0` for `/sw.js` so browsers can check for updates even behind a CDN. Verify that a CDN in front preserves those directives. HTML uses `no-cache` and versioned assets use immutable caching.
+Notes:
 
-**Restart policy.** The app relies on being restarted when it exits: an uncaught exception or an unhandled promise rejection is logged as `fatal uncaughtException, shutting down` (or `unhandledRejection`), the server shuts down the same way as for a deploy (calls are restored by the next process) and exits with code 1. The standalone `docker run` command uses `--restart unless-stopped`. On Dokploy, the Swarm service's default restart policy (`condition: any`) already restarts it; if you changed it under the application's Swarm settings, keep the condition at `any` or `on-failure`. To check:
-
-```bash
-docker service inspect <app-name> --format '{{json .Spec.TaskTemplate.RestartPolicy}}'
-```
-
-Dokploy runs the app as a Swarm service, so the container's name changes with every deploy (`<app-name>.1.<task id>`). Take it from `docker ps` each time you need it:
-
-```bash
-docker ps --format '{{.Names}}' | grep <app-name>
-```
-
-**Routing.** Route only through **Domains**. Do not edit or empty Traefik files by hand: Traefik refuses a file with an empty `routers` map, and one invalid file makes it drop every file in `/etc/dokploy/traefik/dynamic`, which takes down every site on the server, the Dokploy panel included. If a change does not seem to apply, read `docker logs --tail 60 dokploy-traefik` before reloading Traefik.
-
-On the public app host, a `GET` or `HEAD` to `/app` or `/app/*` returns `301` to the corresponding root path with the original query string. Browsers carry the URL fragment across the redirect.
+- **Route only through Domains.** Never edit Traefik's files by hand: one invalid file takes down every site on the server, the Dokploy panel included. If a change seems ignored, read `docker logs --tail 60 dokploy-traefik`.
+- **Restart policy:** the app exits on a fatal error and expects to be restarted. Dokploy's default (`condition: any`) does that. Check it with `docker service inspect <app-name> --format '{{json .Spec.TaskTemplate.RestartPolicy}}'`.
+- **Container name** changes on every deploy. Find it with `docker ps --format '{{.Names}}' | grep <app-name>`.
+- **Old `/app/backups` mount:** the app no longer writes there. Copy off what you want to keep (it [restores](#restoring) as is) and remove the mount.
+- **CDN:** make sure it keeps the `no-store` cache headers on `/sw.js`, so browsers see updates.
 
 ## Folders and permissions
 
-The app writes to one place and nothing else:
+The app writes only to `/app/uploads`: every stored file, uploads in progress (`tmp/`) and "Download my data" exports (`exports/`, set by `EXPORT_DIR`, kept 7 days). Keep it on a mounted volume.
 
-| Container path | What is there |
-| --- | --- |
-| `/app/uploads` | Every stored file: attachments, thumbnails, profile images, soundboard sounds, server emojis and stickers. `tmp/` inside it holds the chunks of uploads still in progress, one folder per upload. `exports/` holds the ZIPs of "Download my data" (`EXPORT_DIR`, see below). |
-
-**Data exports** (Settings → Data & privacy) are ZIPs of a person's profile, settings, friends, servers, sent messages and their files, written to `EXPORT_DIR` (default `/app/uploads/exports`), downloadable by that account for 7 days and then deleted. Each is about the size of the person's attachments, at most one request per account per day. Keep `EXPORT_DIR` on a mounted volume, or a deploy drops ready files and their links answer 404. Backups leave exports out.
-
-It must belong to uid 1000 **all the way down**. Docker creates a missing bind-mounted folder owned by root, and older installs that ran as root have root-owned files inside. Always use `chown -R`: with only the top folder fixed, profile pictures still save but every attachment and voice message fails (`tmp/` stays root's).
-
-To see where the folders live on the host and fix them:
+The whole folder must belong to uid 1000, **including everything inside it**. Docker creates a missing bind mount as root, and older installs left root-owned files. With only the top folder fixed, profile pictures work but attachments and voice messages fail.
 
 ```bash
-docker inspect <container> --format '{{range .Mounts}}{{.Type}} {{.Source}} -> {{.Destination}}{{"\n"}}{{end}}'
+# find the host folders
+docker inspect <container> --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}'
+# fix them (no restart needed)
 chown -R 1000:1000 <each Source path>
-```
-
-To check, from inside the container (no restart is needed after a `chown`):
-
-```bash
+# check
 docker exec <container> sh -c 'id; ls -ld /app/uploads /app/uploads/tmp'
 ```
 
-Every folder listed must belong to UID/GID 1000. When one does not, the server logs `uploads folder is not writable` at startup with the folders it cannot write.
+At startup, the server logs `uploads folder is not writable` if a folder is wrong.
 
 ## Updating
 
-Every release replaces the one Bun container while people are connected:
+Deploy the new image. People stay connected through the restart:
 
-- **Calls continue.** Audio and video flow between the browsers and LiveKit, and the server keeps who is in which call in PostgreSQL, so after the restart it waits `CALL_RESTORE_GRACE_MS` (90 s by default) for everyone to reconnect to the same call.
-- **Messages and uploads wait.** A message sent while the server is down is sent again once it is back, and an upload retries for up to 60 seconds of outage.
-- **Old tabs** keep running the previous build until they reload. If the new version changed the realtime protocol in a way old tabs cannot handle, they are shown a "reload the page" screen and leave any call they were in. That only happens when a release says so.
+- **Calls continue.** Media flows through LiveKit, and the server waits `CALL_RESTORE_GRACE_MS` (90 s) for everyone to reconnect to the same call.
+- **Messages and uploads wait.** Messages are resent when the server is back, and uploads retry for up to 60 seconds.
+- **Old tabs** keep the previous build until they reload. They are asked to reload only when a release changes the realtime protocol in an incompatible way.
 
-See [Restarting the server during a call](DEVELOPMENT.md#restarting-the-server-during-a-call) for how clients recover and how to verify it.
+How this works and how to test it: [Restarting the server during a call](DEVELOPMENT.md#restarting-the-server-during-a-call).
 
 ## Security headers
 
-Fastify sets every header at runtime, with a separate policy for the [administration site](#administration-site). The reverse proxy should pass these headers through.
+The app sets its own `Content-Security-Policy`, `X-Frame-Options: DENY` and `Strict-Transport-Security` headers. Your proxy should pass them through unchanged.
 
-- `Content-Security-Policy`, generated from the public origin, LiveKit URL, integration flags and the web build. A wrong `LIVEKIT_URL` blocks calls in the browser even when the server reaches LiveKit. How it is built and how to allow a new host: [DEVELOPMENT.md](DEVELOPMENT.md#content-security-policy).
-- `X-Frame-Options: DENY` and `frame-ancestors 'none'`: no other site can frame Overcord.
-- `Strict-Transport-Security` (one year, without `includeSubDomains`) on HTTPS requests.
+- A wrong `LIVEKIT_URL` blocks calls in the browser, because the policy allows only that address.
+- Violations are logged as `content security policy violation`. A proxy or CDN that injects scripts shows up there; turn off Cloudflare's Web Analytics injection, for example.
+- `CSP_REPORT_ONLY=1` reports without blocking. Details: [Content-Security-Policy](DEVELOPMENT.md#content-security-policy).
 
-Browsers report violations to `POST /api/csp-reports`, and the server logs them as `content security policy violation`. A proxy or CDN that injects scripts shows up there: Cloudflare's Web Analytics beacon (`static.cloudflareinsights.com`) is blocked, so turn that injection off. `CSP_REPORT_ONLY=1` reports without blocking.
+## Limits and retention
+
+All of these settings are optional and listed in [`.env.optional.example`](../.env.optional.example). Restart after changing them.
+
+| Setting | Default | What it limits |
+| --- | --- | --- |
+| `FREE_MAX_ATTACHMENT_BYTES` | 8 MiB | Attachment size without Turbo |
+| `TURBO_MAX_ATTACHMENT_BYTES` | 256 MiB | Attachment size with Turbo |
+| `MAX_PARTICIPANTS` | 500 | Live connections on the instance |
+| `MAX_CONNECTIONS_PER_USER` | 4 | Live connections per account |
+| `MAX_CONNECTIONS_PER_IP` | 20 | Live connections per address |
+| `REGISTRATIONS_PER_IP_PER_HOUR` | 5 | Sign-ups per address |
+| `SESSION_TTL_DAYS` | 30 | Login session lifetime |
+| `SESSION_IDLE_DAYS` | 14 | Inactivity before a session ends (`0` turns it off) |
+
+Storage is capped at 30 GB for the instance. Photos from accounts without Turbo are compressed to WebP.
+
+A daily job deletes old rows. Each value is in days, and `0` keeps rows forever. **Admin → System** shows what the last run deleted.
+
+| Setting | Default | What it deletes |
+| --- | --- | --- |
+| `AUDIT_RETENTION_DAYS` | `0` | Admin audit log |
+| `SERVER_AUDIT_RETENTION_DAYS` | `90` | Each server's audit log |
+| `DATA_REPAIRS_RETENTION_DAYS` | `0` | Records of legacy data repairs |
+| `NOTIFICATION_READ_RETENTION_DAYS` | `30` | Read notifications |
+| `NOTIFICATION_UNREAD_RETENTION_DAYS` | `90` | Unread notifications |
+| `OUTBOX_RETENTION_DAYS` | `7` | Delivered outbox events |
 
 ## Backups
 
-A backup is one ZIP with the database and every stored file, taken without stopping the app. The server never keeps one: it writes the ZIP straight to whoever asked for it, so it needs no free disk space for it and there is nothing on the host to rotate or clean up.
+A backup is a single ZIP file with the database and every stored file, taken while the app runs. The server streams it straight to you and keeps no copy on disk.
 
 ```
 overcord-backup-20261126T153000Z.zip
-  README.txt       what it is and how to restore it
+  README.txt       how to restore it
   database.dump    pg_dump, custom format
   uploads/         every stored file, without tmp/ and exports/
-  manifest.json    row counts, migrations, file counts and checksums
+  manifest.json    row counts, migrations and checksums
 ```
 
-From the [administration site](#administration-site), **Backup** downloads it in the browser. It asks for a reason, the administrator's current password and a fresh emailed code, and records the download in the audit log (`system.backup_download`) before the first byte leaves; a download that fails or is cancelled gets a second, failed entry. The page shows the expected size and the latest downloads. The ZIP is written by the same `backup.js` as below, in a separate process, so checksumming it does not slow chat and calls. One backup runs at a time. A download that moves no data for 5 minutes (a client that stopped reading) is stopped, and a deploy during a download cancels it.
+Take one in either of these ways:
 
-From the command line, the image writes it to stdout, so the host saves it directly:
+- **Admin site → Backup** downloads it in the browser. It asks for a reason, your password and an emailed code, and records the download in the audit log.
+- **Command line** writes it to stdout:
 
 ```bash
 # standalone Docker
 docker exec overcord bun --no-env-file server/dist/scripts/backup.js > overcord-backup.zip
-# Dokploy (from the host)
+# Dokploy
 docker exec $(docker ps -qf name=<app-name>) bun --no-env-file server/dist/scripts/backup.js > overcord-backup-$(date -u +%Y%m%dT%H%M%SZ).zip
 ```
 
-From a checkout, `bun run backup --out <file or folder>` writes it to a file instead (named by the UTC time when `--out` is a folder). The file is written as `<name>.partial` and renamed when complete, and never replaces an existing one.
+From a checkout, `bun run backup --out <file or folder>` writes it to a file.
 
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `PG_DUMP_BIN`, `PG_RESTORE_BIN` | `pg_dump`, `pg_restore` | The PostgreSQL client tools, at least as new as the server. |
-
-- **Consistent:** the dump and the list of files the database points at come from one snapshot, and the files are added after the dump, so every row in the dump has its file. A file deleted in between is left out and counted in the manifest (its message shows a broken attachment). Uploads still in progress (`tmp/`) and data exports (`EXPORT_DIR`, and `exports/` by name) are left out.
-- **Size:** about the database plus the uploads. Nothing is recompressed: the dump already is, and media files are.
-- **Interrupted:** a cancelled download or a failure ends the transfer as failed, never as a ZIP that looks complete.
-- For scheduled backups, run the `docker exec` command from the host's scheduler and send the file off the host with a tool such as `rclone` or `rsync`. Keep the retention you want at the destination.
-- **Not in the backup:** the `.env` (database credentials, `LIVEKIT_*` and the Web Push VAPID keys, without which every push subscription breaks) and LiveKit. Keep the `.env` in a secrets store. A backup holds password hashes, sessions and every message: treat it like the database, and encrypt it when it leaves the machine. Its checksums catch a damaged file, not a deliberate change, and a restore runs the dump's SQL as the `DATABASE_URL` user: only restore a backup you kept yourself.
+- **Size:** roughly the database plus the uploads.
+- **Scheduled backups:** run the `docker exec` command from the host's scheduler and copy the file off the host, for example with `rclone` or `rsync`.
+- **Not included:** the `.env` file (database credentials, LiveKit keys, the push VAPID keys and `TOTP_ENCRYPTION_KEY`) and LiveKit. Keep the `.env` in a secrets store.
+- **Treat it like the database:** it holds password hashes and every message. Encrypt it when it leaves the machine, and restore only backups you made yourself.
+- `PG_DUMP_BIN` and `PG_RESTORE_BIN` point at the PostgreSQL client tools, which must be at least as new as the server.
 
 ### Restoring
 
-1. Install the app with its `.env`, pointing `DATABASE_URL` at a new, empty database and `UPLOAD_DIR` at an empty or missing folder (in Docker, owned by `1000:1000`).
-2. With the app stopped, run the restore on the ZIP. The first run only says what it would do; `--confirm` must name the database in `DATABASE_URL`:
+1. Install the app with its `.env`, pointing `DATABASE_URL` at a new, empty database and `UPLOAD_DIR` at an empty folder (owned by `1000:1000` in Docker).
+2. With the app stopped, run the restore. Without `--confirm`, it only shows what it would do. `--confirm` must name the database in `DATABASE_URL`.
 
 ```bash
 bun run restore overcord-backup.zip --confirm overcord
 
-# standalone Docker, after stopping the app
+# standalone Docker, using the same network settings as the app
 docker run --rm --env-file .env \
   -v "$PWD/uploads:/app/uploads" -v "$PWD/overcord-backup.zip:/tmp/backup.zip:ro" \
   overcord bun --no-env-file server/dist/scripts/restore.js /tmp/backup.zip --confirm overcord
 ```
 
-For Docker, use the same database network settings as the intended Overcord container.
+3. Start the app. A newer version applies its migrations as usual. An older version cannot read a newer database.
 
-3. Start the app. A newer app applies its newer migrations as on any upgrade; an older app cannot read a newer database.
+The restore checks every checksum before changing anything, and refuses a database that already has tables or an uploads folder that has files. It exits `0` on success, `1` on failure, `2` without confirmation and `3` when the result does not match the manifest. A backup folder from an older version (`database.dump`, `uploads.tar.gz`, `manifest.json`) restores the same way, given the folder path.
 
-The restore refuses, before changing anything, a backup whose checksums do not match its manifest (every byte of the dump and of the files is checked), a ZIP that holds a name twice, a missing or wrong `--confirm`, a database that already has tables, and an uploads folder that has files. `pg_restore` runs in one transaction and gets the dump checked again as it reads it, so a file that changed after the check is never committed. Files are extracted only after it succeeds. It then compares row counts, migrations and files with the manifest: a mismatch exits 3, warnings exit 0 (3 with `--strict`), other failures 1, a missing confirmation 2.
-
-A backup folder written by an older version (`database.dump`, `uploads.tar.gz`, `manifest.json`) restores the same way, given the folder's path instead of a ZIP.
-
-Rehearsing a restore locally: [DEVELOPMENT.md](DEVELOPMENT.md#backup-scripts-locally).
+To rehearse a restore, see [Backup scripts locally](DEVELOPMENT.md#backup-scripts-locally).
 
 ## One instance only
 
-Run a single container. The server keeps live state in its own memory (who is online and in which call, caches, flood limits, upload reservations), Socket.IO has no shared adapter, and files live on the local disk, so a second instance behind a load balancer would not see the first one's users, calls or limits. What would have to change: [DEVELOPMENT.md](DEVELOPMENT.md#single-instance-assumption).
+Run a single container. Online status, calls, caches and limits live in the process's memory, and files live on its local disk, so a second instance would not see the first one's users or calls. What would need to change: [Single-instance assumption](DEVELOPMENT.md#single-instance-assumption).
 
 ## Logs
 
-The server writes one JSON line per record to stdout and stderr (`LOG_FORMAT=json`, the production default); keeping them is the container runtime's job. What they hold about people:
+The server writes JSON lines to stdout. Keeping them is the container runtime's job. Keep them for at most **30 days**: the `docker run` command above keeps 5 files of 10 MB, and with Dokploy or another collector, set the same limit there.
 
-- **Client addresses** only on security events: failed or refused logins, refused sign-ups and wrong invite codes, refused login or recovery codes, and refused socket connections past the per-address limit. Routine records (a socket joining, an outdated client) carry none.
-- **Failed logins never carry the typed username**, since people type their password there by mistake. A name that matched an account is logged as that account's `userId`; any other as `usernameTag`, a 12-character keyed hash that repeats for the same name until the next restart and cannot be reversed from the log.
-- **Browser errors** (`POST /api/client-logs`) are always under the `client` component with the reporting `userId`, or `null` when signed out, and `site` (`app`, or `admin` for the administration site, whose account is its panel session's). A signed-out page can only produce `warn` records (an `error` it sent is kept as `warn` with `reportedLevel: "error"`), so alerts on `error` only see the server and signed-in clients, and control characters in the message are replaced with spaces.
-
-Keep logs for at most **30 days**. The standalone `docker run` command rotates them at 5 files of 10 MB, which on a small instance is days to a few weeks; with Dokploy, or any other log collector, set the same bound in its log settings. The addresses stored with each login session (Settings → Security) are database data and follow the session, not this policy.
+- Client IP addresses appear only on security events, such as failed logins or refused connections.
+- Failed logins never log the typed username, because people sometimes type their password there.
+- Browser errors appear under the `client` component.
 
 ## Troubleshooting
 
-- **`/readyz` answers 503.** Search the log for `not ready`: its fields say whether `database` (unreachable, refused, or past the 1 s timeout, which also happens when every pooled connection is busy) or `uploads` (a folder that is not writable, see [Folders and permissions](#folders-and-permissions)) failed.
-
-- **An API call answers 500 with only "Erro interno." and a `requestId`.** The server never sends the cause of an unexpected error to the client (it may contain SQL or file paths). Search the log for that value as `reqId`: the `error in a route` line has the full error and stack. The same id is in the response's `x-request-id` header.
-
-- **Attachments and voice messages fail, profile pictures work.** `POST /api/attachments/init` answers 500 and the log shows `EACCES: permission denied, mkdir '/app/uploads/tmp/…'`. A folder under the uploads mount is still owned by root: see [Folders and permissions](#folders-and-permissions). The 429s that follow are the browser retrying.
-- **Calls connect but nobody hears anyone.** On a self-hosted LiveKit instance, check the advertised media address and published TCP and UDP ports. See [LiveKit](INTEGRATIONS.md#livekit).
-- **Calls do not connect, chat works.** Check `LIVEKIT_URL`: it must be the address browsers use, and the browser console names it in a Content-Security-Policy error if the policy blocked it. Without `LIVEKIT_*` the server logs `LiveKit is not configured` at startup.
-- **Link preview pictures are missing.** The server downloads them itself, so the container needs outbound HTTPS to `i.ytimg.com` and the sites people link to. The browser's network tab shows the reason on the `/api/media-proxy/...` request (`502 image_unavailable`, `429 rate_limited`, `415 not_an_image`).
-- **403 on every change, or the socket refuses to connect.** The API rejects state-changing requests from unrecognized origins. `APP_URL` must match the address in the browser; other addresses go in `ALLOWED_ORIGINS`.
-- **Signing in seems to work, but the next page is signed out.** The session cookie is marked `Secure` while the browser uses a plain `http://` address, so the browser drops it. Serve the app over HTTPS, or leave `COOKIE_SECURE=auto` instead of `1`.
-- **The server refuses to start** with a message about `PUSH_VAPID_*` or `APP_URL`: Web Push needs all three keys and an HTTPS `APP_URL`.
+| Symptom | Cause and fix |
+| --- | --- |
+| `/readyz` answers 503 | Search the log for `not ready`. It names the failing part: `database` (unreachable or every connection busy) or `uploads` ([permissions](#folders-and-permissions)). |
+| A request fails with 500 and a `requestId` | Search the log for that value as `reqId`. The `error in a route` line has the full error. |
+| Attachments and voice messages fail, profile pictures work | A folder inside the uploads mount belongs to root. See [Folders and permissions](#folders-and-permissions). |
+| Calls connect but nobody hears anyone | On self-hosted LiveKit, check the advertised address and the open TCP and UDP ports ([LiveKit](INTEGRATIONS.md#livekit)). |
+| Calls do not connect, chat works | `LIVEKIT_URL` must be the address browsers use. The browser console shows a Content-Security-Policy error if it is wrong. Without `LIVEKIT_*`, the log says `LiveKit is not configured`. |
+| Link preview pictures are missing | The container needs outbound HTTPS to the linked sites. The `/api/media-proxy/…` request in the browser shows the reason. |
+| 403 on every change, or the socket refuses to connect | `APP_URL` must match the address in the browser. Add other addresses to `ALLOWED_ORIGINS`. |
+| Sign-in works, but the next page is signed out | The cookie is `Secure` and the browser uses `http://`. Use HTTPS, or leave `COOKIE_SECURE=auto`. |
+| The server refuses to start mentioning `PUSH_VAPID_*` or `APP_URL` | Web Push needs all three keys and an HTTPS `APP_URL`. |

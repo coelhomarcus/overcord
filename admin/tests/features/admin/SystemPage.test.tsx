@@ -30,11 +30,7 @@ beforeEach(() => {
   mocked.fetchSystem.mockResolvedValue(info());
 });
 
-// Skipped: flaky only inside the full suite (passes 16/16 when run alone), and
-// the cause was never found. Likely suspects are the default 1s findBy/waitFor
-// limits and the long userEvent.type flow under CPU contention. Re-enable once
-// it can be reproduced, e.g. by running the whole suite in a loaded machine.
-describe.skip('SystemPage', () => {
+describe('SystemPage', () => {
   describe('orphan maintenance', () => {
     it('verify → review → confirm with a reason → the real result, with preview and execution labelled apart', async () => {
       const u = userEvent.setup();

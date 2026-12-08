@@ -2,11 +2,13 @@ import { RoomEvent, Track, TrackPublication } from 'livekit-client';
 import type { RemoteParticipant, RemoteTrackPublication, Room } from 'livekit-client';
 import { screenAudioMatches, screenShareId } from './screenSharePublication';
 
-export type ScreenWatchState = 'available' | 'watching' | 'stopped' | 'failed';
-type WatchChoice = { shareId: string; state: Exclude<ScreenWatchState, 'available'> };
+export type ScreenWatchState = 'watching' | 'stopped' | 'failed';
+type WatchChoice = { shareId: string; state: Exclude<ScreenWatchState, 'watching'> };
 
 /** Owns subscription intent for the current call, independently of mounted
- * tiles and of the publications LiveKit recreates during reconnect. */
+ * tiles and of the publications LiveKit recreates during reconnect. Every
+ * screen share is watched as soon as it starts; only a viewer's explicit
+ * "stop watching" (or a failed subscription) is remembered, per share. */
 export function createCallSubscriptions(room: Room) {
   let conversationId: string | null = null;
   const choices = new Map<string, WatchChoice>();
@@ -18,7 +20,7 @@ export function createCallSubscriptions(room: Room) {
 
   function screenState(participantId: string, shareId: string | null): ScreenWatchState {
     const choice = choices.get(participantId);
-    return choice && choice.shareId === shareId ? choice.state : 'available';
+    return choice && choice.shareId === shareId ? choice.state : 'watching';
   }
 
   function apply(pub: RemoteTrackPublication | undefined, desired: boolean) {
@@ -70,9 +72,9 @@ export function createCallSubscriptions(room: Room) {
     const participant = room.remoteParticipants.get(participantId);
     const video = participant?.getTrackPublication(Track.Source.ScreenShare);
     if (!participant || shareId !== screenShareId(video)) return;
-    const state = watching ? 'watching' : 'stopped';
-    if (screenState(participantId, shareId) === state) return;
-    choices.set(participantId, { shareId, state });
+    if (screenState(participantId, shareId) === (watching ? 'watching' : 'stopped')) return;
+    if (watching) choices.delete(participantId);
+    else choices.set(participantId, { shareId, state: 'stopped' });
     reconcileScreen(participant);
     notify();
   }

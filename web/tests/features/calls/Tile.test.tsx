@@ -35,7 +35,7 @@ function remoteScreen(watching = true) {
   media.publish(remote, fakePublication(Track.Source.ScreenShare, 'share', { track }));
   const callSubscriptions = createCallSubscriptions(media.room);
   callSubscriptions.beginCall('conv-1');
-  if (watching) callSubscriptions.setWatching('p-2', 'track:share', true);
+  if (!watching) callSubscriptions.setWatching('p-2', 'track:share', false);
   return { livekitRoom: media.room, callSubscriptions, track };
 }
 
@@ -326,7 +326,17 @@ describe('Tile — video hidden for me', () => {
 });
 
 describe('Tile — paused share and stopped watching', () => {
-  it('starts the exact remote screen from its button without moving focus', () => {
+  it('plays a remote screen as soon as it is shared, without a Watch button', () => {
+    const fixture = remoteScreen();
+    const { container } = renderWithRoom(<Tile participantId="p-2" kind="screen" isMine={false} />, {
+      ...fixture,
+      state: { ...initialRoomState, participants: new Map([['p-2', fakeParticipant()]]) },
+    });
+    expect(fixture.track.attach).toHaveBeenCalledWith(container.querySelector('video'));
+    expect(screen.queryByRole('button', { name: 'Assistir à transmissão de Fulana' })).not.toBeInTheDocument();
+  });
+
+  it('resumes a stopped remote screen from its button without moving focus', () => {
     const fixture = remoteScreen(false);
     const dispatch = vi.fn();
     const { container } = renderWithRoom(<Tile participantId="p-2" kind="screen" isMine={false} />, {
@@ -339,7 +349,7 @@ describe('Tile — paused share and stopped watching', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
-  it('asks for a still of a share not watched yet and shows it behind the button', () => {
+  it('asks for a still of a share the viewer stopped watching and shows it behind the button', () => {
     const fixture = remoteScreen(false);
     const sendWs = vi.fn(() => true);
     const { container, unmount } = renderWithRoom(<Tile participantId="p-2" kind="screen" isMine={false} />, {

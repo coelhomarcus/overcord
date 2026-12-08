@@ -1,4 +1,4 @@
-import { test, describe } from 'node:test';
+import { it, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { isBlockedIp } from '../../src/net/ssrfGuard.js';
 
@@ -19,7 +19,7 @@ describe('isBlockedIp — SSRF protection', () => {
     '224.0.0.1', // multicast
   ];
   for (const ip of blockedV4) {
-    test(`blocks ${ip}`, () => assert.equal(isBlockedIp(ip, 4), true));
+    it(`blocks ${ip}`, () => assert.equal(isBlockedIp(ip, 4), true));
   }
 
   // regression: the real bug that flagged nasa.gov as a false positive — the
@@ -38,26 +38,26 @@ describe('isBlockedIp — SSRF protection', () => {
     '198.20.5.5', // just outside the benchmark /15
   ];
   for (const ip of publicV4) {
-    test(`does NOT block ${ip} (public)`, () => assert.equal(isBlockedIp(ip, 4), false));
+    it(`does NOT block ${ip} (public)`, () => assert.equal(isBlockedIp(ip, 4), false));
   }
 
-  test('a malformed IPv4 address is blocked for safety (fail closed)', () => {
+  it('a malformed IPv4 address is blocked for safety (fail closed)', () => {
     assert.equal(isBlockedIp('not-an-ip', 4), true);
   });
 
   describe('IPv6', () => {
-    test('blocks loopback/link-local/ULA', () => {
+    it('blocks loopback/link-local/ULA', () => {
       assert.equal(isBlockedIp('::1', 6), true);
       assert.equal(isBlockedIp('fe80::1', 6), true);
       assert.equal(isBlockedIp('fc00::1', 6), true);
       assert.equal(isBlockedIp('fd12::1', 6), true);
     });
 
-    test('does not block public IPv6', () => {
+    it('does not block public IPv6', () => {
       assert.equal(isBlockedIp('2606:4700:4700::1111', 6), false);
     });
 
-    test('unwraps an IPv4-mapped IPv6 (::ffff:a.b.c.d) and validates the v4 part', () => {
+    it('unwraps an IPv4-mapped IPv6 (::ffff:a.b.c.d) and validates the v4 part', () => {
       assert.equal(isBlockedIp('::ffff:127.0.0.1', 6), true);
       assert.equal(isBlockedIp('::ffff:8.8.8.8', 6), false);
     });
@@ -67,13 +67,13 @@ describe('isBlockedIp — SSRF protection', () => {
 describe('isBlockedIp — IPv4 mapped into IPv6', () => {
   // URL normalises [::ffff:127.0.0.1] to the hex form, which is the one a
   // check on the host of a parsed URL actually sees
-  test('blocks the hex form of a mapped private address', () => {
+  it('blocks the hex form of a mapped private address', () => {
     assert.equal(isBlockedIp('::ffff:7f00:1', 6), true); // 127.0.0.1
     assert.equal(isBlockedIp('::ffff:a00:5', 6), true); // 10.0.0.5
     assert.equal(isBlockedIp('::ffff:a9fe:a9fe', 6), true); // 169.254.169.254
   });
 
-  test('allows the hex form of a mapped public address', () => {
+  it('allows the hex form of a mapped public address', () => {
     assert.equal(isBlockedIp('::ffff:808:808', 6), false); // 8.8.8.8
   });
 });
@@ -93,16 +93,16 @@ describe('isBlockedIp — IPv6 special-purpose ranges', () => {
     ['ff00::/8 (multicast)', 'ff00::', 'ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff', null, null],
   ];
   for (const [name, first, last, below, above] of ranges) {
-    test(`blocks the first and last address of ${name}`, () => {
+    it(`blocks the first and last address of ${name}`, () => {
       assert.equal(isBlockedIp(first, 6), true, first);
       assert.equal(isBlockedIp(last, 6), true, last);
     });
     for (const outside of [below, above]) {
-      if (outside) test(`does not block ${outside}, just outside ${name}`, () => assert.equal(isBlockedIp(outside, 6), false));
+      if (outside) it(`does not block ${outside}, just outside ${name}`, () => assert.equal(isBlockedIp(outside, 6), false));
     }
   }
 
-  test('fe00::/9, between fc00::/7 and fe80::/10, is not special-purpose', () => {
+  it('fe00::/9, between fc00::/7 and fe80::/10, is not special-purpose', () => {
     assert.equal(isBlockedIp('fe7f:ffff:ffff:ffff:ffff:ffff:ffff:ffff', 6), false);
   });
 
@@ -119,31 +119,31 @@ describe('isBlockedIp — IPv6 special-purpose ranges', () => {
       ['IPv4-mapped ::ffff:0:0/96', '::ffff:808:808', '8.8.8.8', false],
     ];
     for (const [range, ip, v4, blocked] of cases) {
-      test(`${range}: ${ip} (${v4}) is ${blocked ? 'blocked' : 'allowed'}`, () => assert.equal(isBlockedIp(ip, 6), blocked));
+      it(`${range}: ${ip} (${v4}) is ${blocked ? 'blocked' : 'allowed'}`, () => assert.equal(isBlockedIp(ip, 6), blocked));
     }
 
-    test('NAT64 boundary: the address after 64:ff9b::/96 is not unwrapped', () => {
+    it('NAT64 boundary: the address after 64:ff9b::/96 is not unwrapped', () => {
       assert.equal(isBlockedIp('64:ff9b:0:0:0:1::', 6), false);
       assert.equal(isBlockedIp('64:ff9a:ffff:ffff:ffff:ffff:ffff:ffff', 6), false);
     });
 
-    test('6to4 boundary: the addresses around 2002::/16 are not unwrapped', () => {
+    it('6to4 boundary: the addresses around 2002::/16 are not unwrapped', () => {
       assert.equal(isBlockedIp('2001:ffff:7f00:1::1', 6), false);
       assert.equal(isBlockedIp('2003:7f00:1::1', 6), false);
     });
   });
 
-  test('a zone id does not hide a link-local address', () => {
+  it('a zone id does not hide a link-local address', () => {
     assert.equal(isBlockedIp('fe80::1%eth0', 6), true);
     assert.equal(isBlockedIp('fe90::1%25eth0', 6), true);
   });
 
-  test('a malformed IPv6 address is blocked for safety (fail closed)', () => {
+  it('a malformed IPv6 address is blocked for safety (fail closed)', () => {
     assert.equal(isBlockedIp('not-an-ip', 6), true);
     assert.equal(isBlockedIp('1:2:3:4:5:6:7:8:9', 6), true);
   });
 
-  test('ordinary public IPv6 is still allowed', () => {
+  it('ordinary public IPv6 is still allowed', () => {
     assert.equal(isBlockedIp('2001:4860:4860::8888', 6), false);
     assert.equal(isBlockedIp('2a03:2880:f12f:83:face:b00c:0:25de', 6), false);
   });

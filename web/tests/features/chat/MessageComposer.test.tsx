@@ -113,7 +113,7 @@ describe('MessageComposer', () => {
     expect(sendButton).toHaveClass('bg-primary');
   });
 
-  it('"+" opens the Adicionar menu; "Anexar arquivos" opens the general file picker', async () => {
+  it('"+" opens the Add menu; "Attach files" opens the general file picker', async () => {
     const user = userEvent.setup();
     const { container } = renderWithRoom(<MessageComposer conversationId="conv-1" />, { state: joinedState });
     const clicked: HTMLInputElement[] = [];

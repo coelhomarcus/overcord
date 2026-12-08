@@ -58,7 +58,7 @@ describe('TextPreviewCard', () => {
     expect(screen.getByRole('button', { name: /Mostrar menos/ })).toBeInTheDocument();
   });
 
-  it('shows "Baixar pra ver tudo" only when truncated', async () => {
+  it('shows "Download to see everything" only when truncated', async () => {
     mockFetchOnce({ previewable: true, content: 'just a piece', truncated: true, totalSize: 999999, language: 'text' });
     render(<TextPreviewCard attachment={{ id: 'txt-id', name: 'log.txt', mime: 'text/plain', size: 999999 }} />);
 

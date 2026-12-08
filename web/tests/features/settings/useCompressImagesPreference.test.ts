@@ -6,11 +6,11 @@ beforeEach(() => {
 });
 
 describe('loadCompressImages / saveCompressImages', () => {
-  it('sem nada salvo, default e true (comprimir ligado)', () => {
+  it('defaults to true (compression on) when nothing is saved', () => {
     expect(loadCompressImages()).toBe(true);
   });
 
-  it('save/load faz round-trip', () => {
+  it('round-trips through save and load', () => {
     saveCompressImages(false);
     expect(loadCompressImages()).toBe(false);
     saveCompressImages(true);

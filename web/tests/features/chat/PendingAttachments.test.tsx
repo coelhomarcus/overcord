@@ -22,13 +22,13 @@ describe('PendingAttachments', () => {
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '62');
   });
 
-  it('document ready on the server shows "Arquivo carregado" and hides the bar, without turning into a sent message', () => {
+  it('document ready on the server shows "File uploaded" and hides the bar, without turning into a sent message', () => {
     render(<PendingAttachments attachments={[attachment({ progress: 1 })]} />);
     expect(screen.getByText('Arquivo carregado')).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
-  it('document with a failure shows "Falhou" and not the progress bar', () => {
+  it('document with a failure shows "Failed" and not the progress bar', () => {
     render(<PendingAttachments attachments={[attachment({ progress: 0.3, failed: true })]} />);
     expect(screen.getByText('Falhou')).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();

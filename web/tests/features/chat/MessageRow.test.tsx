@@ -301,7 +301,7 @@ describe('MessageRow — reply reference', () => {
 });
 
 describe('MessageRow — quick reactions', () => {
-  it('opening "Reagir" shows the quick set, without mounting the full picker', async () => {
+  it('opening "React" shows the quick set, without mounting the full picker', async () => {
     const user = userEvent.setup();
     renderWithRoom(
       <MessageRow message={makeMessage()} showHeader highlighted={false} allUsers={new Map()} mentionLookup={new Map()} onOpenProfile={noop} onReply={noop} onJumpTo={noop} />
@@ -342,7 +342,7 @@ describe('MessageRow — quick reactions', () => {
     expect(screen.queryByRole('button', { name: 'Reagir com 👍' })).not.toBeInTheDocument();
   });
 
-  it('the "Ações" menu only offers "Ver todas as reações" when the message has any', async () => {
+  it('the "Actions" menu only offers "View all reactions" when the message has any', async () => {
     const user = userEvent.setup();
     renderWithRoom(
       <MessageRow message={makeMessage()} showHeader highlighted={false} allUsers={new Map()} mentionLookup={new Map()} onOpenProfile={noop} onReply={noop} onJumpTo={noop} />
@@ -351,7 +351,7 @@ describe('MessageRow — quick reactions', () => {
     expect(screen.queryByText('Ver todas as reações')).not.toBeInTheDocument();
   });
 
-  it('"Ver todas as reações" opens the dialog with the right conversation and message', async () => {
+  it('"View all reactions" opens the dialog with the right conversation and message', async () => {
     const user = userEvent.setup();
     const openReactionParticipants = vi.fn();
     renderWithRoom(
@@ -365,7 +365,7 @@ describe('MessageRow — quick reactions', () => {
 });
 
 describe('MessageRow — copy text', () => {
-  it('"Copiar texto" copies the message and announces it, since the menu closes', async () => {
+  it('"Copy text" copies the message and announces it, since the menu closes', async () => {
     const user = userEvent.setup();
     renderWithRoom(
       <MessageRow message={makeMessage()} showHeader highlighted={false} allUsers={new Map()} mentionLookup={new Map()} onOpenProfile={noop} onReply={noop} onJumpTo={noop} />
@@ -423,14 +423,14 @@ describe('MessageRow — reporting', () => {
     { state },
   );
 
-  it('offers Denunciar on another person\'s message', async () => {
+  it('offers Report on another person\'s message', async () => {
     const user = userEvent.setup();
     row(makeMessage({ id: 'user-2' }));
     await user.click(screen.getAllByRole('button', { name: 'Denunciar' })[0]);
     expect(await screen.findByRole('dialog')).toHaveTextContent('Denunciar mensagem');
   });
 
-  it('does not offer Denunciar on your own message or on an invitation card', () => {
+  it('does not offer Report on your own message or on an invitation card', () => {
     const { unmount } = row(makeMessage({ id: 'user-1' }));
     expect(screen.queryByRole('button', { name: 'Denunciar' })).not.toBeInTheDocument();
     unmount();

@@ -491,9 +491,6 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       case 'invitation-updated':
         chatMessages.onInvitationUpdated(m);
         break;
-      case 'chat-attachment-added':
-        chatMessages.onChatAttachmentAdded(m);
-        break;
       case 'chat-reaction-updated':
         chatMessages.onChatReactionUpdated(m);
         break;

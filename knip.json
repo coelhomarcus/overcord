@@ -39,17 +39,6 @@
         "src/**/*.{ts,tsx,css}",
         "tests/**/*.{ts,tsx}"
       ]
-    },
-    "e2e": {
-      "ignoreDependencies": [
-        "livekit-client"
-      ],
-      "entry": [
-        "specs/**/*.spec.ts"
-      ],
-      "project": [
-        "**/*.ts"
-      ]
     }
   }
 }
