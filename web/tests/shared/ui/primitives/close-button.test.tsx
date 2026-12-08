@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { CloseButton } from '@/shared/ui/primitives/close-button';
 
 describe('CloseButton', () => {
-  it('calls onClick and is named "Fechar" by default', async () => {
+  it('calls onClick and is named "Close" by default', async () => {
     const onClick = vi.fn();
     render(<CloseButton onClick={onClick} />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Fechar' }));

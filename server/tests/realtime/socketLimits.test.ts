@@ -1,4 +1,4 @@
-import { test, describe } from 'node:test';
+import { it, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { ACTION_LIMITS, handlers } from '../../src/realtime/socket.js';
 
@@ -7,12 +7,12 @@ import { ACTION_LIMITS, handlers } from '../../src/realtime/socket.js';
 const UNLIMITED = new Set(['deafened', 'mic-state', 'camera', 'screen-share', 'speaking', 'leave']);
 
 describe('socket action limits', () => {
-  test('every event in the handler table is limited or deliberately left out', () => {
+  it('every event in the handler table is limited or deliberately left out', () => {
     const missing = Object.keys(handlers).filter((event) => !ACTION_LIMITS[event] && !UNLIMITED.has(event));
     assert.deepEqual(missing, []);
   });
 
-  test('no limit names an event nobody handles', () => {
+  it('no limit names an event nobody handles', () => {
     const unknown = Object.keys(ACTION_LIMITS).filter((event) => !handlers[event]);
     assert.deepEqual(unknown, []);
   });

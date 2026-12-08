@@ -1,4 +1,4 @@
-import { test, describe, before, after } from 'node:test';
+import { it, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -38,7 +38,7 @@ describe('requestSafe', () => {
   });
   after(() => { server.close(); });
 
-  test('hands the response to the handler together with the url it ended on', async () => {
+  it('hands the response to the handler together with the url it ended on', async () => {
     const out = await requestSafe<{ body: string; finalUrl: string }>(`${base}/hello`, 3, 'text/plain', (res, finalUrl, resolve, reject) => {
       readBody(res, (body) => resolve({ body, finalUrl }), reject);
     }, allowLoopback);
@@ -46,19 +46,19 @@ describe('requestSafe', () => {
     assert.equal(out.finalUrl, `${base}/hello`);
   });
 
-  test('follows redirects and reports the final url', async () => {
+  it('follows redirects and reports the final url', async () => {
     const out = await requestSafe<string>(`${base}/a`, 3, '*/*', (res, finalUrl, resolve) => { res.resume(); resolve(finalUrl); }, allowLoopback);
     assert.equal(out, `${base}/hello`);
   });
 
-  test('gives up after too many redirects', async () => {
+  it('gives up after too many redirects', async () => {
     await assert.rejects(
       requestSafe(`${base}/loop`, 3, '*/*', (res, _u, resolve) => { res.resume(); resolve('x'); }, allowLoopback),
       /redirecionamentos demais/,
     );
   });
 
-  test('rejects an error status before the handler runs', async () => {
+  it('rejects an error status before the handler runs', async () => {
     let called = false;
     await assert.rejects(
       requestSafe(`${base}/gone`, 3, '*/*', (res, _u, resolve) => { called = true; res.resume(); resolve('x'); }, allowLoopback),
@@ -67,11 +67,11 @@ describe('requestSafe', () => {
     assert.equal(called, false);
   });
 
-  test('rejects anything but http(s)', async () => {
+  it('rejects anything but http(s)', async () => {
     await assert.rejects(requestSafe('file:///etc/passwd', 3, '*/*', () => {}, allowLoopback), /protocolo não suportado/);
   });
 
-  test('with the default lookup, refuses a hostname that resolves to a private address', async () => {
+  it('with the default lookup, refuses a hostname that resolves to a private address', async () => {
     await assert.rejects(
       requestSafe(`${base}/hello`, 3, '*/*', (res, _u, resolve) => { res.resume(); resolve('x'); }),
       /destino bloqueado/,
@@ -82,7 +82,7 @@ describe('requestSafe', () => {
   // address has to be checked before connecting or the guard is skipped.
   const port = () => new URL(base).port;
   for (const host of ['127.0.0.1', '[::1]', '[::ffff:7f00:1]', '10.0.0.5', '169.254.169.254']) {
-    test(`refuses an IP-literal url (${host}) without ever connecting`, async () => {
+    it(`refuses an IP-literal url (${host}) without ever connecting`, async () => {
       await assert.rejects(
         requestSafe(`http://${host}:${port()}/hello`, 3, '*/*', (res, _u, resolve) => { res.resume(); resolve('reached'); }, allowLoopback),
         /destino bloqueado/,
@@ -90,7 +90,7 @@ describe('requestSafe', () => {
     });
   }
 
-  test('also refuses a redirect that points at an IP literal', async () => {
+  it('also refuses a redirect that points at an IP literal', async () => {
     const hop = http.createServer((_req, res) => { res.writeHead(302, { location: `http://127.0.0.1:${port()}/hello` }); res.end(); });
     await new Promise<void>((resolve) => hop.listen(0, '127.0.0.1', resolve));
     try {

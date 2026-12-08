@@ -141,7 +141,7 @@ describe('UsernameSettings', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Senha incorreta.');
   });
 
-  it('Redefinir puts the current name back', async () => {
+  it('Reset puts the current name back', async () => {
     const user = userEvent.setup();
     renderSettings();
     await editTo(user, 'ana.lima');

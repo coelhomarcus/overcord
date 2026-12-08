@@ -1,4 +1,4 @@
-import { test, describe, afterEach, beforeEach } from 'node:test';
+import { it, describe, afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AppSocket, Participant } from '../../../src/types.js';
 import {
@@ -85,7 +85,7 @@ afterEach(() => {
 const uid = (name: string) => `${name}-${Math.random()}`;
 
 describe('loading the saved status', () => {
-  test('an invisible account is connected but not visibly online', async () => {
+  it('an invisible account is connected but not visibly online', async () => {
     const alice = uid('alice');
     mem.rows.set(alice, { status: 'invisible', customStatus: null });
     await connect(alice);
@@ -95,7 +95,7 @@ describe('loading the saved status', () => {
     assert.equal(visiblePresenceOf(alice), null);
   });
 
-  test('an expired custom status is dropped on load and cleared in storage', async () => {
+  it('an expired custom status is dropped on load and cleared in storage', async () => {
     const alice = uid('alice');
     mem.rows.set(alice, { status: 'dnd', customStatus: { emoji: '🎮', text: 'old', expiresAt: new Date(Date.now() - 1000).toISOString() } });
     await connect(alice);
@@ -106,7 +106,7 @@ describe('loading the saved status', () => {
     assert.deepEqual(mem.rows.get(alice), { status: 'dnd', customStatus: null });
   });
 
-  test('the last connection leaving forgets the in-memory status', async () => {
+  it('the last connection leaving forgets the in-memory status', async () => {
     const alice = uid('alice');
     mem.rows.set(alice, { status: 'invisible', customStatus: null });
     const { p } = await connect(alice);
@@ -116,7 +116,7 @@ describe('loading the saved status', () => {
     assert.equal(hasAccountStatus(alice), false);
   });
 
-  test('a new connection that evicts a closed one keeps the status', async () => {
+  it('a new connection that evicts a closed one keeps the status', async () => {
     const alice = uid('alice');
     mem.rows.set(alice, { status: 'dnd', customStatus: null });
     const first = await connect(alice);
@@ -131,7 +131,7 @@ describe('loading the saved status', () => {
 });
 
 describe('presence-set', () => {
-  test('saves the status, tells peers and the account’s other tabs', async () => {
+  it('saves the status, tells peers and the account’s other tabs', async () => {
     const alice = uid('alice');
     const bob = uid('bob');
     const a1 = await connect(alice);
@@ -147,7 +147,7 @@ describe('presence-set', () => {
     assert.deepEqual(messages(a1.socket, 'presence-result'), [{ t: 'presence-result', requestId: 'r1', ok: true }]);
   });
 
-  test('changing only the custom status keeps the chosen status', async () => {
+  it('changing only the custom status keeps the chosen status', async () => {
     const alice = uid('alice');
     mem.rows.set(alice, { status: 'idle', customStatus: null });
     const a = await connect(alice);
@@ -159,7 +159,7 @@ describe('presence-set', () => {
     assert.deepEqual(getAccountStatus(alice), { status: 'idle', customStatus: null });
   });
 
-  test('an unknown status is refused without saving', async () => {
+  it('an unknown status is refused without saving', async () => {
     const alice = uid('alice');
     const a = await connect(alice);
 
@@ -168,7 +168,7 @@ describe('presence-set', () => {
     assert.deepEqual(messages(a.socket, 'presence-result'), [{ t: 'presence-result', requestId: 'r', ok: false }]);
   });
 
-  test('a failed save changes nothing anyone can see', async () => {
+  it('a failed save changes nothing anyone can see', async () => {
     const alice = uid('alice');
     const bob = uid('bob');
     const a = await connect(alice);
@@ -184,7 +184,7 @@ describe('presence-set', () => {
 });
 
 describe('invisible', () => {
-  test('turning invisible looks like going offline to peers, not to the account itself', async () => {
+  it('turning invisible looks like going offline to peers, not to the account itself', async () => {
     const alice = uid('alice');
     const bob = uid('bob');
     const a = await connect(alice);
@@ -199,7 +199,7 @@ describe('invisible', () => {
     assert.equal(listVisibleOnlineUserIds().includes(alice), false);
   });
 
-  test('live updates of a hidden connection stay with its own account', async () => {
+  it('live updates of a hidden connection stay with its own account', async () => {
     const alice = uid('alice');
     const bob = uid('bob');
     mem.rows.set(alice, { status: 'invisible', customStatus: null });
@@ -213,7 +213,7 @@ describe('invisible', () => {
     assert.equal(messages(a2.socket, 'participant-updated').length, 1);
   });
 
-  test('an invisible account shows up in the call it joins, and only while in it', async () => {
+  it('an invisible account shows up in the call it joins, and only while in it', async () => {
     const alice = uid('alice');
     const bob = uid('bob');
     mem.rows.set(alice, { status: 'invisible', customStatus: null });
@@ -230,7 +230,7 @@ describe('invisible', () => {
     assert.deepEqual(messages(b.socket, 'participant-left'), [{ t: 'participant-left', id: a.p.id }]);
   });
 
-  test('leaving while invisible does not announce going offline', async () => {
+  it('leaving while invisible does not announce going offline', async () => {
     const alice = uid('alice');
     const bob = uid('bob');
     mem.rows.set(alice, { status: 'invisible', customStatus: null });
@@ -242,7 +242,7 @@ describe('invisible', () => {
     assert.equal(messages(b.socket, 'participant-left').length, 0);
   });
 
-  test('coming back from invisible announces the connection, the status, then online', async () => {
+  it('coming back from invisible announces the connection, the status, then online', async () => {
     const alice = uid('alice');
     const bob = uid('bob');
     mem.rows.set(alice, { status: 'invisible', customStatus: null });
@@ -257,7 +257,7 @@ describe('invisible', () => {
 });
 
 describe('automatic idle', () => {
-  test('an online account is idle only while every connection is idle', async () => {
+  it('an online account is idle only while every connection is idle', async () => {
     const alice = uid('alice');
     const bob = uid('bob');
     const a1 = await connect(alice);
@@ -278,7 +278,7 @@ describe('automatic idle', () => {
     assert.equal(messages(b.socket, 'presence-status').at(-1)?.status, 'online');
   });
 
-  test('do not disturb is not replaced by idle', async () => {
+  it('do not disturb is not replaced by idle', async () => {
     const alice = uid('alice');
     mem.rows.set(alice, { status: 'dnd', customStatus: null });
     const a = await connect(alice);
@@ -289,7 +289,7 @@ describe('automatic idle', () => {
 });
 
 describe('custom status expiry', () => {
-  test('the server clears an expired custom status and tells everyone', async () => {
+  it('the server clears an expired custom status and tells everyone', async () => {
     const alice = uid('alice');
     const bob = uid('bob');
     const a = await connect(alice);

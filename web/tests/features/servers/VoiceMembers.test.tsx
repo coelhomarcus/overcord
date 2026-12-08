@@ -292,7 +292,7 @@ describe('VoiceMembers — watching a live share', () => {
     expect(openCall).toHaveBeenCalledWith('v1', { watchScreenOf: 'p-bea' });
   });
 
-  it('the preview has "Assistir" over the still, which does the same and closes the preview', async () => {
+  it('the preview has "Watch" over the still, which does the same and closes the preview', async () => {
     const { openCall } = renderList({ participants: [streaming] });
     const user = userEvent.setup();
     await user.hover(within(row('Bea')).getByText('Ao vivo'));
@@ -304,7 +304,7 @@ describe('VoiceMembers — watching a live share', () => {
     await vi.waitFor(() => expect(screen.queryByRole('img', { name: 'Tela de Bea' })).not.toBeInTheDocument());
   });
 
-  it('"Assistir" stays offered when the still is unavailable', async () => {
+  it('"Watch" stays offered when the still is unavailable', async () => {
     const { openCall } = renderList({ participants: [streaming] });
     const user = userEvent.setup();
     await user.hover(within(row('Bea')).getByText('Ao vivo'));
@@ -333,7 +333,7 @@ describe('VoiceMembers — watching a live share', () => {
     expect(openCall).toHaveBeenCalledWith('v1', { watchScreenOf: 'p-bea' });
   });
 
-  it('the member menu (right click, long press, "more actions") offers "Assistir à transmissão"', async () => {
+  it('the member menu (right click, long press, "more actions") offers "Watch stream"', async () => {
     const { openCall } = renderList({ participants: [streaming] });
     fireEvent.contextMenu(row('Bea'));
     await userEvent.setup().click(await screen.findByRole('menuitem', { name: 'Assistir à transmissão' }));

@@ -43,7 +43,7 @@ describe('FriendsPage', () => {
     expect(screen.queryByText(/Não foi possível carregar/)).not.toBeInTheDocument();
   });
 
-  it('a load failure shows an error with "Tentar de novo" (and reloads)', async () => {
+  it('a load failure shows an error with "Try again" (and reloads)', async () => {
     const user = userEvent.setup();
     mocked.fetchFriends.mockRejectedValueOnce(new Error('rede')).mockResolvedValueOnce(page(ana));
     renderSocial(<FriendsPage onOpenProfile={vi.fn()} />, { room: { state: me } });

@@ -1,4 +1,4 @@
-import { describe, test } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { allowedGroupMentions, groupMentionColumns, groupMentionRecipients } from '../../../src/modules/messages/groupMentions.js';
 
@@ -14,24 +14,24 @@ const roles = [
 const text = `@everyone @here <@&${OPEN}> <@&${CLOSED}> <@&${EVERYONE_ROLE}> <@&${OTHER_SERVER}>`;
 
 describe('allowedGroupMentions', () => {
-  test('without MENTION_EVERYONE only mentionable roles notify', () => {
+  it('without MENTION_EVERYONE only mentionable roles notify', () => {
     assert.deepEqual(allowedGroupMentions(text, roles, false), { everyone: false, here: false, roleIds: [OPEN] });
   });
 
-  test('with it, @everyone, @here and every role of the server do', () => {
+  it('with it, @everyone, @here and every role of the server do', () => {
     assert.deepEqual(allowedGroupMentions(text, roles, true), { everyone: true, here: true, roleIds: [OPEN, CLOSED] });
   });
 
-  test('never the @everyone role itself, nor a role of another server', () => {
+  it('never the @everyone role itself, nor a role of another server', () => {
     const { roleIds } = allowedGroupMentions(`<@&${EVERYONE_ROLE}> <@&${OTHER_SERVER}>`, roles, true);
     assert.deepEqual(roleIds, []);
   });
 
-  test('a group inside code is text', () => {
+  it('a group inside code is text', () => {
     assert.deepEqual(allowedGroupMentions('`@everyone`', roles, true), { everyone: false, here: false, roleIds: [] });
   });
 
-  test('is stored as one flag for @everyone and @here, and the roles or null', () => {
+  it('is stored as one flag for @everyone and @here, and the roles or null', () => {
     assert.deepEqual(groupMentionColumns({ everyone: false, here: true, roleIds: [] }), { mentionEveryone: true, mentionRoleIds: null });
     assert.deepEqual(groupMentionColumns({ everyone: false, here: false, roleIds: [OPEN] }), { mentionEveryone: false, mentionRoleIds: [OPEN] });
   });
@@ -43,17 +43,17 @@ describe('groupMentionRecipients', () => {
   const roleIdsOf = (userId: string) => held[userId] ?? [];
   const online = (userId: string) => userId === 'b' || userId === 'c';
 
-  test('@everyone reaches every viewer', () => {
+  it('@everyone reaches every viewer', () => {
     assert.deepEqual(groupMentionRecipients(viewers, { everyone: true, here: false, roleIds: [] }, roleIdsOf, online), viewers);
   });
 
-  test('@here reaches the online ones, a role its holders, together their union', () => {
+  it('@here reaches the online ones, a role its holders, together their union', () => {
     assert.deepEqual(groupMentionRecipients(viewers, { everyone: false, here: true, roleIds: [] }, roleIdsOf, online), ['b', 'c']);
     assert.deepEqual(groupMentionRecipients(viewers, { everyone: false, here: false, roleIds: [OPEN] }, roleIdsOf, online), ['a', 'd']);
     assert.deepEqual(groupMentionRecipients(viewers, { everyone: false, here: true, roleIds: [OPEN] }, roleIdsOf, online), ['a', 'b', 'c', 'd']);
   });
 
-  test('no groups reach nobody', () => {
+  it('no groups reach nobody', () => {
     assert.deepEqual(groupMentionRecipients(viewers, { everyone: false, here: false, roleIds: [] }, roleIdsOf, online), []);
   });
 });

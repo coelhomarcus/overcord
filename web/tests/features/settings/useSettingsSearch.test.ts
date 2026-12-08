@@ -19,13 +19,13 @@ describe('useSettingsSearch', () => {
     expect(result.current.results).toEqual([]);
   });
 
-  it('"camera" (no accent) finds the video section through its synonym "câmera"', () => {
+  it('"camera" (no accent) finds the video section through its Portuguese synonym "câmera"', () => {
     const { result } = renderHook(() => useSettingsSearch());
     act(() => result.current.setQuery('camera'));
     expect(titles(result.current.results)).toContain('Vídeo');
   });
 
-  it('"12 horas" finds the time format, under Aparência', () => {
+  it('"12 horas" finds the time format, under Appearance', () => {
     const { result } = renderHook(() => useSettingsSearch());
     act(() => result.current.setQuery('12 horas'));
     const found = result.current.results.find((r) => r.title === 'Formato de tempo');
@@ -33,7 +33,7 @@ describe('useSettingsSearch', () => {
     expect(found?.entry).toMatchObject({ categoryId: 'appearance', sectionId: 'time-format' });
   });
 
-  it('"som" finds Sons and/or Alto-falante', () => {
+  it('"som" finds Sounds and/or Speaker', () => {
     const { result } = renderHook(() => useSettingsSearch());
     act(() => result.current.setQuery('som'));
     const found = titles(result.current.results);

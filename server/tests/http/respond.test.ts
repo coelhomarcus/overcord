@@ -1,4 +1,4 @@
-import { test, describe } from 'node:test';
+import { it, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { sendJson, sendError, jsonBody } from '../../src/http/respond.js';
 import type { FastifyReply } from 'fastify';
@@ -16,7 +16,7 @@ function fakeReply(acceptLanguage?: string) {
 }
 
 describe('sendJson', () => {
-  test('sets status, Cache-Control: no-store, and the sent body', () => {
+  it('sets status, Cache-Control: no-store, and the sent body', () => {
     const { reply, calls } = fakeReply();
     sendJson(reply, 201, { ok: true });
     assert.equal(calls.status, 201);
@@ -26,14 +26,14 @@ describe('sendJson', () => {
 });
 
 describe('sendError', () => {
-  test('wraps code/message in the { error: { code, message } } format', () => {
+  it('wraps code/message in the { error: { code, message } } format', () => {
     const { reply, calls } = fakeReply();
     sendError(reply, 404, 'not_found', 'Route not found.');
     assert.equal(calls.status, 404);
     assert.deepEqual(calls.body, { error: { code: 'not_found', message: 'Route not found.' } });
   });
 
-  test('localizes the message and keeps the error code and extra data', () => {
+  it('localizes the message and keeps the error code and extra data', () => {
     const { reply, calls } = fakeReply('pt-BR;q=0.5, en-US;q=0.9');
     sendError(reply, 413, 'file_too_large', 'Esse arquivo passa do limite de 8 MB.', { maxBytes: 8_388_608 });
     assert.equal(calls.headers['Content-Language'], 'en');
@@ -44,7 +44,7 @@ describe('sendError', () => {
 });
 
 describe('jsonBody', () => {
-  test('a valid object passes through', () => {
+  it('a valid object passes through', () => {
     assert.deepEqual(jsonBody({ a: 1 }), { a: 1 });
   });
 
@@ -53,12 +53,12 @@ describe('jsonBody', () => {
   // keep rejecting it to preserve the old readJsonBody's behavior (which
   // only accepted an object).
   for (const bad of [null, undefined, [], [1, 2], 'text', 42, true]) {
-    test(`rejects a body that is not an object: ${JSON.stringify(bad)}`, () => {
+    it(`rejects a body that is not an object: ${JSON.stringify(bad)}`, () => {
       assert.throws(() => jsonBody(bad), /Corpo deve ser um objeto JSON/);
     });
   }
 
-  test('thrown error has statusCode 400 and code invalid_json (so the global setErrorHandler formats it correctly)', () => {
+  it('thrown error has statusCode 400 and code invalid_json (so the global setErrorHandler formats it correctly)', () => {
     try {
       jsonBody(null);
       assert.fail('should have thrown');

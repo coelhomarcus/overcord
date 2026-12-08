@@ -1,4 +1,4 @@
-import { test, describe, before, after, mock } from 'node:test';
+import { it, describe, before, after, mock } from 'node:test';
 import http from 'node:http';
 import type { AddressInfo, LookupFunction } from 'node:net';
 import sharp from 'sharp';
@@ -10,31 +10,31 @@ import { setMediaProxyKey } from '../../../src/modules/media-proxy/mediaProxyUrl
 import { allowLoopback as loopback, startPageServer } from '../../fixtures/pageServerFixture.js';
 
 describe('safeResolve', () => {
-  test('resolves a relative URL against the base', () => {
+  it('resolves a relative URL against the base', () => {
     assert.equal(safeResolve('/img/thumb.png', 'https://example.com/pagina'), 'https://example.com/img/thumb.png');
   });
 
-  test('keeps an absolute http(s) URL as-is', () => {
+  it('keeps an absolute http(s) URL as-is', () => {
     assert.equal(safeResolve('https://cdn.example.com/v.mp4', 'https://example.com'), 'https://cdn.example.com/v.mp4');
   });
 
-  test('rejects dangerous schemes (javascript:, data:) — never lets this become an img/video src', () => {
+  it('rejects dangerous schemes (javascript:, data:) — never lets this become an img/video src', () => {
     assert.equal(safeResolve('javascript:alert(1)', 'https://example.com'), null);
     assert.equal(safeResolve('data:text/html,<script>', 'https://example.com'), null);
   });
 
-  test('null/empty return null without trying to resolve', () => {
+  it('null/empty return null without trying to resolve', () => {
     assert.equal(safeResolve(null, 'https://example.com'), null);
     assert.equal(safeResolve('', 'https://example.com'), null);
   });
 
-  test('an invalid base (no http/https protocol to anchor on) returns null', () => {
+  it('an invalid base (no http/https protocol to anchor on) returns null', () => {
     assert.equal(safeResolve('/img.png', 'not-a-valid-base'), null);
   });
 });
 
 describe('isRateLimited', () => {
-  test(`allows exactly ${RATE_LIMIT_MAX} calls in the window, blocks the next one`, () => {
+  it(`allows exactly ${RATE_LIMIT_MAX} calls in the window, blocks the next one`, () => {
     const userId = `user-${Math.random()}`;
     for (let i = 0; i < RATE_LIMIT_MAX; i++) {
       assert.equal(isRateLimited(userId), false, `call ${i + 1} should pass`);
@@ -42,7 +42,7 @@ describe('isRateLimited', () => {
     assert.equal(isRateLimited(userId), true);
   });
 
-  test('each user has their own counter — one flooding does not affect the other', () => {
+  it('each user has their own counter — one flooding does not affect the other', () => {
     const userA = `user-a-${Math.random()}`;
     const userB = `user-b-${Math.random()}`;
     for (let i = 0; i < RATE_LIMIT_MAX; i++) isRateLimited(userA);
@@ -52,11 +52,11 @@ describe('isRateLimited', () => {
 });
 
 describe('emptyResult', () => {
-  test('uses the hostname (without www.) as the fallback siteName', () => {
+  it('uses the hostname (without www.) as the fallback siteName', () => {
     assert.equal(emptyResult('https://www.example.com/pagina').siteName, 'example.com');
   });
 
-  test('a URL that fails to parse still returns a usable object', () => {
+  it('a URL that fails to parse still returns a usable object', () => {
     const r = emptyResult('not-a-valid-url');
     assert.equal(r.siteName, 'not-a-valid-url');
     assert.equal(r.title, null);
@@ -108,25 +108,25 @@ describe('fetchLinkPreviewData — image size', () => {
   });
   after(() => { server.close(); server.closeAllConnections(); });
 
-  test('measures the page image and returns its size', async () => {
+  it('measures the page image and returns its size', async () => {
     const out = (await fetchLinkPreviewData(`${base}/page`, 'size-user-1', allowLoopback))!;
     assert.equal(out.image, `${base}/img.png`);
     assert.equal(out.imageWidth, 900);
     assert.equal(out.imageHeight, 300);
   });
 
-  test('returns the size an EXIF-rotated image is displayed at', async () => {
+  it('returns the size an EXIF-rotated image is displayed at', async () => {
     const out = (await fetchLinkPreviewData(`${base}/page-rotated`, 'size-user-2', allowLoopback))!;
     assert.deepEqual([out.imageWidth, out.imageHeight], [64, 128]);
   });
 
-  test('a page without an image has no size', async () => {
+  it('a page without an image has no size', async () => {
     const out = (await fetchLinkPreviewData(`${base}/page-none`, 'size-user-3', allowLoopback))!;
     assert.equal(out.image, null);
     assert.deepEqual([out.imageWidth, out.imageHeight], [null, null]);
   });
 
-  test('keeps the image url when its size cannot be read (404, not an image)', async () => {
+  it('keeps the image url when its size cannot be read (404, not an image)', async () => {
     for (const [path, file] of [['page-missing', 'nope.png'], ['page-text', 'notes.txt']] as const) {
       const out = (await fetchLinkPreviewData(`${base}/${path}`, `size-user-${path}`, allowLoopback))!;
       assert.equal(out.image, `${base}/${file}`, path);
@@ -134,7 +134,7 @@ describe('fetchLinkPreviewData — image size', () => {
     }
   });
 
-  test('a url that is itself an image comes back as the image, with its size', async () => {
+  it('a url that is itself an image comes back as the image, with its size', async () => {
     const out = (await fetchLinkPreviewData(`${base}/img.png`, 'size-user-4', allowLoopback))!;
     assert.equal(out.image, `${base}/img.png`);
     assert.deepEqual([out.imageWidth, out.imageHeight], [900, 300]);
@@ -142,14 +142,14 @@ describe('fetchLinkPreviewData — image size', () => {
     assert.equal(out.siteName, 'localhost');
   });
 
-  test('an SVG is measured as the proxy draws it: its own proportions', async () => {
+  it('an SVG is measured as the proxy draws it: its own proportions', async () => {
     const out = (await fetchLinkPreviewData(`${base}/logo.svg`, 'size-user-svg', allowLoopback))!;
     assert.equal(out.image, `${base}/logo.svg`);
     assert.equal(out.imageWidth, out.imageHeight);
     assert.ok(out.imageWidth! > 0);
   });
 
-  test('a picture past the proxy cap has no size, and is not waited on to the end', async () => {
+  it('a picture past the proxy cap has no size, and is not waited on to the end', async () => {
     const started = Date.now();
     const out = (await fetchLinkPreviewData(`${base}/big.png`, 'size-user-5', allowLoopback))!;
     assert.equal(out.image, `${base}/big.png`);
@@ -157,13 +157,13 @@ describe('fetchLinkPreviewData — image size', () => {
     assert.ok(Date.now() - started < 5000, 'must not wait for the whole body');
   });
 
-  test('carries a placeholder of the picture', async () => {
+  it('carries a placeholder of the picture', async () => {
     const out = (await fetchLinkPreviewData(`${base}/page`, 'size-user-6', allowLoopback))!;
     assert.match(out.imagePlaceholder!, /^[A-Za-z0-9+/]+=*$/);
     assert.ok(Buffer.from(out.imagePlaceholder!, 'base64').length >= 5);
   });
 
-  test('emptyResult carries no size', () => {
+  it('emptyResult carries no size', () => {
     const out = emptyResult('https://example.com/x');
     assert.deepEqual([out.imageWidth, out.imageHeight], [null, null]);
   });
@@ -187,7 +187,7 @@ describe('fetchLinkPreviewData — one fetch per url at a time', () => {
   });
   after(() => { server.close(); server.closeAllConnections(); });
 
-  test('two callers asking for the same url at once share one fetch', async () => {
+  it('two callers asking for the same url at once share one fetch', async () => {
     const [a, b] = await Promise.all([
       fetchLinkPreviewData(`${base}/same`, 'dedupe-user-1', allowLoopback),
       fetchLinkPreviewData(`${base}/same`, 'dedupe-user-2', allowLoopback),
@@ -197,7 +197,7 @@ describe('fetchLinkPreviewData — one fetch per url at a time', () => {
     assert.deepEqual(b, a);
   });
 
-  test('joining a fetch under way does not count against the rate limit', async () => {
+  it('joining a fetch under way does not count against the rate limit', async () => {
     for (let i = 0; i < RATE_LIMIT_MAX; i++) isRateLimited('dedupe-user-3');
     const first = fetchLinkPreviewData(`${base}/joined`, 'dedupe-user-4', allowLoopback);
     // dedupe-user-3 is at its limit, but nothing new is fetched for it
@@ -210,7 +210,7 @@ describe('withProxiedImages', () => {
   before(() => setMediaProxyKey(crypto.randomBytes(32)));
   after(() => setMediaProxyKey(null));
 
-  test('sends the picture and the favicon through our proxy, and nothing else', () => {
+  it('sends the picture and the favicon through our proxy, and nothing else', () => {
     const stored = { ...emptyResult('https://example.com/post'), title: 'Post', image: 'https://example.com/og.png', video: 'https://example.com/v.mp4', favicon: 'http://example.com/favicon.ico' };
     const sent = withProxiedImages(stored);
     assert.match(sent.image!, /^\/api\/media-proxy\/preview\//);
@@ -225,7 +225,7 @@ describe('withProxiedImages — gallery', () => {
   before(() => setMediaProxyKey(crypto.randomBytes(32)));
   after(() => setMediaProxyKey(null));
 
-  test('proxies every picture of the gallery, and leaves a row without one as it was', () => {
+  it('proxies every picture of the gallery, and leaves a row without one as it was', () => {
     const sent = withProxiedImages({ ...emptyResult('https://example.com/post'), images: ['https://example.com/a.png', 'https://example.com/b.png'] });
     assert.equal(sent.images!.length, 2);
     for (const src of sent.images!) assert.match(src, /^\/api\/media-proxy\/preview\//);
@@ -249,7 +249,7 @@ describe('fetchLinkPreviewData — cache', () => {
   });
   after(() => { mock.timers.reset(); page.close(); });
 
-  test('a failure is null, kept for a minute, then tried again', async () => {
+  it('a failure is null, kept for a minute, then tried again', async () => {
     mock.timers.enable({ apis: ['Date'], now: Date.now() });
     try {
       assert.equal(await fetchLinkPreviewData(`${page.base}/flaky`, 'cache-user-1', loopback), null);
@@ -264,7 +264,7 @@ describe('fetchLinkPreviewData — cache', () => {
     }
   });
 
-  test('a preview with content is kept for hours', async () => {
+  it('a preview with content is kept for hours', async () => {
     mock.timers.enable({ apis: ['Date'], now: Date.now() });
     try {
       await fetchLinkPreviewData(`${page.base}/stable`, 'cache-user-2', loopback);
@@ -276,7 +276,7 @@ describe('fetchLinkPreviewData — cache', () => {
     }
   });
 
-  test('links that differ only in tracking parameters share one fetch, each keeping its own url', async () => {
+  it('links that differ only in tracking parameters share one fetch, each keeping its own url', async () => {
     const a = (await fetchLinkPreviewData(`${page.base}/tracked?utm_source=a`, 'cache-user-3', loopback))!;
     const b = (await fetchLinkPreviewData(`${page.base}/tracked?utm_source=b&fbclid=x`, 'cache-user-3', loopback))!;
     assert.equal(page.hits.get('/tracked'), 1);
@@ -301,7 +301,7 @@ describe('fetchLinkPreviewData — animated pictures', () => {
   });
   after(() => page.close());
 
-  test('marks an animated picture, and says nothing of a still one', async () => {
+  it('marks an animated picture, and says nothing of a still one', async () => {
     const moving = (await fetchLinkPreviewData(`${page.base}/moving`, 'animated-user-1', loopback))!;
     assert.equal(moving.imageAnimated, true);
     assert.deepEqual([moving.imageWidth, moving.imageHeight], [30, 20], 'one frame\'s size');

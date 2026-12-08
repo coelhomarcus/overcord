@@ -6,8 +6,8 @@ import { describe, it } from 'node:test';
 // Exercises migration and repair against a disposable database, including repeated runs and legacy rows. It builds its own
 // throwaway databases next to the one this suite runs in.
 
-describe('ensaio de migracao', () => {
-  it('passa inteiro: legado → portao → reparo → topo, migracao interrompida e banco vazio', async () => {
+describe('migration rehearsal', () => {
+  it('passes end to end: legacy → gate → repair → latest, an interrupted migration and an empty database', async () => {
     const script = path.join(import.meta.dirname, '..', '..', 'src', 'scripts', 'rehearseMigration.ts');
     const base = process.env.TEST_DATABASE_BASE_URL;
     assert.ok(base, 'TEST_DATABASE_BASE_URL is missing. Run with bun run test:integration.');

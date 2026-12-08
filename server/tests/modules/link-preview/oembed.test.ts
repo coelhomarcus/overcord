@@ -1,4 +1,4 @@
-import { after, before, describe, test } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { canonicalYoutubeUrl, createOembedResolver, OEMBED_PROVIDERS, previewFromOembed, providerFor } from '../../../src/modules/link-preview/oembed.js';
 import { canonicalUrl, runResolvers } from '../../../src/modules/link-preview/resolvers.js';
@@ -8,7 +8,7 @@ import { allowLoopback, startPageServer } from '../../fixtures/pageServerFixture
 const provider = (name: string) => OEMBED_PROVIDERS.find((p) => p.name === name)!;
 
 describe('canonicalYoutubeUrl', () => {
-  test('turns every form of a video link into one', () => {
+  it('turns every form of a video link into one', () => {
     const canonical = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
     for (const form of [
       'https://youtu.be/dQw4w9WgXcQ',
@@ -21,29 +21,29 @@ describe('canonicalYoutubeUrl', () => {
     ]) assert.equal(canonicalYoutubeUrl(new URL(form)).toString(), canonical, form);
   });
 
-  test('keeps the start time, in seconds', () => {
+  it('keeps the start time, in seconds', () => {
     assert.equal(canonicalYoutubeUrl(new URL('https://youtu.be/dQw4w9WgXcQ?t=1m30s')).toString(), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90');
     assert.equal(canonicalYoutubeUrl(new URL('https://www.youtube.com/watch?t=42&v=dQw4w9WgXcQ')).toString(), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42');
   });
 
-  test('leaves a page that is not a video alone', () => {
+  it('leaves a page that is not a video alone', () => {
     assert.equal(canonicalYoutubeUrl(new URL('https://www.youtube.com/@channel')).toString(), 'https://www.youtube.com/@channel');
   });
 });
 
 describe('canonicalUrl', () => {
-  test('canonicalises YouTube and strips tracking parameters and the fragment', () => {
+  it('canonicalises YouTube and strips tracking parameters and the fragment', () => {
     assert.equal(canonicalUrl('https://youtu.be/dQw4w9WgXcQ?utm_source=x'), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     assert.equal(canonicalUrl('https://example.com/a?id=1&utm_medium=social&fbclid=abc#top'), 'https://example.com/a?id=1');
   });
 
-  test('leaves an unparseable url as it is', () => {
+  it('leaves an unparseable url as it is', () => {
     assert.equal(canonicalUrl('not a url'), 'not a url');
   });
 });
 
 describe('providerFor', () => {
-  test('only the allowlisted providers, and only their content urls', () => {
+  it('only the allowlisted providers, and only their content urls', () => {
     assert.equal(providerFor(new URL('https://www.youtube.com/watch?v=dQw4w9WgXcQ'))?.name, 'YouTube');
     assert.equal(providerFor(new URL('https://vimeo.com/76979871'))?.name, 'Vimeo');
     assert.equal(providerFor(new URL('https://soundcloud.com/artist/track'))?.name, 'SoundCloud');
@@ -60,7 +60,7 @@ describe('providerFor', () => {
 });
 
 describe('previewFromOembed', () => {
-  test('a YouTube video: structured fields, the allowlisted iframe as the player', async () => {
+  it('a YouTube video: structured fields, the allowlisted iframe as the player', async () => {
     const out = (await previewFromOembed('https://www.youtube.com/watch?v=dQw4w9WgXcQ', provider('YouTube'), {
       type: 'video', title: 'A video', author_name: 'A channel', author_url: 'https://www.youtube.com/@chan', provider_name: 'YouTube',
       thumbnail_url: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg', thumbnail_width: 480, thumbnail_height: 360,
@@ -77,7 +77,7 @@ describe('previewFromOembed', () => {
     assert.equal(out.video, null);
   });
 
-  test('an X post: the text out of the html, and none of the markup kept', async () => {
+  it('an X post: the text out of the html, and none of the markup kept', async () => {
     const out = (await previewFromOembed('https://x.com/someone/status/1', provider('X'), {
       type: 'rich', author_name: 'Someone', author_url: 'https://twitter.com/someone', provider_name: 'Twitter',
       html: '<blockquote class="twitter-tweet"><p lang="en">Hello <a href="https://t.co/x">there</a></p>&mdash; Someone</blockquote><script src="https://platform.twitter.com/widgets.js"></script>',
@@ -88,7 +88,7 @@ describe('previewFromOembed', () => {
     assert.ok(!JSON.stringify(out).includes('<'), 'no html survives');
   });
 
-  test('an iframe on a host off the allowlist is not a player', async () => {
+  it('an iframe on a host off the allowlist is not a player', async () => {
     const out = (await previewFromOembed('https://vimeo.com/1', provider('Vimeo'), {
       type: 'video', title: 'V', thumbnail_url: 'https://i.vimeocdn.com/t.jpg', thumbnail_width: 640, thumbnail_height: 360,
       html: '<iframe src="https://evil.example.com/player"></iframe>',
@@ -97,12 +97,12 @@ describe('previewFromOembed', () => {
     assert.equal(out.player, null);
   });
 
-  test('a photo is an image of its own size', async () => {
+  it('a photo is an image of its own size', async () => {
     const out = (await previewFromOembed('https://example.com/p', provider('Reddit'), { type: 'photo', url: 'https://i.example.com/p.jpg', width: 800, height: 600, title: 'P' }))!;
     assert.deepEqual([out.type, out.image, out.imageWidth, out.imageHeight], ['image', 'https://i.example.com/p.jpg', 800, 600]);
   });
 
-  test('an answer with nothing to show, or not an object, is no preview', async () => {
+  it('an answer with nothing to show, or not an object, is no preview', async () => {
     assert.equal(await previewFromOembed('https://vimeo.com/1', provider('Vimeo'), { type: 'video', version: '1.0' }), null);
     assert.equal(await previewFromOembed('https://vimeo.com/1', provider('Vimeo'), 'nope'), null);
     assert.equal(await previewFromOembed('https://vimeo.com/1', provider('Vimeo'), [1, 2]), null);
@@ -127,7 +127,7 @@ describe('oEmbed resolver and the chain', () => {
 
   const fallback: Resolver = { name: 'fallback', matches: () => true, resolve: async ({ url }) => ({ ...emptyResult(url), title: 'From the page' }) };
 
-  test('asks the provider with the url and its fixed parameters', async () => {
+  it('asks the provider with the url and its fixed parameters', async () => {
     const resolver = createOembedResolver(() => `${page.base}/oembed`);
     const out = (await resolver.resolve({ url: 'https://x.com/someone/status/1', lookup: allowLoopback }))!;
     assert.equal(out.description, 'Posted text');
@@ -136,26 +136,26 @@ describe('oEmbed resolver and the chain', () => {
     assert.equal(lastQuery!.get('omit_script'), 'true');
   });
 
-  test('a provider that fails hands over to the next resolver', async () => {
+  it('a provider that fails hands over to the next resolver', async () => {
     const chain = [createOembedResolver(() => `${page.base}/oembed-down`), fallback];
     const out = await runResolvers({ url: 'https://x.com/someone/status/1', lookup: allowLoopback }, chain);
     assert.equal(out!.title, 'From the page');
   });
 
-  test('an oversized answer is refused and falls through', async () => {
+  it('an oversized answer is refused and falls through', async () => {
     const chain = [createOembedResolver(() => `${page.base}/oembed-huge`), fallback];
     const out = await runResolvers({ url: 'https://x.com/someone/status/1', lookup: allowLoopback }, chain);
     assert.equal(out!.title, 'From the page');
   });
 
-  test('a host off the provider list never reaches an oEmbed endpoint', async () => {
+  it('a host off the provider list never reaches an oEmbed endpoint', async () => {
     const before = page.hits.get('/oembed') ?? 0;
     const chain = [createOembedResolver(() => `${page.base}/oembed`), fallback];
     await runResolvers({ url: 'https://example.com/post', lookup: allowLoopback }, chain);
     assert.equal(page.hits.get('/oembed') ?? 0, before);
   });
 
-  test('null only when every resolver failed; an empty page stays an empty preview', async () => {
+  it('null only when every resolver failed; an empty page stays an empty preview', async () => {
     const failing: Resolver = { name: 'failing', matches: () => true, resolve: async () => { throw new Error('down'); } };
     const empty: Resolver = { name: 'empty', matches: () => true, resolve: async ({ url }) => emptyResult(url) };
     assert.equal(await runResolvers({ url: 'https://example.com' }, [failing]), null);

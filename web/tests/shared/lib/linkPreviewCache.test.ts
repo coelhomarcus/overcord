@@ -10,19 +10,19 @@ describe('linkPreviewCache', () => {
   beforeEach(() => { __resetLinkPreviewCacheForTests(); fetchLinkPreview.mockReset(); fetchLinkPreview.mockImplementation(async (url) => preview(url)); });
   afterEach(() => { vi.useRealTimers(); });
 
-  it('pedidos simultaneos da mesma URL viram um so', async () => {
+  it('merges concurrent requests for the same URL', async () => {
     await Promise.all([loadLinkPreview('https://a.com'), loadLinkPreview('https://a.com')]);
     expect(fetchLinkPreview).toHaveBeenCalledTimes(1);
   });
 
-  it('expira depois do TTL', async () => {
+  it('expires entries after the TTL', async () => {
     vi.useFakeTimers();
     await loadLinkPreview('https://a.com');
     vi.advanceTimersByTime(31 * 60 * 1000);
     expect(getCachedLinkPreview('https://a.com')).toBeUndefined();
   });
 
-  it('guarda no maximo 200 entradas, descartando as menos usadas', async () => {
+  it('keeps at most 200 entries, evicting the least recently used', async () => {
     for (let i = 0; i < 201; i++) await loadLinkPreview(`https://site${i}.com`);
     expect(getCachedLinkPreview('https://site0.com')).toBeUndefined();
     expect(getCachedLinkPreview('https://site200.com')).toBeDefined();

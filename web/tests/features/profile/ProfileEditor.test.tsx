@@ -225,7 +225,7 @@ describe('ProfileEditor', () => {
     });
   });
 
-  it('shows "Remover foto" only when a photo already exists', async () => {
+  it('shows "Remove photo" only when a photo already exists', async () => {
     const user = userEvent.setup();
     const stateWithoutPhoto = {
       ...initialRoomState,

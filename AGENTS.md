@@ -5,7 +5,7 @@ Overcord is an open-source, self-hosted project for study. The React web and adm
 ## Workflow and organization
 
 - Work and commit on `develop`. Promote to `main` through a pull request from `develop`.
-- Group code by feature in `web/src/features/<domain>/` and `server/src/modules/<domain>/`. Keep feature-specific hooks, components and handlers with their owner. Put tests in the package's `tests/` directory, mirroring `src/`.
+- Group code by feature in `web/src/features/<domain>/` and `server/src/modules/<domain>/`. Keep feature-specific hooks, components and handlers with their owner. Put tests in the package's `tests/` directory, mirroring `src/`. Wrap each file's tests in a `describe` named after the unit, and use `it` with a present-tense title that states the behavior.
 - Write identifiers, comments, test titles, commit messages and documentation in English. Comments explain decisions.
 - Make one logical change per commit. Use a lowercase, imperative subject such as `fix: revoke deleted invitations`. Use `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build` or `ci`, with an optional scope. Aim for under 60 characters, omit the final period and explain non-obvious motivation in the body.
 

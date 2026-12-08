@@ -156,7 +156,7 @@ describe('ProfileModal — since when and what you have in common', () => {
     expect(screen.queryByRole('heading', { name: 'Bio' })).not.toBeInTheDocument();
   });
 
-  it('leaves out "Amigos desde" when you are not friends', async () => {
+  it('leaves out "Friends since" when you are not friends', async () => {
     mocked.fetchProfileDetails.mockResolvedValue({ ...details, friendsSince: null });
     renderProfile();
     expect(await screen.findByText('Membro desde')).toBeInTheDocument();
@@ -202,7 +202,7 @@ describe('ProfileModal — since when and what you have in common', () => {
     expect(screen.queryByText('Status')).not.toBeInTheDocument();
   });
 
-  it('has no Conexões section for a profile without links', async () => {
+  it('has no Connections section for a profile without links', async () => {
     mocked.fetchProfileDetails.mockResolvedValue(details);
     renderProfile();
     expect(await screen.findByText('Membro desde')).toBeInTheDocument();

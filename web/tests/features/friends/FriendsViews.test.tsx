@@ -29,14 +29,14 @@ beforeEach(() => {
   mocked.fetchReceivedInvitations.mockResolvedValue({ items: [], nextCursor: null });
 });
 
-describe('Amigos — the view comes from the URL', () => {
-  it('no tab opens on Todos; the current view is marked as the current page', async () => {
+describe('Friends — the view comes from the URL', () => {
+  it('no tab opens on All; the current view is marked as the current page', async () => {
     at('/friends');
     expect(await screen.findByText('Ana')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Todos' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('?tab=pending opens Pendentes with requests and invitations on the same page', async () => {
+  it('?tab=pending opens Pending with requests and invitations on the same page', async () => {
     mocked.fetchFriendRequests.mockImplementation(async (direction) => (direction === 'incoming' ? page(ana) : page(bea)));
     at('/friends?tab=pending');
     expect(await screen.findByRole('heading', { level: 2, name: 'Recebidas' })).toBeInTheDocument();
@@ -47,7 +47,7 @@ describe('Amigos — the view comes from the URL', () => {
     expect(mocked.fetchFriends).not.toHaveBeenCalled();
   });
 
-  it('?tab=invitations lands on Pendentes, where the invitations are', async () => {
+  it('?tab=invitations lands on Pending, where the invitations are', async () => {
     at('/friends?tab=invitations');
     expect(await screen.findByText('Nenhum convite de servidor')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Recebidas' })).toBeInTheDocument();
@@ -61,7 +61,7 @@ describe('Amigos — the view comes from the URL', () => {
     expect(screen.getByRole('link', { name: 'Adicionar amigo' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('an unknown tab falls back to Todos (no empty page)', async () => {
+  it('an unknown tab falls back to All (no empty page)', async () => {
     at('/friends?tab=naoexiste');
     expect(await screen.findByText('Ana')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Todos' })).toHaveAttribute('aria-current', 'page');
@@ -81,7 +81,7 @@ describe('Amigos — the view comes from the URL', () => {
     expect(screen.getByLabelText('Buscar nos seus amigos')).toHaveValue('an');
   });
 
-  it('the Pendentes badge counts requests and invitations together', async () => {
+  it('the Pending badge counts requests and invitations together', async () => {
     mocked.fetchRequestSummary.mockResolvedValue({ incoming: 2, invitations: 1 });
     at('/friends');
     expect(await screen.findByLabelText('3 aguardando resposta')).toBeInTheDocument();
@@ -89,7 +89,7 @@ describe('Amigos — the view comes from the URL', () => {
   });
 });
 
-describe('Amigos — Pendentes', () => {
+describe('Friends — Pending', () => {
   it('accepts an incoming request without asking for confirmation', async () => {
     const user = userEvent.setup();
     mocked.fetchFriendRequests.mockImplementation(async (direction) => (direction === 'incoming' ? page(ana) : page()));
@@ -111,7 +111,7 @@ describe('Amigos — Pendentes', () => {
     expect(mocked.declineFriendRequest).toHaveBeenCalledWith('u-ana');
   });
 
-  it('sent requests: only Cancelar (never Aceitar on a sent request)', async () => {
+  it('sent requests: only Cancel (never Accept on a sent request)', async () => {
     const user = userEvent.setup();
     mocked.fetchFriendRequests.mockImplementation(async (direction) => (direction === 'incoming' ? page() : page(bea)));
     mocked.cancelFriendRequest.mockResolvedValue({});
@@ -142,8 +142,8 @@ describe('Amigos — Pendentes', () => {
   });
 });
 
-describe('Amigos — search in Pendentes (on the server, before pagination)', () => {
-  it('Pendentes sends ?q= to both received and sent', async () => {
+describe('Friends — search in Pending (on the server, before pagination)', () => {
+  it('Pending sends ?q= to both received and sent', async () => {
     at('/friends?tab=pending&q=ana');
     await waitFor(() => {
       expect(mocked.fetchFriendRequests).toHaveBeenCalledWith('incoming', null, 'ana');
@@ -165,7 +165,7 @@ describe('Amigos — search in Pendentes (on the server, before pagination)', ()
     await waitFor(() => expect(screen.getAllByText('Nenhum resultado')).toHaveLength(3));
   });
 
-  it('typing in the Pendentes search writes ?q= without switching views', async () => {
+  it('typing in the Pending search writes ?q= without switching views', async () => {
     const user = userEvent.setup();
     at('/friends?tab=pending');
     await user.type(await screen.findByLabelText('Buscar nas solicitações'), 'bia');
@@ -215,7 +215,7 @@ describe('FriendsContext — counts', () => {
   });
 });
 
-describe('Amigos — robust actions and lists (E5)', () => {
+describe('Friends — robust actions and lists', () => {
   const incoming = (...users: (typeof ana)[]) => mocked.fetchFriendRequests.mockImplementation(async (direction) => (direction === 'incoming' ? page(...users) : page()));
 
   it('pending state is per row: accepting Ana does not lock Bea\'s buttons', async () => {
@@ -276,7 +276,7 @@ describe('Amigos — robust actions and lists (E5)', () => {
     expect(screen.getByText('Squad')).toBeInTheDocument();
   });
 
-  it('an error on "Carregar mais" does not swap the list for an error screen', async () => {
+  it('an error on "Load more" does not swap the list for an error screen', async () => {
     const user = userEvent.setup();
     mocked.fetchFriends
       .mockResolvedValueOnce({ items: [{ user: ana, at: '2026-01-01T00:00:00.000Z' }], nextCursor: 'c1' })
@@ -332,7 +332,7 @@ describe('FriendsContext — pending summary (E5)', () => {
     expect(await screen.findByText('stale:2')).toBeInTheDocument();
   });
 
-  it('the number follows a notification that arrives while Amigos is open on another view', async () => {
+  it('the number follows a notification that arrives while Friends is open on another view', async () => {
     const user = userEvent.setup();
     mocked.fetchRequestSummary.mockResolvedValueOnce({ incoming: 0, invitations: 0 }).mockResolvedValue({ incoming: 1, invitations: 0 });
     at('/friends?tab=online');

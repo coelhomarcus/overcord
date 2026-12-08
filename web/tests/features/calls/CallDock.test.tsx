@@ -77,14 +77,14 @@ describe('CallDock — settings', () => {
 });
 
 describe('CallDock — in a call', () => {
-  it('has no Voltar à chamada button, only the leave button', () => {
+  it('has no "Back to call" button, only the leave button', () => {
     renderDock({ activeCallConversationId: 'conv-1' });
     expect(screen.getByText('Em chamada')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Voltar à chamada' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Sair da chamada')).toBeInTheDocument();
   });
 
-  it('the call name under Em chamada returns to the stage', () => {
+  it('the call name under "In call" returns to the stage', () => {
     const onReturnToCall = vi.fn();
     renderDock({ activeCallConversationId: 'conv-1' }, { onReturnToCall });
     fireEvent.click(screen.getByRole('button', { name: 'os xerecas' }));

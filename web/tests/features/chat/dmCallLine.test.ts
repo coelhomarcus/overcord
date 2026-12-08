@@ -13,7 +13,7 @@ describe('formatCallLength', () => {
 });
 
 describe('dmCallLine', () => {
-  it('names the caller for the other person and says Você for the caller', () => {
+  it('names the caller for the other person and says "You" for the caller', () => {
     expect(dmCallLine({ viewerId: 'a', callerId: 'a', callerName: 'Marcus', durationSeconds: null })).toBe('Você iniciou uma chamada.');
     expect(dmCallLine({ viewerId: 'b', callerId: 'a', callerName: 'Marcus', durationSeconds: 90 })).toBe('Marcus iniciou uma chamada que durou 1 minuto.');
     expect(dmCallLine({ viewerId: 'b', callerId: null, callerName: '', durationSeconds: null })).toBe('Alguém iniciou uma chamada.');

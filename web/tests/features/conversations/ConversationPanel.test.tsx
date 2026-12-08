@@ -306,7 +306,7 @@ describe('ConversationPanel — edge swipe opens the list', () => {
   });
 });
 
-describe('ConversationPanel — phone Voltar', () => {
+describe('ConversationPanel — phone Back button', () => {
   const group: Conversation = {
     id: 'g1', type: 'text', title: 'Squad', serverId: 's1', memberIds: ['me'],
     lastMessageAt: null, createdAt: 0, updatedAt: 0,
@@ -348,7 +348,7 @@ describe('ConversationPanel — phone Voltar', () => {
   });
 
   // the same place an iPhone forward swipe lands after a back swipe
-  it('opened from the list, forward returns to the chat after Voltar', () => {
+  it('opened from the list, forward returns to the chat after Back', () => {
     renderFrom(['/channels/s1', { pathname: '/channels/s1/g1', state: { from: '/channels/s1' } }]);
     fireEvent.click(screen.getByRole('button', { name: 'Voltar para conversas' }));
     expect(screen.getByTestId('where')).toHaveTextContent('POP /channels/s1');

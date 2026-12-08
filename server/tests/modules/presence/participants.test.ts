@@ -1,4 +1,4 @@
-import { test, describe, afterEach, mock } from 'node:test';
+import { it, describe, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { config } from '../../../src/config/env.js';
 import type { AppSocket, Participant } from '../../../src/types.js';
@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 describe('join', () => {
-  test('creates a new participant and sets socket.participantId', () => {
+  it('creates a new participant and sets socket.participantId', () => {
     const userId = `u-${Math.random()}`;
     const socket = fakeSocket(userId);
     const p = joinP(socket, {});
@@ -88,7 +88,7 @@ describe('join', () => {
     assert.equal(participants.get(p!.id), p);
   });
 
-  test('uses the avatar color persisted on the account profile', () => {
+  it('uses the avatar color persisted on the account profile', () => {
     const p = joinP(fakeSocket(`u-${Math.random()}`, { avatarColor: 'fuchsia' }), {})!;
     createdIds.push(p.id);
 
@@ -96,7 +96,7 @@ describe('join', () => {
     assert.equal(publicParticipant(p).avatarColor, 'fuchsia');
   });
 
-  test('shows the profile style only while the account holds Turbo, and follows it ending', () => {
+  it('shows the profile style only while the account holds Turbo, and follows it ending', () => {
     const profileStyle = { theme: { primary: '#d846bb', accent: '#431192' } };
     const userId = `u-${Math.random()}`;
     const p = joinP(fakeSocket(userId, { profileStyle, turboUntil: new Date(Date.now() + 60_000) }), {})!;
@@ -109,34 +109,34 @@ describe('join', () => {
     assert.deepEqual(p.profileStyle, profileStyle);
   });
 
-  test('drops a stored profile style that is not valid', () => {
+  it('drops a stored profile style that is not valid', () => {
     const p = joinP(fakeSocket(`u-${Math.random()}`, { profileStyle: { theme: { primary: 'red' } }, turboUntil: new Date(Date.now() + 60_000) }), {})!;
     createdIds.push(p.id);
     assert.equal(p.profileStyle, null);
   });
 
-  test('an invalid avatar color falls back to the safe default', () => {
+  it('an invalid avatar color falls back to the safe default', () => {
     const p = joinP(fakeSocket(`u-${Math.random()}`, { avatarColor: 'url(javascript:alert(1))' }), {})!;
     createdIds.push(p.id);
 
     assert.equal(p.avatarColor, 'blurple');
   });
 
-  test('accepts a custom hex avatar color (outside the presets)', () => {
+  it('accepts a custom hex avatar color (outside the presets)', () => {
     const p = joinP(fakeSocket(`u-${Math.random()}`, { avatarColor: '#A1B2C3' }), {})!;
     createdIds.push(p.id);
 
     assert.equal(p.avatarColor, '#a1b2c3');
   });
 
-  test('a malformed hex falls back to the safe default (does not leak into CSS)', () => {
+  it('a malformed hex falls back to the safe default (does not leak into CSS)', () => {
     const p = joinP(fakeSocket(`u-${Math.random()}`, { avatarColor: '#zzzzzz' }), {})!;
     createdIds.push(p.id);
 
     assert.equal(p.avatarColor, 'blurple');
   });
 
-  test('uses the display name persisted on the account', () => {
+  it('uses the display name persisted on the account', () => {
     const p = joinP(fakeSocket(`u-${Math.random()}`, { displayName: 'Nickname' }), {})!;
     createdIds.push(p.id);
 
@@ -144,7 +144,7 @@ describe('join', () => {
     assert.equal(publicParticipant(p).displayName, 'Nickname');
   });
 
-  test('uses the banner, bio and links persisted on the account', () => {
+  it('uses the banner, bio and links persisted on the account', () => {
     const p = joinP(fakeSocket(`u-${Math.random()}`, {
       banner: 'https://example.com/banner.png',
       bio: 'Persisted bio',
@@ -155,7 +155,7 @@ describe('join', () => {
     assert.equal(publicParticipant(p).bio, 'Persisted bio');
   });
 
-  test('an empty display name (an account that never picked one) falls back to the username', () => {
+  it('an empty display name (an account that never picked one) falls back to the username', () => {
     const userId = `u-${Math.random()}`;
     const p = joinP(fakeSocket(userId, { username: 'Fulana', displayName: '' }), {})!;
     createdIds.push(p.id);
@@ -163,7 +163,7 @@ describe('join', () => {
     assert.equal(p.displayName, 'Fulana');
   });
 
-  test('an account\'s first connection becomes "online"; a second tab of the SAME account does not duplicate the status', () => {
+  it('an account\'s first connection becomes "online"; a second tab of the SAME account does not duplicate the status', () => {
     const userId = `u-${Math.random()}`;
     assert.equal(isUserOnline(userId), false);
 
@@ -203,7 +203,7 @@ describe('connection caps', () => {
     return () => code;
   }
 
-  test('a full instance (MAX_PARTICIPANTS) rejects a new join', () => {
+  it('a full instance (MAX_PARTICIPANTS) rejects a new join', () => {
     withCaps({ max: liveNow() + 1 }, () => {
       const p1 = joinP(fakeSocket(`u-${Math.random()}`, {}, uniqueIp()), {});
       createdIds.push(p1!.id);
@@ -214,7 +214,7 @@ describe('connection caps', () => {
     });
   });
 
-  test('connections in the reconnect grace window do not count toward the instance cap', () => {
+  it('connections in the reconnect grace window do not count toward the instance cap', () => {
     withCaps({ max: liveNow() + 1 }, () => {
       const s1 = fakeSocket(`u-${Math.random()}`, {}, uniqueIp());
       const p1 = joinP(s1, {});
@@ -227,7 +227,7 @@ describe('connection caps', () => {
     });
   });
 
-  test('one account is held to MAX_CONNECTIONS_PER_USER', () => {
+  it('one account is held to MAX_CONNECTIONS_PER_USER', () => {
     withCaps({ perUser: 2 }, () => {
       const userId = `u-${Math.random()}`;
       for (let i = 0; i < 2; i++) createdIds.push(joinP(fakeSocket(userId, {}, uniqueIp()), {})!.id);
@@ -238,7 +238,7 @@ describe('connection caps', () => {
     });
   });
 
-  test('accounts behind one address are held to MAX_CONNECTIONS_PER_IP together, others still join', () => {
+  it('accounts behind one address are held to MAX_CONNECTIONS_PER_IP together, others still join', () => {
     withCaps({ perIp: 3, perUser: 2 }, () => {
       const ip = uniqueIp();
       createdIds.push(joinP(fakeSocket(`u-${Math.random()}`, {}, ip), {})!.id);
@@ -254,7 +254,7 @@ describe('connection caps', () => {
     });
   });
 
-  test('one IPv6 /64 is a single address for MAX_CONNECTIONS_PER_IP, however its low bits rotate', () => {
+  it('one IPv6 /64 is a single address for MAX_CONNECTIONS_PER_IP, however its low bits rotate', () => {
     withCaps({ perIp: 2, perUser: 2 }, () => {
       const prefix = `2001:db8:${Math.floor(Math.random() * 0xffff).toString(16)}:1`;
       createdIds.push(joinP(fakeSocket(`u-${Math.random()}`, {}, `${prefix}::a`), {})!.id);
@@ -266,7 +266,7 @@ describe('connection caps', () => {
     });
   });
 
-  test('a resume is never refused by the caps: it already held its slot', () => {
+  it('a resume is never refused by the caps: it already held its slot', () => {
     withCaps({ max: liveNow() + 1 }, () => {
       const userId = `u-${Math.random()}`;
       const s1 = fakeSocket(userId, {}, uniqueIp());
@@ -282,7 +282,7 @@ describe('connection caps', () => {
 });
 
 describe('reconnection (handleClose + resume by id/token)', () => {
-  test('resumes the SAME identity with a valid id/token, clearing the graceTimer', () => {
+  it('resumes the SAME identity with a valid id/token, clearing the graceTimer', () => {
     const userId = `u-${Math.random()}`;
     const socket1 = fakeSocket(userId);
     const original = joinP(socket1, {});
@@ -300,7 +300,7 @@ describe('reconnection (handleClose + resume by id/token)', () => {
     assert.equal(resumed!.graceTimer, null);
   });
 
-  test('a wrong token does not resume the old identity (but evicting the ghost frees up a new join)', () => {
+  it('a wrong token does not resume the old identity (but evicting the ghost frees up a new join)', () => {
     const userId = `u-${Math.random()}`;
     const socket1 = fakeSocket(userId);
     const original = joinP(socket1, {});
@@ -320,7 +320,7 @@ describe('reconnection (handleClose + resume by id/token)', () => {
 });
 
 describe('removeParticipant', () => {
-  test('removes it from the Map and marks the account offline if it was its only connection', () => {
+  it('removes it from the Map and marks the account offline if it was its only connection', () => {
     const userId = `u-${Math.random()}`;
     const p = joinP(fakeSocket(userId), {})!;
     assert.equal(isUserOnline(userId), true);
@@ -330,7 +330,7 @@ describe('removeParticipant', () => {
     assert.equal(isUserOnline(userId), false);
   });
 
-  test('calling it again (already removed) is a safe no-op', () => {
+  it('calling it again (already removed) is a safe no-op', () => {
     const p = joinP(fakeSocket(`u-${Math.random()}`), {})!;
     removeParticipant(p);
     assert.doesNotThrow(() => removeParticipant(p));
@@ -340,7 +340,7 @@ describe('removeParticipant', () => {
 describe('reconnect grace length', () => {
   afterEach(() => mock.timers.reset());
 
-  test('a connection outside a call is removed after RECONNECT_GRACE_MS', () => {
+  it('a connection outside a call is removed after RECONNECT_GRACE_MS', () => {
     mock.timers.enable({ apis: ['setTimeout'] });
     const socket = fakeSocket(`u-${Math.random()}`);
     const p = joinP(socket, {})!;
@@ -351,7 +351,7 @@ describe('reconnect grace length', () => {
     assert.equal(participants.has(p.id), false);
   });
 
-  test('a connection in a call is held for CALL_RECONNECT_GRACE_MS', () => {
+  it('a connection in a call is held for CALL_RECONNECT_GRACE_MS', () => {
     mock.timers.enable({ apis: ['setTimeout'] });
     const socket = fakeSocket(`u-${Math.random()}`);
     const p = joinP(socket, {})!;
@@ -367,7 +367,7 @@ describe('reconnect grace length', () => {
 });
 
 describe('setCallConversationId', () => {
-  test('changes the field and reflects it in publicParticipant (without leaking the token)', () => {
+  it('changes the field and reflects it in publicParticipant (without leaking the token)', () => {
     const p = joinP(fakeSocket(`u-${Math.random()}`), {})!;
     createdIds.push(p.id);
 
@@ -380,7 +380,7 @@ describe('setCallConversationId', () => {
     assert.equal(p.callConversationId, null);
   });
 
-  test('resets the self-reported media flags on every join/leave — no ghost left from a previous call', () => {
+  it('resets the self-reported media flags on every join/leave — no ghost left from a previous call', () => {
     const p = joinP(fakeSocket(`u-${Math.random()}`), {})!;
     createdIds.push(p.id);
 
@@ -415,7 +415,7 @@ describe('one call per account', () => {
 
   afterEach(() => setCallReplacedHook(null));
 
-  test('entering a call takes the account\'s other connection out of its own, and tells that tab why', () => {
+  it('entering a call takes the account\'s other connection out of its own, and tells that tab why', () => {
     const userId = `u-${Math.random()}`;
     const phone = connect(userId);
     const desktop = connect(userId);
@@ -429,7 +429,7 @@ describe('one call per account', () => {
     assert.deepEqual(phone.socket.sent.find((m) => m.t === 'call-replaced'), { t: 'call-replaced', conversationId: 'voice-1' });
   });
 
-  test('moving within the same call still leaves a single connection in it', () => {
+  it('moving within the same call still leaves a single connection in it', () => {
     const userId = `u-${Math.random()}`;
     const phone = connect(userId);
     const desktop = connect(userId);
@@ -441,7 +441,7 @@ describe('one call per account', () => {
     assert.deepEqual(inCall.map((p) => p.id), [desktop.p.id]);
   });
 
-  test('the other tab leaves before the new one shows up, so nobody sees the account in two calls', () => {
+  it('the other tab leaves before the new one shows up, so nobody sees the account in two calls', () => {
     const userId = `u-${Math.random()}`;
     const phone = connect(userId);
     const desktop = connect(userId);
@@ -457,7 +457,7 @@ describe('one call per account', () => {
     assert.deepEqual(updates.map((u) => [u.id, u.callConversationId]), [[phone.p.id, null], [desktop.p.id, 'voice-2']]);
   });
 
-  test('other accounts keep their calls', () => {
+  it('other accounts keep their calls', () => {
     const mine = connect(`u-${Math.random()}`);
     const theirs = connect(`u-${Math.random()}`);
     setCallConversationId(theirs.p, 'voice-1');
@@ -467,7 +467,7 @@ describe('one call per account', () => {
     assert.equal(theirs.p.callConversationId, 'voice-1');
   });
 
-  test('a connection waiting out its reconnect grace still holds the call', () => {
+  it('a connection waiting out its reconnect grace still holds the call', () => {
     const userId = `u-${Math.random()}`;
     const phone = connect(userId);
     const desktop = connect(userId);
@@ -478,7 +478,7 @@ describe('one call per account', () => {
     assert.equal(callHeldElsewhere(phone.p), null);
   });
 
-  test('the hook hears which call was left and which one replaced it', () => {
+  it('the hook hears which call was left and which one replaced it', () => {
     const userId = `u-${Math.random()}`;
     const phone = connect(userId);
     const desktop = connect(userId);
@@ -492,7 +492,7 @@ describe('one call per account', () => {
     assert.equal(phone.p.callConversationId, null);
   });
 
-  test('a protocol 20 tab is refused with call-elsewhere, an older one with the code it already handles', () => {
+  it('a protocol 20 tab is refused with call-elsewhere, an older one with the code it already handles', () => {
     const userId = `u-${Math.random()}`;
     const current = connect(userId, 20);
     const old = connect(userId, 19);
@@ -506,7 +506,7 @@ describe('one call per account', () => {
 });
 
 describe('self-reported media state (mic-state / camera / screen-share / speaking)', () => {
-  test('mic-state changes micActivated/micMuted and reflects it in publicParticipant', () => {
+  it('mic-state changes micActivated/micMuted and reflects it in publicParticipant', () => {
     const socket = fakeSocket(`u-${Math.random()}`);
     const p = joinP(socket, {})!;
     createdIds.push(p.id);
@@ -519,7 +519,7 @@ describe('self-reported media state (mic-state / camera / screen-share / speakin
     assert.equal(publicParticipant(p).micMuted, false);
   });
 
-  test('a protocol 18 client joins a call with its mic starting until it reports it settled', () => {
+  it('a protocol 18 client joins a call with its mic starting until it reports it settled', () => {
     const socket = fakeSocket(`u-${Math.random()}`);
     const p = joinP(socket, { v: 18 })!;
     createdIds.push(p.id);
@@ -539,7 +539,7 @@ describe('self-reported media state (mic-state / camera / screen-share / speakin
     assert.equal(p.micMuted, true);
   });
 
-  test('an older client never starts in that state, since it would never clear it', () => {
+  it('an older client never starts in that state, since it would never clear it', () => {
     const socket = fakeSocket(`u-${Math.random()}`);
     const p = joinP(socket, { v: 17 })!;
     createdIds.push(p.id);
@@ -548,7 +548,7 @@ describe('self-reported media state (mic-state / camera / screen-share / speakin
     assert.equal(p.micMuted, true);
   });
 
-  test('camera and screen-share change cameraOn/sharing', () => {
+  it('camera and screen-share change cameraOn/sharing', () => {
     const socket = fakeSocket(`u-${Math.random()}`);
     const p = joinP(socket, {})!;
     createdIds.push(p.id);
@@ -561,7 +561,7 @@ describe('self-reported media state (mic-state / camera / screen-share / speakin
     assert.equal(p.sharing, true);
   });
 
-  test('a camera report outside a call does not turn the icon back on', () => {
+  it('a camera report outside a call does not turn the icon back on', () => {
     const socket = fakeSocket(`u-${Math.random()}`);
     const p = joinP(socket, {})!;
     createdIds.push(p.id);
@@ -580,7 +580,7 @@ describe('self-reported media state (mic-state / camera / screen-share / speakin
     assert.equal(p.speaking, false);
   });
 
-  test('speaking changes the speaking field', () => {
+  it('speaking changes the speaking field', () => {
     const socket = fakeSocket(`u-${Math.random()}`);
     const p = joinP(socket, {})!;
     createdIds.push(p.id);
@@ -590,7 +590,7 @@ describe('self-reported media state (mic-state / camera / screen-share / speakin
     assert.equal(p.speaking, true);
   });
 
-  test('a message from a socket that does not own the participant is ignored', () => {
+  it('a message from a socket that does not own the participant is ignored', () => {
     const socket = fakeSocket(`u-${Math.random()}`);
     const p = joinP(socket, {})!;
     createdIds.push(p.id);
@@ -619,7 +619,7 @@ describe('media flag broadcasts', () => {
     return { socket, p, updates };
   }
 
-  test('a burst goes out once at once and once more with the state it ended in', (t) => {
+  it('a burst goes out once at once and once more with the state it ended in', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
     const { socket, updates } = watchedCaller();
 
@@ -634,7 +634,7 @@ describe('media flag broadcasts', () => {
     assert.equal(updates[1]!.cameraOn, true);
   });
 
-  test('a report that changes nothing is not broadcast', (t) => {
+  it('a report that changes nothing is not broadcast', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
     const { socket, updates } = watchedCaller();
 
@@ -645,7 +645,7 @@ describe('media flag broadcasts', () => {
     assert.equal(updates.length, 0);
   });
 
-  test('a connection gone before the trailing update sends nothing', (t) => {
+  it('a connection gone before the trailing update sends nothing', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
     const { socket, p, updates } = watchedCaller();
     handlers.speaking(socket, { value: true });
@@ -668,7 +668,7 @@ describe('broadcastToKnownPeers (presence scoping)', () => {
     return { socket, emitted, payloads };
   }
 
-  test('delivers only to those who have the subject in their own knownPeerIds', () => {
+  it('delivers only to those who have the subject in their own knownPeerIds', () => {
     const subjectId = `u-${Math.random()}`;
     const strangerId = `u-${Math.random()}`;
 
@@ -694,7 +694,7 @@ describe('broadcastToKnownPeers (presence scoping)', () => {
     assert.equal(strangerConn.emitted.includes('participant-updated'), false);
   });
 
-  test('a blocked pair (in either direction) does not receive presence, even while sharing a conversation', () => {
+  it('a blocked pair (in either direction) does not receive presence, even while sharing a conversation', () => {
     const subjectId = `u-${Math.random()}`;
     const subjectConn = fakeSocketWithSpy(subjectId);
     createdIds.push(joinP(subjectConn.socket, {})!.id);
@@ -718,7 +718,7 @@ describe('broadcastToKnownPeers (presence scoping)', () => {
     assert.equal(blockedConn.emitted.includes('participant-updated'), false);
   });
 
-  test('user-offline includes lastSeenAt when the last connection leaves', () => {
+  it('user-offline includes lastSeenAt when the last connection leaves', () => {
     const subjectId = `u-${Math.random()}`;
     const knowerConn = fakeSocketWithSpy(`u-${Math.random()}`);
     const knower = joinP(knowerConn.socket, {})!;
@@ -737,7 +737,7 @@ describe('broadcastToKnownPeers (presence scoping)', () => {
     assert.match(String(offline.lastSeenAt), /^\d{4}-\d{2}-\d{2}T/);
   });
 
-  test('always delivers to other tabs of the SAME account, even without knownPeerIds', () => {
+  it('always delivers to other tabs of the SAME account, even without knownPeerIds', () => {
     const userId = `u-${Math.random()}`;
 
     const tab1 = fakeSocketWithSpy(userId);
@@ -773,7 +773,7 @@ function restorable(overrides: Partial<RestorableCallParticipant> & { userId?: s
 }
 
 describe('restoreCallParticipants (a restart looks like a dropped connection)', () => {
-  test('rebuilds the participant in the grace window with the saved identity and call', () => {
+  it('rebuilds the participant in the grace window with the saved identity and call', () => {
     const entry = restorable({ deafened: true });
     createdIds.push(entry.id);
 
@@ -787,7 +787,7 @@ describe('restoreCallParticipants (a restart looks like a dropped connection)', 
     assert.equal(isUserOnline(ghost.userId), false);
   });
 
-  test('the client resumes it with the saved id and token, keeping the call', () => {
+  it('the client resumes it with the saved id and token, keeping the call', () => {
     const entry = restorable();
     createdIds.push(entry.id);
     restoreCallParticipants([entry], 60_000);
@@ -801,7 +801,7 @@ describe('restoreCallParticipants (a restart looks like a dropped connection)', 
     assert.equal(resumed.callConversationId, 'voice-1');
   });
 
-  test('another account cannot resume it, and a wrong token does not either', () => {
+  it('another account cannot resume it, and a wrong token does not either', () => {
     const entry = restorable();
     createdIds.push(entry.id);
     restoreCallParticipants([entry], 60_000);
@@ -815,7 +815,7 @@ describe('restoreCallParticipants (a restart looks like a dropped connection)', 
     assert.notEqual(wrongToken.id, entry.id);
   });
 
-  test('a fresh join of the same account does not evict the ghost still waiting for its client', () => {
+  it('a fresh join of the same account does not evict the ghost still waiting for its client', () => {
     const entry = restorable();
     createdIds.push(entry.id);
     restoreCallParticipants([entry], 60_000);
@@ -826,7 +826,7 @@ describe('restoreCallParticipants (a restart looks like a dropped connection)', 
     assert.ok(participants.has(entry.id));
   });
 
-  test('is removed once the grace runs out without a resume', async () => {
+  it('is removed once the grace runs out without a resume', async () => {
     const entry = restorable();
     createdIds.push(entry.id);
     restoreCallParticipants([entry], 10);
@@ -835,7 +835,7 @@ describe('restoreCallParticipants (a restart looks like a dropped connection)', 
     assert.equal(participants.has(entry.id), false);
   });
 
-  test('does not replace a participant that is already there', () => {
+  it('does not replace a participant that is already there', () => {
     const entry = restorable();
     createdIds.push(entry.id);
     restoreCallParticipants([entry], 60_000);
@@ -854,7 +854,7 @@ describe('call membership persistence', () => {
   }
   const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
 
-  test('each change is written as the state it ends up in, and a real removal forgets the connection last', async () => {
+  it('each change is written as the state it ends up in, and a real removal forgets the connection last', async () => {
     const { events, store } = recordingStore();
     setCallPresenceStore(store);
     try {
@@ -878,7 +878,7 @@ describe('call membership persistence', () => {
     }
   });
 
-  test('toggling deafen in a burst writes once at once and once with the final state', async (t) => {
+  it('toggling deafen in a burst writes once at once and once with the final state', async (t) => {
     const { events, store } = recordingStore();
     setCallPresenceStore(store);
     try {
@@ -899,7 +899,7 @@ describe('call membership persistence', () => {
     }
   });
 
-  test('deafening outside a call is not written', async () => {
+  it('deafening outside a call is not written', async () => {
     const { events, store } = recordingStore();
     setCallPresenceStore(store);
     try {
@@ -913,7 +913,7 @@ describe('call membership persistence', () => {
     }
   });
 
-  test('a failing store never breaks the call path', async () => {
+  it('a failing store never breaks the call path', async () => {
     setCallPresenceStore({ save: async () => { throw new Error('db down'); }, remove: async () => { throw new Error('db down'); } });
     try {
       const p = joinP(fakeSocket(`u-${Math.random()}`), {})!;

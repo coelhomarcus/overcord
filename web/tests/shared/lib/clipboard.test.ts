@@ -9,7 +9,7 @@ function stubClipboard(writeText: (text: string) => Promise<void>) {
 describe('copyToClipboard', () => {
   afterEach(() => { Reflect.deleteProperty(navigator, 'clipboard'); });
 
-  it('writes the text and says "Copiado"', async () => {
+  it('writes the text and says "Copied"', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     stubClipboard(writeText);
     await expect(copyToClipboard('abc')).resolves.toBe(true);
