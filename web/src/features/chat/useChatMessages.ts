@@ -627,16 +627,6 @@ export function useChatMessages(deps: ChatMessagesDeps) {
     });
   }, []);
 
-  const onChatAttachmentAdded = useCallback((m: Extract<ServerMessage, { t: 'chat-attachment-added' }>) => {
-    setMessagesByConversation((prev) => {
-      const existing = prev.get(m.conversationId);
-      if (!existing) return prev;
-      return new Map(prev).set(m.conversationId, existing.map((msg) => (
-        msg.msgId === m.msgId ? { ...msg, attachments: [...(msg.attachments || []), m.attachment] } : msg
-      )));
-    });
-  }, []);
-
   const onChatReactionUpdated = useCallback((m: Extract<ServerMessage, { t: 'chat-reaction-updated' }>) => {
     setMessagesByConversation((prev) => {
       const existing = prev.get(m.conversationId);
@@ -688,6 +678,6 @@ export function useChatMessages(deps: ChatMessagesDeps) {
     reactionParticipantsTarget, openReactionParticipants, closeReactionParticipants,
     onConversationHistory, onConversationHistoryAround, onConversationHistoryMore, onConversationHistoryNewer,
     loadNewerMessages, loadingNewerByConversation, newerCountByConversation, windowGenerationByConversation,
-    onChat, onChatDeleted, onChatEdited, onChatEmbeds, onInvitationUpdated, onChatAttachmentAdded, onChatReactionUpdated, onConversationDeleted, onConversationRead,
+    onChat, onChatDeleted, onChatEdited, onChatEmbeds, onInvitationUpdated, onChatReactionUpdated, onConversationDeleted, onConversationRead,
   };
 }
