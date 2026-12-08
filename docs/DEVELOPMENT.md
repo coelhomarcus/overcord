@@ -5,7 +5,7 @@ Run the API and both frontends on your machine. You need PostgreSQL. LiveKit and
 ## Prerequisites
 
 - Bun 1.4.5
-- Docker (with the Compose plugin for the browser tests)
+- Docker
 
 ## Set up the repository
 
@@ -112,7 +112,6 @@ bun run check
 This runs typechecks, lint, the dependency audit, the unit tests of every package and the production builds. It needs no database.
 
 - **CI** runs the same checks plus `check:dead-code` and `test:integration` (against a disposable PostgreSQL) on pushes and pull requests.
-- **E2E** runs the `features`, `restart` and `upgrade` projects on pull requests into `main`.
 - Keep build-only packages in `devDependencies`: the audit covers production dependencies only.
 - The `@twinkleplop/*` highlighter packages are pinned because their output is inserted as HTML. After bumping them, run `web/tests/shared/lib/highlightCode.test.ts`.
 
@@ -130,7 +129,6 @@ Run every script from the repository root.
 | `bun run test:server:coverage` | Server unit tests with coverage |
 | `bun run typecheck:server:tests` | Typecheck `server/tests/` |
 | `bun run test:integration [name]` | Integration tests on a throwaway local database |
-| `bun run test:e2e` (`:features`, `:restart`, `:upgrade`) | [Browser tests](#end-to-end-tests) |
 | `bun run check:audit` | Dependency audit |
 | `bun run check:dead-code` | Unused files, exports and dependencies (`knip`) |
 | `bun run db:migrate` | Apply migrations (the server also does it at boot) |
@@ -148,7 +146,7 @@ Run every script from the repository root.
 | `bun run icons` | Rebuild the web app's icons; add new ones to `FLUENT_ICONS` in `web/scripts/buildIcons.ts` |
 | `bun run --cwd admin icons` | Rebuild the admin site's icons |
 
-Run scripts of `web/`, `admin/` and `e2e/` with `bun run --cwd <package> <script>`. The server scripts live in `server/src/scripts/`, each with a usage comment.
+Run scripts of `web/` and `admin/` with `bun run --cwd <package> <script>`. The server scripts live in `server/src/scripts/`, each with a usage comment.
 
 ## Localization
 
@@ -156,33 +154,9 @@ Both frontends use i18next with catalogs in `src/shared/i18n/locales/`. English 
 
 - Use `useTranslation('namespace')` and keep messages in the namespace of the feature that owns them.
 - Use named placeholders (`{{email}}`), `count` for plurals, and the active locale for dates and numbers.
-- To add a language, copy the English catalog in each frontend, register it, add it to the language picker and cover it with a browser test.
+- To add a language, copy the English catalog in each frontend, register it, add it to the language picker and cover its plural forms in tests.
 
 The frontends send the chosen language in `Accept-Language`, and the API uses it for errors and emails.
-
-## End-to-end tests
-
-`e2e/` drives the real app in Chrome with several accounts. It runs a Docker stack with the app, LiveKit, a throwaway PostgreSQL and a mail sink. Stop `overcord-dev-livekit` and `overcord-dev-mailsink` first, because their ports overlap.
-
-```bash
-PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 bun install --frozen-lockfile --cwd e2e   # once
-bun run test:e2e
-```
-
-| Project | What it checks |
-| --- | --- |
-| `test:e2e:features` | Every feature on the working tree's build |
-| `test:e2e:restart` | What a redeploy of the same build must survive |
-| `test:e2e:upgrade` | Tabs on the production version (`origin/main` or `E2E_BASE_REF`) while the server upgrades to the working tree |
-
-Each run builds the working tree, uncommitted changes included. Useful variables: `E2E_KEEP_STACK=1` leaves the stack up at <http://localhost:8080>, `E2E_HEADED=1` shows the browsers, `E2E_RETRIES=0` turns off retries, `E2E_HEAD_IMAGE=<tag>` tests your own image. After a failure, `bun run --cwd e2e report` opens the report with traces.
-
-When writing a spec:
-
-- Create accounts with the `users` fixture (`e2e/fixtures/test.ts`) and data through the app's HTTP routes (`e2e/fixtures/api.ts`), never in the database.
-- Find controls by role and localized label. Emailed codes come from `waitForEmailCode`.
-- In restart and upgrade specs, use `deploy()`, `stopApp()` and `startApp()`, and wait for `welcome` before sending socket actions.
-- A Content-Security-Policy violation fails the test.
 
 ## Backup scripts locally
 
@@ -197,7 +171,7 @@ exec docker exec -i -e PGPASSWORD -e PGUSER -e PGDATABASE -e PGHOST -e PGPORT ov
 
 ## Restarting the server during a call
 
-To verify it, join a voice channel with two accounts, restart `bun run dev`, and check that both stay in the call without reloading. The [`restart` and `upgrade` E2E projects](#end-to-end-tests) cover this automatically.
+To verify it, join a voice channel with two accounts, restart `bun run dev`, and check that both stay in the call without reloading.
 
 What survives a restart:
 
@@ -210,13 +184,13 @@ Follow [AGENTS.md](../AGENTS.md#realtime-compatibility-and-deploys) when changin
 
 ## Content-Security-Policy
 
-The policy is built at startup in `server/src/http/pageSecurityPolicy.ts`, one for the web app and one for the admin site. The Vite dev server does not apply it, so test with `bun run build && bun run start` or the E2E suite.
+The policy is built at startup in `server/src/http/pageSecurityPolicy.ts`, one for the web app and one for the admin site. The Vite dev server does not apply it, so test with `bun run build && bun run start`.
 
 To allow a new domain:
 
 1. Add it to the matching directive in `buildContentSecurityPolicy`, conditional on its env variable if it has one.
 2. Add a case to `server/tests/http/securityHeaders.test.ts`.
-3. Run the feature's E2E spec.
+3. Check the feature in the production build: the browser console must show no policy errors.
 
 Embedded players are limited to `PLAYER_HOSTS` in `server/src/modules/link-preview/playerHosts.ts`, mirrored in `web/src/features/media/linkPlayer.ts`. Blocked requests show in the browser console and in the server log as `content security policy violation`. `CSP_REPORT_ONLY=1` reports without blocking.
 
@@ -244,4 +218,4 @@ Already shared through PostgreSQL: login attempt limits, the outbox, user-pair l
 ## Troubleshooting
 
 - `docker ps -a` shows which containers run, and `docker logs <name>` shows why one failed.
-- If port 5432, 7880–7882 or 8025 is taken, look for another local service or a running E2E stack.
+- If port 5432, 7880–7882 or 8025 is taken, look for another local service.

@@ -61,7 +61,7 @@ export function livekitSources(livekitUrl: string): string[] {
 
 /** Chrome only accepts a Reporting-Endpoints header from an https page, and a
  * policy naming `report-to` makes it ignore `report-uri`: over plain http
- * (local runs, the e2e stack) the policy keeps to `report-uri` alone. */
+ * (local runs) the policy keeps to `report-uri` alone. */
 export function reportingEndpoints(appUrl: string): string | undefined {
   if (originOf(appUrl)?.protocol === 'https:') return `${REPORT_GROUP}="${CSP_REPORT_PATH}"`;
 }
@@ -73,7 +73,7 @@ export function buildContentSecurityPolicy(input: PolicyInput): string {
   // KLIPY's GIFs and MEDIA_PROXY=0's redirects. Video and audio links play
   // from their own host, only once the reader asks to load them
   // (features/media/LinkPreview.tsx). A page served over plain http (local
-  // runs, the e2e stack) also plays http ones
+  // runs) also plays http ones
   const insecurePage = originOf(input.appUrl)?.protocol === 'http:';
   const remoteMedia = insecurePage ? ['https:', 'http:'] : ['https:'];
   const remoteImages = input.mediaProxyEnabled ? [KLIPY_MEDIA] : remoteMedia;

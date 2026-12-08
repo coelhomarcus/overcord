@@ -148,11 +148,10 @@ const MAX_PASSWORD_LEN = 200; // hygiene cap — hashing a 1MB password would be
 const EMAIL_CONFIRMATION_REQUIRED = process.env.EMAIL_CONFIRMATION_REQUIRED === '1';
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const RESEND_FROM_EMAIL = process.env.RESEND_FROM_EMAIL || '';
-// Only the end-to-end stack changes this, to a local mail sink that records what would be sent.
+// Development points this at a local mail sink (docker/mailsink.mjs) that prints what would be sent.
 const RESEND_API_URL = (process.env.RESEND_API_URL || 'https://api.resend.com').trim().replace(/\/+$/, '');
 // Have I Been Pwned's Pwned Passwords API, which refuses breached passwords at sign-up, password change and
-// reset (modules/auth/breachedPasswords.ts). Override for a stand-in in the end-to-end stack; set it empty to
-// turn the check off.
+// reset (modules/auth/breachedPasswords.ts). Set it empty to turn the check off.
 const PWNED_PASSWORDS_URL = (process.env.PWNED_PASSWORDS_URL ?? 'https://api.pwnedpasswords.com').trim().replace(/\/+$/, '');
 const APP_URL = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
 const adminUrl = process.env.ADMIN_URL?.trim();

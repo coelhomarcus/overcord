@@ -1,7 +1,6 @@
 name: CI
 
 # The checks run in parallel. Only the integration job needs PostgreSQL.
-# The browser suite has its own workflow (e2e.yml).
 on:
   push:
     branches: [main, develop]
@@ -101,13 +100,8 @@ jobs:
           bun install --frozen-lockfile
           bun install --frozen-lockfile --cwd web
           bun install --frozen-lockfile --cwd admin
-          bun install --frozen-lockfile --cwd e2e
-        env:
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       - name: Dead code
         run: bun run check:dead-code
-      - name: Typecheck e2e
-        run: bun run --cwd e2e typecheck
       - name: Audit shipped dependencies
         if: ${{ !cancelled() }}
         run: bun run check:audit

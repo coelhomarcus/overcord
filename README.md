@@ -39,9 +39,8 @@ The web app, API, and administration site run on your infrastructure. You can al
 The [development guide](docs/DEVELOPMENT.md) explains how to set up the database and run the project locally.
 
 ```bash
-bun run dev        # API and web app in development mode
-bun run check      # type checks, lint, dependency audit, tests, and builds
-bun run test:e2e   # browser tests with Docker
+bun run dev    # API and web app in development mode
+bun run check  # type checks, lint, dependency audit, tests, and builds
 ```
 
 Overcord uses Bun, TypeScript, React, Vite, Tailwind CSS, Fastify, PostgreSQL, Drizzle, Socket.IO, and LiveKit.
