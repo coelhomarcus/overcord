@@ -120,23 +120,6 @@
       padding-inline: 1.5rem;
     }
   }
-
-  .admin-metric {
-    min-width: 0;
-    display: grid;
-    grid-template-rows: auto 1fr;
-    gap: 0.625rem;
-  }
-
-  .admin-metric-label {
-    min-block-size: 2.9em;
-  }
-
-  @container (width >= 27rem) {
-    .admin-metric-label {
-      min-block-size: 0;
-    }
-  }
 }
 
 .admin-nav-drawer {
