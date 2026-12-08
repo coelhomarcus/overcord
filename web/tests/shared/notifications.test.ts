@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { notifyIncomingChatMessage, notifyLiveNotice, setNoticeNavigationHandler, setNotificationsModuleEnabled, setPushSubscriptionActive } from '@/shared/notifications';
+import { notifyIncomingChatMessage, notifyLiveNotice, setNoticeNavigationHandler, setNotificationsModuleEnabled } from '@/shared/notifications';
 import type { LiveNotice } from '@/shared/types/protocol';
 import type { IncomingChatEvent } from '@/shared/notifications';
 import { setDoNotDisturb } from '@/shared/doNotDisturb';
@@ -175,7 +175,6 @@ describe('notifyLiveNotice', () => {
 
   afterEach(() => {
     setNoticeNavigationHandler(null);
-    setPushSubscriptionActive(false);
   });
 
   it('shows the notice as the server words it, at once', async () => {
@@ -218,13 +217,6 @@ describe('notifyLiveNotice', () => {
     await vi.runAllTimersAsync();
     created[0]!.onclick?.();
     expect(navigate).toHaveBeenCalledWith('/notifications');
-  });
-
-  it('stays quiet when a push subscription already shows it', async () => {
-    setPushSubscriptionActive(true);
-    notifyLiveNotice(friendRequest);
-    await vi.runAllTimersAsync();
-    expect(created).toHaveLength(0);
   });
 
   it('stays quiet when disabled, in do not disturb, or without permission', async () => {

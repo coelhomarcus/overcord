@@ -38,7 +38,7 @@ export function resolveNotificationPolicy(
   };
 }
 
-/** Whether a message plays a sound (and gets a push, on the server). */
+/** Whether a message plays a sound and shows a desktop notification. */
 export function policyAlerts(policy: NotificationPolicy, mentioned: boolean): boolean {
   if (policy.muted) return false;
   return policy.level === 'all' || (policy.level === 'mentions' && mentioned);

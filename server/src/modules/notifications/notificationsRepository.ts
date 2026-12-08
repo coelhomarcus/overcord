@@ -139,50 +139,6 @@ export async function countUnread(userId: string): Promise<number> {
   return row?.n ?? 0;
 }
 
-/** Unread DMs plus unread notifications — like Discord, a server channel's
- * traffic only reaches the icon through a mention. A DM mention already
- * counts through its unread message, and a server invitation card and its
- * unread notification describe one event, so each is counted once. A muted
- * DM's messages do not count (notification_settings), but its mentions do,
- * as a muted channel's mentions always have. */
-export async function countAppBadge(userId: string): Promise<number> {
-  const result = await db.execute(sql`
-    with muted_dms as (
-      select ns.conversation_id from notification_settings ns
-      where ns.user_id = ${userId} and ns.conversation_id is not null
-        and ns.muted and (ns.muted_until is null or ns.muted_until > now())
-    )
-    select (
-      select count(*) from conversation_members cm
-      inner join conversations c on c.id = cm.conversation_id
-      inner join messages m on m.conversation_id = cm.conversation_id
-      where cm.user_id = ${userId}
-        and c.type = 'direct'
-        and c.id not in (select conversation_id from muted_dms)
-        and (cm.hidden_at is null or c.last_message_at > cm.hidden_at)
-        and m.id > coalesce(cm.last_read_message_id, 0)
-        and m.created_at > cm.joined_at
-        and m.author_id is distinct from ${userId}
-        and not (
-          m.kind = 'server_invite' and exists (
-            select 1 from notifications invitation
-            where invitation.recipient_id = ${userId}
-              and invitation.kind = 'server_invitation'
-              and invitation.server_invitation_id = m.server_invitation_id
-              and invitation.read_at is null
-          )
-        )
-    ) + (
-      select count(*) from notifications n
-      left join messages mm on mm.id = n.message_id
-      left join conversations mc on mc.id = mm.conversation_id
-      where n.recipient_id = ${userId} and n.read_at is null
-        and (n.kind <> 'mention' or mc.type <> 'direct' or mc.id in (select conversation_id from muted_dms))
-    ) as count
-  `);
-  return Number(result.rows[0]?.count ?? 0);
-}
-
 /** Removes notifications from the recipient's own list. Idempotent, and never
  * reaches someone else's row: the recipient always comes from the session. */
 export async function deleteNotification(userId: string, id: string): Promise<number> {
@@ -205,13 +161,4 @@ export async function markRead(userId: string, ids: string[] | 'all'): Promise<n
   if (ids !== 'all' && ids.length === 0) return 0;
   const rows = await db.update(notifications).set({ readAt: new Date() }).where(scope).returning({ id: notifications.id });
   return rows.length;
-}
-
-export async function getPushShowContent(userId: string): Promise<boolean> {
-  const [row] = await db.select({ showContent: users.pushShowContent }).from(users).where(eq(users.id, userId)).limit(1);
-  return row?.showContent ?? true;
-}
-
-export async function setPushShowContent(userId: string, showContent: boolean): Promise<void> {
-  await db.update(users).set({ pushShowContent: showContent }).where(eq(users.id, userId));
 }

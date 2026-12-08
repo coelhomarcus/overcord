@@ -5,7 +5,7 @@ import { useHorizontalSwipe } from '@/shared/hooks/useHorizontalSwipe';
 import { TOUCH_FIRST_QUERY } from '@/shared/hooks/useLongPress';
 import { lightHaptic } from '@/shared/lib/haptic';
 import { conversationPanelLeft, edgeSwipeOriginX, isConversationEdgeStart, clampSwipe, SWIPE } from '@/shared/lib/swipe';
-import { isIOSDevice, isStandaloneDisplay } from '@/shared/lib/displayMode';
+import { isIOSDevice } from '@/shared/lib/displayMode';
 
 const INTERACTIVE = 'a, button, input, textarea, select, [contenteditable="true"]';
 
@@ -18,7 +18,7 @@ export function useSwipeToReply(options: { enabled: boolean; onReply: () => void
   const shouldStart = useCallback((event: { clientX: number; target: EventTarget | null }) => {
     if (event.target instanceof Element && event.target.closest(INTERACTIVE)) return false;
     // the left edge is the channel-list swipe; a message there must not take it
-    const origin = edgeSwipeOriginX({ standalone: isStandaloneDisplay(), ios: isIOSDevice() });
+    const origin = edgeSwipeOriginX(isIOSDevice());
     if (isConversationEdgeStart(event.clientX, conversationPanelLeft(event.target), origin)) return false;
     return true;
   }, []);

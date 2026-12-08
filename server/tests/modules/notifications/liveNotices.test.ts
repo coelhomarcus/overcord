@@ -4,7 +4,7 @@ import { liveNoticeKind, liveNoticeMessage } from '../../../src/modules/notifica
 
 const notice = {
   title: 'Fulano quer ser seu amigo', body: '@fulano', path: '/friends?tab=pending#received',
-  tag: 'social-1', avatar: '/uploads/0123456789abcdef0123456789abcdef', renotify: true,
+  tag: 'social-1',
   person: { id: 'u1', name: 'Fulano', avatar: '/uploads/0123456789abcdef0123456789abcdef', avatarColor: 'teal' },
 };
 
@@ -16,13 +16,12 @@ describe('live notices', () => {
   });
 
   it('leaves chat messages and mentions to the page, which notifies them from the message', () => {
-    assert.equal(liveNoticeKind('chat_message_push'), null);
     assert.equal(liveNoticeKind('mention_created'), null);
     assert.equal(liveNoticeKind('toString'), null);
     assert.equal(liveNoticeMessage({ type: 'mention_created', attempts: 0 }, notice), null);
   });
 
-  it('carries what the push shows, on the first attempt only', () => {
+  it('carries the notice on the first attempt only', () => {
     assert.deepEqual(liveNoticeMessage({ type: 'friend_request_created', attempts: 0 }, notice), {
       t: 'notice',
       notice: {
@@ -32,10 +31,9 @@ describe('live notices', () => {
     assert.equal(liveNoticeMessage({ type: 'friend_request_created', attempts: 1 }, notice), null);
   });
 
-  it('carries the invitation’s server, and leaves out what the push alone uses', () => {
+  it('carries the invitation’s server', () => {
     const server = { id: 's1', name: 'Clube' };
     const message = liveNoticeMessage({ type: 'server_invitation_created', attempts: 0 }, { ...notice, server });
     assert.deepEqual(message?.notice.server, server);
-    assert.equal(message && ('avatar' in message.notice || 'renotify' in message.notice), false);
   });
 });

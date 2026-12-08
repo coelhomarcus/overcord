@@ -20,7 +20,7 @@ function getStatusDescription(translate = uiI18n.getFixedT(null, 'status')) {
   return {
     online: translate('optionEverybodySeesYouReAroundHere'),
     idle: translate('optionHeShowsUpAsAnAbsenteeUntilYouSwitch'),
-    dnd: translate('optionNoPushNotificationsNoSoundsTheyReStillOnYourList'),
+    dnd: translate('optionNoNotificationsNoSoundsTheyReStillOnYourList'),
     invisible: translate('optionYouAppearOfflineButContinueToUseOvercordNormally'),
   } as const;
 }

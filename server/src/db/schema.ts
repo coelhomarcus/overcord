@@ -45,15 +45,12 @@ export const users = pgTable('users', {
   status: varchar('status', { length: 16 }).notNull().default('active'),
   statusReason: text('status_reason').notNull().default(''),
   statusChangedAt: timestamp('status_changed_at', { withTimezone: true }),
-  // false keeps message text out of push notifications (they show who and where only). It is read
-  // by the server when it builds the push, so it lives on the account, not in the browser.
-  pushShowContent: boolean('push_show_content').notNull().default(true),
   // Two-step login: with it on, a right password only earns a code sent to `email` (auth/routes.ts).
   twoFactorEmail: boolean('two_factor_email').notNull().default(false),
   // Email the account when a new browser signs in (modules/auth/loginAlert.ts).
   loginAlertEmail: boolean('login_alert_email').notNull().default(true),
   // The presence status the person picked (see modules/presence/userStatus.ts). On the account so it
-  // holds on every device, and so push delivery can honour 'dnd' without asking the socket layer.
+  // holds on every device, and so desktop notices can honour 'dnd' without asking the socket layer.
   presenceStatus: varchar('presence_status', { length: 16 }).notNull().default('online'),
   // '' text and emoji mean no custom status. A past expiry reads as none (it is also cleared then).
   customStatusEmoji: varchar('custom_status_emoji', { length: 64 }).notNull().default(''),
@@ -811,24 +808,6 @@ export const outboxEvents = pgTable('outbox_events', {
   index('outbox_events_ready_idx').on(t.nextAttemptAt, t.createdAt).where(sql`${t.processedAt} IS NULL`),
   index('outbox_events_audience_user_id_idx').on(t.audienceUserId),
 ]);
-
-export const pushDeliveryReceipts = pgTable('push_delivery_receipts', {
-  eventId: text('event_id').notNull().references(() => outboxEvents.id, { onDelete: 'cascade' }),
-  endpoint: text('endpoint').notNull(),
-  deliveredAt: timestamp('delivered_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [primaryKey({ columns: [t.eventId, t.endpoint] })]);
-
-/** One browser installation's Web Push address. A browser can reuse the same
- * endpoint after a different account signs in, so the endpoint is unique and
- * its owner is replaced on registration. */
-export const pushSubscriptions = pgTable('push_subscriptions', {
-  endpoint: text('endpoint').primaryKey(),
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  p256dh: text('p256dh').notNull(),
-  auth: text('auth').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index('push_subscriptions_user_id_idx').on(t.userId)]);
 
 /** A connection that is in a call right now. Lets a restarted server rebuild the
  * participant under the same id (the LiveKit identity) and token, so a deploy

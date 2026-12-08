@@ -10,7 +10,6 @@ import * as floodControl from '../../realtime/floodControl.js';
 import { participants } from '../presence/participants.js';
 import { broadcastToConversationMembers, getOrCreateDirect, touchConversation } from '../conversations/conversationsRepository.js';
 import { canSendDirectMessage } from '../friendships/friendshipsRepository.js';
-import { queueChatPush } from '../notifications/pushQueue.js';
 import { findById, resolveDisplayName } from '../users/users.js';
 import { loadCallInviteCards, type CallInviteCard } from './callInviteCards.js';
 import { hasPermission, PERMISSIONS } from '../servers/permissions.js';
@@ -21,7 +20,7 @@ const log = logger.child({ component: 'calls' });
 
 // "Invite to voice": someone in a voice channel asks another member of the
 // server, who can connect there, to join. The invite is a card in their DM,
-// so it reaches them the same way a message does (unread count, push) and
+// so it reaches them the same way a message does (unread count, sound) and
 // only between friends — the DM's own rule. A pending server invitation is
 // not membership, so it never counts.
 
@@ -86,7 +85,6 @@ async function sendCallInvite(inviterId: string, channelId: string, inviteeId: s
     const [row] = await tx.insert(messages).values({
       conversationId: dm.id, authorId: inviterId, text: '', kind: 'call_invite', callConversationId: channelId,
     }).returning();
-    await queueChatPush(tx, row!);
     return row!;
   });
 

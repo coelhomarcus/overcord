@@ -94,7 +94,7 @@ export function BackupPage() {
             <li><code className="font-mono text-label text-text-primary">uploads/</code>{translateUi('allFilesSavedAttachmentsAvatarsEmojisFigurinesAndSounds')}</li>
             <li><code className="font-mono text-label text-text-primary">manifest.json</code>{translateUi('countsAndChecksumsThatTheRestorationConfers')}</li>
           </ul>
-          <p className="text-label text-text-muted">{translateUi('itDoesNotIncludeEnvBankCredentialsLivekitAndWebPush')}</p>
+          <p className="text-label text-text-muted">{translateUi('itDoesNotIncludeEnvBankCredentialsAndLivekit')}</p>
           <AdminNotice tone="warning">{translateUi('theBackupContainsPasswordHashesSessionsAndAllMessagesTreatIt')}</AdminNotice>
         </AdminSection>
 

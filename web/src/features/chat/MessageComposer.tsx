@@ -1,7 +1,7 @@
 import { i18n as uiI18n } from '@/shared/i18n';
 import { useTranslation } from 'react-i18next';
 import { ArrowBendUpLeftIcon, ArrowsInSimpleIcon, ArrowUpIcon, AtIcon, GifIcon, ImageSquareIcon, PaperclipIcon, PlusCircleIcon, ShieldIcon, SmileyIcon, StickerIcon } from '@/shared/ui/icons';
-import { forwardRef, useCallback, useEffect, useEffectEvent, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
 
 import { CloseButton } from '@/shared/ui/primitives/close-button';
@@ -16,7 +16,6 @@ import { formatSizeLimit } from '@/shared/lib/formatBytes';
 import { cn } from '@/shared/lib/utils';
 import { useRoom, useRoomState } from '@/state/RoomContext';
 import { readDraft, updateConversationDraft, useConversationDraft, type PendingAttachment } from './conversationDrafts';
-import { takeShare, useHasPendingShare } from './pendingShare';
 import { MAX_ATTACHMENTS_PER_MESSAGE } from '@/shared/types/protocol';
 import type { PublicUser } from '@/shared/types/protocol';
 import { roleMentionsAsText } from './roleMentionText';
@@ -314,20 +313,6 @@ export const MessageComposer = forwardRef<MessageComposerHandle, { conversationI
   }
 
   useImperativeHandle(ref, () => ({ addFiles }));
-
-  // A share chosen on the "send to" page: it was queued before this composer existed for the
-  // conversation, so it lands once, as if the text had been typed and the files dropped here.
-  const hasPendingShare = useHasPendingShare(accountId, conversationId);
-  // the queue is the trigger, not a new draft or file list
-  const landShare = useEffectEvent(() => {
-    const share = takeShare(accountId, conversationId);
-    if (!share) return;
-    if (share.text) updateDraft((d) => ({ text: d.text ? `${d.text}\n${share.text}` : share.text }));
-    addFiles(share.files);
-  });
-  useEffect(() => {
-    if (hasPendingShare) landShare();
-  }, [hasPendingShare, accountId, conversationId]);
 
   function removeFile(id: string) {
     updateDraft((d) => ({ pendingFiles: d.pendingFiles.filter((file) => file.id !== id) }));

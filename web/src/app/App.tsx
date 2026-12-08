@@ -56,16 +56,13 @@ import { ProfileModal } from '@/features/profile/ProfileModal';
 import { FriendsProvider } from '@/features/friends/FriendsContext';
 import { FriendsPage } from '@/features/friends/FriendsPage';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
-import { SharePage } from '@/features/share/SharePage';
-import { sweepExpiredShares } from '@/features/share/sharedPayload';
 import { NotificationStateProvider } from '@/features/notifications/NotificationStateProvider';
-import { AppBadgeSync } from '@/features/notifications/AppBadgeSync';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import { MobileTabBar } from '@/features/navigation/MobileTabBar';
 import { RequestsRedirect } from '@/features/friends/RequestsRedirect';
 import { AppModals } from '@/app/layout/AppModals';
 import {
-  AWAITING_OPEN, ROUTES, callConversationIdFromPath, conversationIdFromPath, conversationPath, inAppPath, isChannelsPath, isHomePath, modalForPath, serverIdFromPath,
+  AWAITING_OPEN, ROUTES, callConversationIdFromPath, conversationIdFromPath, conversationPath, isChannelsPath, isHomePath, modalForPath, serverIdFromPath,
   withoutLegacyAppPrefix,
 } from '@/shared/lib/routes';
 import { Sheet } from '@/shared/ui/motion/sheet';
@@ -415,7 +412,6 @@ function Shell() {
             <Route path="/invite/:code" element={<InvitePage />} />
             <Route path={ROUTES.notifications} element={<NotificationsPage />} />
             <Route path={ROUTES.turbo} element={<TurboPage />} />
-            <Route path={ROUTES.share} element={<SharePage />} />
             <Route path={ROUTES.profile} element={<ProfilePage onOpenProfile={openProfile} />} />
             <Route path={ROUTES.requests} element={<RequestsRedirect />} />
             <Route path="/conversations/:conversationId" element={<LegacyConversationRedirect />} />
@@ -503,7 +499,7 @@ function AuthGate() {
   return (
     <RoomProvider key={user.id}>
       <FriendsProvider>
-        <NotificationStateProvider><AppBadgeSync /><Shell /></NotificationStateProvider>
+        <NotificationStateProvider><Shell /></NotificationStateProvider>
       </FriendsProvider>
     </RoomProvider>
   );
@@ -531,19 +527,6 @@ function AppProviders() {
       clearViewportVars(root);
     };
   }, []);
-  useEffect(() => { void sweepExpiredShares(); }, []);
-  useEffect(() => {
-    if (!('serviceWorker' in navigator)) return;
-    const onPushNavigation = (event: MessageEvent) => {
-      const data = event.data as { type?: unknown; path?: unknown } | null;
-      if (data?.type !== 'overcord-push-navigation' || typeof data.path !== 'string') return;
-      // a worker from before the move to the root still sends /app paths
-      const path = inAppPath(data.path);
-      if (path) navigate(path);
-    };
-    navigator.serviceWorker.addEventListener('message', onPushNavigation);
-    return () => navigator.serviceWorker.removeEventListener('message', onPushNavigation);
-  }, [navigate]);
   useEffect(() => {
     setNoticeNavigationHandler(navigate);
     return () => setNoticeNavigationHandler(null);

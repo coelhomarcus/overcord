@@ -568,7 +568,7 @@ export function useChatMessages(deps: ChatMessagesDeps) {
       const title = conversationTitle(conversation, myUserIdRef.current, allUsersRef.current);
       notifyIncomingChatMessage({
         conversationId,
-        // a channel as the push titles it: `#channel · Server`
+        // a channel as `#channel · Server`
         conversationName: server ? `${conversation?.type === 'text' ? '#' : ''}${title} · ${server.name}` : title,
         direct: conversation?.type === 'direct',
         server: server ? { id: server.id, name: server.name, icon: server.icon } : null,

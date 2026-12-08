@@ -3,7 +3,7 @@ import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { useHorizontalSwipe } from '@/shared/hooks/useHorizontalSwipe';
 import { TOUCH_FIRST_QUERY } from '@/shared/hooks/useLongPress';
 import { edgeSwipeOriginX, isConversationEdgeStart, SWIPE } from '@/shared/lib/swipe';
-import { isIOSDevice, isStandaloneDisplay } from '@/shared/lib/displayMode';
+import { isIOSDevice } from '@/shared/lib/displayMode';
 
 /** On a touch-first overlay layout, swipe from the left edge of a
  * conversation to open the channel/DM list, and swipe left to close it.
@@ -15,7 +15,7 @@ export function useDrawerEdgeSwipe(options: {
 }) {
   const touchFirst = useMediaQuery(TOUCH_FIRST_QUERY);
   const active = touchFirst && options.enabled;
-  const originX = edgeSwipeOriginX({ standalone: isStandaloneDisplay(), ios: isIOSDevice() });
+  const originX = edgeSwipeOriginX(isIOSDevice());
 
   const shouldOpen = useCallback((event: { clientX: number; currentTarget: EventTarget | null }) => {
     const left = event.currentTarget instanceof Element ? event.currentTarget.getBoundingClientRect().left : 0;

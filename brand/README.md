@@ -12,7 +12,7 @@ The main Overcord mark uses brand blue `#2b99e7`. The standalone administration 
 | `tile-brand.svg` | white mark on a blue rounded tile |
 | `tile-white.svg` | blue mark on a white rounded tile |
 | `tile-black.svg` | white mark on a black rounded tile |
-| `tile-brand-square.svg` | `tile-brand` without rounded corners, for maskable and iOS icons |
+| `tile-brand-square.svg` | `tile-brand` without rounded corners |
 | `tile-theme-<theme>.svg` | blue mark on the theme's app background |
 | `tile-theme-<theme>-mono.svg` | light mark (the theme's primary text color) on the theme's app background |
 | `favicon.svg` | blue mark on a tile that flips black/white with the browser chrome |
@@ -21,7 +21,7 @@ Themes: `black` (`#000000`) and `graphite` (`#202225`). Backgrounds are each the
 
 ## `png/app/`
 
-PWA and Apple touch icons generated from the brand tile.
+The fallback notification icon, generated from the brand tile.
 
 ## `images/`
 

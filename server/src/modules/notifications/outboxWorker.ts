@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { outboxEvents, type OutboxEvent } from '../../db/schema.js';
 import { notifySocialChanged, sendToAccount } from '../presence/knownPeers.js';
-import { deliverWebPush, prepareNotice, pushAvailable } from './webPush.js';
+import { prepareNotice } from './noticeContent.js';
 import { liveNoticeMessage } from './liveNotices.js';
 import { OUTBOX_BATCH, OUTBOX_CONCURRENCY, OUTBOX_LEASE_MS, OUTBOX_MAX_ATTEMPTS, nextOutboxState, outboxRetryDelayMs } from './notificationsPolicy.js';
 import { logger } from '../../lib/logger.js';
@@ -34,17 +34,12 @@ async function claimOutboxBatch(limit: number): Promise<ClaimedEvent[]> {
 
 async function processClaim({ event, leaseToken }: ClaimedEvent): Promise<boolean> {
   let delivered = false;
-  let retryAfterMs = 0;
   try {
-    const social = event.type !== 'chat_message_push';
-    if (social) notifySocialChanged([event.audienceUserId]);
-    // a chat message only ever needs the push: the open tabs notify it from the `chat` message itself
-    const prepared = social || pushAvailable ? await prepareNotice(event) : null;
-    const live = prepared ? liveNoticeMessage(event, prepared.notice) : null;
+    notifySocialChanged([event.audienceUserId]);
+    const notice = await prepareNotice(event);
+    const live = notice ? liveNoticeMessage(event, notice) : null;
     if (live) sendToAccount(event.audienceUserId, live);
-    const result = prepared ? await deliverWebPush(event, prepared) : { delivered: true, retryAfterMs: 0 };
-    delivered = result.delivered;
-    retryAfterMs = result.retryAfterMs;
+    delivered = true;
   } catch (err) {
     log.error('outbox delivery failed', err, { eventId: event.id, type: event.type });
   }
@@ -53,7 +48,7 @@ async function processClaim({ event, leaseToken }: ClaimedEvent): Promise<boolea
   const updated = await db.update(outboxEvents).set({
     attempts: state.attempts,
     processedAt: state.processed ? now : null,
-    nextAttemptAt: state.processed ? now : new Date(now.getTime() + outboxRetryDelayMs(state.attempts, retryAfterMs)),
+    nextAttemptAt: state.processed ? now : new Date(now.getTime() + outboxRetryDelayMs(state.attempts)),
     leaseToken: null,
     leaseUntil: null,
   }).where(and(eq(outboxEvents.id, event.id), eq(outboxEvents.leaseToken, leaseToken)))

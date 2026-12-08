@@ -1,7 +1,6 @@
 import { db } from '../../db/client.js';
 import { messages } from '../../db/schema.js';
 import { announceStoredMessage } from '../messages/messages.js';
-import { queueChatPush } from '../notifications/pushQueue.js';
 import type { DmCallEndReason } from './dmCallMachine.js';
 
 export interface DmCallLineInsert {
@@ -35,11 +34,7 @@ export async function recordDmCallLine(effect: EndedCall, write: (values: DmCall
 /** Inserts the line and announces it. A failure here must not undo the call ending. */
 export async function persistDmCallLine(effect: EndedCall): Promise<void> {
   await recordDmCallLine(effect, async (values) => {
-    const message = await db.transaction(async (tx) => {
-      const [row] = await tx.insert(messages).values(values).returning();
-      await queueChatPush(tx, { id: row!.id, conversationId: row!.conversationId, authorId: row!.authorId });
-      return row!;
-    });
-    await announceStoredMessage(message.id);
+    const [message] = await db.insert(messages).values(values).returning({ id: messages.id });
+    await announceStoredMessage(message!.id);
   });
 }

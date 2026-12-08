@@ -204,7 +204,7 @@ export async function writeExportArchive(userId: string, destination: string, no
         : null,
     },
     settings: {
-      presenceStatus: user.presenceStatus, pushShowsMessageText: user.pushShowContent,
+      presenceStatus: user.presenceStatus,
       twoStepLogin: user.twoFactorEmail, newSignInAlerts: user.loginAlertEmail,
       // per server and per channel or DM; a null level inherits, a muted row without an end lasts until turned off
       notifications: notificationRows.map((n) => ({

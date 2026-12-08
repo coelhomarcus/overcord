@@ -27,18 +27,9 @@ export function notificationPermissionState(): NotificationPermissionState {
 }
 
 let enabled = false;
-let pushSubscriptionActive = false;
 export function setNotificationsModuleEnabled(value: boolean): void {
   enabled = value;
 }
-
-export function setPushSubscriptionActive(value: boolean): void {
-  if (pushSubscriptionActive === value) return;
-  pushSubscriptionActive = value;
-  window.dispatchEvent(new Event('overcord-push-changed'));
-}
-
-export function isPushSubscriptionActive(): boolean { return pushSubscriptionActive; }
 
 let onClick: ((conversationId: string) => void) | null = null;
 export function setNotificationClickHandler(fn: ((conversationId: string) => void) | null): void {
@@ -53,8 +44,6 @@ export function setNoticeNavigationHandler(fn: ((path: string) => void) | null):
 
 function canShowNotifications(): boolean {
   if (!enabled || isDoNotDisturb()) return false;
-  // a subscribed browser gets the same notice as a push, which shows even with every tab closed
-  if (pushSubscriptionActive) return false;
   return typeof Notification !== 'undefined' && Notification.permission === 'granted';
 }
 
@@ -142,7 +131,7 @@ function flush(conversationId: string): void {
   let body: string;
   if (buf.count === 1) {
     const text = buf.lastText.slice(0, BODY_TEXT_LIMIT);
-    // in a DM the title already names the sender, as the push words it
+    // in a DM the title already names the sender
     body = buf.direct ? text : `${senderName}: ${text}`;
   } else if (buf.senders.size === 1) {
     body = (buf.count === 1 ? uiI18n.t('sharedUi:sendernameSentCountMessage', { senderName, count: buf.count }) : uiI18n.t('sharedUi:sendernameSentCountMessages', { senderName, count: buf.count }));
@@ -157,7 +146,6 @@ function flush(conversationId: string): void {
     icon,
     badge: '/icons/notification-badge-96.png',
     tag: `chat-${conversationId}`,
-    data: { path: `/conversations/${encodeURIComponent(conversationId)}` },
   }, () => onClick?.(conversationId))).catch(() => {});
 }
 
@@ -180,22 +168,10 @@ export function notifyLiveNotice(notice: LiveNotice): void {
     icon: resolved,
     badge: '/icons/notification-badge-96.png',
     tag: notice.tag,
-    data: { path },
   }, () => onNavigate?.(path))).catch(() => {});
 }
 
 function show(title: string, options: NotificationOptions, onShownClick: () => void): void {
-  if ('serviceWorker' in navigator) {
-    void navigator.serviceWorker.getRegistration('/').then((registration) => {
-      if (registration) return registration.showNotification(title, options);
-      showPageNotification(title, options, onShownClick);
-    }).catch(() => {});
-  } else {
-    showPageNotification(title, options, onShownClick);
-  }
-}
-
-function showPageNotification(title: string, options: NotificationOptions, onShownClick: () => void): void {
   const notif = new Notification(title, options);
   notif.onclick = () => {
     window.focus();

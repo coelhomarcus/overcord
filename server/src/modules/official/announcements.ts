@@ -4,7 +4,6 @@ import { announcementDeliveries, announcements, conversations, messages, users }
 import { config } from '../../config/env.js';
 import { getOrCreateDirect } from '../conversations/conversationsRepository.js';
 import { announceStoredMessage } from '../messages/messages.js';
-import { queueChatPush } from '../notifications/pushQueue.js';
 import { participants } from '../presence/participants.js';
 import { refreshKnownPeers } from '../presence/knownPeers.js';
 import { recordAudit, type AuditActor } from '../admin/auditLog.js';
@@ -82,7 +81,6 @@ async function deliverTo(announcement: typeof announcements.$inferSelect, offici
     await tx.update(conversations).set({ lastMessageAt: message!.createdAt, lastActivityAt: message!.createdAt }).where(eq(conversations.id, conversation.id));
     await tx.update(announcementDeliveries).set({ messageId: message!.id })
       .where(and(eq(announcementDeliveries.announcementId, announcement.id), eq(announcementDeliveries.userId, userId)));
-    await queueChatPush(tx, { id: message!.id, conversationId: conversation.id, authorId: officialId });
     return message!.id;
   });
 }

@@ -47,7 +47,7 @@ before(() => {
   webDir = fs.mkdtempSync(path.join(os.tmpdir(), 'overcord-web-'));
   adminDir = fs.mkdtempSync(path.join(os.tmpdir(), 'overcord-admin-'));
   write(webDir, 'index.html', '<!doctype html><title>Overcord</title>');
-  write(webDir, 'sw.js', 'self.skipWaiting()');
+  write(webDir, 'favicon.svg', '<svg/>');
   write(adminDir, 'index.html', '<!doctype html><html data-admin-site><script>window.admin = 1</script></html>');
   write(adminDir, 'assets/admin-mark-abc.svg', '<svg/>');
 });
@@ -92,7 +92,7 @@ describe('with ADMIN_URL, the same process serves the admin site on its host', (
     assert.equal((await onAdmin('/api/admin/users')).statusCode, 200);
     assert.equal((await onAdmin('/uploads/abc')).statusCode, 200);
     assert.equal((await onAdmin('/healthz')).statusCode, 200);
-    for (const url of ['/api/auth/me', '/api', '/ws/', '/sw.js', '/assets/missing.js', '/api/admin-other']) {
+    for (const url of ['/api/auth/me', '/api', '/ws/', '/favicon.svg', '/assets/missing.js', '/api/admin-other']) {
       assert.equal((await onAdmin(url)).statusCode, 404, url);
     }
     const post = await app.inject({ method: 'POST', url: '/', headers: { host: ADMIN.host } });
@@ -107,7 +107,7 @@ describe('with ADMIN_URL, the same process serves the admin site on its host', (
     assert.equal((await onApp('/admin')).statusCode, 404);
     assert.equal((await onApp('/admin/users')).statusCode, 404);
     assert.equal((await onApp('/api/admin/users')).statusCode, 404);
-    assert.equal((await onApp('/sw.js')).statusCode, 200);
+    assert.equal((await onApp('/favicon.svg')).statusCode, 200);
     assert.doesNotMatch((await onApp('/friends')).body, /data-admin-site/);
   });
 

@@ -234,7 +234,7 @@ export const ptBR = {
     soundsTitle: "Sons",
     soundsKeywords: "volume, som, testar som, mudo, mensagem, menção, chamada, prévia",
     notificationsTitle: "Notificações na área de trabalho",
-    notificationsKeywords: "permissão, avisos, mensagens, push, área de trabalho, privacidade, conteúdo, texto da mensagem, prévia",
+    notificationsKeywords: "permissão, avisos, mensagens, área de trabalho, navegador, sons",
     uploadsTitle: "Imagens e arquivos",
     uploadsKeywords: "compactar, imagem, anexo",
     callsTitle: "Chamadas",

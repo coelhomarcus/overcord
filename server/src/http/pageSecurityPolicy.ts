@@ -86,8 +86,7 @@ export function buildContentSecurityPolicy(input: PolicyInput): string {
     // 'unsafe-inline' from here.
     ['style-src', ["'self'"]],
     // <style> and <link>: our stylesheets, plus the hash of each inline sheet
-    // the build injects (offline page, the three theme backgrounds, the crop
-    // dialog). An injected sheet whose text matches none of them is refused.
+    // the build injects (the three theme backgrounds, the crop dialog). An injected sheet whose text matches none of them is refused.
     ['style-src-elem', ["'self'", ...input.styleHashes.map((hash) => `'${hash}'`)]],
     // style attributes and CSSOM assignments. React, Motion and Base UI set
     // them while rendering; the text is not stable, so it cannot be hashed.
@@ -155,9 +154,7 @@ export function themeBootstrapStyleHashes(html: string): string[] {
 
 function readHtmlPages(publicDir: string): string[] {
   const pages: string[] = [];
-  for (const page of ['index.html', 'offline.html']) {
-    try { pages.push(fs.readFileSync(path.join(publicDir, page), 'utf8')); } catch { /* not built yet */ }
-  }
+  try { pages.push(fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8')); } catch { /* not built yet */ }
   return pages;
 }
 

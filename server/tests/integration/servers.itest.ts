@@ -4,9 +4,10 @@ import { after, before, describe, it } from 'node:test';
 import { and, asc, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { config } from '../../src/config/env.js';
-import { conversations, outboxEvents, serverAuditLogs, serverCategories, serverInvites, serverMembers, serverRoles } from '../../src/db/schema.js';
+import { conversations, serverAuditLogs, serverCategories, serverInvites, serverMembers, serverRoles } from '../../src/db/schema.js';
 import { createApp } from '../../src/http/app.js';
 import { createSession } from '../../src/modules/auth/session.js';
+import { conversationAudienceIds } from '../../src/modules/conversations/conversationsRepository.js';
 import { handlers as chatHandlers } from '../../src/modules/messages/messages.js';
 import { PERMISSIONS, DEFAULT_EVERYONE_PERMISSIONS } from '../../src/modules/servers/permissions.js';
 import { invalidateAllServers } from '../../src/modules/servers/serverAccess.js';
@@ -117,24 +118,12 @@ describe('a private channel (real Postgres)', () => {
     }
   });
 
-  it('a push for a message there is only queued for who can see it', async () => {
-    const original = config.PUSH_VAPID_PUBLIC_KEY;
-    (config as { PUSH_VAPID_PUBLIC_KEY: string }).PUSH_VAPID_PUBLIC_KEY = 'test-key';
-    try {
-      const { owner, staff, regular, channelId } = await privateChannel();
-      const o = joinNew(owner);
-      try {
-        await chatHandlers.chat!(o.socket, { conversationId: channelId, text: 'psst', clientMessageId: crypto.randomUUID() });
-      } finally {
-        cleanupParticipant(o.participant);
-      }
-      const audience = (await db.select({ userId: outboxEvents.audienceUserId }).from(outboxEvents)
-        .where(eq(outboxEvents.type, 'chat_message_push'))).map((r) => r.userId);
-      assert.ok(audience.includes(staff.id));
-      assert.equal(audience.includes(regular.id), false);
-    } finally {
-      (config as { PUSH_VAPID_PUBLIC_KEY: string }).PUSH_VAPID_PUBLIC_KEY = original;
-    }
+  it('its audience is only who can see it', async () => {
+    const { owner, staff, regular, channelId, serverId } = await privateChannel();
+    const audience = await conversationAudienceIds({ id: channelId, serverId });
+    assert.ok(audience.includes(owner.id));
+    assert.ok(audience.includes(staff.id));
+    assert.equal(audience.includes(regular.id), false);
   });
 });
 
