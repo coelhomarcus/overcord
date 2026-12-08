@@ -436,10 +436,11 @@ describe('TileMenu — watch/stop watching another person\'s screen', () => {
   function renderScreenMenu(watching: boolean) {
     const { room, addRemote, publish } = fakeCallMediaRoom();
     const video = fakePublication(Track.Source.ScreenShare, 'share');
-    publish(addRemote('p-2'), video);
     const callSubscriptions = createCallSubscriptions(room);
     callSubscriptions.beginCall('conv-1');
-    if (watching) callSubscriptions.setWatching('p-2', 'track:share', true);
+    callSubscriptions.listen();
+    publish(addRemote('p-2'), video);
+    if (!watching) callSubscriptions.setWatching('p-2', 'track:share', false);
     renderWithRoom(<TileMenu onOpenProfile={vi.fn()} />, {
       livekitRoom: room,
       callSubscriptions,
@@ -468,7 +469,7 @@ describe('TileMenu — watch/stop watching another person\'s screen', () => {
     expect(screen.getByText('Assistir')).toBeInTheDocument();
     expect(screen.queryByText('Parar de assistir')).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('Assistir'));
-    expect(video.setSubscribed).toHaveBeenCalledExactlyOnceWith(true);
+    expect(video.setSubscribed).toHaveBeenLastCalledWith(true);
   });
 });
 

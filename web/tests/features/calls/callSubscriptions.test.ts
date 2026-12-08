@@ -23,8 +23,8 @@ function setup() {
   return { ...fixture, subscriptions };
 }
 
-describe('selective call subscriptions', () => {
-  it('receives existing and late microphones and cameras without any screen media', () => {
+describe('call subscriptions', () => {
+  it('receives existing and late microphones, cameras and screens without a click', () => {
     const { addRemote, publish, emit } = setup();
     const sender = addRemote('sender');
     const mic = fakePublication(Track.Source.Microphone, 'mic');
@@ -40,11 +40,11 @@ describe('selective call subscriptions', () => {
 
     expect(mic.setSubscribed).toHaveBeenCalledExactlyOnceWith(true);
     expect(cam.setSubscribed).toHaveBeenCalledExactlyOnceWith(true);
-    expect(screen.setSubscribed).not.toHaveBeenCalled();
-    expect(sound.setSubscribed).not.toHaveBeenCalled();
+    expect(screen.setSubscribed).toHaveBeenCalledExactlyOnceWith(true);
+    expect(sound.setSubscribed).toHaveBeenCalledExactlyOnceWith(true);
   });
 
-  it('watches streams independently and matches audio appearing before or after video', () => {
+  it('stops one stream independently and watches a new share again', () => {
     const { addRemote, publish, unpublish, subscriptions } = setup();
     const anna = addRemote('anna');
     const bob = addRemote('bob');
@@ -55,30 +55,31 @@ describe('selective call subscriptions', () => {
     publish(anna, annaAudio);
     publish(anna, annaVideo);
     publish(bob, bobVideo);
-    subscriptions.setWatching(anna.identity, screenShareId(annaVideo), true);
-    subscriptions.setWatching(bob.identity, screenShareId(bobVideo), true);
     publish(bob, bobAudio);
 
     expect([annaVideo, annaAudio, bobVideo, bobAudio].map((pub) => pub.isDesired)).toEqual([true, true, true, true]);
     subscriptions.setWatching(anna.identity, screenShareId(annaVideo), false);
     expect([annaVideo, annaAudio, bobVideo, bobAudio].map((pub) => pub.isDesired)).toEqual([false, false, true, true]);
+    expect(subscriptions.screenState(anna.identity, screenShareId(annaVideo))).toBe('stopped');
 
+    subscriptions.setWatching(bob.identity, screenShareId(bobVideo), false);
     unpublish(bob, bobVideo);
     expect(bobAudio.isDesired).toBe(false);
     const replacement = video('b-video-new');
     publish(bob, replacement);
-    expect(replacement.isDesired).toBe(false);
-    subscriptions.setWatching(bob.identity, screenShareId(replacement), true);
     expect(replacement.isDesired).toBe(true);
     expect(bobAudio.isDesired).toBe(false);
+
+    subscriptions.setWatching(anna.identity, screenShareId(annaVideo), true);
+    expect([annaVideo, annaAudio].map((pub) => pub.isDesired)).toEqual([true, true]);
   });
 
-  it('restores only selected captures and voice media after LiveKit reconnects', () => {
+  it('keeps a stopped capture stopped across LiveKit reconnects', () => {
     const { addRemote, publish, unpublish, emit, subscriptions } = setup();
     const sender = addRemote('sender');
     const old = video('before');
     publish(sender, old);
-    subscriptions.setWatching(sender.identity, screenShareId(old), true);
+    subscriptions.setWatching(sender.identity, screenShareId(old), false);
     unpublish(sender, old);
 
     const restored = video('after');
@@ -91,32 +92,35 @@ describe('selective call subscriptions', () => {
     untouched.publications.set(untouchedScreen.source, untouchedScreen);
     emit(RoomEvent.Reconnected);
 
-    expect([restored, sound, camera, mic].every((pub) => pub.isDesired)).toBe(true);
-    expect(untouchedScreen.isDesired).toBe(false);
-    subscriptions.endCall();
     expect([restored, sound, camera, mic].map((pub) => pub.isDesired)).toEqual([false, false, true, true]);
+    expect(untouchedScreen.isDesired).toBe(true);
+    subscriptions.endCall();
+    expect([restored, sound, untouchedScreen].some((pub) => pub.isDesired)).toBe(false);
     subscriptions.beginCall('voice-room');
     emit(RoomEvent.Connected);
-    expect(restored.isDesired).toBe(false);
+    expect([restored, sound, untouchedScreen].every((pub) => pub.isDesired)).toBe(true);
   });
 
-  it('rejects a stale click and requires a new click for a legacy publication SID', () => {
+  it('ignores a stale choice and resets a stop for a new legacy publication SID', () => {
     const { addRemote, publish, subscriptions } = setup();
     const sender = addRemote('sender');
     const old = fakePublication(Track.Source.ScreenShare, 'old');
     const sound = fakePublication(Track.Source.ScreenShareAudio, 'sound');
     publish(sender, old);
     publish(sender, sound);
+    subscriptions.setWatching(sender.identity, screenShareId(old), false);
+    expect(old.isDesired).toBe(false);
     subscriptions.watchFromCall('other-call', sender.identity);
     expect(old.isDesired).toBe(false);
     subscriptions.watchFromCall('voice-room', sender.identity);
     expect(old.isDesired).toBe(true);
     expect(sound.isDesired).toBe(true);
+    subscriptions.setWatching(sender.identity, screenShareId(old), false);
     const replacement = fakePublication(Track.Source.ScreenShare, 'new');
     publish(sender, replacement);
-    subscriptions.setWatching(sender.identity, screenShareId(old), true);
-    expect(replacement.isDesired).toBe(false);
-    expect(sound.isDesired).toBe(false);
+    expect(replacement.isDesired).toBe(true);
+    subscriptions.setWatching(sender.identity, screenShareId(old), false);
+    expect(replacement.isDesired).toBe(true);
   });
 
   it('withdraws the paired audio and permits retry if the video subscription fails', () => {
@@ -126,7 +130,6 @@ describe('selective call subscriptions', () => {
     const sound = audio('audio');
     publish(sender, screen);
     publish(sender, sound);
-    subscriptions.setWatching(sender.identity, screenShareId(screen), true);
     emit(RoomEvent.TrackSubscriptionFailed, screen.trackSid, sender);
     expect(subscriptions.screenState(sender.identity, screenShareId(screen))).toBe('failed');
     expect(screen.isDesired).toBe(false);

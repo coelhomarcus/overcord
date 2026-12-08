@@ -34,7 +34,7 @@ test('a voice call survives a redeploy, and a newcomer joins the same call', asy
   expect(a.socketDisconnects, 'the shutdown must drop the transport, not send a disconnect').not.toContain('io server disconnect');
 });
 
-test('a redeploy and an SFU restart restore only the chosen screen', async ({ users }) => {
+test('a redeploy and an SFU restart keep a stopped screen stopped and the other playing', async ({ users }) => {
   const alice = await users.create('alice');
   const bob = await users.create('bob');
   grantAdmin(alice.username);
@@ -55,8 +55,10 @@ test('a redeploy and an SFU restart restore only the chosen screen', async ({ us
   }
   const watching = screenTile(b.page, alice.username);
   const untouched = screenTile(a.page, bob.username);
-  await watchButton(watching, alice.username).click();
   await expectStreamImage(watching);
+  await expectStreamImage(untouched);
+  await untouched.getByRole('button', { name: `Mais ações de ${bob.username}` }).press('Enter');
+  await a.page.getByRole('menuitem', { name: 'Parar de assistir' }).click();
   await expect(watchButton(untouched, bob.username)).toBeVisible();
   await b.expectRemoteAudio(2);
   await a.expectRemoteAudio(1);

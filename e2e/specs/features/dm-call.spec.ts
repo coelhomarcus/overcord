@@ -52,7 +52,7 @@ test.describe('DM calls', () => {
     await expect(b.page.getByText(new RegExp(`${alice.username} iniciou uma chamada`))).toBeVisible();
   });
 
-  test('a video call receives the camera automatically and waits to watch the screen', async ({ users }) => {
+  test('a video call receives the camera and the screen automatically', async ({ users }) => {
     const { alice, a, b } = await friendsInTheirDm(users);
     await call(a, true);
     await b.page.getByRole('button', { name: 'Atender' }).click();
@@ -60,9 +60,7 @@ test.describe('DM calls', () => {
     await a.expectRemoteAudio(1);
     await a.page.getByRole('button', { name: 'Compartilhar tela' }).first().click();
     const share = screenTile(b.page, alice.username);
-    await expect(watchButton(share, alice.username)).toBeVisible();
-    await expect(share.locator('video')).toHaveCount(0);
-    await watchButton(share, alice.username).click();
     await expectStreamImage(share);
+    await expect(watchButton(share, alice.username)).toHaveCount(0);
   });
 });

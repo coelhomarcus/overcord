@@ -103,18 +103,17 @@ test('tabs opened on the production version keep working with tabs on the new on
 
   await installScreenCapture(a.page);
   await a.page.getByRole('button', { name: 'Compartilhar tela' }).first().click();
+  // the new tab plays a share from an old tab at once, its sound included
   const legacyShare = screenTile(c.page, alice.username);
-  await expect(watchButton(legacyShare, alice.username)).toBeVisible();
-  await expect(legacyShare.locator('video')).toHaveCount(0);
-  await c.expectRemoteAudio(1);
-  await watchButton(legacyShare, alice.username).click();
   await expectStreamImage(legacyShare);
+  await expect(watchButton(legacyShare, alice.username)).toHaveCount(0);
   await c.expectRemoteAudio(2);
 
   await installScreenCapture(c.page);
   await c.page.getByRole('button', { name: 'Compartilhar tela' }).first().click();
   const newShare = screenTile(a.page, carol.username);
   await expect(newShare).toBeVisible();
+  // an old tab may still ask its viewer to choose Watch
   const legacyWatchButton = watchButton(newShare, carol.username);
   if (await legacyWatchButton.count()) await legacyWatchButton.click();
   await expectStreamImage(newShare);

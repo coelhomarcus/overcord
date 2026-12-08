@@ -41,7 +41,7 @@ describe('ParticipantAudioLayer — screen-share audio only registers when it ac
     expect(audioRegistry.current.has('p-2:screen')).toBe(false);
   });
 
-  it('attaches screen audio only for a watched capture and detaches immediately on stop', () => {
+  it('attaches screen audio by default, detaches it immediately on stop and restores it on watch', () => {
     const audioRegistry = { current: new Map() };
     const participants = new Map([['p-2', fakeParticipant()]]);
     const track = { attach: vi.fn(), detach: vi.fn() };
@@ -52,12 +52,12 @@ describe('ParticipantAudioLayer — screen-share audio only registers when it ac
       audioRegistry,
     });
 
-    expect(audioRegistry.current.has('p-2:screen')).toBe(false);
-    act(() => fixture.callSubscriptions.setWatching('p-2', 'track:screen', true));
     expect(audioRegistry.current.has('p-2:screen')).toBe(true);
     act(() => fixture.callSubscriptions.setWatching('p-2', 'track:screen', false));
     expect(track.detach).toHaveBeenCalledOnce();
     expect(audioRegistry.current.has('p-2:screen')).toBe(false);
+    act(() => fixture.callSubscriptions.setWatching('p-2', 'track:screen', true));
+    expect(audioRegistry.current.has('p-2:screen')).toBe(true);
   });
 });
 

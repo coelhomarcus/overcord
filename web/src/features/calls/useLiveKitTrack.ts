@@ -168,7 +168,7 @@ const ignoreScreenWatch = () => () => {};
 export function useScreenWatchState(participantId: string | null, shareId: string | null): ScreenWatchState {
   const { callSubscriptions } = useRoom('callSubscriptions');
   const getSnapshot = useCallback(
-    () => participantId && shareId ? callSubscriptions.screenState(participantId, shareId) : 'available',
+    () => participantId && shareId ? callSubscriptions.screenState(participantId, shareId) : 'watching',
     [callSubscriptions, participantId, shareId],
   );
   return useSyncExternalStore(participantId && shareId ? callSubscriptions.subscribe : ignoreScreenWatch, getSnapshot);

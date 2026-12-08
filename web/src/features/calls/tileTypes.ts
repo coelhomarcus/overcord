@@ -12,7 +12,7 @@ export interface TileDescriptor {
   /** Only meaningful for `kind: 'screen'` — the share is paused (publication
    * exists and still has a track, but muted), not absent. See Tile.tsx. */
   paused: boolean;
-  /** A remote screen stays in the layout before it has been chosen. */
+  /** False once the viewer stops watching a remote screen; it keeps its tile. */
   watching?: boolean;
 }
 

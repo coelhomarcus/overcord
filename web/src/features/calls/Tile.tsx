@@ -18,7 +18,7 @@ import { Avatar, colorFor } from '@/shared/Avatar';
 import { Button } from '@/shared/ui/primitives/button';
 import { cn } from '@/shared/lib/utils';
 
-/** How often a share nobody here is watching yet asks for a fresh still. The
+/** How often a share this viewer stopped watching asks for a fresh still. The
  * server keeps a frame for 10s, so every tile in the call shares one capture. */
 const STILL_REFRESH_MS = 15_000;
 
@@ -76,9 +76,9 @@ export function Tile({ participantId, kind, isMine, loading = false, paused = fa
   const { containerRef, frameStyle } = useTileSizing(sizing, `${participantId}:${kind}`, showsVideo, videoTrack, videoRef, rootRef);
   useAttachTrack(showsVideo ? videoTrack : null, videoRef);
 
-  // The same still the "ao vivo" badge shows, behind "Assistir", so a share not
-  // watched yet reads as what it is instead of a black box. Asked again now and
-  // then while the tab is in view; it never starts the video itself.
+  // The same still the "ao vivo" badge shows, behind "Assistir", so a share the
+  // viewer stopped watching reads as what it is instead of a black box. Asked
+  // again now and then while the tab is in view; it never starts the video itself.
   const still = useStreamPreview(participantId);
   useEffect(() => {
     if (!needsWatch) return;

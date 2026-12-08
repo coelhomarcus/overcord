@@ -305,7 +305,7 @@ export function TileMenu({ onOpenProfile }: TileMenuProps) {
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleToggleWatch} disabled={!media.screenShareId}>
               {watching ? <EyeSlashIcon size={16} /> : <EyeIcon size={16} />}
-              <span>{watching ? translateUi('stopWatching') : 'Assistir'}</span>
+              <span>{watching ? translateUi('stopWatching') : translateUi('watch')}</span>
             </DropdownMenuItem>
           </>
         )}

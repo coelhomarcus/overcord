@@ -37,40 +37,22 @@ test.describe('voice channels', () => {
     await expect(a.page.locator('[data-tile-kind="camera"]')).toHaveCount(0);
   });
 
-  test('sharing the screen shows the share to the other member until it stops', async ({ users }) => {
-    const { alice, bob, a, b } = await twoInVoice(users);
-    await a.page.setViewportSize({ width: 1600, height: 1000 });
+  test('sharing the screen plays it for the other member without a click until it stops', async ({ users }) => {
+    const { bob, a, b } = await twoInVoice(users);
     // Sharing is refused until the tab reaches LiveKit; hearing the other side proves it has.
     await b.expectRemoteAudio(1);
     // The fake media UI accepts the picker with a fake screen, like a person choosing one.
     await b.page.getByRole('button', { name: 'Compartilhar tela' }).first().click();
     const share = screenTile(a.page, bob.username);
-    const watch = watchButton(share, bob.username);
-    const expectCenteredWatch = async (minHeight: number) => {
-      await expect(watch.locator('svg')).toBeVisible();
-      await expect(async () => {
-        const tile = (await share.boundingBox())!;
-        const button = (await watch.boundingBox())!;
-        expect(button.height).toBeGreaterThanOrEqual(minHeight);
-        expect(Math.abs(button.x + button.width / 2 - tile.x - tile.width / 2)).toBeLessThan(1);
-        expect(Math.abs(button.y + button.height / 2 - tile.y - tile.height / 2)).toBeLessThan(1);
-      }).toPass();
-    };
-    await expectCenteredWatch(36);
-    // the share's own still sits behind the button until the viewer starts watching
-    await expect(share.locator('img[src^="data:image/"]')).toBeVisible();
-    await a.page.getByRole('button', { name: `Destacar ${alice.username}`, exact: true }).click();
-    await expect(a.page.locator('[data-thumb-strip]').getByRole('button', { name: `Assistir à transmissão de ${bob.username}`, exact: true })).toBeVisible();
-    await expectCenteredWatch(32);
-    await expect(share.locator('video')).toHaveCount(0);
-    await watch.click();
     await expectStreamImage(share);
-    await expect(share.locator('img')).toHaveCount(0);
+    // a share that starts while nothing was chosen by hand takes the stage
+    await expect(share).toHaveAttribute('aria-pressed', 'true');
+    await expect(watchButton(share, bob.username)).toHaveCount(0);
     await b.page.getByRole('button', { name: 'Parar compartilhamento' }).first().click();
     await expect(a.page.locator('[data-tile-kind="screen"]')).toHaveCount(0);
   });
 
-  test('a viewer keeps watching through a source change and a screen republish', async ({ users }) => {
+  test('a viewer keeps receiving through a source change and a screen republish', async ({ users }) => {
     const { bob, a, b } = await twoInVoice(users);
     await b.expectRemoteAudio(1);
     await installScreenCapture(b.page, 1, [[1280, 720], [960, 720], [720, 720]]);
@@ -84,8 +66,6 @@ test.describe('voice channels', () => {
     const settings = b.page.getByRole('menu', { name: settingsName });
     const changeSource = settings.getByRole('menuitem', { name: 'Trocar fonte' });
 
-    await watchButton(share, bob.username).click();
-    await share.press('Enter');
     await expect(share).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(readAspectRatio).toBeCloseTo(16 / 9);
     await a.expectRemoteAudio(2);
@@ -159,10 +139,8 @@ test.describe('voice channels', () => {
       await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.videoWidth)).toBe(width);
     };
     await expect(share).toBeVisible();
-    await a.expectRemoteAudio(1);
-    await a.page.getByRole('button', { name: `Destacar ${alice.username}`, exact: true }).click();
-    await watchButton(share, bob.username).click();
     await a.expectRemoteAudio(2);
+    await a.page.getByRole('button', { name: `Destacar ${alice.username}`, exact: true }).click();
     await expectWidth(640);
 
     await menu.press('Enter');
@@ -192,7 +170,7 @@ test.describe('voice channels', () => {
     await a.expectRemoteAudio(2);
   });
 
-  test('"ao vivo" joins and highlights the tile, then starts screen media only on confirmation', async ({ users }) => {
+  test('"ao vivo" joins and highlights the playing share', async ({ users }) => {
     const alice = await users.create('alice');
     const bob = await users.create('bob');
     const server = await createServer(alice.api, 'E2E watch');
@@ -216,8 +194,7 @@ test.describe('voice channels', () => {
     await expect(b.page.getByText('Em chamada')).toBeVisible();
     const share = b.page.locator('[data-tile-kind="screen"]').filter({ hasText: alice.username });
     await expect(share).toHaveAttribute('aria-pressed', 'true');
-    await expect(share.locator('video')).toHaveCount(0);
-    await watchButton(share, alice.username).click();
+    await expect(watchButton(share, alice.username)).toHaveCount(0);
     await expectStreamImage(share);
 
     // in the call, the badge itself focuses the share again
@@ -227,7 +204,7 @@ test.describe('voice channels', () => {
     await expect(share).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('mic and camera arrive automatically while each screen and its audio require a watch', async ({ users }) => {
+  test('every mic, camera, screen and screen audio arrives automatically, and each screen stops on its own', async ({ users }) => {
     const alice = await users.create('alice');
     const bob = await users.create('bob');
     const carol = await users.create('carol');
@@ -246,14 +223,17 @@ test.describe('voice channels', () => {
     await a.expectTilesFor([alice.username]);
     await a.page.getByRole('button', { name: 'Ligar câmera' }).first().click();
     await expect(a.page.locator('[data-tile-kind="camera"]')).toBeVisible();
+    // alice's first capture has no sound; the one after "Trocar fonte" does
     await installScreenCapture(a.page, 2);
     await a.page.getByRole('button', { name: 'Compartilhar tela' }).first().click();
     await expect(screenTile(a.page, alice.username)).toBeVisible();
 
     await b.joinVoice(server.voice.name);
     const first = screenTile(b.page, alice.username);
-    await expect(watchButton(first, alice.username)).toBeVisible();
-    await expect.poll(() => receivedCallTracks(b.page)).toEqual({ audio: 1, video: 1 });
+    await expectStreamImage(first);
+    await expect(watchButton(first, alice.username)).toHaveCount(0);
+    await expect.poll(() => receivedCallTracks(b.page)).toEqual({ audio: 1, video: 2 });
+    await expect.poll(() => outboundScreenVideo(a.page)).toBeGreaterThan(0);
 
     await c.joinVoice(server.voice.name);
     await c.expectRemoteAudio(2);
@@ -261,16 +241,13 @@ test.describe('voice channels', () => {
     await installScreenCapture(c.page);
     await c.page.getByRole('button', { name: 'Compartilhar tela' }).first().click();
     const second = screenTile(b.page, carol.username);
-    await expect(watchButton(second, carol.username)).toBeVisible();
-    await expect.poll(() => receivedCallTracks(b.page)).toEqual({ audio: 2, video: 2 });
+    await expectStreamImage(second);
+    await expect.poll(() => receivedCallTracks(b.page)).toEqual({ audio: 3, video: 4 });
+    await b.expectRemoteAudio(3);
 
-    await watchButton(first, alice.username).click();
-    await expectStreamImage(first);
-    await expect.poll(() => outboundScreenVideo(a.page)).toBeGreaterThan(0);
-    await b.expectRemoteAudio(2);
     await screenTile(a.page, alice.username).getByRole('button', { name: `Mais ações de ${alice.username}` }).press('Enter');
     await a.page.getByRole('menuitem', { name: 'Trocar fonte' }).click();
-    await b.expectRemoteAudio(3);
+    await b.expectRemoteAudio(4);
     await expect.poll(() => publishedAudio(a.page)).toMatchObject({ microphoneDtx: true, screenDtx: true });
     async function screenAudioDelta() {
       const before = (await publishedAudio(a.page)).screenBytes;
@@ -283,31 +260,34 @@ test.describe('voice channels', () => {
     await expect.poll(screenAudioDelta).toBeLessThan(withSound / 2);
     await silenceScreenAudio(a.page, false);
 
-    await watchButton(second, carol.username).click();
-    await expectStreamImage(first);
-    await expectStreamImage(second);
-    await b.expectRemoteAudio(4);
-
     await first.getByRole('button', { name: `Mais ações de ${alice.username}` }).press('Enter');
     await b.page.getByRole('menuitem', { name: 'Parar de assistir' }).click();
     await expect(first.getByText('Você parou de assistir')).toBeVisible();
     await expectStreamImage(second);
     await b.expectRemoteAudio(3);
+    // alice stops encoding her screen only once nobody receives it
+    const carolsView = screenTile(c.page, alice.username);
+    await expectStreamImage(carolsView);
+    await carolsView.getByRole('button', { name: `Mais ações de ${alice.username}` }).press('Enter');
+    await c.page.getByRole('menuitem', { name: 'Parar de assistir' }).click();
+    await expect(carolsView.getByText('Você parou de assistir')).toBeVisible();
     await expect.poll(async () => {
       const before = await outboundScreenVideo(a.page);
       await new Promise((resolve) => setTimeout(resolve, 1_000));
       return await outboundScreenVideo(a.page) - before;
     }, { timeout: 30_000 }).toBe(0);
 
+    // a new share is watched again, while the stopped one stays stopped
     await c.page.getByRole('button', { name: 'Parar compartilhamento' }).first().click();
     await expect(second).toHaveCount(0);
-    await c.page.getByRole('button', { name: 'Compartilhar tela' }).first().click();
-    await expect(watchButton(second, carol.username)).toBeVisible();
-    await expect(second.locator('video')).toHaveCount(0);
     await b.expectRemoteAudio(2);
-    await watchButton(second, carol.username).click();
+    await c.page.getByRole('button', { name: 'Compartilhar tela' }).first().click();
     await expectStreamImage(second);
     await b.expectRemoteAudio(3);
+    await expect(first.getByText('Você parou de assistir')).toBeVisible();
+    await watchButton(first, alice.username).click();
+    await expectStreamImage(first);
+    await b.expectRemoteAudio(4);
   });
 
   test('leaving the call removes the tile for the other member', async ({ users }) => {
