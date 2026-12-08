@@ -31,7 +31,6 @@ import { registerCallInviteRoutes } from '../modules/calls/callInvites.js';
 import { registerNotificationRoutes } from '../modules/notifications/notificationsRoutes.js';
 import { registerClientLogRoutes } from '../modules/logs/clientLogs.js';
 import { registerCspReportRoutes } from '../modules/logs/cspReports.js';
-import { registerLimitsRoutes } from '../modules/limits/limitsRoutes.js';
 import { registerDataExportRoutes } from '../modules/data-export/dataExportRoutes.js';
 import { registerReportRoutes } from '../modules/reports/reports.js';
 import { registerSupportRoutes } from '../modules/support/support.js';
@@ -133,7 +132,6 @@ export function createApp(): FastifyInstance {
   registerWebhookIngressRoutes(fastify);
   registerReportRoutes(fastify);
   registerSupportRoutes(fastify);
-  registerLimitsRoutes(fastify);
   registerDataExportRoutes(fastify);
   registerClientLogRoutes(fastify);
   registerCspReportRoutes(fastify);

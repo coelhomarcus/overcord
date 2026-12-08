@@ -47,27 +47,6 @@ export async function countPendingOutgoing(userId: string, executor: Executor = 
   return row?.n ?? 0;
 }
 
-export interface UserLimits {
-  ownedServers: { used: number; max: number };
-  serverMemberships: { used: number; max: number };
-  friends: { used: number; max: number };
-  pendingRequests: { used: number; max: number };
-}
-
-/** What the account itself may see about its own quotas — the instance-wide
- * total is an administrative figure (§8.3). */
-export async function getUserLimits(userId: string): Promise<UserLimits> {
-  const [ownedServers, serverMemberships, friends, pendingRequests] = await Promise.all([
-    countOwnedServers(userId), countServerMemberships(userId), countFriends(userId), countPendingOutgoing(userId),
-  ]);
-  return {
-    ownedServers: { used: ownedServers, max: limitMax('ownedServers') },
-    serverMemberships: { used: serverMemberships, max: limitMax('serverMemberships') },
-    friends: { used: friends, max: limitMax('friends') },
-    pendingRequests: { used: pendingRequests, max: limitMax('pendingRequests') },
-  };
-}
-
 /** Which server quota (if any) creating one more server would break. */
 export async function serverCreationBlockedBy(userId: string): Promise<'ownedServers' | 'serverMemberships' | null> {
   if (exceedsLimit(await countOwnedServers(userId), limitMax('ownedServers'))) return 'ownedServers';

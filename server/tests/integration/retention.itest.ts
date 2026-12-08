@@ -4,8 +4,8 @@ import { after, afterEach, beforeEach, describe, it } from 'node:test';
 import { eq, sql } from 'drizzle-orm';
 import { config } from '../../src/config/env.js';
 import { adminAuditLogs, dataRepairs, messages, notifications, outboxEvents } from '../../src/db/schema.js';
-import { registerRetentionTarget, clearRegisteredRetentionTargets } from '../../src/modules/retention/retentionTargets.js';
-import { getLastRetentionSweep, sweepRetention } from '../../src/modules/retention/retentionSweeper.js';
+import { retentionTargets } from '../../src/modules/retention/retentionTargets.js';
+import { getRetentionInfo, sweepRetention } from '../../src/modules/retention/retentionSweeper.js';
 import { db, makeServerWithMembers, makeUser, pool } from './helpers.js';
 
 after(() => pool.end());
@@ -23,7 +23,7 @@ const resetConfig = () => {
   config.OUTBOX_RETENTION_DAYS = 7;
 };
 beforeEach(resetConfig);
-afterEach(() => { Object.assign(config, saved); clearRegisteredRetentionTargets(); });
+afterEach(() => { Object.assign(config, saved); });
 
 async function audit(action: string, createdAt: Date): Promise<string> {
   const id = crypto.randomUUID();
@@ -147,16 +147,9 @@ describe('retention sweep, end to end (real Postgres)', () => {
     assert.ok((entry!.detail as { deleted: Record<string, number> }).deleted.outbox_events >= 1);
   });
 
-  it('a table registered later is swept, reported, and does not stop the built-in ones', async () => {
-    const calls: number[] = [];
-    registerRetentionTarget({ key: 'later_table', days: () => 14, deleteBatch: async (_cutoff, limit) => { calls.push(limit); return 4; } });
-    assert.throws(() => registerRetentionTarget({ key: 'later_table', days: () => 1, deleteBatch: async () => 0 }), /already registered/);
-
+  it('reports every target and remembers the last sweep for the admin page', async () => {
     const result = await sweepRetention({ ...fast, batchSize: 100 });
-    assert.deepEqual(calls, [100]);
-    assert.equal(result.targets.at(-1)!.key, 'later_table');
-    assert.equal(result.targets.at(-1)!.deleted, 4);
-    assert.ok(result.targets.some((t) => t.key === 'outbox_events'));
-    assert.equal(getLastRetentionSweep(), result);
+    assert.deepEqual(result.targets.map((t) => t.key), retentionTargets().map((t) => t.key));
+    assert.equal(getRetentionInfo().last, result);
   });
 });
